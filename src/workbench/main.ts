@@ -33,7 +33,9 @@ import type { AccuracyMode } from '../verify/accuracy';
 import { portsOffCopper } from './port_check';
 import { SolveProgressMeter } from './progress';
 import { portlessView } from './portless_view';
+import { findNets, type CopperNets } from '../import/nets';
 import { describeRemoved, sectionProject } from '../import/section';
+import { pickedNets, sectionAlongTraces, type TracePick } from '../import/trace_section';
 import { ProjectStore, solveRelevantText } from './store';
 import { ProjectTree } from './tree';
 
@@ -348,6 +350,16 @@ store.subscribe(() => {
     else modelView.setMesh(null);
   }
   fillDrawLayers();
+  if (tracePicks.length) {
+    try {
+      showTracePicks();
+    } catch {
+      // The copper no longer reads (a half-typed expression): drop the picks rather than light up stale copper.
+      tracePicks = [];
+      modelView.draw.highlight([]);
+      byId('draw-hint').textContent = DRAW_HINTS.traces;
+    }
+  }
   autosave();
 });
 
@@ -800,6 +812,7 @@ function openText(text: string, fileName: string): boolean {
   modelView.setResults(null, null);
   drawLegend();
   showTab('model');
+  setDrawTool('select'); // Picks and half-drawn shapes belong to the old board.
   store.load(doc, fileName);
   tree.select('project');
   modelView.setCamera('iso');
@@ -878,7 +891,77 @@ const DRAW_HINTS: Record<DrawToolKind, string> = {
   polygon: 'Click each corner; corners line up with nearby copper and the board edge (hold Shift to turn that off). Double-click, Enter or a click on the first corner finishes; Backspace removes a corner, Esc stops.',
   port: 'Click on copper where the port goes. It runs down to the next copper layer, or up from the bottom one. Esc to stop.',
   section: 'Drag a rectangle around the area to keep. Copper and the board outline are cut to it on every layer; ports, parts and vias outside it are removed. Undo brings the whole board back.',
+  traces: 'Click a trace to pick its net: all the copper joined to it, through vias. Enter then cuts the board around the picked nets: they stay whole, the planes under them are kept to the margin, and other traces the cut would chop are removed. Esc clears the picks.',
 };
+
+/* The traces tool's picks, and the nets of the board they were found on (worked out once per version of the project). */
+let tracePicks: TracePick[] = [];
+let netCache: { doc: Project; nets: CopperNets } | null = null;
+
+function boardNets(doc: Project): CopperNets {
+  if (netCache?.doc !== doc) netCache = { doc, nets: findNets(doc) };
+  return netCache.nets;
+}
+
+/** Lights up the picked nets and says what Enter will do. */
+function showTracePicks(): void {
+  const doc = store.document as Project;
+  const nets = boardNets(doc);
+  // An edit or undo can take copper from under a pick.
+  tracePicks = tracePicks.filter((p) => nets.netAt(p.layer, p.at) !== null);
+  const picked = pickedNets(nets, tracePicks);
+  modelView.draw.highlight(picked.flatMap((net) => nets.shapes[net]));
+  const shapes = picked.reduce((sum, net) => sum + nets.shapes[net].length, 0);
+  byId('draw-hint').textContent = picked.length
+    ? `${picked.length} net${picked.length === 1 ? '' : 's'} picked (${shapes} shape${shapes === 1 ? '' : 's'}). Click another trace to add it or a picked one to drop it; Enter cuts the board around them, Esc clears.`
+    : DRAW_HINTS.traces;
+}
+
+/** The net under a click: on the layer chosen in "On" first, else on the first layer from the top with copper there. */
+function pickAt(doc: Project, layer: string, at: Vec2): TracePick | null {
+  const nets = boardNets(doc);
+  const layers = [...byId<HTMLSelectElement>('draw-layer').options].map((o) => o.value);
+  for (const name of [layer, ...layers.filter((l) => l !== layer)]) if (nets.netAt(name, at) !== null) return { layer: name, at };
+  return null;
+}
+
+/** Adds the net under a click to the picks, or drops it if it is picked already. */
+function togglePick(doc: Project, layer: string, at: Vec2): void {
+  const pick = pickAt(doc, layer, at);
+  if (!pick) return message('warning', 'There is no copper there on any layer.');
+  const nets = boardNets(doc);
+  const net = nets.netAt(pick.layer, pick.at);
+  const before = tracePicks.length;
+  tracePicks = tracePicks.filter((p) => nets.netAt(p.layer, p.at) !== net);
+  if (tracePicks.length === before) tracePicks.push(pick);
+  showTracePicks();
+}
+
+function sectionAroundPicks(doc: Project): void {
+  if (!tracePicks.length) return message('warning', 'Click a trace first: Enter cuts the board around the picked traces.');
+  const field = byId<HTMLInputElement>('trace-margin');
+  // A number field reads "" for both empty and half-typed ("1e"); only empty means automatic.
+  if (field.validity.badInput) return message('warning', 'The margin is not a number: type one in mm, or clear it for the automatic margin.');
+  const { doc: next, summary } = sectionAlongTraces(doc, tracePicks, field.value.trim() ? Number(field.value) : undefined, boardNets(doc));
+  setDrawTool('select');
+  store.update(() => next);
+  // The board's new size: the rectangle as far as the old board reached.
+  const xs = next.board.outline.map((p) => parseFloat(p[0]));
+  const ys = next.board.outline.map((p) => parseFloat(p[1]));
+  const size = `${withMinus((Math.max(...xs) - Math.min(...xs)).toFixed(1))} × ${withMinus((Math.max(...ys) - Math.min(...ys)).toFixed(1))} mm`;
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const { picked, reference, keptInside, removed } = summary.nets;
+  const parts = [
+    `kept ${plural(picked, 'picked net')} whole`,
+    reference ? `cut ${plural(reference, 'plane')} under ${picked === 1 ? 'it' : 'them'} ${withMinus(summary.marginMm.toFixed(2))} mm beyond` : 'found no plane under the picked traces',
+    keptInside ? `kept ${plural(keptInside, 'other net')} lying wholly inside` : '',
+    removed ? `removed ${plural(removed, 'other net')} the cut would have chopped` : '',
+  ].filter(Boolean);
+  const others = summary.removed.filter((r) => r.kind !== 'via');
+  const removedParts = others.length ? ` Removed ${describeRemoved(others)}.` : '';
+  message('info', `Sectioned to ${size}: ${parts.join('; ')}.${removedParts} Undo brings the whole board back.`);
+  for (const note of summary.notes) message('warning', note);
+}
 
 function setDrawTool(kind: DrawToolKind): void {
   const layer = byId<HTMLSelectElement>('draw-layer').value;
@@ -887,12 +970,17 @@ function setDrawTool(kind: DrawToolKind): void {
     showTab('model');
     modelView.setCamera('top');
   }
+  const previous = modelView.draw.tool;
   modelView.draw.set(kind, layer);
+  // Choosing another layer keeps the picks; another tool drops them.
+  if (kind !== previous) tracePicks = [];
+  byId('trace-margin-label').hidden = kind !== 'traces';
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-tool]')) button.setAttribute('aria-pressed', String(button.dataset.tool === kind));
   const hint = byId('draw-hint');
   hint.textContent = DRAW_HINTS[kind];
   hint.hidden = kind === 'select';
   if (kind === 'select') showDrawCursor(null);
+  if (kind === 'traces' && tracePicks.length) showTracePicks();
 }
 
 /** The copper layers, top first; keeps the chosen one while it exists. */
@@ -917,7 +1005,14 @@ function showDrawCursor(at: Vec2 | null): void {
 function onDrawn(drawn: Drawn): boolean {
   const doc = store.document as Project;
   try {
-    if (drawn.kind === 'port') {
+    if (drawn.kind === 'pick') {
+      togglePick(doc, drawn.layer, drawn.at);
+    } else if (drawn.kind === 'unpick-all') {
+      tracePicks = [];
+      showTracePicks();
+    } else if (drawn.kind === 'traces') {
+      sectionAroundPicks(doc);
+    } else if (drawn.kind === 'port') {
       const { doc: next, index } = actions.addPortAt(doc, drawn.layer, drawn.at);
       store.update(() => next);
       tree.select(selectionKey({ kind: 'port', index }));
@@ -940,7 +1035,8 @@ function onDrawn(drawn: Drawn): boolean {
       tree.select(selectionKey({ kind: 'shape', layer: drawn.layer, index }));
     }
   } catch (error) {
-    message('error', `${drawn.kind === 'section' ? 'Could not section the board' : 'Could not add it'}: ${(error as Error).message}`);
+    const what = { section: 'Could not section the board', traces: 'Could not section the board', pick: 'Could not pick the trace' } as Record<string, string>;
+    message('error', `${what[drawn.kind] ?? 'Could not add it'}: ${(error as Error).message}`);
     return false;
   }
   return true;
@@ -951,6 +1047,13 @@ function wireDrawing(): void {
     button.addEventListener('click', () => setDrawTool(button.dataset.tool as DrawToolKind));
   }
   byId('draw-layer').addEventListener('change', () => modelView.draw.active && setDrawTool(modelView.draw.tool));
+  // Enter and Esc in the margin field act as they do over the board.
+  byId('trace-margin').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== 'Escape') return;
+    e.preventDefault();
+    if (e.key === 'Enter') onDrawn({ kind: 'traces' });
+    else if (modelView.draw.key(e) && !modelView.draw.active) setDrawTool('select');
+  });
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const target = e.target as HTMLElement;
@@ -962,7 +1065,7 @@ function wireDrawing(): void {
       if (!modelView.draw.active) setDrawTool('select');
       return;
     }
-    const tool = ({ r: 'rectangle', p: 'polygon', t: 'port', x: 'section' } as Record<string, DrawToolKind>)[e.key.toLowerCase()];
+    const tool = ({ r: 'rectangle', p: 'polygon', t: 'port', x: 'section', n: 'traces' } as Record<string, DrawToolKind>)[e.key.toLowerCase()];
     if (tool) {
       e.preventDefault();
       // Pressing the key of the tool in use keeps the shape in progress.

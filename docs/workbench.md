@@ -145,6 +145,32 @@ outline, such as the ground plane of a new blank board, which stays where it was
 old geometry back. A file that is not Gerber, DXF or STEP is refused with a plain message; for a
 project file, the message says to use Open.
 
+## Cut out part of a board
+
+A whole imported board is usually too big to solve, and only one or two nets matter. Two tools
+under the model view cut it down. Undo brings the whole board back after either.
+
+- **Section** (X): drag a rectangle. Copper and the board outline are cut to it on every layer, and
+  ports, parts and vias outside it are removed. Every trace the edge crosses is cut there, which is
+  what you want for a line you will put ports on at the cut, but it also leaves the other traces
+  that cross the edge as short floating stubs.
+- **Traces** (N): click the traces you want to study. Each click picks a whole net: all the copper
+  joined to that trace, on any layer, through vias. The picked copper lights up, and a second click
+  drops it. Press Enter and the board is cut to a box around the picked nets, a margin wider on
+  each side. The picked nets stay whole, from pad to pad. Copper on other layers that lies under at
+  least a fifth of the picked traces (the planes their return current flows in) is kept and cut at
+  the box, with the stitching vias inside it. Any other net is kept if it fits inside the box and
+  removed if the box would cut it, with its vias and any port or part on it, so no stubs are left.
+  The margin is five times the height from the picked traces to their nearest plane, and at least
+  1 mm; type a value in Margin to change it.
+
+Gerbers carry no net names, so nets come from the copper itself: two shapes on a layer are one net
+where they overlap or touch, after the clearances cut around them. A series part (a DC block, a
+resistor) leaves its two pads unconnected in the copper, so pick the trace on each side of it. A
+ground pour beside the trace is kept as reference copper only when vias join it to a plane under
+the trace; one with no vias counts as another net. A cut that splits one drawn shape in two still
+counts as one net.
+
 ## Solve
 
 Press Solve, or Ctrl+Enter. "GPU, else CPU" uses WebGPU when the browser offers it; "CPU only" uses

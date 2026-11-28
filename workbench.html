@@ -142,7 +142,9 @@
                 <button type="button" data-tool="polygon" aria-pressed="false" title="Click each corner, double-click or Enter to finish (P)">Polygon</button>
                 <button type="button" data-tool="port" aria-pressed="false" title="Click to place a lumped port (T)">Port</button>
                 <button type="button" data-tool="section" aria-pressed="false" title="Drag a rectangle to keep only that area of the board, on every layer (X)">Section</button>
+                <button type="button" data-tool="traces" aria-pressed="false" title="Click traces to keep whole, then Enter to cut the board around them (N)">Traces</button>
               </div>
+              <label class="select-label toggle" id="trace-margin-label" hidden title="How far the planes under the picked traces reach past them. Empty: five times the height from the traces to their nearest plane, at least 1 mm.">Margin <input id="trace-margin" type="number" min="0" step="any" placeholder="auto" inputmode="decimal" /> mm</label>
               <label class="select-label toggle">On <select id="draw-layer" aria-label="Copper layer to draw on"></select></label>
               <output id="draw-cursor" class="draw-cursor" aria-live="off"></output>
             </div>

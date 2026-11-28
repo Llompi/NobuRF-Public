@@ -45,6 +45,18 @@ export interface SectionSummary {
   notes: string[];
 }
 
+/**
+ * Things to remove whatever the rectangle says, by index in the project's
+ * lists: the trace section (trace_section.ts) drops the nets it would
+ * otherwise chop at the edge, and the ports and parts on them.
+ */
+export interface SectionDrops {
+  shape?(layer: string, index: number): boolean;
+  via?(index: number): boolean;
+  port?(index: number): boolean;
+  component?(index: number): boolean;
+}
+
 /** Below this area (mm^2) a clipped polygon paints nothing and is left out. */
 const MIN_AREA_MM2 = 1e-9;
 
@@ -163,6 +175,9 @@ export function clipPolygonToRect(polygon: Vec2[], rect: SectionRect): Vec2[][] 
   return pieces;
 }
 
+/** Whether some of the polygon's area lies inside the rectangle. */
+export const overlapsRect = (polygon: Vec2[], rect: SectionRect) => Math.abs(sutherlandHodgmanArea(polygon, normaliseRect(rect))) >= MIN_AREA_MM2;
+
 function sutherlandHodgmanArea(polygon: Vec2[], r: SectionRect): number {
   const edges: Array<[(p: Vec2) => boolean, (a: Vec2, b: Vec2) => Vec2]> = [
     [(p) => p[0] >= r.x0, (a, b) => [r.x0, a[1] + ((b[1] - a[1]) * (r.x0 - a[0])) / (b[0] - a[0])]],
@@ -201,7 +216,7 @@ const toPoint = ([x, y]: Vec2): Point => [toLength(x), toLength(y)];
 const hasArea = (p: Vec2[]) => p.length >= 3 && Math.abs(signedPolygonArea(p)) >= MIN_AREA_MM2;
 
 /** A length evaluator over the project's variables (bounds are the schema's business, not ours). */
-function lengthReader(doc: Project): (source: string, path: string) => number {
+export function lengthReader(doc: Project): (source: string, path: string) => number {
   const cache = new Map<string, Quantity>();
   const variable = (name: string, chain: readonly string[]): Quantity => {
     const known = cache.get(name);
@@ -244,7 +259,7 @@ function box(polygon: Vec2[]): [number, number, number, number] {
  * an ImportError when the rectangle misses the board outline, cuts the board
  * into separate pieces, or keeps no copper at all.
  */
-export function sectionProject(doc: Project, rect: SectionRect): { doc: Project; summary: SectionSummary } {
+export function sectionProject(doc: Project, rect: SectionRect, drop: SectionDrops = {}): { doc: Project; summary: SectionSummary } {
   const r = normaliseRect(rect);
   if (!(r.x1 - r.x0 > 0 && r.y1 - r.y0 > 0)) throw new ImportError('the section needs a rectangle with width and height');
   const mm = lengthReader(doc);
@@ -268,6 +283,7 @@ export function sectionProject(doc: Project, rect: SectionRect): { doc: Project;
     geometry[layer] = [];
     const ids = new Set(shapes.map((s) => s.id));
     shapes.forEach((shape, n) => {
+      if (drop.shape?.(layer, n)) return void shapesRemoved++;
       const original = tidy(shape.polygon.map((p, k) => point(p, `$.geometry.${layer}[${n}].polygon[${k}]`)));
       let pieces: Vec2[][];
       try {
@@ -306,6 +322,7 @@ export function sectionProject(doc: Project, rect: SectionRect): { doc: Project;
     } else {
       keep = inside(mm(port.x, `$.ports[${n}].x`), mm(port.y, `$.ports[${n}].y`));
     }
+    if (drop.port?.(n)) keep = false;
     if (!keep) removed.push({ kind: 'port', id: port.id });
     return keep;
   });
@@ -313,9 +330,10 @@ export function sectionProject(doc: Project, rect: SectionRect): { doc: Project;
   if (doc.ports.length && !ports.length) notes.push('No port is left inside the section: add ports before solving.');
 
   const components = doc.components?.filter((c: LumpedComponent, n) => {
-    const keep = 'layer' in c
+    const fits = 'layer' in c
       ? inside(...point(c.from, `$.components[${n}].from`)) && inside(...point(c.to, `$.components[${n}].to`))
       : inside(mm(c.x, `$.components[${n}].x`), mm(c.y, `$.components[${n}].y`));
+    const keep = fits && !drop.component?.(n);
     if (!keep) removed.push({ kind: 'component', id: c.id });
     return keep;
   });
@@ -323,6 +341,10 @@ export function sectionProject(doc: Project, rect: SectionRect): { doc: Project;
   // The whole barrel must fit: a via cut by the section's edge would reach off the new board.
   const fencesTrimmed: string[] = [];
   const vias = doc.vias?.flatMap((v: Via, n): Via[] => {
+    if (drop.via?.(n)) {
+      removed.push({ kind: 'via', id: v.id });
+      return [];
+    }
     const radius = mm(v.drill, `$.vias[${n}].drill`) / 2;
     const fits = ([x, y]: Vec2) => inside(x - radius, y - radius) && inside(x + radius, y + radius);
     const start: Vec2 = [mm(v.x, `$.vias[${n}].x`), mm(v.y, `$.vias[${n}].y`)];
