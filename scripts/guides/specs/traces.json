@@ -1,0 +1,8 @@
+[{"src": "shots/t04-cut-iso.png", "out": "trace-result.webp", "scale": 2, "crop": [330, 250, 1112, 700], "callouts": []},
+ {"src": "shots/t02-picked.png", "out": "trace-tool.webp", "scale": 2, "crop": [280, 750, 1112, 836], "callouts": []},
+ {"src": "shots/t02-picked.png", "out": "trace-pick.webp", "scale": 2, "crop": [264, 200, 1112, 500],
+  "callouts": [
+   {"n": 1, "rect": [688, 432, 8, 8], "badge": [640, 480], "pad": 2},
+   {"n": 2, "rect": [1020, 330, 60, 60], "pad": 2}]},
+ {"src": "shots/t03-cut-top.png", "out": "trace-cut.webp", "scale": 2, "crop": [380, 370, 1000, 630], "callouts": []},
+ {"src": "shots/t03-cut-top.png", "out": "trace-log.webp", "scale": 2, "crop": [272, 872, 1104, 970], "callouts": []}]
