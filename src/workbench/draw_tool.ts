@@ -1,18 +1,28 @@
 /**
  * Drawing on the board with the mouse, in the model view: a rectangle by
  * dragging, a polygon by clicking its corners, a port by clicking where it
- * goes. Points land on the chosen copper layer's plane and snap to a grid.
+ * goes, traces to section around by clicking them. Points land on the chosen copper layer's plane and snap to a grid.
  * While a tool is active it takes the left button from the orbit controls;
  * the wheel still zooms.
  */
 import * as THREE from 'three';
 import type { Vec2 } from '../project/resolve';
 
-export type DrawToolKind = 'select' | 'rectangle' | 'polygon' | 'port' | 'section';
+export type DrawToolKind = 'select' | 'rectangle' | 'polygon' | 'port' | 'section' | 'traces';
 
 export type Drawn =
   | { kind: 'rectangle' | 'polygon' | 'section'; layer: string; points: Vec2[] }
-  | { kind: 'port'; layer: string; at: Vec2 };
+  | { kind: 'port'; layer: string; at: Vec2 }
+  /** Traces tool: a click on the board, Enter to section around the picks, Esc to drop them all. */
+  | { kind: 'pick'; layer: string; at: Vec2 }
+  | { kind: 'traces' }
+  | { kind: 'unpick-all' };
+
+/** Copper lit up on the board, such as the nets picked with the traces tool. */
+export interface Highlight {
+  layer: string;
+  polygon: Vec2[];
+}
 
 /** Snap step, mm: fine enough for RF traces, coarse enough to land on round numbers. */
 export const SNAP_MM = 0.1;
@@ -65,6 +75,7 @@ export class DrawTool {
   private points: Vec2[] = [];
   private cursor: Vec2 | null = null;
   private dragFrom: Vec2 | null = null;
+  private highlighted: Highlight[] = [];
   private readonly preview = new THREE.Group();
 
   constructor(private readonly host: Host, private readonly onDrawn: (drawn: Drawn) => boolean, private readonly onCursor: (at: Vec2 | null) => void) {
@@ -100,12 +111,17 @@ export class DrawTool {
   key(e: KeyboardEvent): boolean {
     if (!this.active) return false;
     if (e.key === 'Escape') {
-      if (this.points.length || this.dragFrom) this.reset();
+      if (this.highlighted.length) this.onDrawn({ kind: 'unpick-all' });
+      else if (this.points.length || this.dragFrom) this.reset();
       else this.set('select', this.layer);
       return true;
     }
     if (e.key === 'Enter' && this.kind === 'polygon') {
       this.finishPolygon();
+      return true;
+    }
+    if (e.key === 'Enter' && this.kind === 'traces') {
+      this.onDrawn({ kind: 'traces' });
       return true;
     }
     if (e.key === 'Backspace' && this.kind === 'polygon' && this.points.length) {
@@ -119,6 +135,13 @@ export class DrawTool {
   private reset(): void {
     this.points = [];
     this.dragFrom = null;
+    this.highlighted = [];
+    this.drawPreview();
+  }
+
+  /** Lights up copper on its own layer; an empty list clears it. */
+  highlight(shapes: Highlight[]): void {
+    this.highlighted = shapes;
     this.drawPreview();
   }
 
@@ -126,7 +149,7 @@ export class DrawTool {
    * The point under the pointer on the drawing layer's plane, snapped, or null off the plane. `toCorners`
    * false snaps to the grid only.
    */
-  private boardPoint(e: PointerEvent | MouseEvent, toCorners = true): Vec2 | null {
+  private boardPoint(e: PointerEvent | MouseEvent, toCorners = true, toGrid = true): Vec2 | null {
     const z = this.host.layerZ(this.layer);
     if (z === undefined) return null;
     const rect = this.host.element.getBoundingClientRect();
@@ -135,10 +158,11 @@ export class DrawTool {
     ray.setFromCamera(ndc, this.host.camera);
     const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -z), new THREE.Vector3());
     if (!hit) return null;
+    if (!toGrid) return [hit.x, hit.y];
     // Only shapes line up with corners: a port goes mid-trace, not on its edge. Shift held turns it off, for a
     // feature finer than the snap distance at this zoom.
     // A section boundary goes where the user drags it, on the grid, not onto copper edges.
-    const corners = !toCorners || this.kind === 'port' || this.kind === 'section' || e.shiftKey ? [] : this.host.corners();
+    const corners = !toCorners || this.kind === 'port' || this.kind === 'section' || this.kind === 'traces' || e.shiftKey ? [] : this.host.corners();
     // CLOSE_PX on screen, per axis, in mm on the board where the pointer is; never more than SNAP_REACH_MM.
     const reach = (pxPerMm: number) => (pxPerMm > 0 ? Math.min(CLOSE_PX / pxPerMm, SNAP_REACH_MM) : 0);
     return snapToCorners([hit.x, hit.y], corners, [reach(this.pixelsPerMm([hit.x, hit.y], 0)), reach(this.pixelsPerMm([hit.x, hit.y], 1))]);
@@ -202,6 +226,10 @@ export class DrawTool {
       this.drawPreview();
     } else if (this.kind === 'port' && at) {
       this.emit({ kind: 'port', layer: this.layer, at });
+    } else if (this.kind === 'traces') {
+      // Where the pointer is, not where the grid is: a 0.1 mm snap can step off a 0.15 mm trace.
+      const exact = this.boardPoint(e, false, false);
+      if (exact) this.onDrawn({ kind: 'pick', layer: this.layer, at: exact });
     }
   }
 
@@ -220,7 +248,14 @@ export class DrawTool {
   private drawPreview(): void {
     for (const child of [...this.preview.children]) {
       this.preview.remove(child);
-      (child as THREE.Line).geometry.dispose();
+      (child as THREE.Line | THREE.Mesh).geometry.dispose();
+    }
+    for (const { layer, polygon } of this.highlighted) {
+      const geometry = new THREE.ShapeGeometry(new THREE.Shape(polygon.map(([x, y]) => new THREE.Vector2(x, y))));
+      const fill = new THREE.Mesh(geometry, HIGHLIGHT);
+      fill.position.z = (this.host.layerZ(layer) ?? 0) + 0.04;
+      fill.renderOrder = 19;
+      this.preview.add(fill);
     }
     const z = (this.host.layerZ(this.layer) ?? 0) + 0.05;
     const line = (points: Vec2[], closed: boolean, dashed = false) => {
@@ -251,4 +286,5 @@ export class DrawTool {
 
 const PREVIEW = 0x62cde8;
 const SOLID = new THREE.LineBasicMaterial({ color: PREVIEW, depthTest: false, transparent: true });
+const HIGHLIGHT = new THREE.MeshBasicMaterial({ color: PREVIEW, opacity: 0.55, transparent: true, depthTest: false, side: THREE.DoubleSide });
 const DASHED = new THREE.LineDashedMaterial({ color: PREVIEW, dashSize: 0.4, gapSize: 0.3, depthTest: false, transparent: true });

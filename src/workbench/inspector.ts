@@ -381,7 +381,8 @@ export class Inspector {
   }
 
   private projectSummary(): string {
-    const r = this.store.lastValid?.resolved;
+    // The current version only: the last valid one can be a whole board ago (a section that removed every port).
+    const r = this.store.validation.resolved;
     if (!r) return '';
     const xs = r.boardOutline.map((p) => p[0]);
     const ys = r.boardOutline.map((p) => p[1]);
