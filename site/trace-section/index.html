@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cut a PCB section along its traces · NobuRF</title>
+<meta name="description" content="A short tutorial with screenshots: pick the traces you care about on an imported board, and NobuRF cuts the board around them, keeping those nets whole and the planes under them, ready to simulate in the browser.">
+<meta property="og:title" content="Cut a PCB section along its traces">
+<meta property="og:description" content="Pick a trace, press Enter: the board is cut around that net, kept whole pad to pad, with the planes under it.">
+<meta property="og:image" content="https://noburf.com/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Current on the copper of a patch antenna for the 5.8 GHz band, and the line: Maxwell's equations, solved in a browser tab.">
+<meta property="og:url" content="https://noburf.com/trace-section/">
+<link rel="canonical" href="https://noburf.com/trace-section/">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "HowTo",
+ "name": "Cut a PCB section along its traces",
+ "description": "Pick the nets you want to simulate on an imported board, and cut the board around them with the nets kept whole and the planes under them.",
+ "image": "https://noburf.com/assets/guides/trace-result.webp",
+ "tool": [{"@type": "HowToTool", "name": "NobuRF in Chrome or Edge 113 or later"}],
+ "supply": [{"@type": "HowToSupply", "name": "A board imported from Gerber files"}],
+ "step": [
+  {"@type": "HowToStep", "position": 1, "name": "Choose Traces", "text": "In the drawing tools, choose Traces, or press N.", "url": "https://noburf.com/trace-section/#tool", "image": "https://noburf.com/assets/guides/trace-tool.webp"},
+  {"@type": "HowToStep", "position": 2, "name": "Click the traces", "text": "Click each trace you want. Its whole net lights up, on every layer and through vias.", "url": "https://noburf.com/trace-section/#pick", "image": "https://noburf.com/assets/guides/trace-pick.webp"},
+  {"@type": "HowToStep", "position": 3, "name": "Press Enter", "text": "Press Enter to cut the board, and read the console line that says what was kept and removed.", "url": "https://noburf.com/trace-section/#cut", "image": "https://noburf.com/assets/guides/trace-log.webp"},
+  {"@type": "HowToStep", "position": 4, "name": "Add ports and solve", "text": "Add a port at each end of each line and solve, as in the Gerber section guide.", "url": "https://noburf.com/trace-section/#ports"}
+ ]
+}
+</script>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;1,8..60,400&display=swap" rel="stylesheet" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="page">
+    <a class="wordmark" href="../">NobuRF</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="../#accuracy">Accuracy</a>
+      <a href="../#agent">AI design</a>
+      <a href="../#guides">Guides</a>
+      <a href="../videos/">Videos</a>
+      <a href="../#roadmap">Roadmap</a>
+      <a href="https://github.com/Llompi/NobuRF-Public">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="page">
+  <div class="intro">
+    <h1>Cut a PCB section along its traces</h1>
+    <p class="lede">
+      The <a href="../crop-pcb-section/">Section tool</a> cuts a rectangle through everything it crosses. The Traces
+      tool starts from the nets instead: pick the lines you care about and it cuts the board around them, keeping
+      them whole from pad to pad, with the planes under them.
+    </p>
+    <div class="actions">
+      <a class="button primary" href="../app/">Open the workbench</a>
+      <a class="button" href="../crop-pcb-section/">Gerber import guide</a>
+    </div>
+  </div>
+
+  <figure class="guide-result">
+    <img src="../assets/guides/trace-result.webp" width="782" height="450" alt="The cut-out section of the board in 3D: a 25.7 by 9.8 mm strip with the two picked traces running its length and a few small nets that fit inside it.">
+    <figcaption><b>Figure 1.</b> The Folio power board cut around its USB pair: 25.7 by 9.8&nbsp;mm, from 2,883 copper shapes down to 212.</figcaption>
+  </figure>
+
+  <section id="steps" aria-labelledby="steps-heading">
+    <h2 id="steps-heading">Step by step</h2>
+    <p>Start from a board with its stackup set and its Gerber files imported, as in steps 1 to 4 of <a href="../crop-pcb-section/">the Gerber import guide</a>.</p>
+    <ol class="steps" role="list">
+      <li class="step" id="tool">
+        <div class="step-text">
+          <h3>Choose Traces</h3>
+          <p>Choose Traces in the drawing tools, or press N. Margin sets how far the planes under the picked lines reach past them. Left on auto, it is five times the height from the traces to the nearest plane, and at least 1&nbsp;mm: here 1.00&nbsp;mm.</p>
+        </div>
+        <figure class="shot">
+          <a href="../assets/guides/trace-tool.webp"><img src="../assets/guides/trace-tool.webp" width="832" height="86" alt="The drawing tools with Traces chosen, the Margin field set to auto and the layer set to top, under the hint: 2 nets picked, 98 shapes." loading="lazy"></a>
+        </figure>
+      </li>
+
+      <li class="step" id="pick">
+        <div class="step-text">
+          <h3>Click the traces</h3>
+          <p>Click each line of the pair. A click picks the whole net: every piece of copper joined to it, on any layer and through vias. Click a picked line again to drop it, or press Esc to clear.</p>
+          <ol class="callouts" role="list">
+            <li>Where I clicked on one line. A second click on the other line picked it too.</li>
+            <li>The picked nets turn blue along their whole length, to their far end.</li>
+          </ol>
+          <p>Gerber files carry no net names, so nets are found from the copper shapes. A series part ends a net, so pick the trace on each side of it.</p>
+        </div>
+        <figure class="shot">
+          <a href="../assets/guides/trace-pick.webp"><img src="../assets/guides/trace-pick.webp" width="848" height="300" alt="Part of the board from the top, with the two lines of the USB pair drawn in blue from the USB-C connector's pins on the left to pads on the right." loading="lazy"></a>
+        </figure>
+      </li>
+
+      <li class="step" id="cut">
+        <div class="step-text">
+          <h3>Press Enter</h3>
+          <p>Enter cuts the board to the box around the picked nets plus the margin. The console says what happened: both picked nets kept whole, the three planes under them cut 1&nbsp;mm beyond, 23 small nets kept because they lie wholly inside, and 16 removed because the cut would have chopped them. Undo brings the whole board back.</p>
+        </div>
+        <figure class="shot">
+          <a href="../assets/guides/trace-log.webp"><img src="../assets/guides/trace-log.webp" width="832" height="98" alt="The console: a warning that no port is left inside the section, and the line Sectioned to 25.7 by 9.8 mm: kept 2 picked nets whole, cut 3 planes under them 1.00 mm beyond, kept 23 other nets lying wholly inside, removed 16 other nets the cut would have chopped." loading="lazy"></a>
+        </figure>
+      </li>
+
+      <li class="step" id="check">
+        <div class="step-text">
+          <h3>Check the section</h3>
+          <p>Choose Top to see the whole section. No trace ends at the edge as a stub: each one either runs complete or is gone.</p>
+        </div>
+        <figure class="shot">
+          <a href="../assets/guides/trace-cut.webp"><img src="../assets/guides/trace-cut.webp" width="620" height="260" alt="The section from the top: the pair runs from the USB-C connector's pins on the left, through two pairs of pads, to pads on the right, over the cut plane." loading="lazy"></a>
+        </figure>
+      </li>
+
+      <li class="step" id="ports">
+        <div class="step-text">
+          <h3>Add ports and solve</h3>
+          <p>Any port the cut would have left on removed copper goes with it, so add one at each end of each line and solve. Steps 7 to 9 of <a href="../crop-pcb-section/#ports">the Gerber import guide</a> show how, on this same pair.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section id="which" aria-labelledby="which-heading">
+    <h2 id="which-heading">Section or Traces?</h2>
+    <figure class="diagram">
+      <svg viewBox="0 0 520 250" role="img" aria-labelledby="which-title which-desc">
+        <title id="which-title">What each tool keeps</title>
+        <desc id="which-desc">Two copies of the same pair with a neighboring trace that crosses the cut. On the left, the Section rectangle clips both the pair and the neighbor, leaving the neighbor as a stub at the edge. On the right, the Traces cut keeps the pair whole and removes the neighbor.</desc>
+        <text x="125" y="24" text-anchor="middle">Section</text>
+        <text x="395" y="24" text-anchor="middle">Traces</text>
+        <g fill="none" stroke-width="6" stroke-linejoin="round">
+          <path d="M40 110 H120 L135 95 H205" stroke="#b88a3c"/>
+          <path d="M40 130 H125 L140 115 H205" stroke="#b88a3c"/>
+          <path d="M160 180 V160 H210" stroke="#b88a3c"/>
+          <path d="M300 110 H385 L400 95 H480" stroke="#b88a3c"/>
+          <path d="M300 130 H390 L405 115 H480" stroke="#b88a3c"/>
+          <path d="M425 200 V160 H490" stroke="currentColor" stroke-opacity="0.25" stroke-dasharray="4 5"/>
+        </g>
+        <rect x="40" y="50" width="170" height="130" fill="none" stroke="#62cde8" stroke-width="2" stroke-dasharray="6 5"/>
+        <rect x="284" y="60" width="212" height="110" fill="none" stroke="#62cde8" stroke-width="2" stroke-dasharray="6 5"/>
+        <text x="125" y="230" text-anchor="middle" class="label-muted">neighbor left as a stub</text>
+        <text x="395" y="230" text-anchor="middle" class="label-muted">neighbor removed</text>
+      </svg>
+      <figcaption><b>Figure 2.</b> The same pair cut both ways. Section cuts a box you draw; Traces sizes the box from the picked nets and drops whatever it would chop.</figcaption>
+    </figure>
+    <p>Use Section when you want a region, such as a connector footprint and the copper around it. Use Traces when you want a route: a line that wanders out and back comes out whole, and no neighbor is left as a dangling stub to ring in the solve.</p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <p>It is an independent project, not affiliated with or endorsed by any commercial solver vendor.</p>
+    <p>NobuRF is free software under the <a href="https://github.com/Llompi/NobuRF-Public/blob/main/LICENSE">GNU AGPL-3.0</a>. The designs and results you make with it are yours. To build it into closed software, see <a href="https://github.com/Llompi/NobuRF-Public/blob/main/COMMERCIAL.md">commercial licenses</a>.</p>
+    <p>Privacy: NobuRF's solver runs in your browser, on your GPU or CPU, and this site never uploads your designs. The app keeps your latest design in this browser's storage. NobuRF has no ads, sets no cookies of its own, and doesn't track you across sites. The site is hosted on Cloudflare, which uses its cookie-free Web Analytics to count visits and measure page load times. If Cloudflare's bot protection flags a visit, it may set a security cookie. Fonts load from Google Fonts. Cloudflare and Google receive standard request details, such as your IP address. The AI design features aren't part of this site. They run from your own computer with your own API key, and they send your prompts to the AI provider you choose.</p>
+  </div>
+</footer>
+</body>
+</html>
