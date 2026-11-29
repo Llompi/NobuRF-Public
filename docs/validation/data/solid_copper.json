@@ -1,0 +1,298 @@
+{
+  "line": {
+    "what": "Pozar Ex. 3.7 line (W/h = 1, 0.5 mm alumina eps_r 9.9, lossless, PEC strip) on 0.05 mm edge cells, sheet and solid strips, against a 2D Laplace solve of the same cross-section (box 8, extrapolated to zero cell)",
+    "rows": [
+      {
+        "copper": "sheet",
+        "edge_cell_mm": 0.05,
+        "z_line_ohm": 49.117,
+        "eps_eff_2ghz": 6.6734,
+        "reference": {
+          "z0_ohm": 49.013,
+          "eps_eff": 6.6368,
+          "cell_0_005": {
+            "z0_ohm": 48.842,
+            "eps_eff": 6.6397
+          },
+          "box_halved_cell_0_005": {
+            "z0_ohm": 48.831,
+            "eps_eff": 6.6372
+          }
+        },
+        "z_error_pct": 0.213,
+        "eps_error_pct": 0.552,
+        "steps": 15100,
+        "warnings": []
+      },
+      {
+        "copper": "solid 0.035 mm",
+        "edge_cell_mm": 0.05,
+        "z_line_ohm": 47.544,
+        "eps_eff_2ghz": 6.492,
+        "reference": {
+          "z0_ohm": 47.589,
+          "eps_eff": 6.3977,
+          "cell_0_005": {
+            "z0_ohm": 47.487,
+            "eps_eff": 6.4089
+          },
+          "box_halved_cell_0_005": {
+            "z0_ohm": 47.475,
+            "eps_eff": 6.4061
+          }
+        },
+        "z_error_pct": -0.0954,
+        "eps_error_pct": 1.47,
+        "steps": 20100,
+        "warnings": [
+          "mesh: solid copper 0.035 mm thick sets the time step, so the run takes about 1.4 times the steps of sheet copper"
+        ]
+      },
+      {
+        "copper": "solid 0.1 mm",
+        "edge_cell_mm": 0.05,
+        "z_line_ohm": 45.725,
+        "eps_eff_2ghz": 6.2422,
+        "reference": {
+          "z0_ohm": 45.945,
+          "eps_eff": 6.1285,
+          "cell_0_005": {
+            "z0_ohm": 45.859,
+            "eps_eff": 6.1403
+          },
+          "box_halved_cell_0_005": {
+            "z0_ohm": 45.846,
+            "eps_eff": 6.1372
+          }
+        },
+        "z_error_pct": -0.48,
+        "eps_error_pct": 1.86,
+        "steps": 14800,
+        "warnings": []
+      },
+      {
+        "copper": "solid 0.2 mm",
+        "edge_cell_mm": 0.05,
+        "z_line_ohm": 44.004,
+        "eps_eff_2ghz": 5.9623,
+        "reference": {
+          "z0_ohm": 44.207,
+          "eps_eff": 5.8487,
+          "cell_0_005": {
+            "z0_ohm": 44.131,
+            "eps_eff": 5.8605
+          },
+          "box_halved_cell_0_005": {
+            "z0_ohm": 44.115,
+            "eps_eff": 5.8568
+          }
+        },
+        "z_error_pct": -0.459,
+        "eps_error_pct": 1.94,
+        "steps": 16800,
+        "warnings": []
+      }
+    ]
+  },
+  "reference_convergence": {
+    "what": "the 2D reference of the line on 0.005 mm and 0.0025 mm cells at the strip, and its first-order extrapolation",
+    "rows": [
+      {
+        "thickness_mm": 0,
+        "cell_0_005": {
+          "z0_ohm": 48.842,
+          "eps_eff": 6.6397
+        },
+        "cell_0_0025": {
+          "z0_ohm": 48.927,
+          "eps_eff": 6.6383
+        },
+        "extrapolated": {
+          "z0_ohm": 49.013,
+          "eps_eff": 6.6368
+        }
+      },
+      {
+        "thickness_mm": 0.035,
+        "cell_0_005": {
+          "z0_ohm": 47.487,
+          "eps_eff": 6.4089
+        },
+        "cell_0_0025": {
+          "z0_ohm": 47.538,
+          "eps_eff": 6.4033
+        },
+        "extrapolated": {
+          "z0_ohm": 47.589,
+          "eps_eff": 6.3977
+        }
+      },
+      {
+        "thickness_mm": 0.1,
+        "cell_0_005": {
+          "z0_ohm": 45.859,
+          "eps_eff": 6.1403
+        },
+        "cell_0_0025": {
+          "z0_ohm": 45.902,
+          "eps_eff": 6.1344
+        },
+        "extrapolated": {
+          "z0_ohm": 45.945,
+          "eps_eff": 6.1285
+        }
+      },
+      {
+        "thickness_mm": 0.2,
+        "cell_0_005": {
+          "z0_ohm": 44.131,
+          "eps_eff": 5.8605
+        },
+        "cell_0_0025": {
+          "z0_ohm": 44.169,
+          "eps_eff": 5.8546
+        },
+        "extrapolated": {
+          "z0_ohm": 44.207,
+          "eps_eff": 5.8487
+        }
+      }
+    ]
+  },
+  "pair": {
+    "what": "edge-coupled pair (W 0.3 mm, gap 0.15 mm, 0.2 mm of eps_r 4.4, lossless, PEC), sheet and 35 um solid: line impedances from the mixed-mode TDR against the 2D solve",
+    "rows": [
+      {
+        "copper": "sheet",
+        "differential_ohm": 94.99,
+        "common_ohm": 33.451,
+        "reference": {
+          "differential_ohm": 95.179,
+          "common_ohm": 33.089
+        },
+        "differential_error_pct": -0.198,
+        "common_error_pct": 1.09,
+        "steps": 5800,
+        "energy_decay_db": 60.2,
+        "warnings": []
+      },
+      {
+        "copper": "solid 0.035 mm",
+        "differential_ohm": 85.149,
+        "common_ohm": 32.004,
+        "reference": {
+          "differential_ohm": 86.192,
+          "common_ohm": 31.969
+        },
+        "differential_error_pct": -1.21,
+        "common_error_pct": 0.11,
+        "steps": 7400,
+        "energy_decay_db": 60.8,
+        "warnings": [
+          "mesh: solid copper 0.035 mm thick sets the time step, so the run takes about 1.4 times the steps of sheet copper"
+        ]
+      }
+    ]
+  },
+  "pair_reference": {
+    "what": "the pair's 2D reference (box 8, cells at the strips 0.005 and 0.0025 mm, extrapolated)",
+    "rows": [
+      {
+        "thickness_mm": 0,
+        "differentialOhm": 95.179,
+        "commonOhm": 33.089
+      },
+      {
+        "thickness_mm": 0.035,
+        "differentialOhm": 86.192,
+        "commonOhm": 31.969
+      }
+    ]
+  },
+  "line_without_offset": {
+    "what": "the solid lines of `line` from an earlier build of this change that left solid edges on their drawn lines (no thick-edge offset); same project otherwise. Kept to show what the offset corrects; compare with the references in `line` and `reference_convergence`",
+    "rows": [
+      {
+        "copper": "solid 0.035 mm",
+        "z_line_ohm": 46.278,
+        "eps_eff_2ghz": 6.5337,
+        "steps": 19800
+      },
+      {
+        "copper": "solid 0.1 mm",
+        "z_line_ohm": 44.94,
+        "eps_eff_2ghz": 6.2911,
+        "steps": 14000
+      },
+      {
+        "copper": "solid 0.2 mm",
+        "z_line_ohm": 43.411,
+        "eps_eff_2ghz": 6.0185,
+        "steps": 17700
+      }
+    ]
+  },
+  "loss": {
+    "what": "the line with copper strip and ground (smooth, 5.8e7 S/m), 35 um sheet and solid strip: conductor attenuation against Wheeler on a 2D solve of the thick strip",
+    "wheeler": {
+      "z0_ohm": 47.55,
+      "alpha_np_per_m_per_ohm": 18.878
+    },
+    "rows": [
+      {
+        "copper": "sheet, thickness 0.035 mm",
+        "z_line_ohm": 49.259,
+        "at": [
+          {
+            "f_ghz": 2,
+            "db_per_mm": 0.00063125,
+            "wheeler_db_per_mm": 0.0019132,
+            "error_pct": -67
+          },
+          {
+            "f_ghz": 4,
+            "db_per_mm": 0.0031841,
+            "wheeler_db_per_mm": 0.0027056,
+            "error_pct": 17.7
+          },
+          {
+            "f_ghz": 6,
+            "db_per_mm": 0.030461,
+            "wheeler_db_per_mm": 0.0033137,
+            "error_pct": 819
+          }
+        ],
+        "steps": 15000,
+        "warnings": []
+      },
+      {
+        "copper": "solid 0.035 mm",
+        "z_line_ohm": 47.707,
+        "at": [
+          {
+            "f_ghz": 2,
+            "db_per_mm": 0.0011691,
+            "wheeler_db_per_mm": 0.0019132,
+            "error_pct": -38.9
+          },
+          {
+            "f_ghz": 4,
+            "db_per_mm": 0.0030486,
+            "wheeler_db_per_mm": 0.0027056,
+            "error_pct": 12.7
+          },
+          {
+            "f_ghz": 6,
+            "db_per_mm": 0.017801,
+            "wheeler_db_per_mm": 0.0033137,
+            "error_pct": 437
+          }
+        ],
+        "steps": 20000,
+        "warnings": [
+          "mesh: solid copper 0.035 mm thick sets the time step, so the run takes about 1.4 times the steps of sheet copper"
+        ]
+      }
+    ]
+  }
+}

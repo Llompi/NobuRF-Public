@@ -1,0 +1,41 @@
+{
+  "solver": "openEMS",
+  "openems_version": "0.37.0.post1.dev87+gccb44721f",
+  "project": "kit-ro50-thru",
+  "loss_model": "lossless",
+  "provenance": {
+    "project_sha256": "e825ed56e615ec631c974b553f209bc761e5aacc87dad061dca64c932a03f8cc",
+    "converter_sha256": "2042ce44e582b4bc5ca33d34446f19ee80ca33ea609815121e059981c34608b3"
+  },
+  "level": {
+    "k": 1,
+    "edge_mm": 0.2,
+    "dielectric_cells": 4,
+    "max_cell_mm": 1.0,
+    "growth": 1.3,
+    "end_criteria_db": 60,
+    "pml_cells": 8,
+    "lines": {
+      "x": 77,
+      "y": 69,
+      "z": 42
+    }
+  },
+  "runs": [
+    {
+      "excited_port": "p1",
+      "wall_s": 34.0,
+      "cells": 211888,
+      "t_end_ns": 3.821,
+      "tail_db": -140.8
+    },
+    {
+      "excited_port": "p2",
+      "wall_s": 38.5,
+      "cells": 211888,
+      "t_end_ns": 3.821,
+      "tail_db": -141.1
+    }
+  ],
+  "solve_ms": 72500
+}

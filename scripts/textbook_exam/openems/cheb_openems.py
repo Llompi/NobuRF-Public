@@ -126,9 +126,9 @@ def main():
     res = dict(edge_mm=a.edge, dielectric_cells=a.dcells, cells=ncells, wall_s=round(w1 + w2, 1),
                z_ref_port1_at3=round(float(np.interp(3e9, f, z1.real)), 3), z_ref_port2_at3=round(float(np.interp(3e9, f, z2.real)), 3),
                band_ghz=[round(float(ok.min() / 1e9), 4), round(float(ok.max() / 1e9), 4)] if len(ok) else None,
-               centre_ghz=round(float((ok.min() + ok.max()) / 2e9), 4) if len(ok) else None,
+               center_ghz=round(float((ok.min() + ok.max()) / 2e9), 4) if len(ok) else None,
                gamma_at_3=round(float(np.interp(3e9, f, g)), 4), minima_ghz=mins,
-               centre_error_pct=round(float(((ok.min() + ok.max()) / 2e9 - 3) / 3 * 100), 3) if len(ok) else None)
+               center_error_pct=round(float(((ok.min() + ok.max()) / 2e9 - 3) / 3 * 100), 3) if len(ok) else None)
     out = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(out, f"{a.case}_e{a.edge}_d{a.dcells}.json"), "w") as fh:
         json.dump(res, fh, indent=1)

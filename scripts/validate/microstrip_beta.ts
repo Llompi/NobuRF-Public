@@ -27,7 +27,7 @@ import { readFileSync } from 'node:fs';
 import { parseProject } from '../../src/project/schema';
 import { rasterise } from '../../src/project/rasterise';
 import { CpuFdtd } from '../../src/engine/fdtd_cpu';
-import { timestepSec } from '../../src/engine/config';
+import { projectRunControl, timestepSec } from '../../src/engine/config';
 import { hammerstadJensenStatic, kirschningJansenEpsEff, pucelConductorLossNpPerM } from './closed_forms';
 
 const SPEED_OF_LIGHT_M_PER_S = 299_792_458;
@@ -76,7 +76,7 @@ const im = FREQUENCIES_GHZ.map(() => new Float64Array(rows.length));
 const a = project.analysis;
 new CpuFdtd(model).run(
   { fMinGHz: a.f_min_ghz, fMaxGHz: a.f_max_ghz, nFreq: a.n_freq, z0: project.ports[0].reference_impedance_ohm },
-  { maxSteps: a.stop.max_steps, stopAtEnergyDecayDb: a.stop.energy_decay_db, energyCheckEverySteps: 100 },
+  projectRunControl(a.stop, model.grid),
   {
     afterStep(step, sim) {
       const t = (step + 1) * dt; // E after step n is at (n + 1) dt

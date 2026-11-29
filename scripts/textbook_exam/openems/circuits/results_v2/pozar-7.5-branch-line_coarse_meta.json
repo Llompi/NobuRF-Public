@@ -1,0 +1,60 @@
+{
+ "project": "pozar-7.5-branch-line.json",
+ "res": "coarse",
+ "edge": 0.2,
+ "dcells": 4,
+ "per_lambda": 20,
+ "coarse_mm": 1.5911,
+ "eps_r": 3.55,
+ "tan_delta": 0.0,
+ "h_mm": 0.813,
+ "cells": 238564,
+ "min_cell_mm": 0.06667,
+ "ports": [
+  {
+   "box": "trace2",
+   "side": "-x",
+   "ref_plane_x_mm": -8.2482
+  },
+  {
+   "box": "trace3",
+   "side": "+x",
+   "ref_plane_x_mm": 8.2482
+  },
+  {
+   "box": "trace6",
+   "side": "+x",
+   "ref_plane_x_mm": 8.2482
+  },
+  {
+   "box": "trace5",
+   "side": "-x",
+   "ref_plane_x_mm": -8.2482
+  }
+ ],
+ "wall_s": [
+  334.2,
+  372.0,
+  330.2,
+  321.6,
+  154.6,
+  141.2
+ ],
+ "excitations": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "calibration_lines": 2,
+ "paths": {
+  "0": "<TEMP>\\oems_ckt_coarse_p1_a4pbzgw_",
+  "1": "<TEMP>\\oems_ckt_coarse_p2_yk92ps2d",
+  "2": "<TEMP>\\oems_ckt_coarse_p3_f24t7h80",
+  "3": "<TEMP>\\oems_ckt_coarse_p4_u5es9xna"
+ },
+ "cal_paths": {
+  "0": "<TEMP>\\oems_cal_coarse_p1_9u2d9tjv",
+  "2": "<TEMP>\\oems_cal_coarse_p3_ktdqz2uz"
+ }
+}

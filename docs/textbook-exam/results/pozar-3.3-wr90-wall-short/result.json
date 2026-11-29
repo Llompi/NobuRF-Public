@@ -1,0 +1,221 @@
+{
+  "project": "pozar-3.3-wr90-wall-short",
+  "ports": [
+    {
+      "id": "p1",
+      "z0_ohm": 50,
+      "node": {
+        "i": 43,
+        "j": 28
+      },
+      "excited": true
+    },
+    {
+      "id": "p2",
+      "z0_ohm": 50,
+      "node": {
+        "i": 123,
+        "j": 28
+      },
+      "excited": true
+    }
+  ],
+  "s_parameters": {
+    "file": "sparams.s2p",
+    "method": "full",
+    "max_passive_incident_ratio": 0.00009568623410669935,
+    "summary": [
+      {
+        "s": "S11",
+        "to": "p1",
+        "from": "p1",
+        "min_db": -2.576353752859557,
+        "min_at_ghz": 9.05,
+        "max_db": -0.4087606524260716,
+        "max_at_ghz": 9.7
+      },
+      {
+        "s": "S21",
+        "to": "p2",
+        "from": "p1",
+        "min_db": -23.57629495392606,
+        "min_at_ghz": 12.5,
+        "max_db": -12.496728456931198,
+        "max_at_ghz": 9.15
+      },
+      {
+        "s": "S12",
+        "to": "p1",
+        "from": "p2",
+        "min_db": -23.576294728302983,
+        "min_at_ghz": 12.5,
+        "max_db": -12.496728460992543,
+        "max_at_ghz": 9.15
+      },
+      {
+        "s": "S22",
+        "to": "p2",
+        "from": "p2",
+        "min_db": -2.5764182030048848,
+        "min_at_ghz": 9.05,
+        "max_db": -0.40874252993753646,
+        "max_at_ghz": 9.7
+      }
+    ]
+  },
+  "runs": [
+    {
+      "excited_port": "p1",
+      "zin": [
+        {
+          "f_ghz": 10,
+          "re_ohm": 203.37144498330002,
+          "im_ohm": 567.1297242493627
+        }
+      ],
+      "steps": 5800,
+      "energy_decay_db": 50.59690218102648,
+      "stopped_on_energy": true
+    },
+    {
+      "excited_port": "p2",
+      "zin": [
+        {
+          "f_ghz": 10,
+          "re_ohm": 203.3719091931416,
+          "im_ohm": 567.1286557775732
+        }
+      ],
+      "steps": 5800,
+      "energy_decay_db": 50.602544961881094,
+      "stopped_on_energy": true
+    }
+  ],
+  "solve_ms": 94713,
+  "self_check": {
+    "mesh_convergence": {
+      "mode": "off",
+      "unavailable": "off"
+    },
+    "checks": [
+      {
+        "name": "passivity",
+        "passed": true,
+        "marginal": false,
+        "worst": 1.00004,
+        "at_ghz": 9.95,
+        "limit": 1.02,
+        "detail": "largest singular value of S 1.0000 at 9.950 GHz (warns above 1.005, fails above 1.02)"
+      },
+      {
+        "name": "reciprocity",
+        "passed": true,
+        "marginal": false,
+        "worst": 2.92242e-9,
+        "at_ghz": 8,
+        "limit": 0.01,
+        "detail": "largest |S_ij - S_ji| 0.0000 (S12 vs S21 at 8.000 GHz) (warns above 0.005, fails above 0.01)"
+      },
+      {
+        "name": "energy_decay",
+        "passed": true,
+        "marginal": false,
+        "worst": 50.5969,
+        "at_ghz": null,
+        "limit": 50,
+        "detail": "least energy decay over 2 run(s): 50.6 dB (requested 50 dB)"
+      }
+    ],
+    "validated_envelope": [
+      {
+        "parameter": "substrate layers",
+        "value": "0",
+        "validated": "at most 1",
+        "inside": true,
+        "evidence": "every measured benchmark has one substrate: docs/validation.md section 7"
+      },
+      {
+        "parameter": "materials",
+        "value": "eps_r and tan delta, mu_r 1",
+        "validated": "eps_r and tan delta, mu_r 1",
+        "inside": true,
+        "evidence": "frequency-dependent and magnetic materials match the closed-form slab reflection and transmission coefficients within 6e-3, most within 2e-3 (docs/validation.md section 2.4), but no measured board or ferrite part has checked them yet"
+      },
+      {
+        "parameter": "band (GHz)",
+        "value": "8 to 12.5",
+        "validated": "2 to 8",
+        "inside": false,
+        "evidence": "the measured resonances that agree lie between 2.31 GHz (Chang 1986) and 7.5 GHz (Sheen 1990 patch): docs/validation.md section 7"
+      },
+      {
+        "parameter": "ports",
+        "value": "2 (lumped)",
+        "validated": "1 lumped",
+        "inside": false,
+        "evidence": "the measured benchmarks that agree are one-port patches with a lumped feed; the Sheen 1990 four-port branch-line coupler reads 7 to 9 % low, and the SMA edge launch and coax probe are checked against openEMS only (docs/validation.md sections 3.2, 7)"
+      },
+      {
+        "parameter": "copper model",
+        "value": "perfect conductor",
+        "validated": "perfect conductor",
+        "inside": true,
+        "evidence": "copper loss matches the Pozar 6.3 cavity wall Q within 0.3 %, but has no measured strip-loss benchmark yet (docs/validation.md sections 7.2, 7.3)"
+      },
+      {
+        "parameter": "copper edges",
+        "value": "axis-aligned",
+        "validated": "axis-aligned",
+        "inside": true,
+        "evidence": "every benchmark has axis-aligned copper; slanted or curved edges are staircased on the grid, which the mesh band measures but no benchmark has checked"
+      }
+    ]
+  },
+  "provenance": {
+    "noburf_project": 1,
+    "project_sha256": "8716c388eb3c47f9a93430b95546adc02f083ee86c88fd90c1272398efa82cd6",
+    "mesh": {
+      "nx": 167,
+      "ny": 57,
+      "nz": 39,
+      "dx_mm": 0.5,
+      "max_cell_mm": 0.9782641563073344,
+      "graded": true,
+      "courant": 0.5715767664977295,
+      "pml_cells": {
+        "xLow": 8,
+        "xHigh": 8,
+        "yLow": 8,
+        "yHigh": 8,
+        "zLow": 8,
+        "zHigh": 8
+      },
+      "signature": "e85e30ef9bee1a88"
+    },
+    "excitation": {
+      "fMinGHz": 8,
+      "fMaxGHz": 12.5,
+      "nFreq": 91,
+      "z0": 50
+    },
+    "excited_ports": [
+      "p1",
+      "p2"
+    ],
+    "components": [],
+    "run_control": {
+      "maxSteps": 150000,
+      "stopAtEnergyDecayDb": 50,
+      "energyCheckEverySteps": 100
+    },
+    "solver": "noburf 0.1.0 (WGSL on mesa software llvmpipe-llvm-20-1-2-256-bits- llvmpipe: Mesa 26.0.8-1ubuntu0.3 (LLVM 20.1.2))",
+    "git_commit": "2839878f6f1436402d722e4b2f41bc4f21c18704",
+    "tracked_files_modified": true,
+    "warnings": [
+      "$.vias[0]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.5 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+      "$.vias[1]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.5 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+      "outside the validated range: band (GHz) is 8 to 12.5 (validated: 2 to 8), so the model is unproven against measurement here. the measured resonances that agree lie between 2.31 GHz (Chang 1986) and 7.5 GHz (Sheen 1990 patch): docs/validation.md section 7",
+      "outside the validated range: ports is 2 (lumped) (validated: 1 lumped), so the model is unproven against measurement here. the measured benchmarks that agree are one-port patches with a lumped feed; the Sheen 1990 four-port branch-line coupler reads 7 to 9 % low, and the SMA edge launch and coax probe are checked against openEMS only (docs/validation.md sections 3.2, 7)"
+    ]
+  }
+}

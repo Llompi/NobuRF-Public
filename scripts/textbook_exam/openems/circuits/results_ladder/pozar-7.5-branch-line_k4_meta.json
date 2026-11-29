@@ -1,0 +1,60 @@
+{
+ "project": "pozar-7.5-branch-line.json",
+ "res": "k4",
+ "edge": 0.05,
+ "dcells": 16,
+ "per_lambda": 30,
+ "coarse_mm": 1.0608,
+ "eps_r": 3.55,
+ "tan_delta": 0.0,
+ "h_mm": 0.813,
+ "cells": 915600,
+ "min_cell_mm": 0.01667,
+ "ports": [
+  {
+   "box": "trace2",
+   "side": "-x",
+   "ref_plane_x_mm": -8.2482
+  },
+  {
+   "box": "trace3",
+   "side": "+x",
+   "ref_plane_x_mm": 8.2482
+  },
+  {
+   "box": "trace6",
+   "side": "+x",
+   "ref_plane_x_mm": 8.2482
+  },
+  {
+   "box": "trace5",
+   "side": "-x",
+   "ref_plane_x_mm": -8.2482
+  }
+ ],
+ "wall_s": [
+  215.7,
+  189.0,
+  180.0,
+  171.4,
+  124.7,
+  137.2
+ ],
+ "excitations": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "calibration_lines": 2,
+ "paths": {
+  "0": "/tmp/oems_ckt_k4_p1_35lvf77v",
+  "1": "/tmp/oems_ckt_k4_p2__e4dexkg",
+  "2": "/tmp/oems_ckt_k4_p3_b6hdv9w_",
+  "3": "/tmp/oems_ckt_k4_p4_ig2ld3t_"
+ },
+ "cal_paths": {
+  "0": "/tmp/oems_cal_k4_p1_vcbpxa1k",
+  "2": "/tmp/oems_cal_k4_p3_f1quvpk9"
+ }
+}

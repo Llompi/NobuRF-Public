@@ -1,0 +1,234 @@
+{
+  "project": "kit-ro50-line48",
+  "ports": [
+    {
+      "id": "p1",
+      "z0_ohm": 50,
+      "node": {
+        "i": 24,
+        "j": 35
+      },
+      "excited": true
+    },
+    {
+      "id": "p2",
+      "z0_ohm": 50,
+      "node": {
+        "i": 104,
+        "j": 35
+      },
+      "excited": true
+    }
+  ],
+  "s_parameters": {
+    "file": "sparams.s2p",
+    "method": "full",
+    "max_passive_incident_ratio": 0.0007439254950689822,
+    "summary": [
+      {
+        "s": "S11",
+        "to": "p1",
+        "from": "p1",
+        "min_db": -57.84026727781303,
+        "min_at_ghz": 0.65,
+        "max_db": -11.055374610864364,
+        "max_at_ghz": 6.45
+      },
+      {
+        "s": "S21",
+        "to": "p2",
+        "from": "p1",
+        "min_db": -0.3787948315981365,
+        "min_at_ghz": 6.45,
+        "max_db": 0.0014588253043917028,
+        "max_at_ghz": 0.25
+      },
+      {
+        "s": "S12",
+        "to": "p1",
+        "from": "p2",
+        "min_db": -0.378795255505387,
+        "min_at_ghz": 6.45,
+        "max_db": 0.0014588665452083076,
+        "max_at_ghz": 0.25
+      },
+      {
+        "s": "S22",
+        "to": "p2",
+        "from": "p2",
+        "min_db": -57.84067704427979,
+        "min_at_ghz": 0.65,
+        "max_db": -11.055373872264472,
+        "max_at_ghz": 6.45
+      }
+    ]
+  },
+  "runs": [
+    {
+      "excited_port": "p1",
+      "zin": [
+        {
+          "f_ghz": 0.5,
+          "re_ohm": 50.90695222047544,
+          "im_ohm": 0.3291676187019894
+        }
+      ],
+      "steps": 5800,
+      "energy_decay_db": 50.370883765120055,
+      "stopped_on_energy": true
+    },
+    {
+      "excited_port": "p2",
+      "zin": [
+        {
+          "f_ghz": 0.5,
+          "re_ohm": 50.90694101883288,
+          "im_ohm": 0.32918137111996876
+        }
+      ],
+      "steps": 5800,
+      "energy_decay_db": 50.37057096033571,
+      "stopped_on_energy": true
+    }
+  ],
+  "solve_ms": 8262,
+  "self_check": {
+    "mesh_convergence": {
+      "mode": "off",
+      "unavailable": "off"
+    },
+    "checks": [
+      {
+        "name": "passivity",
+        "passed": true,
+        "marginal": false,
+        "worst": 1.00147,
+        "at_ghz": 6.25,
+        "limit": 1.02,
+        "detail": "largest singular value of S 1.0015 at 6.250 GHz (warns above 1.005, fails above 1.02)"
+      },
+      {
+        "name": "reciprocity",
+        "passed": true,
+        "marginal": false,
+        "worst": 5.78936e-8,
+        "at_ghz": 0.25,
+        "limit": 0.01,
+        "detail": "largest |S_ij - S_ji| 0.0000 (S12 vs S21 at 0.250 GHz) (warns above 0.005, fails above 0.01)"
+      },
+      {
+        "name": "energy_decay",
+        "passed": true,
+        "marginal": false,
+        "worst": 50.3706,
+        "at_ghz": null,
+        "limit": 50,
+        "detail": "least energy decay over 2 run(s): 50.4 dB (requested 50 dB)"
+      }
+    ],
+    "validated_envelope": [
+      {
+        "parameter": "substrate layers",
+        "value": "1",
+        "validated": "at most 1",
+        "inside": true,
+        "evidence": "every measured benchmark has one substrate: docs/validation.md section 7"
+      },
+      {
+        "parameter": "eps_r of \"core\"",
+        "value": "3.55",
+        "validated": "2.2 to 2.33",
+        "inside": false,
+        "evidence": "measured benchmarks that agree: eps_r 2.2 (Sheen 1990 patch, -0.3 %) and 2.33 (Chang 1986 patches, -0.5 to +1.9 % on the three in section 7.1, -1.8 to +4.0 % on all six up to h/lambda_d 0.11). The alumina line (9.9) reads eps_eff 0.7 to 1.6 % high, so it is not included: docs/validation.md section 7"
+      },
+      {
+        "parameter": "thickness of \"core\" in wavelengths at 6.5 GHz",
+        "value": "0.0332",
+        "validated": "up to 0.1",
+        "inside": true,
+        "evidence": "Chang 1986 measured patches: within 4.0 % up to h/lambda_d 0.11 (1.8 % with the coax probe); above it NobuRF reads high with a lumped feed, +7.1 % at 0.125 and +10 to +16 % from 0.134 to 0.23 (docs/validation.md section 7.4)"
+      },
+      {
+        "parameter": "materials",
+        "value": "eps_r and tan delta, mu_r 1",
+        "validated": "eps_r and tan delta, mu_r 1",
+        "inside": true,
+        "evidence": "frequency-dependent and magnetic materials match the closed-form slab reflection and transmission coefficients within 6e-3, most within 2e-3 (docs/validation.md section 2.4), but no measured board or ferrite part has checked them yet"
+      },
+      {
+        "parameter": "band (GHz)",
+        "value": "0.25 to 6.5",
+        "validated": "2 to 8",
+        "inside": false,
+        "evidence": "the measured resonances that agree lie between 2.31 GHz (Chang 1986) and 7.5 GHz (Sheen 1990 patch): docs/validation.md section 7"
+      },
+      {
+        "parameter": "ports",
+        "value": "2 (lumped)",
+        "validated": "1 lumped",
+        "inside": false,
+        "evidence": "the measured benchmarks that agree are one-port patches with a lumped feed; the Sheen 1990 four-port branch-line coupler reads 7 to 9 % low, and the SMA edge launch and coax probe are checked against openEMS only (docs/validation.md sections 3.2, 7)"
+      },
+      {
+        "parameter": "copper model",
+        "value": "perfect conductor",
+        "validated": "perfect conductor",
+        "inside": true,
+        "evidence": "copper loss matches the Pozar 6.3 cavity wall Q within 0.3 %, but has no measured strip-loss benchmark yet (docs/validation.md sections 7.2, 7.3)"
+      },
+      {
+        "parameter": "copper edges",
+        "value": "axis-aligned",
+        "validated": "axis-aligned",
+        "inside": true,
+        "evidence": "every benchmark has axis-aligned copper; slanted or curved edges are staircased on the grid, which the mesh band measures but no benchmark has checked"
+      }
+    ]
+  },
+  "provenance": {
+    "noburf_project": 1,
+    "project_sha256": "f2425b6c6d28b0e4cc2de937e059eb3c729204e975f225aabac7bda568ff706d",
+    "mesh": {
+      "nx": 129,
+      "ny": 71,
+      "nz": 47,
+      "dx_mm": 0.16259999999999875,
+      "max_cell_mm": 0.9972220157181795,
+      "graded": true,
+      "courant": 0.5715767664977295,
+      "pml_cells": {
+        "xLow": 8,
+        "xHigh": 8,
+        "yLow": 8,
+        "yHigh": 8,
+        "zLow": 8,
+        "zHigh": 8
+      },
+      "signature": "2fe07243bfad4788"
+    },
+    "excitation": {
+      "fMinGHz": 0.25,
+      "fMaxGHz": 6.5,
+      "nFreq": 126,
+      "z0": 50
+    },
+    "excited_ports": [
+      "p1",
+      "p2"
+    ],
+    "components": [],
+    "run_control": {
+      "maxSteps": 60000,
+      "stopAtEnergyDecayDb": 50,
+      "energyCheckEverySteps": 100
+    },
+    "solver": "noburf 0.1.0 (WGSL on an NVIDIA laptop GPU, D3D12)",
+    "git_commit": "ed099444c6594747113b7a84fcb3db3534802c2b",
+    "tracked_files_modified": true,
+    "warnings": [
+      "outside the validated range: eps_r of \"core\" is 3.55 (validated: 2.2 to 2.33), so the model is unproven against measurement here. measured benchmarks that agree: eps_r 2.2 (Sheen 1990 patch, -0.3 %) and 2.33 (Chang 1986 patches, -0.5 to +1.9 % on the three in section 7.1, -1.8 to +4.0 % on all six up to h/lambda_d 0.11). The alumina line (9.9) reads eps_eff 0.7 to 1.6 % high, so it is not included: docs/validation.md section 7",
+      "outside the validated range: band (GHz) is 0.25 to 6.5 (validated: 2 to 8), so the model is unproven against measurement here. the measured resonances that agree lie between 2.31 GHz (Chang 1986) and 7.5 GHz (Sheen 1990 patch): docs/validation.md section 7",
+      "outside the validated range: ports is 2 (lumped) (validated: 1 lumped), so the model is unproven against measurement here. the measured benchmarks that agree are one-port patches with a lumped feed; the Sheen 1990 four-port branch-line coupler reads 7 to 9 % low, and the SMA edge launch and coax probe are checked against openEMS only (docs/validation.md sections 3.2, 7)"
+    ]
+  }
+}

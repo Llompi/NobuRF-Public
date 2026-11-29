@@ -51,6 +51,7 @@ export function parseExcellon(text: string, sourceName: string): DrillFile {
   let routing = false; // route mode (after G00)
   let toolDown = false;
   let cuts = 0; // straight segments since the last plunge
+  let sawHeader = false; // M48 read
   let inBody = false; // after the header's closing %
   const holes: DrillHole[] = [];
   const fail = (line: number, why: string): never => {
@@ -92,7 +93,9 @@ export function parseExcellon(text: string, sourceName: string): DrillFile {
     if (/^(INCH|M72)\b/.test(s)) return void (scale = 25.4);
     if (INERT.test(s)) {
       if (s === 'G05') routing = false;
-      if (s === '%' || s === 'M95') inBody = true;
+      // The header runs from M48 to its closing % (or M95); a stray % before M48 does not end it.
+      if (s === 'M48') sawHeader = true;
+      if ((s === '%' || s === 'M95') && sawHeader) inBody = true;
       if (/^T0+$/.test(s)) tool = null;
       return;
     }

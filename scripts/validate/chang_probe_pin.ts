@@ -25,6 +25,7 @@ import { readFileSync } from 'node:fs';
 import { parseProject } from '../../src/project/schema';
 import { rasterise } from '../../src/project/rasterise';
 import { CpuFdtd } from '../../src/engine/fdtd_cpu';
+import { projectRunControl } from '../../src/engine/config';
 import { portSpectrum } from '../../src/engine/port_dft';
 import { portCoefficients, portMeshFactors } from '../../src/engine/voxelize';
 import { solveProjectText } from '../noburf';
@@ -78,7 +79,7 @@ function solve(file: string, feed: 'lumped column' | 'pin'): number | null {
   }
   const a = project.analysis;
   const exc = { fMinGHz: a.f_min_ghz, fMaxGHz: a.f_max_ghz, nFreq: a.n_freq, z0 };
-  const samples = new CpuFdtd(model).run(exc, { maxSteps: a.stop.max_steps, stopAtEnergyDecayDb: a.stop.energy_decay_db, energyCheckEverySteps: 100 }, undefined, 0);
+  const samples = new CpuFdtd(model).run(exc, projectRunControl(a.stop, model.grid), undefined, 0);
   const spectrum = portSpectrum(samples, exc);
   return lowestPeak(spectrum.fGHz, spectrum.zRe);
 }

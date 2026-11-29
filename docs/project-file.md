@@ -60,7 +60,8 @@ is a complete project.
 - **Unknown keys are errors**, so a typo never silently does nothing. Every
   error names the JSON path, e.g. `$.mesh.cell: bare number 1 is not a length`.
 - x and y are board coordinates. z is the stackup, listed **bottom to top**;
-  copper layers are zero-thickness sheets between dielectric layers.
+  copper layers are zero-thickness sheets between dielectric layers, unless
+  the top or bottom one is drawn solid (see [Solid copper](#solid-copper)).
 
 ## Sections
 
@@ -68,13 +69,13 @@ is a complete project.
 | --- | --- |
 | `variables` | Named expressions, each with optional `min`, `max` and `locked`. Variables may use other variables. An edit that breaks a range or touches a locked variable is refused. |
 | `materials` | Dielectrics as `{ eps_r, tan_delta }` and conductors as `{ conductivity_s_per_m }`, added to the built-ins `FR-4`, `RO4003C`, `air`, `pec` and `copper` (5.8e7 S/m). A dielectric may also be magnetic and frequency-dependent: see [Materials that vary with frequency, and magnetic materials](#materials-that-vary-with-frequency-and-magnetic-materials). |
-| `stackup` | Layers bottom to top: `{ type: "copper", name, material, thickness? }` or `{ type: "dielectric", name, material, thickness }`. A copper layer's `thickness` (default 35 µm, 1 oz) only sets its edge loss; the copper is still drawn as a sheet. |
+| `stackup` | Layers bottom to top: `{ type: "copper", name, material, thickness?, solid? }` or `{ type: "dielectric", name, material, thickness }`. A copper layer is a sheet, its `thickness` (default 35 µm, 1 oz) setting only its edge loss, unless the layer is the top or bottom one and has `solid: true` ([Solid copper](#solid-copper)). |
 | `board.outline` | Polygon; dielectric exists only inside it. |
 | `geometry` | Per copper layer, shapes painted in order: `op: "add"` makes copper, `op: "cut"` removes it (slots, notches). A cut removes the copper strictly inside it, plus any part of its outline that lies on the outline of an earlier add. A notch or chamfer drawn from a patch edge therefore opens that edge, while a slot inside the patch keeps copper along its rim. |
 | `ports` | One or more lumped ports with unique ids: `{ id, x, y, between: [layer, layer], reference_impedance_ohm }` (optionally `kind: "lumped"`), SMA connectors on board edges, or coax probes through the ground plane, mixed freely: see [Coax feeds](#coax-feeds-sma-connector-and-probe-through-the-ground). A lumped port may add `deembed: { length }` to remove itself and that much of its feed line from the results: see [De-embedding](#de-embedding-a-port). |
 | `components` | Optional lumped resistors, inductors and capacitors (SMD parts, matching networks): see [Lumped components](#lumped-components). |
 | `boundaries` | Per face (`x_min` … `z_max`): `{ type: "pml", cells }` or `{ type: "pec" }`. |
-| `mesh` | `cell` and `air_margin_cells: { xy, below, above }` (each at least 1, in multiples of `cell`). Without `graded` the cells are uniform cubes of `cell`. With `graded: { edge_cell, dielectric_cells, max_growth }`, see below. `conformal: true` models slanted and curved copper edges by the part of each cell they cover ([conformal.md](conformal.md)). |
+| `mesh` | `cell` and `air_margin_cells: { xy, below, above }` (each at least 1, in multiples of `cell`). Without `graded` the cells are uniform cubes of `cell`. With `graded: { edge_cell, dielectric_cells, max_growth }` and optional `local_refine_cost`, see below. `conformal: true` models slanted and curved copper edges by the part of each cell they cover ([conformal.md](conformal.md)). |
 | `analysis` | Band (`f_min_ghz`, `f_max_ghz`, `n_freq`), `loss_reference_ghz` (where `eps_r` and `tan_delta` hold exactly for a material without its own `at_ghz`), `stop: { energy_decay_db, max_steps }`, and optional `excite`: the ids of the ports to excite (default: every port). |
 | `outputs` | `zin_at_ghz`: frequencies at which `result.json` reports Z_in. Optional `far_field_ghz`: 1 to 16 frequencies inside the band at which to compute the far field (writes `far_field.json`). Optional `array_excitation`: with several ports, the amplitude and phase of each port's source in that far field (see [Far field of an array](#far-field-of-an-array)). Optional `near_field_mm`: 1 to 4 heights above the top copper for a near-field scan (workbench only, see below). Optional `differential_pairs`: ports read as differential pairs, `{ id, positive, negative, differential_ohm?, common_ohm? }` per pair end (writes `differential.json`; see [differential-pairs.md](differential-pairs.md)). |
 
@@ -146,8 +147,17 @@ the method and its limits: [deembedding.md](deembedding.md).
 A lumped port is a 50 Ω source in one column of the grid. A real board is fed
 through a connector or a coax probe, and the transition changes Z_in (about
 30 Ω more capacitive on the validation patch; [validation.md](validation.md)
-section 3.2). Two port kinds model the coax in the grid instead, as metal and
-PTFE, with the wave launched and read on the coax line itself:
+section 3.2). A lumped port also acts as a thin wire about as wide as the
+cells around it, so its own inductance depends on the mesh: each halving of
+those cells adds about mu0 h ln 2 / 2 pi, 0.14 nH per mm of port height (for
+a 1.6 mm board, 0.22 nH or 8 Ω at 6 GHz). The resonance (the Re Z peak) does
+not move, but S11 depth and match do, so a lumped port's S11 changes a little
+on every mesh refinement instead of converging. openEMS shows the same (a one-off run, not in the repository): on the
+Chang 10.5 × 7 mm patch (h 3.175 mm), port cells of 0.4 and about 0.8 mm
+differ by 0.41 nH against 0.44 nH from the formula, and on an identical grid
+NobuRF and openEMS lumped ports agree within 0.05 nH. Two port kinds model the
+coax in the grid instead, as metal and PTFE, with the wave launched and read
+on the coax line itself, so they have no such term:
 
 ```json
 "ports": [
@@ -498,13 +508,33 @@ beside the edge, where another edge, a port, a component or a
 refinement lies outside the copper within 1.5 edge cells (a narrow gap or a
 port beside the edge) or inside it within half an edge cell of the moved
 line, where another edge at the same place cannot move, where the settled
-cell outside the moved line is outside 0.5 to 1.2 edge cells or no more than
-twice the line's depth inside the drawn edge (the copper would then reach a
-cell past the drawn edge), where the cell inside it is under half an edge
-cell, and with `mesh.conformal`. A step in width (an edge on another line with
+cell outside the moved line is outside 0.5 to 1.2 edge cells, where that cell
+is no more than twice the distance the line moved in (copper is marked at each
+cell edge's midpoint, so the copper would then reach a cell past the drawn
+edge), where the cell inside the moved line is under half an edge cell, and
+with `mesh.conformal`. A step in width (an edge on another line with
 its copper on the same side, whose span lies wholly beside this edge's span)
 only bounds the cell the offset is solved for, so its line needs only 0.5
-edge cell outside the moved line instead of the 1.5-cell clearance. Uniform meshes are
+edge cell outside the moved line instead of the 1.5-cell clearance. Edges closer than `edge_cell / 4` (the local edge cell's quarter where it is refined) to another line share
+a merged line between them and are named in their own warning. An edge
+kept only for spacing (a gap, step or strip too narrow in edge cells, or z
+cells under a quarter of the edge cell and none over it) gets a halved edge
+cell around it, along its axis and in z at its layer, and the mesh is built
+again, up to `edge_cell / 4`; refinement that does not correct its edge is
+dropped. Because z is shared, finer z cells at a layer can refine that layer's
+other edges too, so the cost grows with the copper on the layer. That
+refinement is limited to runs at most `local_refine_cost` times as long as
+without it (default 2; cells over the smallest cell, which sets the time step;
+1 turns it off); past that the mesh keeps `edge_cell` there and a warning says
+what it would cost. One halving is tried first and a second only if the first
+fits; each level is taken whole or not at all. Since a halving usually halves
+the time step, the default mostly applies where the smallest cell is already
+well under `edge_cell` (on random stepped lines it would cost 3.5 to 3.7 times
+and is dropped), and the second halving is rarely within it. `max_steps` grows
+with the shorter time step, so a refined run covers the same time. The 2 is a cost choice: one halving of the time step,
+where halving `edge_cell` everywhere costs 8 to 16 times. Over the repository's
+graded projects the default changes two meshes (the Pozar binomial and
+Chebyshev transformers, about 1.8 and 1.55 times the run). Uniform meshes are
 unchanged. Cells are `edge_cell` at copper edges and copper layers, at most a
 dielectric's thickness over `dielectric_cells` inside it, and grow by at most
 `max_growth` per cell up to `cell`. Every edge that keeps its drawn line is
@@ -519,6 +549,53 @@ mirror, a 90 degree turn and a shift of the board. The time step follows the sma
 so a 0.05 mm gap costs steps; `result.json` records the smallest and largest cell.
 Slanted and curved edges staircase on the lines around them unless
 `mesh.conformal` is true ([conformal.md](conformal.md)); the two combine.
+
+## Solid copper
+
+```json
+{ "type": "copper", "name": "top", "material": "copper", "thickness": "35 um", "solid": true }
+```
+
+A sheet has no thickness, so it misses the field between the side walls
+of real copper. On one line that is a few percent (35 µm makes Pozar's
+50 Ω alumina line 2.9 % lower in Z0 and 3.6 % lower in εeff, by a 2D
+field solve), and on a tight pair it is more: the odd mode lives in the
+gap between the walls. `solid: true` draws the copper as a solid of its
+`thickness`, outward from the board, so up from the top layer and down
+from the bottom one. The mesh gets a line at both faces, and every node
+the copper touches is metal from one face to the other. Like a sheet's
+edge, a solid's edge on the Yee grid acts some way past its last node, so
+its line also goes that offset inside the copper; the offset is solved
+the same way, on the grid's own cells, against the exact field of a
+semi-infinite slab of the copper's thickness (`thickSlabField` in
+`src/engine/yee_edge.ts`, from its Schwarz–Christoffel map). It is 0.3535
+cell at zero thickness, the sheet's value, and falls as the copper gets
+thicker: 0.26 cell at a third of a cell, 0.20 at one cell.
+
+- It needs a graded mesh. The solid is one cell tall, however thick, so
+  copper thinner than `edge_cell` becomes the smallest cell and sets the
+  time step: 35 µm copper on 0.05 mm edge cells takes about 1.4 times the
+  steps of a sheet. A warning says how much. Copper more than six edge
+  cells thick is refused, since its edge offset is not solved past that.
+  Close to that limit, an edge whose neighboring cell the grading makes
+  smaller than `edge_cell` keeps its drawn line, and the warning says so.
+- The z cells next to both faces are `edge_cell`, held as beside a sheet,
+  so the edge offset holds for thin copper too.
+- The air margin above a top solid (below a bottom one) is measured from
+  its outer face.
+- With a conductor, both faces carry the surface impedance of
+  [Conductor loss](#conductor-loss), with the edge factor on their
+  outermost edges. The side walls are lossless. This loss is not validated
+  yet (see validation.md), and a warning says so; solid copper also sits
+  outside the validated envelope of the accuracy check.
+- Only the first and last layers of the stackup can be solid copper. An inner layer would
+  have to push dielectric aside, which the material slabs cannot hold yet.
+  `mesh.conformal` and SMA connectors or coax probes on a solid layer are
+  refused for now.
+
+Ports, components and vias attach to the face next to the board, as on a
+sheet. See [validation.md](validation.md) for the checks against a 2D field
+solve.
 
 ## Conductor loss
 

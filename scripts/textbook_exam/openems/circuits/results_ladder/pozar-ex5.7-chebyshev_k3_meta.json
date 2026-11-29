@@ -1,0 +1,44 @@
+{
+ "project": "pozar-ex5.7-chebyshev.json",
+ "res": "k3",
+ "edge": 0.06666666666666667,
+ "dcells": 12,
+ "per_lambda": 30,
+ "coarse_mm": 1.0608,
+ "eps_r": 3.55,
+ "tan_delta": 0.0,
+ "h_mm": 0.813,
+ "cells": 591840,
+ "min_cell_mm": 0.02222,
+ "ports": [
+  {
+   "box": "trace1",
+   "side": "-x",
+   "ref_plane_x_mm": -22.9703
+  },
+  {
+   "box": "trace5",
+   "side": "+x",
+   "ref_plane_x_mm": 22.9703
+  }
+ ],
+ "wall_s": [
+  68.1,
+  79.5,
+  73.6,
+  71.2
+ ],
+ "excitations": [
+  1,
+  2
+ ],
+ "calibration_lines": 2,
+ "paths": {
+  "0": "/tmp/oems_ckt_k3_p1_1lyjgl6e",
+  "1": "/tmp/oems_ckt_k3_p2_j_8m0kh8"
+ },
+ "cal_paths": {
+  "0": "/tmp/oems_cal_k3_p1_e8pr_39d",
+  "1": "/tmp/oems_cal_k3_p2_wj2cvihl"
+ }
+}

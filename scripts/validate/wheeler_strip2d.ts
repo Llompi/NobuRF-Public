@@ -40,21 +40,35 @@ function gradedLines(points: number[], fine: number): number[] {
   return lines;
 }
 
-interface Strip { widthMm: number; thicknessMm: number; heightMm: number; boxWidthMm: number; boxHeightMm: number }
+interface Strip {
+  widthMm: number; thicknessMm: number; heightMm: number; boxWidthMm: number; boxHeightMm: number;
+  /** An edge-coupled pair instead of one strip: two strips this far apart, both at 1 V (even) or at +1 and -1 V (odd). */
+  pair?: { gapMm: number; odd: boolean };
+}
 
-/** Capacitance per length over eps0 of the strip at 1 V in a grounded box, substrate eps below heightMm. */
+/**
+ * Capacitance per length over eps0 of the strip at 1 V in a grounded box,
+ * substrate eps below heightMm. For a pair, the capacitance per line of
+ * the mode (half the field energy at the mode's voltages).
+ */
 export function stripCapacitance(s: Strip, epsR: number, fineMm: number): number {
-  const xs = gradedLines([-s.boxWidthMm / 2, -s.widthMm / 2, s.widthMm / 2, s.boxWidthMm / 2], fineMm);
+  // Strips as [left, right, volts].
+  const pitch = s.pair ? s.pair.gapMm + s.widthMm : 0;
+  const strips: Array<[number, number, number]> = s.pair
+    ? [[-pitch / 2 - s.widthMm / 2, -pitch / 2 + s.widthMm / 2, s.pair.odd ? -1 : 1], [pitch / 2 - s.widthMm / 2, pitch / 2 + s.widthMm / 2, 1]]
+    : [[-s.widthMm / 2, s.widthMm / 2, 1]];
+  const xs = gradedLines([-s.boxWidthMm / 2, ...strips.flatMap(([a, b]) => [a, b]), s.boxWidthMm / 2], fineMm);
   const ys = gradedLines([0, s.heightMm, s.heightMm + s.thicknessMm, s.boxHeightMm], fineMm);
   const [nx, ny] = [xs.length, ys.length];
   const tol = 1e-9;
   const v = new Float64Array(nx * ny);
   const fixed = new Uint8Array(nx * ny);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const onStrip = Math.abs(xs[i]) <= s.widthMm / 2 + tol && ys[j] >= s.heightMm - tol && ys[j] <= s.heightMm + s.thicknessMm + tol;
-    if (onStrip || i === 0 || j === 0 || i === nx - 1 || j === ny - 1) {
+    const inLayer = ys[j] >= s.heightMm - tol && ys[j] <= s.heightMm + s.thicknessMm + tol;
+    const strip = inLayer ? strips.find(([a, b]) => xs[i] >= a - tol && xs[i] <= b + tol) : undefined;
+    if (strip || i === 0 || j === 0 || i === nx - 1 || j === ny - 1) {
       fixed[i + nx * j] = 1;
-      v[i + nx * j] = onStrip ? 1 : 0;
+      v[i + nx * j] = strip ? strip[2] : 0;
     }
   }
   // Links of the 5-point stencil with their weights, built cell by cell.
@@ -104,7 +118,7 @@ export function stripCapacitance(s: Strip, epsR: number, fineMm: number): number
   }
   let energy = 0;
   for (let l = 0; l < from.length; l++) energy += weight[l] * (v[from[l]] - v[to[l]]) ** 2;
-  return energy;
+  return energy / strips.length;
 }
 
 /** Z0 and alpha_c / Rs (Np/m per ohm) of the boxed thick strip. */

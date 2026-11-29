@@ -66,6 +66,11 @@ export interface FixedInterval {
   start: number;
   end: number;
   maxCellMm: number;
+  /**
+   * One cell from start to end with no lines inside (solid copper), and no
+   * pull on the cells beside it: they follow the field without it.
+   */
+  oneCell?: boolean;
 }
 
 /** A point (e.g. a copper edge) where cells may be at most `cellMm`, growing away from it. */
@@ -119,7 +124,7 @@ export function gradedLines(intervals: FixedInterval[], options: GradingOptions,
   const sizeAt = (u: number, skip = -1): number => {
     let s = options.maxCellMm;
     for (let j = 0; j < intervals.length; j++) {
-      if (j === skip) continue;
+      if (j === skip || intervals[j].oneCell) continue;
       const { start, end } = intervals[j];
       s = Math.min(s, u < start ? lowEnds[j] + slope * (start - u) : u > end ? highEnds[j] + slope * (u - end) : limits[j]);
     }
@@ -127,7 +132,8 @@ export function gradedLines(intervals: FixedInterval[], options: GradingOptions,
     return s;
   };
   // Midpoint samples fine enough that one sample spans at most an eighth of the smallest cell.
-  const smallestSize = () => Math.min(...limits, ...lowEnds, ...highEnds, ...refinements.map((r) => r.cellMm));
+  const graded = limits.filter((_, j) => !intervals[j].oneCell);
+  const smallestSize = () => Math.min(...graded, ...lowEnds, ...highEnds, ...refinements.map((r) => r.cellMm));
   /** Lines strictly inside [start, end], where the running integral of 1/s (midpoint rule) crosses k/n of its total. */
   const place = (start: number, end: number, smallest: number): number[] => {
     const samples = Math.min(1 << 20, Math.max(256, Math.ceil((8 * (end - start)) / smallest)));
@@ -150,12 +156,13 @@ export function gradedLines(intervals: FixedInterval[], options: GradingOptions,
   for (let round = 0; ; round++) {
     if (round === maxRounds) throw new Error(`gradedLines: interval end cells still changing after ${maxRounds} rounds`);
     const smallest = smallestSize();
-    const cells = intervals.map(({ start, end }) => {
-      const nodes = [start, ...place(start, end, smallest), end];
+    const cells = intervals.map(({ start, end, oneCell }) => {
+      const nodes = [start, ...(oneCell ? [] : place(start, end, smallest)), end];
       return { first: nodes[1] - start, last: end - nodes[nodes.length - 2] };
     });
     let changed = false;
     for (let j = 0; j + 1 < intervals.length; j++) {
+      if (intervals[j].oneCell || intervals[j + 1].oneCell) continue;
       const [below, above] = [cells[j].last, cells[j + 1].first];
       if (below > growth * above && above < lowEnds[j + 1]) [lowEnds[j + 1], changed] = [above, true];
       if (above > growth * below && below < highEnds[j]) [highEnds[j], changed] = [below, true];
@@ -165,7 +172,7 @@ export function gradedLines(intervals: FixedInterval[], options: GradingOptions,
 
   const smallest = smallestSize();
   const lines: number[] = [intervals[0].start];
-  for (const { start, end } of intervals) lines.push(...place(start, end, smallest), end);
+  for (const { start, end, oneCell } of intervals) lines.push(...(oneCell ? [] : place(start, end, smallest)), end);
   return Float64Array.from(lines);
 }
 
@@ -188,14 +195,16 @@ export function gradedLines(intervals: FixedInterval[], options: GradingOptions,
  * went, where it was], so the caller can warn.
  */
 export function mergeFixedLines(
-  values: number[], mergeMm: number, { pinned = [], preferred = [] }: { pinned?: number[]; preferred?: number[] } = {},
+  values: number[], mergeMm: number | ((at: number) => number), { pinned = [], preferred = [] }: { pinned?: number[]; preferred?: number[] } = {},
 ): { lines: number[]; merged: Array<[number, number]> } {
   const sorted = [...new Set(values)].sort((a, b) => a - b);
+  /** The merge distance between two values: the smaller of theirs, so it is symmetric. */
+  const within = (a: number, b: number) => (typeof mergeMm === 'number' ? mergeMm : Math.min(mergeMm(a), mergeMm(b)));
   const middle = (group: number[]) => (group.length === 0 ? undefined : (group[0] + group[group.length - 1]) / 2);
   /** One line for values within `mergeMm` of each other: the pin, else the middle of the preferred, else the middle. */
   const oneLine = (group: number[]): number => {
     const pin = group.filter((v) => pinned.includes(v));
-    if (pin.length > 1) throw new Error(`mesh lines ${pin.join(' and ')} must both stay exact but are closer than ${mergeMm} mm`);
+    if (pin.length > 1) throw new Error(`mesh lines ${pin.join(' and ')} must both stay exact but are closer than ${within(pin[0], pin[1])} mm`);
     return pin[0] ?? middle(group.filter((v) => preferred.includes(v))) ?? middle(group)!;
   };
   /** Runs of sorted values whose neighbours are at most `mergeMm` apart. */
@@ -203,7 +212,7 @@ export function mergeFixedLines(
     const out: number[][] = [];
     for (const v of list) {
       const run = out[out.length - 1];
-      if (run && v - run[run.length - 1] <= mergeMm) run.push(v);
+      if (run && v - run[run.length - 1] <= within(run[run.length - 1], v)) run.push(v);
       else out.push([v]);
     }
     return out;
@@ -212,7 +221,7 @@ export function mergeFixedLines(
   const merged: Array<[number, number]> = [];
   for (const group of chains(sorted)) {
     let kept: number[];
-    if (group[group.length - 1] - group[0] <= mergeMm) {
+    if (group[group.length - 1] - group[0] <= within(group[0], group[group.length - 1])) {
       kept = [oneLine(group)];
     } else {
       // Anchors more than mergeMm apart (each merged anchor lies within its run, so runs stay apart), then even fill.
@@ -221,7 +230,7 @@ export function mergeFixedLines(
       kept = [anchors[0]];
       for (let n = 1; n < anchors.length; n++) {
         const [a, b] = [anchors[n - 1], anchors[n]];
-        const gaps = Math.max(1, Math.floor((b - a) / mergeMm));
+        const gaps = Math.max(1, Math.floor((b - a) / within(a, b)));
         for (let m = 1; m <= gaps; m++) kept.push(m === gaps ? b : a + ((b - a) * m) / gaps);
       }
     }

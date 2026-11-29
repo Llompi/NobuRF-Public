@@ -1,0 +1,186 @@
+{
+  "binomial": [
+    {
+      "case": "binomial",
+      "source": "Pozar Ex. 5.6",
+      "quantity": "Centre of the matched band (|Gamma| <= 0.1)",
+      "book": 3.0,
+      "nobu": 2.8820990381261296,
+      "unit": "GHz",
+      "error_pct": -3.9300320624623484,
+      "verdict": "close",
+      "note": "Sections 54.5, 70.7, 91.7 ohm. Band 1.47 to 4.29 GHz.",
+      "absolute": false,
+      "extra": {
+        "gamma_at_f0": 0.027206805092230224
+      },
+      "post_hoc": false
+    },
+    {
+      "case": "binomial",
+      "source": "Pozar Ex. 5.6",
+      "quantity": "Centre, midway between the outermost |Gamma| minima",
+      "book": 3.0,
+      "nobu": 2.725,
+      "unit": "GHz",
+      "error_pct": -9.166666666666664,
+      "verdict": "fail",
+      "note": "Minima at 1.55 and 3.90 GHz. Metric chosen after the first run; not counted. |Gamma| at 3.0 GHz: 0.027.",
+      "absolute": false,
+      "extra": {},
+      "post_hoc": true
+    },
+    {
+      "case": "binomial",
+      "source": "Pozar Ex. 5.6",
+      "quantity": "Worst |Gamma| over the book's band (71 %, 1.93 to 4.07 GHz)",
+      "book": 0.05,
+      "nobu": 0.0661461559849667,
+      "unit": "",
+      "error_pct": 0.0161461559849667,
+      "verdict": "close",
+      "note": "Book: |Gamma| <= 0.05 across the band. |Gamma| at 3.0 GHz: 0.027.",
+      "absolute": true,
+      "extra": {},
+      "post_hoc": false
+    }
+  ],
+  "chebyshev": [
+    {
+      "case": "chebyshev",
+      "source": "Pozar Ex. 5.7",
+      "quantity": "Centre of the matched band (|Gamma| <= 0.1)",
+      "book": 3.0,
+      "nobu": 2.8372838231737716,
+      "unit": "GHz",
+      "error_pct": -5.42387256087428,
+      "verdict": "fail",
+      "note": "Sections 57.5, 70.7, 87.0 ohm. Band 1.18 to 4.50 GHz.",
+      "absolute": false,
+      "extra": {
+        "gamma_at_f0": 0.033749870308478494
+      },
+      "post_hoc": false
+    },
+    {
+      "case": "chebyshev",
+      "source": "Pozar Ex. 5.7",
+      "quantity": "Centre, midway between the outermost |Gamma| minima",
+      "book": 3.0,
+      "nobu": 2.725,
+      "unit": "GHz",
+      "error_pct": -9.166666666666664,
+      "verdict": "fail",
+      "note": "Minima at 1.55 and 3.90 GHz. Metric chosen after the first run; not counted. |Gamma| at 3.0 GHz: 0.034.",
+      "absolute": false,
+      "extra": {},
+      "post_hoc": true
+    },
+    {
+      "case": "chebyshev",
+      "source": "Pozar Ex. 5.7",
+      "quantity": "Worst |Gamma| over the book's band (101 %, 1.49 to 4.51 GHz)",
+      "book": 0.05,
+      "nobu": 0.1001466432670219,
+      "unit": "",
+      "error_pct": 0.050146643267021895,
+      "verdict": "fail",
+      "note": "Book: |Gamma| <= 0.05 across the band. |Gamma| at 3.0 GHz: 0.034.",
+      "absolute": true,
+      "extra": {},
+      "post_hoc": false
+    }
+  ],
+  "binomial-r2": [
+    {
+      "case": "binomial-r2",
+      "source": "Pozar Ex. 5.6",
+      "quantity": "Centre of the matched band (|Gamma| <= 0.1)",
+      "book": 3.0,
+      "nobu": 2.845763101419475,
+      "unit": "GHz",
+      "error_pct": -5.141229952684172,
+      "verdict": "fail",
+      "note": "Sections 54.5, 70.7, 91.7 ohm. Band 1.42 to 4.27 GHz.",
+      "absolute": false,
+      "extra": {
+        "gamma_at_f0": 0.022007562265421096
+      },
+      "post_hoc": false
+    },
+    {
+      "case": "binomial-r2",
+      "source": "Pozar Ex. 5.6",
+      "quantity": "Centre, midway between the outermost |Gamma| minima",
+      "book": 3.0,
+      "nobu": 3.25,
+      "unit": "GHz",
+      "error_pct": 8.333333333333334,
+      "verdict": "fail",
+      "note": "Minima at 3.10 and 3.40 GHz. Metric chosen after the first run; not counted. |Gamma| at 3.0 GHz: 0.022.",
+      "absolute": false,
+      "extra": {},
+      "post_hoc": true
+    },
+    {
+      "case": "binomial-r2",
+      "source": "Pozar Ex. 5.6",
+      "quantity": "Worst |Gamma| over the book's band (71 %, 1.93 to 4.07 GHz)",
+      "book": 0.05,
+      "nobu": 0.06995773950169375,
+      "unit": "",
+      "error_pct": 0.019957739501693744,
+      "verdict": "close",
+      "note": "Book: |Gamma| <= 0.05 across the band. |Gamma| at 3.0 GHz: 0.022.",
+      "absolute": true,
+      "extra": {},
+      "post_hoc": false
+    }
+  ],
+  "chebyshev-r2": [
+    {
+      "case": "chebyshev-r2",
+      "source": "Pozar Ex. 5.7",
+      "quantity": "Centre of the matched band (|Gamma| <= 0.1)",
+      "book": 3.0,
+      "nobu": 2.9638544223702907,
+      "unit": "GHz",
+      "error_pct": -1.2048525876569756,
+      "verdict": "pass",
+      "note": "Sections 57.5, 70.7, 87.0 ohm. Band 1.29 to 4.64 GHz.",
+      "absolute": false,
+      "extra": {
+        "gamma_at_f0": 0.008980327148915035
+      },
+      "post_hoc": false
+    },
+    {
+      "case": "chebyshev-r2",
+      "source": "Pozar Ex. 5.7",
+      "quantity": "Centre, midway between the outermost |Gamma| minima",
+      "book": 3.0,
+      "nobu": 3.0,
+      "unit": "GHz",
+      "error_pct": 0.0,
+      "verdict": "pass",
+      "note": "Minima at 1.75 and 4.25 GHz. Metric chosen after the first run; not counted. |Gamma| at 3.0 GHz: 0.009.",
+      "absolute": false,
+      "extra": {},
+      "post_hoc": true
+    },
+    {
+      "case": "chebyshev-r2",
+      "source": "Pozar Ex. 5.7",
+      "quantity": "Worst |Gamma| over the book's band (101 %, 1.49 to 4.51 GHz)",
+      "book": 0.05,
+      "nobu": 0.06426546929484636,
+      "unit": "",
+      "error_pct": 0.014265469294846359,
+      "verdict": "close",
+      "note": "Book: |Gamma| <= 0.05 across the band. |Gamma| at 3.0 GHz: 0.009.",
+      "absolute": true,
+      "extra": {},
+      "post_hoc": false
+    }
+  ]
+}

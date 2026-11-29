@@ -13,6 +13,7 @@
  *   npx tsx scripts/validate/lumped_components.ts   -> docs/validation/data/lumped_components.json
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { projectRunControl } from '../../src/engine/config';
 import { CpuFdtd } from '../../src/engine/fdtd_cpu';
 import { componentImpedance, type ComponentValues } from '../../src/engine/lumped';
 import { divide, multiply, scatteringMatrix, type Complex, type ScatteringResult } from '../../src/engine/port_dft';
@@ -56,8 +57,9 @@ function solve(json: Record<string, any>): ScatteringResult {
   const project = parseProject(json);
   const a = project.analysis;
   const exc = { fMinGHz: a.f_min_ghz, fMaxGHz: a.f_max_ghz, nFreq: a.n_freq, z0: 50 };
-  const control = { maxSteps: a.stop.max_steps, stopAtEnergyDecayDb: a.stop.energy_decay_db, energyCheckEverySteps: 100 };
-  const solver = new CpuFdtd(rasterise(project).model);
+  const { model } = rasterise(project);
+  const control = projectRunControl(a.stop, model.grid);
+  const solver = new CpuFdtd(model);
   const runs = project.ports.map((_, p) => ({ activePort: p, samples: solver.run(exc, control, undefined, p) }));
   return scatteringMatrix(runs, project.ports.map(() => 50), exc);
 }

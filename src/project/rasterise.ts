@@ -12,7 +12,7 @@ import type { GridConfig } from '../engine/types';
 import {
   dielectricEdge, edgeLossFactor, idx3, lossTangentSigmaDtOverEps0, materialSignature, portCoefficients, portMeshFactors, sheetFaceLoss, surfaceResistanceOhm, type PortSpec, type VoxelModel,
 } from '../engine/voxelize';
-import { SHEET_EDGE_OFFSET_RING_CELLS, sheetEdgeOffsetCells } from '../engine/yee_edge';
+import { SHEET_EDGE_OFFSET_RING_CELLS, SOLID_COPPER_MAX_CELLS, sheetEdgeOffsetCells } from '../engine/yee_edge';
 import { planeCoverage, polygonSegments, type PlaneCoverage } from './coverage';
 import { shortestWavelength, type MaterialResponses } from './materials';
 import { DEFAULT_COPPER_THICKNESS_MM, resolveProject, type ResolvedShape, type ResolvedVia, type Vec2 } from './resolve';
@@ -59,6 +59,14 @@ import { fail, ProjectError, type Face, type Project } from './schema';
  */
 export interface RasteriseOptions {
   refinements?: { x?: Refinement[]; y?: Refinement[]; z?: Refinement[] };
+  /**
+   * false: copper edges too close to other lines to correct keep their drawn
+   * line at edge_cell, as before local refinement (LOCAL_REFINE_LEVELS). For
+   * A/B validation; default true.
+   */
+  refineCrowdedEdges?: boolean;
+  /** The most local refinement may lengthen the run; default LOCAL_REFINE_COST_CAP. */
+  localRefineCostCap?: number;
 }
 
 export interface Rasterised {
@@ -284,6 +292,40 @@ function sheetEdgeHoldMm(copperZ: Map<string, number>, layer: string, edgeCellMm
   return Math.min(SHEET_EDGE_OFFSET_RING_CELLS * edgeCellMm, distance);
 }
 /**
+ * Halvings of edge_cell rasterise may use around a copper edge that is too
+ * close to other lines (or on too narrow a strip) to be corrected at
+ * edge_cell, one at a time, until the edge can be corrected. The z cells at
+ * its layer follow its cell (EDGE_OFFSET_CELL_RATIO), and an edge on that
+ * layer whose z cells then fall below that ratio's floor is refined too. Two
+ * halvings clear steps and gaps down to about a quarter of edge_cell; the cap
+ * is a cost bound, not physics (each halving can halve the time step), and an
+ * edge it does not clear keeps edge_cell and its warning.
+ */
+export const LOCAL_REFINE_LEVELS = 2;
+/**
+ * Local refinement may make a run at most this many times longer than the
+ * same project without it (cells over the smallest cell, which sets the time
+ * step); mesh.graded.local_refine_cost overrides it. A cost choice, not
+ * physics: one halving of the time step with few added cells. Halving
+ * edge_cell everywhere costs 8 to 16 times, so local refinement past this is
+ * no longer clearly the cheaper fix, and the warning names the cost instead.
+ */
+export const LOCAL_REFINE_COST_CAP = 2;
+
+/** Halvings of edge_cell at each refined copper edge position along one axis. */
+type RefineLevels = Map<number, number>;
+
+function levelAt(levels: RefineLevels, at: number): number {
+  for (const [v, level] of levels) if (Math.abs(v - at) <= EDGE_TOLERANCE_MM) return level;
+  return 0;
+}
+
+/** The edge cell at a copper edge drawn at `at`. */
+function localEdgeCell(levels: RefineLevels, edgeCellMm: number): (at: number) => number {
+  return (at) => edgeCellMm / 2 ** levelAt(levels, at);
+}
+
+/**
  * How closely, in edge cells, a corrected line is settled on the offset for
  * the cell beside it. Under the offset's own accuracy over most of its range
  * (SHEET_EDGE_OFFSET_ACCURACY_CELLS in yee_edge.ts), so settling adds little
@@ -302,7 +344,15 @@ export const EDGE_LINE_SETTLE_CELLS = 1e-3;
 const LOCAL_CELL_PASSES = 12;
 
 /** One copper edge perpendicular to an axis: its position, its span across, and the side its copper is on. */
-interface CopperEdge { at: number; from: number; to: number; inward: -1 | 1 | null; shiftMm: number; layer: string; why: string | null; onRim: boolean }
+interface CopperEdge { at: number; from: number; to: number; inward: -1 | 1 | null; shiftMm: number; layer: string; why: string | null; onRim: boolean; spacing: boolean }
+/** A corrected copper edge: drawn at `at`, meshed on `line`, with local edge cell `cellMm`. */
+interface EdgeCorrection { at: number; line: number; inward: -1 | 1; layer: string; cellMm: number }
+/**
+ * A copper edge left on its drawn line. `spacing`: only because something is
+ * too close in edge cells (a narrow strip, a line crowding it, a cell beside it
+ * the grading cannot keep in range), which a finer local edge cell can change.
+ */
+interface UncorrectedEdge { at: number; why: string; spacing: boolean }
 
 /**
  * Mesh line positions for the copper edges along one axis of a graded mesh.
@@ -338,14 +388,17 @@ interface CopperEdge { at: number; from: number; to: number; inward: -1 | 1 | nu
  *  - another edge at the same position is not corrected, faces the other way,
  *    or is on a layer with different z cells;
  *  - the copper is conformal, which places edges by coverage.
+ * Solid copper (stackup `solid`) takes the offset of its one-cell-thick edge
+ * (sheetEdgeOffsetCells with its thickness).
  * `keepDrawn` lists edge positions the caller found the grading cannot
  * serve (gradedBoardAxis). `followers` maps each port drawn on a corrected edge to that edge's line; the
  * port goes on the line (the copper ends there), not on the nearest line.
  */
 function copperEdgeLines(
   r: ReturnType<typeof resolveProject>, axis: 0 | 1, edgeCellMm: number, edgeShiftMm: (layer: string, at: number) => number | undefined,
-  obstacles: number[], ports: Vec2[], keepDrawn: number[] = [],
-): { lines: number[]; followers: Map<number, number>; corrections: Array<{ at: number; line: number; inward: -1 | 1; layer: string }>; uncorrected: Array<{ at: number; why: string }> } {
+  obstacles: number[], ports: Vec2[], keepDrawn: number[] = [], cellOf: (at: number) => number = () => edgeCellMm,
+  zTooFine: (layer: string, at: number) => boolean = () => false, solidTooThick: (layer: string, at: number) => boolean = () => false,
+): { lines: number[]; followers: Map<number, number>; corrections: EdgeCorrection[]; uncorrected: UncorrectedEdge[] } {
   const probe = 1e-4 * edgeCellMm;
   const same = (u: number, v: number) => Math.abs(u - v) <= EDGE_TOLERANCE_MM;
   const plainLines: number[] = [];
@@ -368,7 +421,7 @@ function copperEdgeLines(
           if (low === high) continue;
           const inward = low ? -1 : 1;
           inwards.add(inward);
-          wide &&= copperAt(at + inward * 2 * edgeCellMm * (1 - 1e-6), across);
+          wide &&= copperAt(at + inward * 2 * cellOf(at) * (1 - 1e-6), across);
         }
         // An edge with copper on both sides all along (a feed's end inside a patch) is not a copper edge.
         if (inwards.size === 0) continue;
@@ -382,12 +435,15 @@ function copperEdgeLines(
         const why = r.conformal || onRim || correctable ? null
           : inwards.size === 2 ? 'the copper changes side along it'
             : !wide ? 'the copper is under two edge cells wide (the offset needs a uniform lattice across it)'
+              : solidTooThick(layer, at) ? `the solid copper of layer "${layer}" is more than ${SOLID_COPPER_MAX_CELLS} times the cell beside the edge thick, the most its offset is solved for`
               : `the z cells at layer "${layer}" are outside ${EDGE_OFFSET_CELL_RATIO.join(' to ')} of the cell beside the edge`;
-        edges.push({ at, from, to, inward: correctable && !onRim ? [...inwards][0] : null, shiftMm: shiftMm ?? 0, layer, why, onRim });
+        // A finer local cell can make a narrow strip two cells wide, and bring z cells finer than
+        // the cell beside the edge back into EDGE_OFFSET_CELL_RATIO: both are matters of spacing.
+        const spacing = !r.conformal && !onRim && !correctable && inwards.size === 1 && (!wide || (shiftMm === undefined && zTooFine(layer, at)));
+        edges.push({ at, from, to, inward: correctable && !onRim ? [...inwards][0] : null, shiftMm: shiftMm ?? 0, layer, why, onRim, spacing });
       }
     }
   }
-  const clearance = MOVED_EDGE_CLEARANCE_CELLS * edgeCellMm;
   const onEdge = (port: Vec2, e: CopperEdge) => same(port[axis], e.at) && port[1 - axis] >= e.from - EDGE_TOLERANCE_MM && port[1 - axis] <= e.to + EDGE_TOLERANCE_MM;
   /**
    * Where the line for the edges at drawn coordinate v goes if they are corrected (every edge there
@@ -404,15 +460,17 @@ function copperEdgeLines(
   const lines: number[] = [];
   const followers = new Map<number, number>();
   const corrected = new Set<number>();
-  const corrections: Array<{ at: number; line: number; inward: -1 | 1; layer: string }> = [];
-  const uncorrected: Array<{ at: number; why: string }> = [];
+  const corrections: EdgeCorrection[] = [];
+  const uncorrected: UncorrectedEdge[] = [];
   for (const e of edges) {
-    if (e.why) uncorrected.push({ at: e.at, why: e.why });
+    if (e.why) uncorrected.push({ at: e.at, why: e.why, spacing: e.spacing });
     if (e.inward === null || [...corrected].some((c) => same(c, e.at))) continue;
     if (keepDrawn.some((c) => same(c, e.at))) {
-      uncorrected.push({ at: e.at, why: `the grading cannot keep the cell outside it within ${OUTSIDE_CELL_RANGE.join(' to ')} edge cells` });
+      uncorrected.push({ at: e.at, why: `the grading cannot keep the cell outside it within ${OUTSIDE_CELL_RANGE.join(' to ')} edge cells`, spacing: true });
       continue;
     }
+    const cellMm = cellOf(e.at);
+    const clearance = MOVED_EDGE_CLEARANCE_CELLS * cellMm;
     const atSamePlace = edges.filter((f) => same(f.at, e.at));
     // Lines of copper edges that lie wholly beside the spans of every edge on this line, with their
     // copper on the same side (a step in width, a section ending): no copper faces this line across
@@ -433,36 +491,41 @@ function copperEdgeLines(
     // Outside the copper the offset needs a clear cell of about edge_cell; inside, a cell over half
     // of edge_cell moves it by under 0.01 cell (yee_edge.ts), so only a sliver blocks it there.
     const inside = (v: number) => (v - e.at) * e.inward! > EDGE_TOLERANCE_MM;
-    const crowds = (v: number) => (inside(v) ? Math.abs(v - copperLine) < INSIDE_CELL_MIN * edgeCellMm : Math.abs(v - e.at) < clearance);
+    const crowds = (v: number) => (inside(v) ? Math.abs(v - copperLine) < INSIDE_CELL_MIN * cellMm : Math.abs(v - e.at) < clearance);
     // A step's line outside only has to leave the cell the offset is solved for at least
-    // OUTSIDE_CELL_RANGE[0] edge cells (checked again on the graded mesh).
-    const stepCrowds = (v: number) => Math.abs(v - copperLine) < (inside(v) ? INSIDE_CELL_MIN : OUTSIDE_CELL_RANGE[0]) * edgeCellMm;
+    // OUTSIDE_CELL_RANGE[0] edge cells (checked again on the graded mesh, with the depth rule). Planning
+    // with the depth rule here as well keeps more edges drawn (1681 against 1665 of 2508 edges over
+    // two-section layouts), since the settled cell is often wider than the planned one.
+    const stepCrowds = (v: number) => Math.abs(v - copperLine) < (inside(v) ? INSIDE_CELL_MIN : OUTSIDE_CELL_RANGE[0]) * cellMm;
     // Edges at one place with copper on the other side, or on layers with different z cells, would want different lines.
     const conflict = atSamePlace.find((f) => f.inward !== e.inward || f.shiftMm !== e.shiftMm);
     if (conflict) {
       uncorrected.push({ at: e.at, why: conflict.inward === null ? `another copper edge at the same place${conflict.layer === e.layer ? '' : ` (layer "${conflict.layer}")`} keeps its drawn line`
         : conflict.layer === e.layer ? 'copper on its other side at the same place needs a line on that side'
-          : `copper on layer "${conflict.layer}" at the same place needs a different line` });
+          : `copper on layer "${conflict.layer}" at the same place needs a different line`, spacing: false });
       continue;
     }
     const crowding = others.find(crowds);
     if (crowding !== undefined) {
-      uncorrected.push({ at: e.at, why: `another line (${roundMicron(crowding)} mm) is within ${MOVED_EDGE_CLEARANCE_CELLS} edge cells outside it or half an edge cell inside` });
+      uncorrected.push({ at: e.at, why: `another line (${roundMicron(crowding)} mm) is within ${MOVED_EDGE_CLEARANCE_CELLS} edge cells outside it or half an edge cell inside`, spacing: true });
       continue;
     }
     const step = steps.find(stepCrowds);
     if (step !== undefined) {
-      uncorrected.push({ at: e.at, why: `the line of a step in width beside it (${roundMicron(step)} mm) is within ${OUTSIDE_CELL_RANGE[0]} edge cell outside it or half an edge cell inside` });
+      uncorrected.push({ at: e.at, why: `the line of a step in width beside it (${roundMicron(step)} mm) is within ${OUTSIDE_CELL_RANGE[0]} edge cell outside it or half an edge cell inside`, spacing: true });
       continue;
     }
     corrected.add(e.at);
     lines.push(copperLine);
-    corrections.push({ at: e.at, line: copperLine, inward: e.inward, layer: e.layer });
+    corrections.push({ at: e.at, line: copperLine, inward: e.inward, layer: e.layer, cellMm });
     ports.forEach((port, n) => { if (atSamePlace.some((f) => onEdge(port, f))) followers.set(n, copperLine); });
   }
   const isCorrected = (v: number) => [...corrected].some((c) => same(c, v));
   return { lines: [...lines, ...plainLines.filter((v) => !isCorrected(v))], followers, corrections, uncorrected };
 }
+
+/** The z cells outside a copper layer's faces, and its thickness between them (0 for a sheet), mm. */
+interface LayerZCells { below: number; above: number; thickness: number }
 
 interface AxisLayout {
   /** Node coordinates in mm, PML included. */
@@ -499,9 +562,11 @@ function withExtraLines(fixed: number[], extra: Refinement[], mergeMm: number, n
  */
 function gradedBoardAxis(
   r: ReturnType<typeof resolveProject>, axis: 0 | 1, marginMm: [low: number, high: number], pml: [number, number], extra: Refinement[],
-  layerZCells: Map<string, [below: number, above: number]>, layerHoldMm: Map<string, number>, warnings: string[],
-): AxisLayout {
+  layerZCells: Map<string, LayerZCells>, layerHoldMm: (layer: string, cellMm: number) => number, warnings: string[],
+  refined: RefineLevels = new Map(),
+): AxisLayout & { spacingBlocked: number[]; refinedLeft: number[]; correctedAt: number[] } {
   const g = r.graded!;
+  const cellOf = localEdgeCell(refined, g.edgeCellMm);
   const [lo, hi] = [Math.min(...r.boardOutline.map((p) => p[axis])), Math.max(...r.boardOutline.map((p) => p[axis]))];
   const boardCoords = edgeCoordinates(r.boardOutline, axis);
   const componentPoints: number[] = [];
@@ -523,42 +588,61 @@ function gradedBoardAxis(
   const shiftFor = (localCell: Map<number, number>) => (layer: string, at: number) => {
     const z = layerZCells.get(layer);
     if (!z) return undefined;
-    const cell = localCell.get(at) ?? g.edgeCellMm;
-    const [below, above] = [z[0] / cell, z[1] / cell];
+    const cell = localCell.get(at) ?? cellOf(at);
+    const [below, above] = [z.below / cell, z.above / cell];
     const [min, max] = EDGE_OFFSET_CELL_RATIO;
-    return below >= min && below <= max && above >= min && above <= max ? sheetEdgeOffsetCells(below, above) * cell : undefined;
+    const thickness = z.thickness / cell;
+    return below >= min && below <= max && above >= min && above <= max && thickness <= SOLID_COPPER_MAX_CELLS
+      ? sheetEdgeOffsetCells(below, above, thickness) * cell : undefined;
+  };
+  /** Solid copper on the edge's layer more than SOLID_COPPER_MAX_CELLS of its cell (as shiftFor takes it) thick: no offset. */
+  const solidTooThickFor = (localCell: Map<number, number>) => (layer: string, at: number) =>
+    (layerZCells.get(layer)?.thickness ?? 0) > SOLID_COPPER_MAX_CELLS * (localCell.get(at) ?? cellOf(at));
+  const solidTooThickReason = (layer: string) =>
+    `the solid copper of layer "${layer}" is more than ${SOLID_COPPER_MAX_CELLS} times the cell beside the edge thick, the most its offset is solved for`;
+  /**
+   * The z cells at the edge's layer are under EDGE_OFFSET_CELL_RATIO's floor for its cell, and none over its ceiling,
+   * and solid copper there would still be within SOLID_COPPER_MAX_CELLS of a halved cell (else refining cannot help).
+   */
+  const zTooFine = (layer: string, at: number) => {
+    const z = layerZCells.get(layer);
+    if (z && z.thickness > (SOLID_COPPER_MAX_CELLS * cellOf(at)) / 2) return false;
+    const [min, max] = EDGE_OFFSET_CELL_RATIO;
+    return z !== undefined && Math.min(z.below, z.above) < min * cellOf(at) && Math.max(z.below, z.above) <= max * cellOf(at) / 2;
   };
   const layout = (keepDrawn: number[], localCell: Map<number, number>) => {
     const passWarnings: string[] = [];
-    const copperLines = copperEdgeLines(r, axis, g.edgeCellMm, shiftFor(localCell), obstacles, ports, keepDrawn);
+    const copperLines = copperEdgeLines(r, axis, g.edgeCellMm, shiftFor(localCell), obstacles, ports, keepDrawn, cellOf, zTooFine, solidTooThickFor(localCell));
     // A port drawn on a corrected copper edge goes on that edge's line (rasterise places it there).
     const portLines = ports.filter((_, n) => !copperLines.followers.has(n)).map((port) => port[axis]);
     const candidates = [...boardCoords, ...componentPoints, ...portLines, ...copperLines.lines];
     const inside = candidates.filter((v) => v >= lo - EDGE_TOLERANCE_MM && v <= hi + EDGE_TOLERANCE_MM).map((v) => Math.min(hi, Math.max(lo, v)));
     // The board's ends stay exact and ports stay on their copper; other close lines merge to their middle.
     const portAt = [...portLines, ...copperLines.followers.values()];
-    const { lines: fixed, merged } = mergeFixedLines(inside, g.edgeCellMm / 4, { pinned: [lo, hi], preferred: portAt });
+    // Lines merge closer than a quarter of their local edge cell: a moved line carries its edge's cell.
+    const lineCell = (v: number) => copperLines.corrections.find((c) => Math.abs(c.line - v) <= EDGE_TOLERANCE_MM)?.cellMm ?? cellOf(v);
+    const { lines: fixed, merged } = mergeFixedLines(inside, (v) => lineCell(v) / 4, { pinned: [lo, hi], preferred: portAt });
     for (const [line, moved] of merged) {
-      passWarnings.push(`mesh: ${name} = ${roundMicron(moved)} mm merged into the line at ${roundMicron(line)} mm (closer than edge_cell / 4)`);
+      passWarnings.push(`mesh: ${name} = ${roundMicron(moved)} mm merged into the line at ${roundMicron(line)} mm (closer than a quarter of the local edge cell)`);
     }
     const ends = withExtraLines([lo - marginMm[0], ...fixed, hi + marginMm[1]], extra, g.edgeCellMm / 4, name, passWarnings);
     const intervals = ends.slice(1).map((end, n) => ({ start: ends[n], end, maxCellMm: r.cellMm }));
     const correctionsAt = (at: number) => copperLines.corrections.filter((c) => Math.abs(c.line - at) <= EDGE_TOLERANCE_MM);
     const refinements = [...fixed.map((at) => {
       const here = correctionsAt(at);
-      return { at, cellMm: g.edgeCellMm, holdMm: Math.max(0, ...here.map((c) => layerHoldMm.get(c.layer)!)) };
+      return { at, cellMm: Math.min(g.edgeCellMm, ...here.map((c) => c.cellMm)), holdMm: Math.max(0, ...here.map((c) => layerHoldMm(c.layer, c.cellMm))) };
     }), ...extra];
     const lines = gradedLines(intervals, { maxCellMm: r.cellMm, maxGrowth: g.maxGrowth }, refinements);
     // The cell just outside each corrected line. Outside OUTSIDE_CELL_RANGE (a short gap, a
     // narrow strip) the edge keeps its drawn line.
     const outsideCells = new Map<number, number>();
-    const unserved = copperLines.corrections.filter(({ at, line, inward }) => {
+    const unserved = copperLines.corrections.filter(({ at, line, inward, cellMm }) => {
       const k = lines.findIndex((v) => Math.abs(v - line) <= EDGE_TOLERANCE_MM);
       const outside = lines[k - inward];
       if (k < 0 || outside === undefined) return true;
       const cell = Math.abs(outside - line);
       outsideCells.set(at, cell);
-      return cell < OUTSIDE_CELL_RANGE[0] * g.edgeCellMm || cell > OUTSIDE_CELL_RANGE[1] * g.edgeCellMm;
+      return cell < OUTSIDE_CELL_RANGE[0] * cellMm || cell > OUTSIDE_CELL_RANGE[1] * cellMm;
     }).map(({ at }) => at);
     return { lines, followers: copperLines.followers, corrections: copperLines.corrections, unserved, passWarnings, uncorrected: copperLines.uncorrected, outsideCells };
   };
@@ -575,7 +659,7 @@ function gradedBoardAxis(
   const seen: Array<{ pass: typeof pass; drawn: number }> = [{ pass, drawn: keepDrawn.length }];
   for (let n = 0; n < LOCAL_CELL_PASSES; n++) {
     if (pass.unserved.length > 0) keepDrawn.push(...pass.unserved);
-    else if ([...pass.outsideCells].every(([at, cell]) => Math.abs(cell - (localCell.get(at) ?? g.edgeCellMm)) <= EDGE_LINE_SETTLE_CELLS * g.edgeCellMm)) break;
+    else if ([...pass.outsideCells].every(([at, cell]) => Math.abs(cell - (localCell.get(at) ?? cellOf(at))) <= EDGE_LINE_SETTLE_CELLS * cellOf(at))) break;
     else localCell = pass.outsideCells;
     pass = layout(keepDrawn, localCell);
     seen.push({ pass, drawn: keepDrawn.length });
@@ -593,6 +677,7 @@ function gradedBoardAxis(
     const lines = p.lines.slice();
     const at = p.corrections.map(({ line }) => lines.findIndex((v) => Math.abs(v - line) <= EDGE_TOLERANCE_MM));
     const unsettled = new Set<number>();
+    const tooThick = new Set<number>();
     for (let sweep = 0; ; sweep++) {
       if (sweep === 60) throw new Error(`mesh: the corrected copper edge lines along ${name} do not settle together`);
       let moved = false;
@@ -601,10 +686,15 @@ function gradedBoardAxis(
         if (unsettled.has(c.at)) return;
         for (let step = 0; ; step++) {
           if (step === 60) throw new Error(`mesh: the line for the copper edge at ${name} = ${roundMicron(c.at)} mm does not settle on its cell`);
-          const shift = shiftFor(new Map([[c.at, Math.abs(lines[k - c.inward] - lines[k])]]))(c.layer, c.at);
-          if (shift === undefined) { unsettled.add(c.at); return; }
+          const cell = new Map([[c.at, Math.abs(lines[k - c.inward] - lines[k])]]);
+          const shift = shiftFor(cell)(c.layer, c.at);
+          if (shift === undefined) {
+            unsettled.add(c.at);
+            if (solidTooThickFor(cell)(c.layer, c.at)) tooThick.add(c.at);
+            return;
+          }
           const target = c.at + c.inward * shift;
-          const done = Math.abs(target - lines[k]) <= EDGE_LINE_SETTLE_CELLS * g.edgeCellMm;
+          const done = Math.abs(target - lines[k]) <= EDGE_LINE_SETTLE_CELLS * c.cellMm;
           if (step === 0 && !done) moved = true;
           lines[k] = target;
           if (done) return;
@@ -619,23 +709,27 @@ function gradedBoardAxis(
     // Settling moves lines (and a step's neighbour may not have been corrected as the crowding
     // check assumed), so the cells either side of each line are checked again. A line that fails
     // keeps its drawn edge: it is neither drawn nor at the offset for its cell otherwise.
+    // Over 836 two-section layouts the unsettled and out-of-range rejections never decide the mesh
+    // on their own: a line that fails them also fails the depth or inside-cell check. They stay as
+    // guards for an unsettled line left at a stale position and for an outside cell over 1.2.
     const rejected = new Map<number, string>();
     p.corrections.forEach((c, n) => {
-      const outside = Math.abs(lines[at[n] - c.inward] - lines[at[n]]) / g.edgeCellMm;
-      const inside = Math.abs(lines[at[n] + c.inward] - lines[at[n]]) / g.edgeCellMm;
-      const depth = Math.abs(c.at - lines[at[n]]) / g.edgeCellMm;
-      if (unsettled.has(c.at)) rejected.set(c.at, `the z cells are outside ${EDGE_OFFSET_CELL_RATIO.join(' to ')} of the cell beside its line`);
+      const outside = Math.abs(lines[at[n] - c.inward] - lines[at[n]]) / c.cellMm;
+      const inside = Math.abs(lines[at[n] + c.inward] - lines[at[n]]) / c.cellMm;
+      const depth = Math.abs(c.at - lines[at[n]]) / c.cellMm;
+      if (tooThick.has(c.at)) rejected.set(c.at, solidTooThickReason(c.layer));
+      else if (unsettled.has(c.at)) rejected.set(c.at, `the z cells are outside ${EDGE_OFFSET_CELL_RATIO.join(' to ')} of the cell beside its line`);
       else if (outside < OUTSIDE_CELL_RANGE[0] || outside > OUTSIDE_CELL_RANGE[1]) rejected.set(c.at, `the grading cannot keep the cell outside it within ${OUTSIDE_CELL_RANGE.join(' to ')} edge cells`);
       else if (outside <= OUTSIDE_CELL_MIN_DEPTHS * depth) rejected.set(c.at, `the cell outside its line is under ${OUTSIDE_CELL_MIN_DEPTHS} times its depth, so its copper would reach a cell past the drawn edge`);
       else if (inside < INSIDE_CELL_MIN) rejected.set(c.at, `the cell inside its line would be under ${INSIDE_CELL_MIN} edge cell`);
     });
-    return { lines, followers, rejected };
+    return { lines, followers, rejected, unsettledAt: [...unsettled] };
   };
   let settled = settle(pass);
   // The last pass leaves a line it cannot settle or keep in range: try the other phases with the
   // same corrections, nearest edge_cell beside their lines first, and take the first that holds.
   if (settled.rejected.size > 0) {
-    const spread = (p: typeof pass) => Math.max(0, ...[...p.outsideCells.values()].map((cell) => Math.abs(Math.log(cell / g.edgeCellMm))));
+    const spread = (p: typeof pass) => Math.max(0, ...[...p.outsideCells].map(([at, cell]) => Math.abs(Math.log(cell / cellOf(at)))));
     const others = seen.filter((c) => c.drawn === keepDrawn.length && c.pass !== pass && c.pass.unserved.length === 0).map((c) => c.pass).sort((a, b) => spread(a) - spread(b));
     for (const other of others) {
       const attempt = settle(other);
@@ -644,8 +738,10 @@ function gradedBoardAxis(
   }
   // Each round drops at least one correction, so this ends.
   const keptWhy = new Map<number, string>();
+  const zRejected = new Set<number>();
   while (settled.rejected.size > 0) {
     for (const [at, why] of settled.rejected) { keepDrawn.push(at); keptWhy.set(at, why); }
+    for (const at of settled.unsettledAt) zRejected.add(at);
     pass = layout(keepDrawn, localCell);
     while (pass.unserved.length > 0) {
       keepDrawn.push(...pass.unserved);
@@ -658,11 +754,30 @@ function gradedBoardAxis(
   // Every copper edge left on its drawn line is named (the board's rim is not a copper edge to correct).
   const named = new Map<number, string>();
   for (const { at, why } of pass.uncorrected) if (!named.has(at)) named.set(at, keptWhy.get(at) ?? why);
-  if (named.size > 0) {
-    warnings.push(`mesh: ${named.size} copper edge(s) along ${name} keep their drawn line, so the grid acts about 0.35 edge cell wider there and lines through them read Z0 low ` +
-      `(a first-order error that refining shrinks only slowly): ${[...named].map(([at, why]) => `${name} = ${roundMicron(at)} mm (${why})`).join('; ')}`);
+  const isRefined = (at: number) => levelAt(refined, at) > 0;
+  const correctedAt = new Set(pass.corrections.map((c) => c.at));
+  // Edges left drawn only for spacing, which a finer local edge cell may correct (rasterise decides).
+  // A line whose z cells could not be settled is not a matter of spacing.
+  const spacingBlocked = [...new Set(pass.uncorrected.filter((u) => u.spacing && !correctedAt.has(u.at) && !zRejected.has(u.at)).map((u) => u.at))];
+  const refinedLeft = [...named.keys()].filter(isRefined);
+  // An edge whose drawn line merged into a neighbor's (closer than a quarter of its local edge cell) sits on neither line.
+  const merged = [...named].filter(([at]) => !lines.some((v) => Math.abs(v - at) <= EDGE_TOLERANCE_MM));
+  for (const [at] of merged) named.delete(at);
+  if (merged.length > 0) {
+    warnings.push(`mesh: ${merged.length} copper edge(s) along ${name} are not corrected and sit on a line merged with a neighbor's (closer than a quarter of the local edge cell), ` +
+      `under that from where they are drawn: ${merged.map(([at, why]) => `${name} = ${roundMicron(at)} mm (${why})`).join('; ')}`);
   }
-  return { lines: padUniform(lines, pml[0], pml[1]), origin: pml[0] + nearestLine(lines, lo), portsOnCorrectedEdges: followers };
+  if (named.size > 0) {
+    warnings.push(`mesh: ${named.size} copper edge(s) along ${name} keep their drawn line, so the grid acts wider there than drawn (about 0.35 edge cell for sheet copper) and lines through them read Z0 low ` +
+      `(a first-order error that refining shrinks only slowly): ${[...named].map(([at, why]) => `${name} = ${roundMicron(at)} mm (${why}` +
+        ')').join('; ')}`);
+  }
+  const correctedRefined = [...refined].filter(([at, level]) => level > 0 && correctedAt.has(at));
+  if (correctedRefined.length > 0) {
+    warnings.push(`mesh: ${correctedRefined.length} copper edge(s) along ${name} could not be corrected at edge_cell, so the mesh is refined locally around them: ` +
+      `${correctedRefined.map(([at, level]) => `${name} = ${roundMicron(at)} mm (edge_cell / ${2 ** level})`).join(', ')}`);
+  }
+  return { lines: padUniform(lines, pml[0], pml[1]), origin: pml[0] + nearestLine(lines, lo), portsOnCorrectedEdges: followers, spacingBlocked, refinedLeft, correctedAt: [...correctedAt] };
 }
 
 export function rasterise(project: Project, options: RasteriseOptions = {}): Rasterised {
@@ -711,6 +826,9 @@ export function rasterise(project: Project, options: RasteriseOptions = {}): Ras
     interfaces.push(z + thickness);
   }
   const stackTop = interfaces.at(-1)!;
+  // Solid copper: the z of its outer face, past the board-side face in copperZ.
+  const solidFaceZ = new Map(r.stackup.flatMap((l) => (l.type === 'copper' && l.solid !== null
+    ? [[l.name, copperZ.get(l.name)! + (l.solid === 'up' ? l.thicknessMm : -l.thicknessMm)] as const] : [])));
   const connector = coaxConnectors(r, copperZ, dx, faces, extra);
   // Air in mm on each side of the board and stackup. Where the connector's mesh
   // lines reach past the board, that side's air ends where the mesh grading
@@ -727,37 +845,187 @@ export function rasterise(project: Project, options: RasteriseOptions = {}): Ras
   const xyAirMm = margin.xy * dx;
   const xAir = sideAir(xyAirMm, connector.lines[0], minX, Math.max(...xs));
   const yAir = sideAir(xyAirMm, connector.lines[1], minY, Math.max(...ys));
-  const [below] = sideAir(margin.below * dx, connector.lines[2], 0, stackTop);
-  const [, above] = sideAir(margin.above * dx, connector.lines[2], 0, stackTop);
+  // In z the air is measured from the outer face of solid copper.
+  const [solidBelowMm, solidAboveMm] = [Math.max(0, -Math.min(0, ...solidFaceZ.values())), Math.max(0, Math.max(stackTop, ...solidFaceZ.values()) - stackTop)];
+  const below = solidBelowMm + sideAir(margin.below * dx, connector.lines[2], -solidBelowMm, stackTop + solidAboveMm)[0];
+  const above = solidAboveMm + sideAir(margin.above * dx, connector.lines[2], -solidBelowMm, stackTop + solidAboveMm)[1];
 
   let xAxis: AxisLayout;
   let yAxis: AxisLayout;
   let zAxis: AxisLayout;
+  // The finest edge cell the graded mesh asked for: edge_cell, or less where it refines locally.
+  let finestEdgeCellMm = r.graded?.edgeCellMm ?? dx;
+  // How much local refinement shortened the time step: max_steps grows by it, so a refined run
+  // covers the same physical time as the unrefined one.
+  let refinedStepScale = 1;
   if (r.graded) {
     const g = r.graded;
-    const ends = withExtraLines([-below, ...interfaces, stackTop + above], extra.z, g.edgeCellMm / 4, 'z', warnings);
-    const intervals = ends.slice(1).map((end, n) => {
-      // An extra line may split a dielectric layer; each part keeps the layer's cell limit.
-      const d = dielectrics.find((layer) => layer.z0 <= ends[n] && end <= layer.z1);
-      return { start: ends[n], end, maxCellMm: d ? (d.z1 - d.z0) / g.dielectricCells : dx };
-    });
-    // Uniform z cells at each copper layer with an edge to correct, for the sheet-edge offset
-    // (sheetEdgeHoldMm). A layer whose copper ends only at the board's rim (a ground plane) needs none.
-    const ports: Vec2[] = r.ports.map((port) => [port.xMm, port.yMm]);
-    const withEdges = new Set(([0, 1] as const).flatMap((axis) =>
-      copperEdgeLines(r, axis, g.edgeCellMm, () => 0, edgeCoordinates(r.boardOutline, axis), ports).corrections.map((c) => c.layer)));
-    const layerHoldMm = new Map([...copperZ.keys()].map((name) => [name, withEdges.has(name) ? sheetEdgeHoldMm(copperZ, name, g.edgeCellMm, stackTop) : 0]));
-    const refinements = [...[...copperZ].map(([name, at]) => ({ at, cellMm: g.edgeCellMm, holdMm: layerHoldMm.get(name)! })), ...extra.z];
-    const zLines = gradedLines(intervals, { maxCellMm: dx, maxGrowth: g.maxGrowth }, refinements);
-    zAxis = { lines: padUniform(zLines, faces.zLow, faces.zHigh), origin: faces.zLow + nearestLine(zLines, 0) };
-    // The z cells either side of each copper layer, for its sheet-edge offset (gradedBoardAxis).
-    const layerZCells = new Map<string, [number, number]>();
-    for (const [name, z] of copperZ) {
-      const k = nearestLine(zLines, z);
-      layerZCells.set(name, [zLines[k] - zLines[k - 1], zLines[k + 1] - zLines[k]]);
+    // Copper edges left on their drawn line only because something is too close in edge cells get a
+    // halved edge cell around them, along their axis and in z at their layer, and the mesh is built
+    // again, up to LOCAL_REFINE_LEVELS halvings. An edge still not corrected then goes back to
+    // edge_cell and is not tried again, so only refinement that corrects an edge is kept. Each edge's
+    // level only rises until it is corrected or returned, and a returned edge stays out, so this ends.
+    const refined: [RefineLevels, RefineLevels] = [new Map(), new Map()];
+    const returned: [number[], number[]] = [[], []];
+    // The halving each returned edge was at when refinement gave up on it.
+    const returnedLevel: [RefineLevels, RefineLevels] = [new Map(), new Map()];
+    const has = (list: number[], at: number) => list.some((v) => Math.abs(v - at) <= EDGE_TOLERANCE_MM);
+    // The mesh for the current refined edges. Dropping refinement that did not help can return to a
+    // set already built (often none at all), which is then reused.
+    const builds = new Map<string, ReturnType<typeof build>>();
+    const build = () => {
+      const meshWarnings: string[] = [];
+      const ends = withExtraLines([...new Set([-below, ...interfaces, ...solidFaceZ.values(), stackTop + above])].sort((a, b) => a - b), extra.z, g.edgeCellMm / 4, 'z', meshWarnings);
+      // A solid layer is one cell between its two faces (its edge offset is solved for that); an extra line inside it is refused.
+      const solidZ = [...solidFaceZ].map(([name, outer]) => ({ name, low: Math.min(outer, copperZ.get(name)!), high: Math.max(outer, copperZ.get(name)!) }));
+      for (const span of solidZ) {
+        const path = r.stackup.find((l) => l.name === span.name)!.path;
+        if (span.high - span.low > SOLID_COPPER_MAX_CELLS * g.edgeCellMm + 1e-9) {
+          fail(path, `solid layer "${span.name}" is ${roundMicron(span.high - span.low)} mm thick, more than ${SOLID_COPPER_MAX_CELLS} edge cells (${g.edgeCellMm} mm), the most its edge offset is solved for; use a larger edge_cell or sheet copper`);
+        }
+        const inside = ends.find((v) => v > span.low + 1e-9 && v < span.high - 1e-9);
+        if (inside !== undefined) fail(path, `solid layer "${span.name}" is one cell thick, but a mesh line at z = ${inside} mm falls inside it`);
+      }
+      const intervals = ends.slice(1).map((end, n) => {
+        // An extra line may split a dielectric layer; each part keeps the layer's cell limit.
+        const d = dielectrics.find((layer) => layer.z0 <= ends[n] && end <= layer.z1);
+        const oneCell = solidZ.some((span) => Math.abs(span.low - ends[n]) < 1e-9 && Math.abs(span.high - end) < 1e-9);
+        return { start: ends[n], end, maxCellMm: d ? (d.z1 - d.z0) / g.dielectricCells : dx, oneCell };
+      });
+      // Uniform z cells at each copper layer with an edge to correct, for the sheet-edge offset
+      // (sheetEdgeHoldMm), as fine as its finest local edge cell. A layer whose copper ends only at
+      // the board's rim (a ground plane) needs none.
+      const ports: Vec2[] = r.ports.map((port) => [port.xMm, port.yMm]);
+      const layerCell = new Map<string, number>();
+      for (const axis of [0, 1] as const) {
+        const { corrections } = copperEdgeLines(r, axis, g.edgeCellMm, () => 0, edgeCoordinates(r.boardOutline, axis), ports, [], localEdgeCell(refined[axis], g.edgeCellMm));
+        for (const c of corrections) layerCell.set(c.layer, Math.min(c.cellMm, layerCell.get(c.layer) ?? Infinity));
+      }
+      const layerHoldMm = (name: string, cellMm: number) => (layerCell.has(name) ? sheetEdgeHoldMm(copperZ, name, cellMm, stackTop) : 0);
+      // z at a layer is as fine as its finest corrected edge (an edge at edge_cell / 4 with z cells of
+      // edge_cell / 2 sits so deep that its outside cell fails the 2-depth rule). That can put the
+      // layer's other edges under EDGE_OFFSET_CELL_RATIO's floor, and they are then refined too
+      // (zTooFine), so the cost follows the copper on the layer; the cost cap bounds it. The hold keeps
+      // edge_cell's length, which the layer's edges left at edge_cell need.
+      // A solid's outer face is a copper plane too, refined and held like its board-side face. The solid itself is
+      // one cell, its thickness (oneCell above), which its edge offset accounts for (sheetEdgeOffsetCells).
+      const faceRefinement = (name: string, at: number) => ({ at, cellMm: layerCell.get(name) ?? g.edgeCellMm, holdMm: layerHoldMm(name, g.edgeCellMm) });
+      const refinements = [
+        ...[...copperZ].map(([name, at]) => faceRefinement(name, at)),
+        ...[...solidFaceZ].map(([name, at]) => faceRefinement(name, at)),
+        ...extra.z,
+      ];
+      const zLines = gradedLines(intervals, { maxCellMm: dx, maxGrowth: g.maxGrowth }, refinements);
+      const z: AxisLayout = { lines: padUniform(zLines, faces.zLow, faces.zHigh), origin: faces.zLow + nearestLine(zLines, 0) };
+      // The z cells either side of each copper layer, for its sheet-edge offset (gradedBoardAxis); a solid's
+      // are the cells outside its two faces, and its thickness between them.
+      const layerZCells = new Map<string, LayerZCells>();
+      for (const [name, z] of copperZ) {
+        const outer = solidFaceZ.get(name);
+        const [k0, k1] = [z, outer ?? z].map((v) => nearestLine(zLines, v)).sort((p, q) => p - q);
+        layerZCells.set(name, { below: zLines[k0] - zLines[k0 - 1], above: zLines[k1 + 1] - zLines[k1], thickness: zLines[k1] - zLines[k0] });
+      }
+      const x = gradedBoardAxis(r, 0, xAir, [faces.xLow, faces.xHigh], extra.x, layerZCells, layerHoldMm, meshWarnings, refined[0]);
+      const y = gradedBoardAxis(r, 1, yAir, [faces.yLow, faces.yHigh], extra.y, layerZCells, layerHoldMm, meshWarnings, refined[1]);
+      return { x, y, z, meshWarnings };
+    };
+    const builtFor = () => {
+      const key = JSON.stringify(refined.map((levels) => [...levels].sort(([u], [v]) => u - v)));
+      const built = builds.get(key) ?? build();
+      builds.set(key, built);
+      return built;
+    };
+    /**
+     * Drops the refinement of edges the unrefined mesh already corrects (refined only because
+     * another edge's refinement made their layer's z cells too fine, and that edge was later given
+     * up), all at once so a mirror-symmetric board stays symmetric, if no corrected edge is lost.
+     */
+    const withoutNeedless = (built: ReturnType<typeof build>) => {
+      const kept = refined.map((levels) => new Map(levels)) as [RefineLevels, RefineLevels];
+      refined.forEach((levels) => levels.clear());
+      const plain = builtFor();
+      const needless = kept.map((levels, n) => [...levels.keys()].filter((at) => has([plain.x, plain.y][n].correctedAt, at)));
+      kept.forEach((levels, n) => levels.forEach((level, at) => needless[n].includes(at) || refined[n].set(at, level)));
+      if (needless.every((list) => list.length === 0)) return built;
+      const pruned = builtFor();
+      const keepsAll = [built.x, built.y].every((axis, n) => axis.correctedAt.every((at) => has([pruned.x, pruned.y][n].correctedAt, at)));
+      if (keepsAll) return pruned;
+      kept.forEach((levels, n) => { refined[n].clear(); levels.forEach((level, at) => refined[n].set(at, level)); });
+      return built;
+    };
+    /** Refines up to `maxLevel` halvings until no edge changes; the mesh it ends on. */
+    const refineUpTo = (maxLevel: number) => {
+      refined.forEach((levels) => levels.clear());
+      returned.forEach((list) => list.splice(0));
+      returnedLevel.forEach((levels) => levels.clear());
+      for (;;) {
+        const built = builtFor();
+        let changed = false;
+        [built.x, built.y].forEach((axis, n) => {
+          const blocked = (at: number) => has(axis.spacingBlocked, at);
+          for (const at of axis.refinedLeft) {
+            const level = levelAt(refined[n], at);
+            const key = [...refined[n].keys()].find((v) => Math.abs(v - at) <= EDGE_TOLERANCE_MM)!;
+            if (blocked(at) && level < maxLevel) refined[n].set(key, level + 1);
+            else {
+              refined[n].delete(key);
+              returned[n].push(at);
+              returnedLevel[n].set(at, level);
+            }
+            changed = true;
+          }
+          for (const at of axis.spacingBlocked) {
+            if (maxLevel === 0 || has(returned[n], at) || levelAt(refined[n], at) > 0) continue;
+            refined[n].set(at, 1);
+            changed = true;
+          }
+        });
+        if (!changed) return withoutNeedless(built);
+      }
+    };
+    // Work per run goes as cells over the smallest cell (which sets the time step). Refinement whose
+    // run would cost more than LOCAL_REFINE_COST_CAP times the unrefined mesh's is limited to fewer
+    // halvings, or dropped.
+    const cost = (b: ReturnType<typeof build>) => b.x.lines.length * b.y.lines.length * b.z.lines.length / smallestCell({ x: b.x.lines, y: b.y.lines, z: b.z.lines });
+    const unrefined = refineUpTo(0);
+    let built = unrefined;
+    let capped: number | null = null;
+    let acceptedLevel = 0;
+    const costCap = options.localRefineCostCap ?? g.localRefineCost ?? LOCAL_REFINE_COST_CAP;
+    if (options.refineCrowdedEdges !== false && costCap > 1) {
+      // One halving first; a second only if the first fits, since it costs at least as much.
+      for (let maxLevel = 1; maxLevel <= LOCAL_REFINE_LEVELS; maxLevel++) {
+        const attempt = refineUpTo(maxLevel);
+        const ratio = cost(attempt) / cost(unrefined);
+        if (ratio > costCap) { capped = ratio; break; }
+        built = attempt;
+        acceptedLevel = maxLevel;
+      }
+      // Leave `refined` as the accepted build had it.
+      if (capped !== null) refineUpTo(acceptedLevel);
     }
-    xAxis = gradedBoardAxis(r, 0, xAir, [faces.xLow, faces.xHigh], extra.x, layerZCells, layerHoldMm, warnings);
-    yAxis = gradedBoardAxis(r, 1, yAir, [faces.yLow, faces.yHigh], extra.y, layerZCells, layerHoldMm, warnings);
+    [xAxis, yAxis, zAxis] = [built.x, built.y, built.z];
+    const smallest = (b: typeof built) => smallestCell({ x: b.x.lines, y: b.y.lines, z: b.z.lines });
+    refinedStepScale = Math.max(1, smallest(unrefined) / smallest(built));
+    warnings.push(...built.meshWarnings);
+    // Edges refinement tried at every halving it allowed and still could not correct.
+    if (acceptedLevel > 0) {
+      [built.x, built.y].forEach((axis, n) => {
+        const gaveUp = axis.spacingBlocked.filter((at) => has(returned[n], at));
+        if (gaveUp.length > 0) {
+          warnings.push(`mesh: ${gaveUp.length} copper edge(s) along ${'xy'[n]} stay uncorrected even with a finer edge cell around them: ` +
+            `${gaveUp.map((at) => `${'xy'[n]} = ${roundMicron(at)} mm (edge_cell / ${2 ** levelAt(returnedLevel[n], at)})`).join(', ')}`);
+        }
+      });
+    }
+    // The finest halving the kept mesh uses: level 1 can fit the cap yet keep nothing.
+    const keptLevel = Math.max(0, ...refined.flatMap((levels) => [...levels.values()]));
+    if (capped !== null) {
+      warnings.push(`mesh: refining around every copper edge too close to correct at edge_cell would make the run about ${capped.toFixed(1)} times longer ` +
+        `(cells over the smallest cell), more than ${costCap} (mesh.graded.local_refine_cost), so ${keptLevel > 0 ? `it is limited to edge_cell / ${2 ** keptLevel}` : 'the mesh keeps edge_cell there'}; ` +
+        'a finer edge_cell corrects them at that cost');
+    }
+    finestEdgeCellMm = g.edgeCellMm / 2 ** Math.max(0, ...refined.flatMap((levels) => [...levels.values()]));
   } else {
     // Uniform: the board's bounding box starts on node i0 (j0); the stackup on node groundK.
     const i0 = faces.xLow + margin.xy;
@@ -818,6 +1086,20 @@ export function rasterise(project: Project, options: RasteriseOptions = {}): Ras
     const touched = cover ? { ex: mask(cover.ex, isTouched), ey: mask(cover.ey, isTouched) } : { ex, ey };
     copperPlanes.set(planeK, { name, ex, ey, whole, touched, conductivity: layer?.type === 'copper' ? layer.conductivitySPerM : null, roughness: layer?.type === 'copper' ? layer.roughness : null, thicknessMm: layer?.type === 'copper' ? layer.thicknessMm : DEFAULT_COPPER_THICKNESS_MM, cover });
   }
+  // A solid layer's copper is every plane from its board-side face to its outer face, all with the same footprint;
+  // the outer face takes the surface impedance like any copper face, and inside the solid the fields are zero.
+  // solidSpans: the planes [low, high] of each solid layer, for its Ez edges (filled after the edge loop).
+  const solidSpans: Array<{ low: number; high: number; plane: number }> = [];
+  for (const [name, zOut] of solidFaceZ) {
+    const k = copperK.get(name)!;
+    const kOut = zIndex(zOut);
+    const [low, high] = [Math.min(k, kOut), Math.max(k, kOut)];
+    for (let kk = low; kk <= high; kk++) {
+      if (kk !== k && copperPlanes.has(kk)) fail(r.stackup.find((l) => l.name === name)!.path, `solid layer "${name}" reaches the plane of layer "${copperPlanes.get(kk)!.name}"`);
+      copperPlanes.set(kk, copperPlanes.get(k)!);
+    }
+    solidSpans.push({ low, high, plane: k });
+  }
 
   const partlyCovered = [...copperPlanes.values()].some(({ cover }) => cover?.ex.some(isPartial) || cover?.ey.some(isPartial));
   const grid: GridConfig = {
@@ -829,12 +1111,17 @@ export function rasterise(project: Project, options: RasteriseOptions = {}): Ras
     // Thickest PML face: sizes the GPU psi buffers. The per-face thickness is model.cpml.faces.
     pmlCells: Math.max(...Object.values(faces)),
     groundK,
-    stepsPerRun: project.analysis.stop.max_steps,
+    stepsPerRun: Math.ceil(project.analysis.stop.max_steps * refinedStepScale),
   };
   assertStableGrid(grid, faces);
-  if (r.graded && grid.dxMm < 0.8 * r.graded.edgeCellMm) {
+  const thinnestSolid = Math.min(...r.stackup.flatMap((l) => (l.type === 'copper' && l.solid !== null ? [l.thicknessMm] : [])));
+  if (r.graded && grid.dxMm < 0.8 * finestEdgeCellMm && grid.dxMm >= 0.8 * thinnestSolid) {
+    // A solid layer's cell is its thickness, and it sets the time step: say so once, not as a mesh mistake.
+    warnings.push(`mesh: solid copper ${thinnestSolid} mm thick sets the time step, so the run takes about ` +
+      `${(finestEdgeCellMm / grid.dxMm).toFixed(1)} times the steps of sheet copper`);
+  } else if (r.graded && grid.dxMm < 0.8 * finestEdgeCellMm) {
     // The time step follows the smallest cell, so one close pair of lines slows the whole run.
-    warnings.push(`mesh: smallest cell ${grid.dxMm.toPrecision(3)} mm is below edge_cell (${r.graded.edgeCellMm} mm) and sets the time step; ` +
+    warnings.push(`mesh: smallest cell ${grid.dxMm.toPrecision(3)} mm is below edge_cell (${finestEdgeCellMm === r.graded.edgeCellMm ? r.graded.edgeCellMm : `${roundMicron(finestEdgeCellMm)} mm where refined locally, edge_cell ${r.graded.edgeCellMm}`} mm) and sets the time step; ` +
       'look for copper edges, the port or layer interfaces closer together than edge_cell. Copper edge lines sit about a third of edge_cell inside ' +
       'the drawn edge, so gaps between lines are rarely whole cells and the grading may shrink cells near them');
   }
@@ -903,11 +1190,18 @@ export function rasterise(project: Project, options: RasteriseOptions = {}): Ras
   const surfaceShapes: SurfaceShape[] = [];
   const shapeKeys = new Map<string, number>();
   const planeShape = new Map<number, number>();
+  for (const layer of r.stackup) {
+    if (layer.type === 'copper' && layer.solid !== null && layer.conductivitySPerM !== null) {
+      warnings.push(`layer "${layer.name}": the loss of solid copper is not validated yet: both faces carry the surface impedance and the side walls none (docs/validation.md section 7.9)`);
+    }
+  }
   for (const [kk, plane] of copperPlanes) {
     if (plane.conductivity === null) continue;
     // Rs assumes copper several skin depths thick; thinner copper loses more than the model says.
     const skinDepthMm = skinDepthM(plane.conductivity, fMinHz) * 1e3;
-    if (plane.thicknessMm < 3 * skinDepthMm) warnings.push(`layer "${plane.name}": ${plane.thicknessMm} mm is under 3 skin depths (${skinDepthMm.toPrecision(2)} mm at ${project.analysis.f_min_ghz} GHz); its loss reads low`);
+    const warning = `layer "${plane.name}": ${plane.thicknessMm} mm is under 3 skin depths (${skinDepthMm.toPrecision(2)} mm at ${project.analysis.f_min_ghz} GHz); its loss reads low`;
+    // A solid layer is several planes of one layer: one warning.
+    if (plane.thicknessMm < 3 * skinDepthMm && !warnings.includes(warning)) warnings.push(warning);
     const key = JSON.stringify([plane.conductivity, plane.roughness]);
     let shape = shapeKeys.get(key);
     if (shape === undefined) {
@@ -998,6 +1292,17 @@ export function rasterise(project: Project, options: RasteriseOptions = {}): Ras
   // Copper edges of a plane (`whole` or `touched` of copperPlanes) at node column `col`: spanning it (an edge on each side in x or in y), or touching it.
   const copperSpansNode = ({ ex, ey }: EdgeMasks, col: number) => (ex[col - 1] && ex[col]) || (ey[col - nx] && ey[col]);
   const copperTouchesNode = ({ ex, ey }: EdgeMasks, col: number) => ex[col - 1] || ex[col] || ey[col - nx] || ey[col];
+  // Solid copper: Ez edges between its faces at every node its copper touches, so its side walls are metal.
+  for (const { low, high, plane } of solidSpans) {
+    const { whole } = copperPlanes.get(plane)!;
+    for (let j = 1; j < ny; j++) {
+      for (let i = 1; i < nx; i++) {
+        const col = i + nx * j;
+        if (!copperTouchesNode(whole, col)) continue;
+        for (let kk = low; kk < high; kk++) setEdge(2 * N + idx3(grid, i, j, kk), pec);
+      }
+    }
+  }
   /** Marks every node joined to one of `starts` through the given copper edges. */
   const copperReach = ({ ex, ey }: EdgeMasks, starts: number[]) => {
     const reached = new Uint8Array(nx * ny);

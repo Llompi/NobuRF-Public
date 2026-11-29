@@ -121,10 +121,17 @@ export interface CopperLayer {
   /** Must name a conductor: "pec", "copper" or a project material with conductivity_s_per_m. */
   material: string;
   /**
-   * Copper thickness. The layer is still a zero-thickness sheet; the thickness
-   * only sets the extra conductor loss at copper edges (edgeLossFactor).
+   * Copper thickness. A sheet layer is still drawn with zero thickness; the
+   * thickness only sets the extra conductor loss at copper edges
+   * (edgeLossFactor). A solid layer is drawn with it.
    */
   thickness?: Length;
+  /**
+   * Draw the copper as a solid of its thickness, outward from the board
+   * (up on the top layer, down on the bottom one), instead of a sheet.
+   * Outer layers on a graded mesh only. Default false.
+   */
+  solid?: boolean;
 }
 
 export interface DielectricLayer {
@@ -277,6 +284,12 @@ export interface GradedMesh {
   dielectric_cells: number;
   /** Largest ratio between neighbouring cells, e.g. 1.3. */
   max_growth: number;
+  /**
+   * Longest a run may become, as a multiple of the run without it, from
+   * refining the mesh around copper edges too close to correct at edge_cell.
+   * 1 turns that refinement off. Default 2.
+   */
+  local_refine_cost?: number;
 }
 
 export interface Project {
@@ -441,6 +454,11 @@ function readNumber(v: unknown, path: string, lo: number, hi: number): number {
   return v;
 }
 
+function readBoolean(v: unknown, path: string): boolean {
+  if (typeof v !== 'boolean') fail(path, `must be true or false, got ${show(v)}`);
+  return v;
+}
+
 function readInteger(v: unknown, path: string, lo: number, hi: number): number {
   const n = readNumber(v, path, lo, hi);
   if (!Number.isInteger(n)) fail(path, `must be an integer, got ${n}`);
@@ -449,11 +467,12 @@ function readInteger(v: unknown, path: string, lo: number, hi: number): number {
 
 /** Lengths are strings; a bare number is the most likely mistake, so name it. */
 function readGradedMesh(v: unknown, path: string): GradedMesh {
-  const o = readObject(v, path, ['edge_cell', 'dielectric_cells', 'max_growth']);
+  const o = readObject(v, path, ['edge_cell', 'dielectric_cells', 'max_growth'], ['local_refine_cost']);
   return {
     edge_cell: readLength(o.edge_cell, `${path}.edge_cell`),
     dielectric_cells: readInteger(o.dielectric_cells, `${path}.dielectric_cells`, 1, 100),
     max_growth: readNumber(o.max_growth, `${path}.max_growth`, 1.01, 3),
+    ...(o.local_refine_cost === undefined ? {} : { local_refine_cost: readNumber(o.local_refine_cost, `${path}.local_refine_cost`, 1, 100) }),
   };
 }
 
@@ -490,10 +509,7 @@ function readVariable(v: unknown, path: string): VariableDef {
   const def: VariableDef = { value: readString(o.value, `${path}.value`) };
   if (o.min !== undefined) def.min = readString(o.min, `${path}.min`);
   if (o.max !== undefined) def.max = readString(o.max, `${path}.max`);
-  if (o.locked !== undefined) {
-    if (typeof o.locked !== 'boolean') fail(`${path}.locked`, `must be true or false, got ${show(o.locked)}`);
-    def.locked = o.locked;
-  }
+  if (o.locked !== undefined) def.locked = readBoolean(o.locked, `${path}.locked`);
   return def;
 }
 
@@ -596,11 +612,13 @@ function readDielectric(v: unknown, path: string): DielectricMaterial {
 }
 
 function readStackupLayer(v: unknown, path: string): StackupLayer {
-  const type = readObject(v, path, ['type'], ['name', 'material', 'thickness']).type;
+  const type = readObject(v, path, ['type'], ['name', 'material', 'thickness', 'solid']).type;
   if (type === 'copper') {
-    const o = readObject(v, path, ['type', 'name', 'material'], ['thickness']);
-    const layer: StackupLayer = { type, name: readId(o.name, `${path}.name`), material: readString(o.material, `${path}.material`) };
-    return o.thickness === undefined ? layer : { ...layer, thickness: readLength(o.thickness, `${path}.thickness`) };
+    const o = readObject(v, path, ['type', 'name', 'material'], ['thickness', 'solid']);
+    const layer: CopperLayer = { type, name: readId(o.name, `${path}.name`), material: readString(o.material, `${path}.material`) };
+    if (o.thickness !== undefined) layer.thickness = readLength(o.thickness, `${path}.thickness`);
+    if (o.solid !== undefined) layer.solid = readBoolean(o.solid, `${path}.solid`);
+    return layer;
   }
   if (type === 'dielectric') {
     const o = readObject(v, path, ['type', 'name', 'material', 'thickness']);
@@ -863,7 +881,7 @@ export function parseProject(json: unknown): Project {
   const boundaries = Object.fromEntries(FACES.map((f) => [f, readBoundary(b[f], `$.boundaries.${f}`)])) as Record<Face, Boundary>;
 
   const mesh = readObject($.mesh, '$.mesh', ['cell', 'air_margin_cells'], ['graded', 'conformal']);
-  if (mesh.conformal !== undefined && typeof mesh.conformal !== 'boolean') fail('$.mesh.conformal', `must be true or false, got ${show(mesh.conformal)}`);
+  if (mesh.conformal !== undefined) readBoolean(mesh.conformal, '$.mesh.conformal');
   const margin = readObject(mesh.air_margin_cells, '$.mesh.air_margin_cells', ['xy', 'below', 'above']);
   // At least one cell of air keeps copper and the board off the box faces and the PML.
   const marginCells = (k: 'xy' | 'below' | 'above') => {

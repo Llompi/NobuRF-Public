@@ -1026,7 +1026,8 @@ function onDrawn(drawn: Drawn): boolean {
       const split = summary.shapesSplit ? ` (${summary.shapesSplit} of them into separate pieces)` : '';
       const removed = summary.removed.length ? ` Removed ${describeRemoved(summary.removed)}.` : '';
       const fences = summary.fencesTrimmed.length ? ` Cut via fence${summary.fencesTrimmed.length === 1 ? '' : 's'} ${summary.fencesTrimmed.join(', ')} to the vias inside.` : '';
-      message('info', `Sectioned to ${size}: kept ${summary.shapesKept} shapes whole, cut ${summary.shapesClipped} at the edge${split}, dropped ${summary.shapesRemoved} outside.${removed}${fences} Undo brings the whole board back.`);
+      const shapes = (n: number) => `${n} shape${n === 1 ? '' : 's'}`;
+      message('info', `Sectioned to ${size}: kept ${shapes(summary.shapesKept)} whole, cut ${summary.shapesClipped} at the edge${split}, dropped ${summary.shapesRemoved} outside.${removed}${fences} Undo brings the whole board back.`);
       for (const note of summary.notes) message('warning', note);
     } else {
       const { doc: next, index } = actions.addDrawnShape(doc, drawn.layer, drawn.points);

@@ -41,6 +41,15 @@ export const FIXED_RUN: RunControl = { maxSteps: DEFAULT_GRID.stepsPerRun, stopA
  */
 export const ENERGY_STOP_RUN: RunControl = { maxSteps: 20_000, stopAtEnergyDecayDb: 50, energyCheckEverySteps: 100 };
 
+/**
+ * A project's energy stop on its rasterised grid. The step limit is the grid's
+ * stepsPerRun: analysis.stop.max_steps, grown by rasterise where local mesh
+ * refinement shortened the time step, so a refined run covers the same time.
+ */
+export function projectRunControl(stop: { energy_decay_db: number }, grid: GridConfig): RunControl {
+  return { maxSteps: grid.stepsPerRun, stopAtEnergyDecayDb: stop.energy_decay_db, energyCheckEverySteps: ENERGY_STOP_RUN.energyCheckEverySteps };
+}
+
 export function timestepSec(grid: GridConfig): number {
   return (grid.courant * grid.dxMm * 1e-3) / C0;
 }

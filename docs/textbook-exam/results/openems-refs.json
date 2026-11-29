@@ -1,0 +1,36 @@
+{
+ "about": "The counted exam rows openEMS arbitrates: rows whose book reference is an ideal circuit the drawn structure does not match. openems_grades.py reads each row's openEMS value at every ladder level from the runs in scripts/textbook_exam/openems/circuits with the exam's own read-off code (exam_readoff.py) and applies the reference-set rule as it stood at commit 20dd88a (validation/openems/refset/rules.py, imported unchanged; its hash is pinned by validation/openems/refset/test_refset.py). The book grades in grades.json are unchanged.",
+ "method_laptop_v2": "Blind openEMS runs from the exam's project JSON at main a0a2ef0, with the feeds, substrate and ground continued through the x PML so the line ports see matched lines (scripts/textbook_exam/openems/circuits/circuit_openems.py). Ladder level k: edge cell 0.2/k mm, 4k substrate cells (k=1: lambda/20, k>=2: lambda/30), thirds rule at copper edges, grading at most 1.3. Ports de-embedded with beta and Z0 from a matched straight-line run of each feed on the same mesh; S referenced to 50 ohm. k=1,2 on a laptop (circuits/results_v2), k=3,4,6 in the cloud with the same script (circuits/results_ladder).",
+ "refs": [
+  {
+   "case": "branch-line",
+   "quantity": "Isolation (S41) null",
+   "method": "laptop_v2"
+  },
+  {
+   "case": "branch-line",
+   "quantity": "Input match (S11) null",
+   "method": "laptop_v2"
+  },
+  {
+   "case": "stepped-lpf",
+   "quantity": "-3 dB cutoff",
+   "method": "laptop_v2"
+  },
+  {
+   "case": "resonator",
+   "quantity": "Resonant frequency",
+   "method": "laptop_v2"
+  },
+  {
+   "case": "binomial",
+   "quantity": "Centre of the matched band (|Gamma| <= 0.1)",
+   "method": "laptop_v2"
+  },
+  {
+   "case": "chebyshev",
+   "quantity": "Centre of the matched band (|Gamma| <= 0.1)",
+   "method": "laptop_v2"
+  }
+ ]
+}

@@ -182,9 +182,12 @@ part of its loss to a conductivity).
 - The ports are lumped. Their parasitics are inside the reference planes, which is why the TDR shows
   bumps at both ends; on the four-port Sheen branch-line coupler lumped ports read 8.6 to 9.4 % low
   ([validation.md](validation.md)).
-- The openEMS check above is one lossless pair, solver against solver. Both model the copper as a
-  zero-thickness sheet, which understates the coupling between trace sidewalls on real 35 µm copper,
-  and neither has been compared with a measured board or a closed-form coupled-microstrip model yet.
+- The openEMS check above is one lossless pair, solver against solver, both with zero-thickness
+  copper, and neither has been compared with a measured board yet. Sheet copper misses the coupling
+  between the traces' side walls: on a tight pair (0.3 mm lines, 0.15 mm gap, 0.2 mm FR-4) 35 µm of
+  copper takes 9.4 % off Zdiff, which a sheet reads 10 % high. Draw the top copper solid
+  ([project-file.md](project-file.md#solid-copper)); that pair then reads 1.2 % low against a 2D
+  field solve ([validation.md](validation.md) section 7.9).
 - A USB 2.0 band (240 MHz fundamental) needs a long run at the cell sizes a tight pair needs, and lies
   below the 2 to 8 GHz range NobuRF's measured benchmarks cover.
 - `noburf pair` reads Touchstone v1 with one real reference impedance; v2 files are refused rather than

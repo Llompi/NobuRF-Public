@@ -59,6 +59,13 @@ describe('mesh lines', () => {
     expect(merged).toEqual([[1.025, 1], [1.025, 1.05]]);
   });
 
+  it('takes a merge distance per line, using the smaller of a pair', () => {
+    // 1 and 1.05 sit in a finer region (merge under 0.02), 3 and 3.05 do not.
+    const local = (v: number) => (v < 2 ? 0.02 : 0.1);
+    expect(mergeFixedLines([1, 1.05, 3, 3.05], local).lines).toEqual([1, 1.05, 3.025]);
+    expect(mergeFixedLines([1.95, 2.02], local).lines).toEqual([1.95, 2.02]);
+  });
+
   it('merging keeps a pinned line exactly, else the middle of the preferred ones', () => {
     expect(mergeFixedLines([0, 0.05, 2], 0.1, { pinned: [0] }).lines).toEqual([0, 2]);
     expect(mergeFixedLines([1, 1.04, 1.08], 0.1, { preferred: [1.08] }).lines).toEqual([1.08]);

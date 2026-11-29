@@ -1,0 +1,42 @@
+{
+ "project": "pozar-ex8.6-stepped-lpf.json",
+ "res": "k4",
+ "edge": 0.05,
+ "dcells": 16,
+ "per_lambda": 30,
+ "coarse_mm": 0.9752,
+ "eps_r": 4.2,
+ "tan_delta": 0.02,
+ "h_mm": 1.58,
+ "cells": 1182720,
+ "min_cell_mm": 0.01667,
+ "ports": [
+  {
+   "box": "trace1",
+   "side": "-x",
+   "ref_plane_x_mm": -16.9166
+  },
+  {
+   "box": "trace8",
+   "side": "+x",
+   "ref_plane_x_mm": 16.9166
+  }
+ ],
+ "wall_s": [
+  281.3,
+  252.2,
+  269.3
+ ],
+ "excitations": [
+  1,
+  2
+ ],
+ "calibration_lines": 1,
+ "paths": {
+  "0": "/tmp/oems_ckt_k4_p1_ahexwntu",
+  "1": "/tmp/oems_ckt_k4_p2_6ph10bsl"
+ },
+ "cal_paths": {
+  "0": "/tmp/oems_cal_k4_p1_99jgf7dp"
+ }
+}

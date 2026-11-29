@@ -43,9 +43,11 @@ afterwards.
 - Patch antenna: a rectangular patch for your design frequency, laminate and thickness, with one
   port. W and L come from the transmission-line model, and the edge resistance from the same model with
   mutual coupling (Balanis, Antenna Theory, 14.2). A 50 Ω line feeds the patch through an inset cut to
-  the depth that model gives for 50 Ω, with notches 1 mm wide, or narrower on a small patch. When the
-  patch is too narrow for an inset, the feed meets the edge instead and the patch is not matched. A
-  board you set smaller than the patch the formulas ask for shrinks the patch, and the console says so.
+  the depth that model gives for 50 Ω, with notches 1 mm wide. On a small patch the notches narrow to
+  leave twice their width of copper beside them, down to 0.15 mm, a common etch limit. Only a patch
+  under about 1.8 mm wide runs out of room, and then the feed meets the edge and is not matched. The
+  board is at least 6 × 10 mm, so a mmWave patch has room for its feed. A board you set more than 1 % smaller than the patch the formulas ask for shrinks
+  the patch, and the console says the numbers are then only rough.
   The console lists the numbers. The model ignores the feed line and the
   finite ground, so treat the sizes and the inset as starting points. For Balanis Example 14.1, NobuRF
   and openEMS both put the inset patch at about 10.4 GHz, but with a shallow dip: R at the port is
@@ -83,7 +85,9 @@ out of range or does not parse, and the field with the problem shows the message
 model view keeps drawing the last valid version meanwhile.
 
 The stackup is listed bottom to top. Copper layers are zero-thickness sheets between dielectric
-layers. "Add layer pair on top" adds a dielectric and a copper layer above the current top.
+layers. On the top and bottom copper, **Solid** draws the copper with its **Thickness** instead,
+which matters for tight pairs and narrow lines; it needs a graded mesh, and the thickness becomes
+the smallest cell, so runs take longer ([project-file.md](project-file.md#solid-copper)). "Add layer pair on top" adds a dielectric and a copper layer above the current top (the old top stops being solid).
 
 Copper shapes are painted in list order. A shape set to "Cut copper" removes copper painted before
 it, which is how you make slots and notches. "Add rectangle" adds a rectangle to that layer; edit
@@ -285,7 +289,7 @@ On a Mac, use Cmd instead of Ctrl.
 
 ## Limits today
 
-- Planar boards only: copper sheets on a stackup, no vias or 3D bodies yet.
+- Planar boards only: copper on a stackup (sheets, or solid on the top and bottom layers) and vias; no 3D bodies yet.
 - Lumped ports only. The modelled SMA connector is validated in the solver
   ([validation.md](validation.md#32-a-modelled-sma-connector-instead-of-a-lumped-port)) but cannot be
   placed in the workbench yet.

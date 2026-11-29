@@ -26,10 +26,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { abcdToS, lineAbcd } from '../../src/engine/deembed';
 import type { Complex, ScatteringResult } from '../../src/engine/port_dft';
-import { deembedProject, type KitSolver, type PortDeembedding } from '../../src/project/deembed_kit';
-import { parseProject, type Project } from '../../src/project/schema';
+import type { PortDeembedding } from '../../src/project/deembed_kit';
 import { passivityCheck } from '../../src/verify/checks';
-import { solveProjectText } from '../noburf';
+import { deembeddedSolver, microstrip, type Rect } from './microstrip_project';
 
 const useGpu = !process.argv.includes('--cpu');
 const C_MM_PER_NS = 299.792458;
@@ -39,56 +38,10 @@ const W50_MM = 1.8186;
 const W22_MM = 5.5676;
 const SECTION_MM = 14.3202;
 
-type Rect = [x0: number, y0: number, x1: number, y1: number];
-const mm = (v: number) => `${v.toFixed(4)} mm`;
-const polygon = ([x0, y0, x1, y1]: Rect) => [[mm(x0), mm(y0)], [mm(x1), mm(y0)], [mm(x1), mm(y1)], [mm(x0), mm(y1)]];
-
-/** Top copper over a full ground on one substrate, ports at the ends of the traces; the layout of build.py's microstrip_project. */
-function microstrip(name: string, sub: { epsR: number; hMm: number }, traces: Rect[], feedMm: number, band: [number, number, number], mesh: { cell: number; edge: number; dielectricCells: number }): Project {
-  const xs = traces.flatMap((r) => [r[0], r[2]]);
-  const ys = traces.flatMap((r) => [r[1], r[3]]);
-  const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
-  const outline: Rect = [x0 - 2, Math.min(...ys) - 6, x1 + 2, Math.max(...ys) + 6];
-  return parseProject({
-    noburf_project: 1,
-    name,
-    variables: {},
-    materials: { substrate: { eps_r: sub.epsR, tan_delta: 0 } },
-    stackup: [
-      { type: 'copper', name: 'gnd', material: 'pec' },
-      { type: 'dielectric', name: 'core', material: 'substrate', thickness: mm(sub.hMm) },
-      { type: 'copper', name: 'top', material: 'pec' },
-    ],
-    board: { outline: polygon(outline) },
-    geometry: { gnd: [{ id: 'ground', op: 'add', polygon: polygon(outline) }], top: traces.map((r, n) => ({ id: `trace${n + 1}`, op: 'add', polygon: polygon(r) })) },
-    ports: [
-      { id: 'p1', x: mm(x0), y: mm(0), between: ['gnd', 'top'], reference_impedance_ohm: 50, deembed: { length: mm(feedMm) } },
-      { id: 'p2', x: mm(x1), y: mm(0), between: ['gnd', 'top'], reference_impedance_ohm: 50, deembed: { length: mm(feedMm) } },
-    ],
-    boundaries: Object.fromEntries(['x_min', 'x_max', 'y_min', 'y_max', 'z_min', 'z_max'].map((f) => [f, { type: 'pml', cells: 8 }])),
-    mesh: { cell: mm(mesh.cell), air_margin_cells: { xy: 4, below: 3, above: 12 }, graded: { edge_cell: mm(mesh.edge), dielectric_cells: mesh.dielectricCells, max_growth: 1.3 } },
-    analysis: { f_min_ghz: band[0], f_max_ghz: band[1], n_freq: band[2], loss_reference_ghz: (band[0] + band[1]) / 2, stop: { energy_decay_db: 50, max_steps: 60000 } },
-    outputs: { zin_at_ghz: [] },
-  });
-}
-
 const RO_MESH = { cell: 1, edge: 0.2, dielectricCells: 4 };
 const RO_BAND: [number, number, number] = [0.25, 6.5, 126];
 
-const kitCache = new Map<string, Promise<ScatteringResult>>();
-const solveKit: KitSolver = (kit) => {
-  const key = JSON.stringify({ ...kit, name: '' });
-  if (!kitCache.has(key)) kitCache.set(key, solveProjectText(JSON.stringify(kit), kit.name, useGpu, true).then((r) => r.scattering!));
-  return kitCache.get(key)!;
-};
-
-async function solveAndDeembed(project: Project) {
-  const solved = await solveProjectText(JSON.stringify(project), project.name, useGpu, true);
-  const raw = solved.scattering!;
-  const done = await deembedProject(project, raw, solveKit, (line) => console.log(line));
-  done.warnings.forEach((w) => console.warn(`warning: ${w}`));
-  return { raw, s: done.s, ports: done.ports, warnings: done.warnings };
-}
+const solveAndDeembed = deembeddedSolver(useGpu);
 
 const at = (s: ScatteringResult, i: number, j: number, m: number): Complex => [s.re[i][j]![m], s.im[i][j]![m]];
 const dist = (a: Complex, b: Complex) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -183,14 +136,14 @@ async function casePlanes() {
   const mag = Array.from(short.s.fGHz, (_, m) => Math.hypot(...gammaIn(short.s, m, 10)));
   const bandAt = (limit: number) => {
     const band = bandBelow(short.s.fGHz, mag, limit, 3);
-    return band && { gamma_max: limit, band_ghz: band.map((x) => round(x)), centre_ghz: round((band[0] + band[1]) / 2) };
+    return band && { gamma_max: limit, band_ghz: band.map((x) => round(x)), center_ghz: round((band[0] + band[1]) / 2) };
   };
   const grades = JSON.parse(readFileSync(new URL('../../docs/textbook-exam/results/grades.json', import.meta.url), 'utf8')) as Record<string, Array<{ quantity: string; nobu: number; book: number }>>;
   const exam = grades['quarter-wave'];
   const quarterWave = {
     description: 'Pozar Ex. 5.5, the 10 mm structure terminated in 10 ohm at the section end: the matched band',
     bands: [bandAt(0.4), bandAt(0.2)],
-    book: { centre_ghz: 3 },
+    book: { center_ghz: 3 },
     textbook_exam_external_calibration: exam.map((g) => ({ quantity: g.quantity, nobu: g.nobu, book: g.book })),
   };
   return { planes, quarterWave };

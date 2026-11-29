@@ -7,7 +7,7 @@
  * report progress at each energy check and accumulate the same z-plane field
  * DFT (engine/plane_dft.ts) for the field plots.
  */
-import { ENERGY_STOP_RUN, timestepSec } from '../engine/config';
+import { projectRunControl, timestepSec } from '../engine/config';
 import { solvePorts, type CoaxPort } from '../engine/coax_feed';
 import { CpuFdtd, type StepRecorder } from '../engine/fdtd_cpu';
 import { PlaneDftRecorder } from '../engine/plane_dft';
@@ -600,10 +600,10 @@ function oneportScattering(spec: Spectrum, z0: number): ScatteringResult {
 }
 
 /** The warning for a run that hit max_steps before the field fell as far as asked. */
-function notRungDown(run: RunSummary, multiport: boolean, stop: { energy_decay_db: number; max_steps: number }): string {
+function notRungDown(run: RunSummary, multiport: boolean, stop: { energy_decay_db: number; max_steps: number }, steps: number): string {
   const which = multiport ? `Port ${run.portId}: ` : '';
   const fell = Number.isFinite(run.energyDecayDb) ? `the field fell ${run.energyDecayDb.toFixed(1)} dB` : 'no energy check ran';
-  const text = `${which}${fell} of the ${stop.energy_decay_db} dB asked for within ${stop.max_steps} steps, so the results are approximate. Raise analysis.stop.max_steps.`;
+  const text = `${which}${fell} of the ${stop.energy_decay_db} dB asked for within ${steps} steps${steps === stop.max_steps ? '' : ` (analysis.stop.max_steps ${stop.max_steps}, grown for the locally refined mesh's shorter time step)`}, so the results are approximate. Raise analysis.stop.max_steps.`;
   return text[0].toUpperCase() + text.slice(1);
 }
 
@@ -678,7 +678,7 @@ async function solveOnce(projectText: string, choice: SolverChoice, hooks: Solve
 
   const a = project.analysis;
   const exc: ExcitationConfig = { fMinGHz: a.f_min_ghz, fMaxGHz: a.f_max_ghz, nFreq: a.n_freq, z0: z0[excited[0]] };
-  const control: RunControl = { maxSteps: a.stop.max_steps, stopAtEnergyDecayDb: a.stop.energy_decay_db, energyCheckEverySteps: ENERGY_STOP_RUN.energyCheckEverySteps };
+  const control: RunControl = projectRunControl(a.stop, model.grid);
   const farField = farFieldGhz.length
     ? { surface: huygensSurface(model, huygensBoxInsidePml(model)), frequenciesHz: farFieldGhz.map((f) => f * 1e9) }
     : null;
@@ -718,7 +718,7 @@ async function solveOnce(projectText: string, choice: SolverChoice, hooks: Solve
     const solved = await solveCoaxOnCpu(model, coaxPorts, z0, excited, exc, control, layout, volumeHz, hooks);
     const solveMs = performance.now() - t0;
     const runs: RunSummary[] = solved.runs.map((run, n) => ({ portId: portIds[excited[n]], ...run }));
-    runs.forEach((run) => run.stoppedOnEnergy || warnings.push(notRungDown(run, multiport, a.stop)));
+    runs.forEach((run) => run.stoppedOnEnergy || warnings.push(notRungDown(run, multiport, a.stop, control.maxSteps)));
     const lines = solved.lineImpedanceOhm.flatMap((z, n) => (z === null ? [] : [`${portIds[n]} ${z.toFixed(1)} Ω`]));
     return {
       projectName: project.name, projectText, zinGHz: project.outputs.zin_at_ghz,
@@ -742,7 +742,7 @@ async function solveOnce(projectText: string, choice: SolverChoice, hooks: Solve
     stoppedOnEnergy: run.stoppedOnEnergy,
     spectrum: portSpectrum(run, { ...exc, z0: z0[excited[n]] }),
   }));
-  runs.forEach((run) => run.stoppedOnEnergy || warnings.push(notRungDown(run, multiport, a.stop)));
+  runs.forEach((run) => run.stoppedOnEnergy || warnings.push(notRungDown(run, multiport, a.stop, control.maxSteps)));
   const s = multiport
     ? scatteringMatrix(solved.runs.map((r, n) => ({ activePort: excited[n], samples: r })), z0, exc)
     : oneportScattering(runs[0].spectrum, z0[0]);

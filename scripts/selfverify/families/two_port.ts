@@ -14,6 +14,7 @@
  * transformed mesh must map exactly onto the original (a mesher that does not
  * follow the board fails), and then only roundoff may differ.
  */
+import { projectRunControl } from '../../../src/engine/config';
 import { CpuFdtd } from '../../../src/engine/fdtd_cpu';
 import { scatteringMatrix, type ScatteringResult } from '../../../src/engine/port_dft';
 import type { ExcitationConfig, PortSamples, RunControl } from '../../../src/engine/types';
@@ -43,7 +44,7 @@ function solve(spec: BoardSpec, fixedSteps?: number): Solved {
   const a = project.analysis;
   const exc: ExcitationConfig = { fMinGHz: a.f_min_ghz, fMaxGHz: a.f_max_ghz, nFreq: a.n_freq, z0: 50 };
   const control: RunControl = fixedSteps === undefined
-    ? { maxSteps: a.stop.max_steps, stopAtEnergyDecayDb: a.stop.energy_decay_db, energyCheckEverySteps: 100 }
+    ? projectRunControl(a.stop, model.grid)
     : { maxSteps: fixedSteps, stopAtEnergyDecayDb: null, energyCheckEverySteps: 100 };
   const sim = new CpuFdtd(model);
   const runs = model.ports.map((_, activePort) => sim.run(exc, control, undefined, activePort));

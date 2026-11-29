@@ -285,6 +285,16 @@ describe('validated envelope', () => {
     expect(at(lossy, 2, 3).filter((x) => !x.inside).map((x) => x.parameter)).toEqual(['copper model']);
   });
 
+  it('puts solid copper outside: only a 2D field solve checks it, and nothing its loss', () => {
+    const json = lowEps();
+    json.mesh.graded = { edge_cell: '0.25 mm', dielectric_cells: 4, max_growth: 1.3 };
+    const top = json.stackup.length - 1;
+    json.stackup[top] = { ...json.stackup[top], thickness: '0.035 mm', solid: true };
+    const found = at(json, 2, 3).filter((x) => !x.inside);
+    expect(found.map((x) => x.parameter)).toEqual(['copper thickness']);
+    expect(found[0].evidence).toMatch(/loss is not validated/);
+  });
+
   it('counts substrates but not air, and flags slanted copper edges', () => {
     const json = lowEps();
     json.stackup[1].thickness = '0.8 mm';
