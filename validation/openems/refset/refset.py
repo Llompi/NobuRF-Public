@@ -29,7 +29,7 @@ REPO = HERE.parents[2]
 sys.path.insert(0, str(REPO / 'scripts' / 'textbook_exam'))
 sys.path.insert(0, str(HERE))
 
-import rules  # noqa: E402
+from pinned_rules import rules  # noqa: E402
 
 OUT = REPO / 'docs' / 'textbook-exam' / 'openems'
 SERIES = OUT / 'series.json'        # level -> value per (case, quantity), from runs here and ingested ones

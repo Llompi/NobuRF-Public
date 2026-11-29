@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import project_to_openems as p2o  # noqa: E402
-import rules  # noqa: E402
+from pinned_rules import rules  # noqa: E402
 
 REPO = HERE.parents[2]
 
@@ -130,15 +130,12 @@ def test_t_junction_edge_is_meshed_like_the_plain_line() -> None:
         assert len(inner(yk)) == len(inner(yn)) and np.allclose(inner(yk), inner(yn), atol=1e-6), k
 
 
-# sha256 of validation/openems/refset/rules.py at 20dd88a: the rule the exam's arbitrated rows cite
-# (docs/textbook-exam.md, "Rows openEMS arbitrates"). Changing rules.py must change this on purpose,
-# together with a change-log entry in docs/openems-refs.md and the exam's text.
-RULES_SHA256_20DD88A = '0f74c84920546ef9940b31da7aae7e1376858b23fc809cb6e95dd3efa394189c'
-
-
 def test_rules_are_pinned() -> None:
+    # pinned_rules.py stops at import if rules.py is not the 20dd88a file; this keeps the constant honest.
     import hashlib
-    assert hashlib.sha256((HERE / 'rules.py').read_bytes()).hexdigest() == RULES_SHA256_20DD88A
+    import pinned_rules
+    assert pinned_rules.RULES_SHA256_20DD88A == '0f74c84920546ef9940b31da7aae7e1376858b23fc809cb6e95dd3efa394189c'
+    assert hashlib.sha256((HERE / 'rules.py').read_bytes()).hexdigest() == pinned_rules.RULES_SHA256_20DD88A
 
 
 def test_slanted_copper_fails_fast() -> None:

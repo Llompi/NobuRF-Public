@@ -113,7 +113,7 @@ at +1.7 % over Pozar's eq. 3.195, and it doesn't move with the mesh, so the
 exam's "close" on εe comes from the book's closed form (a static,
 infinite-board formula), not from the solver. The notch's band is the 0.0124 GHz
 threshold, which exceeds both the spread (0.0003 GHz) and the Richardson error
-(0.00005 GHz). It is about 2.6 times NobuRF's 0.0047 GHz gap.
+(0.00005 GHz). It is about 2.6 times NobuRF's 0.0048 GHz gap.
 
 Z0 is the kind of row the stricter rules exist for. Each step looks small, but
 the strip-edge singularity converges slowly, and the Richardson estimate says
@@ -162,6 +162,19 @@ Results are reused when both the project file and the converter are unchanged.
 
 ## Change log
 
+- Nov 22, the rules pin is enforced where the rules are used. No rule or
+  converter changed and no result moved. The repository's CI runs no Python,
+  so the test that pins `rules.py` to the `20dd88a` file never ran on its own.
+  [`pinned_rules.py`](../validation/openems/refset/pinned_rules.py) now checks
+  the file's sha256 every time the rules are loaded, and stops the run if it
+  differs. `refset.py`, the exam's `openems_grades.py` and the tests load the
+  rules only through it, and it compiles the bytes it hashed, so a stale
+  `__pycache__` file cannot stand in for them. The pin is on the file's exact
+  bytes, with LF line endings: `.gitattributes` marks `rules.py` `-text` so Git
+  for Windows does not convert it to CRLF. A Windows checkout made before this
+  change still has CRLF and stops; `rm validation/openems/refset/rules.py && git checkout -- validation/openems/refset/rules.py`
+  restores the LF file.
+
 - Nov 22, converter follow-up from the PR #125 review. No rule changed. The
   converter's edge rule used to sample seven points along each copper edge.
   Where a stub met a line, the junction made the edge look two-sided, so the
@@ -172,22 +185,30 @@ Results are reused when both the project file and the converter are unchanged.
   checks that the notch's feed edges get the kit's lines. Slanted copper,
   expression lengths and unknown materials now stop the converter instead of
   passing silently or raising raw errors.
-  - The same rule also changes steps between widths. A wide-to-narrow step
-    now gets thirds lines on the wide side, where it used to get one line on
-    the edge. Two shapes meeting on one coordinate, with copper on opposite
-    sides, get both sets of thirds lines. No reference-set row has a step.
+  - The same rule also changes an edge that another shape only partly
+    covers, such as the wide side of a step between widths: it now gets
+    thirds lines where it used to get one line on the edge. Edges that are
+    fully free or fully covered mesh as before. No reference-set row has a step.
     The exam's branch-line, binomial, Chebyshev, quarter-wave and stub-tuner
     projects do, and they would mesh differently from before when run here.
-    The converter's docstring still says a step gets one line on the edge. It
-    will be corrected with the next converter change, because any edit to that
+    The converter's docstring still says a step gets one line on the edge, and
+    the branch that would place that line cannot be reached. Both will be
+    removed with the next converter change, because any edit to that
     file changes its hash and forces every reference to be recomputed. The same
-    change will make `length_mm` refuse "nan mm" and "inf mm".
+    change will make `length_mm` refuse "nan mm", "inf mm" and a bare `true`
+    (which it now reads as 1 mm).
   - `rules.py` is now imported by the exam's arbitration
     (`scripts/textbook_exam/openems_grades.py`) instead of copied. Its sha256
     is pinned to the `20dd88a` file by a test. A cloud run whose exam
     tolerance differs from the stored one now stops instead of overwriting it.
   - Every reference was recomputed. The Ex. 3.7 line has no junctions and
-    reads the same to every printed digit.
+    reads the same to every printed digit. The kits' meshes are bitwise
+    identical; their S-parameters moved by about 1e-6 at most, because
+    openEMS's energy end criterion stops at a slightly different step from
+    run to run.
+  - `refset.py run` states its stop condition explicitly (`fine_done`, the
+    levels with k ≥ 2 already run). The ladder stops at the same levels as
+    before.
   - The notch moved from 2.4920, 2.4904, 2.4896 and 2.4891 GHz to 2.4853,
     2.4870, 2.4873 and 2.4873 GHz on L1 to L4. The finest value is now 0.19 %
     from NobuRF, where it had been 0.26 %. The row agrees

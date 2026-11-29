@@ -3,7 +3,9 @@
 Some book references are ideal circuits that the drawn structure cannot match (junctions, step
 discontinuities, open-end fringing). For those counted rows a blind openEMS solve of the same structure, run
 up a mesh ladder, is the arbiter. The rule is the reference set's own, as it stood before the k = 3 and k = 4
-runs: validation/openems/refset/rules.py, imported from there unchanged since commit 20dd88a. In short: only levels finer than level 1 (k >= 2) count and at least three are needed;
+runs: validation/openems/refset/rules.py, imported from there unchanged since commit 20dd88a (pinned_rules.py
+stops the run if its sha256 differs). In short: only levels finer than level 1 (k >= 2) count and at least
+three are needed;
 the last step and a Richardson error estimate must each be within a quarter of the row's pass tolerance; a
 converged row "agrees" when NobuRF lies within the band of the finest openEMS value, else "differs". Neither
 says who is right about the book: openEMS's own value graded against the book says that, and only for a
@@ -29,7 +31,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / 'openems'))
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'openems' / 'circuits'))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'validation' / 'openems' / 'refset'))
 from exam_readoff import all_levels  # noqa: E402
-from rules import LADDER, arbitrate  # noqa: E402
+from pinned_rules import rules  # noqa: E402
+
+LADDER, arbitrate = rules.LADDER, rules.arbitrate
 
 REFS = GRADES.parent / 'openems-refs.json'
 # A later, uncounted NobuRF run of some rows (main at ed09944); shown under the counted rows.
