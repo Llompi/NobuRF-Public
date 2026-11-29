@@ -5,7 +5,7 @@
   "loss_model": "lossless",
   "provenance": {
     "project_sha256": "f2425b6c6d28b0e4cc2de937e059eb3c729204e975f225aabac7bda568ff706d",
-    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada"
+    "converter_sha256": "2042ce44e582b4bc5ca33d34446f19ee80ca33ea609815121e059981c34608b3"
   },
   "level": {
     "k": 4,
@@ -24,18 +24,18 @@
   "runs": [
     {
       "excited_port": "p1",
-      "wall_s": 541.6,
+      "wall_s": 525.1,
       "cells": 958188,
-      "t_end_ns": 4.856,
+      "t_end_ns": 4.779,
       "tail_db": -124.1
     },
     {
       "excited_port": "p2",
-      "wall_s": 498.7,
+      "wall_s": 538.5,
       "cells": 958188,
-      "t_end_ns": 4.779,
+      "t_end_ns": 4.856,
       "tail_db": -124.1
     }
   ],
-  "solve_ms": 1040300
+  "solve_ms": 1063600
 }

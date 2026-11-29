@@ -105,15 +105,15 @@ As of Nov 22, these rows come from the cloud runs:
 | Ex. 3.7 εe of the 50 Ω line | 1.871 | 1.9017 | 1.9025, 1.9022, 1.9024, 1.9023 | yes | close (+1.7 %) | agrees |
 | Ex. 3.7 phase of the 21.9 mm line at 2.5 GHz | 90° | 90.78° | 90.798, 90.796, 90.803, 90.802 | yes | pass | agrees |
 | Ex. 3.7 Z0 | 50 Ω | 50.12 Ω | 49.68, 50.00, 50.10, 50.16 | no (Richardson error 0.27 Ω > 0.25 Ω; extrapolates to about 50.4 Ω) | pass | not arbitrated |
-| Open-stub notch, S21 null | 2.5 GHz | 2.4826 GHz | 2.4920, 2.4904, 2.4896, 2.4891 | yes | pass | agrees (0.26 % apart, band 0.012 GHz) |
+| Open-stub notch, S21 null | 2.5 GHz | 2.4826 GHz | 2.4853, 2.4870, 2.4873, 2.4873 | yes | pass | agrees (0.19 % apart, band 0.012 GHz) |
 
 Three rows converge and agree with NobuRF: εe, the line's phase and the notch.
 The εe row is the one that explains a grade. openEMS lands where NobuRF does,
 at +1.7 % over Pozar's eq. 3.195, and it doesn't move with the mesh, so the
 exam's "close" on εe comes from the book's closed form (a static,
 infinite-board formula), not from the solver. The notch's band is the 0.0124 GHz
-threshold, which exceeds both the spread (0.0013 GHz) and the Richardson error
-(0.0032 GHz). It is about twice NobuRF's 0.0066 GHz gap.
+threshold, which exceeds both the spread (0.0003 GHz) and the Richardson error
+(0.00005 GHz). It is about 2.6 times NobuRF's 0.0047 GHz gap.
 
 Z0 is the kind of row the stricter rules exist for. Each step looks small, but
 the strip-edge singularity converges slowly, and the Richardson estimate says
@@ -161,6 +161,37 @@ python3 validation/openems/refset/test_refset.py                                
 Results are reused when both the project file and the converter are unchanged.
 
 ## Change log
+
+- Nov 22, converter follow-up from the PR #125 review. No rule changed. The
+  converter's edge rule used to sample seven points along each copper edge.
+  Where a stub met a line, the junction made the edge look two-sided, so the
+  notch's feed line got a single line on its top edge where the calibration
+  kit's identical line got thirds lines. The DUT feed and the TRL kits were
+  therefore meshed differently at every level. Edges are now split at the
+  layer's vertices, and pieces with copper on both sides are ignored. A test
+  checks that the notch's feed edges get the kit's lines. Slanted copper,
+  expression lengths and unknown materials now stop the converter instead of
+  passing silently or raising raw errors.
+  - The same rule also changes steps between widths. A wide-to-narrow step
+    now gets thirds lines on the wide side, where it used to get one line on
+    the edge. Two shapes meeting on one coordinate, with copper on opposite
+    sides, get both sets of thirds lines. No reference-set row has a step.
+    The exam's branch-line, binomial, Chebyshev, quarter-wave and stub-tuner
+    projects do, and they would mesh differently from before when run here.
+    The converter's docstring still says a step gets one line on the edge. It
+    will be corrected with the next converter change, because any edit to that
+    file changes its hash and forces every reference to be recomputed. The same
+    change will make `length_mm` refuse "nan mm" and "inf mm".
+  - `rules.py` is now imported by the exam's arbitration
+    (`scripts/textbook_exam/openems_grades.py`) instead of copied. Its sha256
+    is pinned to the `20dd88a` file by a test. A cloud run whose exam
+    tolerance differs from the stored one now stops instead of overwriting it.
+  - Every reference was recomputed. The Ex. 3.7 line has no junctions and
+    reads the same to every printed digit.
+  - The notch moved from 2.4920, 2.4904, 2.4896 and 2.4891 GHz to 2.4853,
+    2.4870, 2.4873 and 2.4873 GHz on L1 to L4. The finest value is now 0.19 %
+    from NobuRF, where it had been 0.26 %. The row agrees
+    under both converters.
 
 - Nov 22, the step-growth test: changed in `6357439`, then reverted. The
   binomial and Chebyshev transformers failed the test "last step no larger

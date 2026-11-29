@@ -134,6 +134,11 @@ def record(series: dict, row: dict, k: int, source: str, provenance: dict) -> No
         'case': row['case'], 'quantity': row['quantity'], 'unit': row['unit'], 'book': row['book'],
         'tolerance': row['tolerance'], 'relative': row['relative'], 'post_hoc': row['post_hoc'],
         'source': source, 'levels': {}})
+    if (entry['tolerance'], entry['relative']) != (row['tolerance'], row['relative']):
+        # Levels already recorded were judged against the stored tolerance; never mix two silently.
+        raise SystemExit(f'{entry["case"]} / {entry["quantity"]}: the exam now gives tolerance '
+                         f'{row["tolerance"]} (relative {row["relative"]}), the series holds {entry["tolerance"]} '
+                         f'(relative {entry["relative"]}). Log why in docs/openems-refs.md, then delete the entry.')
     entry['levels'][str(k)] = {'value': row['value'], 'book_verdict': row['book_verdict'], **provenance}
 
 
@@ -161,7 +166,8 @@ def cmd_run(a) -> None:
     for case in a.cases.split(','):
         for k in levels:
             series = load_series()
-            if not a.levels and k > rules.LADDER[rules.MIN_FINE_LEVELS] and converged_all(series, case, 'cloud'):
+            fine_done = [j for j in levels if 2 <= j < k]
+            if not a.levels and len(fine_done) >= rules.MIN_FINE_LEVELS and converged_all(series, case, 'cloud'):
                 print(f'{case}: every counted row converged below L{k}; stopping the ladder')
                 break
             rows = run_case_at_level(case, k, a.threads)

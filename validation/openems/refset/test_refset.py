@@ -111,6 +111,66 @@ def test_unsupported_shapes_fail_fast() -> None:
         raise AssertionError('a cut shape was accepted')
 
 
+def test_t_junction_edge_is_meshed_like_the_plain_line() -> None:
+    # The notch's main line has a stub on its top edge; that edge must get the same thirds lines as the
+    # calibration kit's plain 50 ohm line, so the DUT feed and the TRL kits are meshed alike.
+    notch = p2o.read_structure(json.loads((REPO / 'examples' / 'textbook' / 'pozar-open-stub-notch.json').read_text()))
+    kit = p2o.read_structure(json.loads((REPO / 'examples' / 'textbook' / 'kit-ro50-thru.json').read_text()))
+    e = p2o.level(kit, 1).edge_mm
+    half_w = kit.copper['top'][0][:, 1].max()
+    kit_lines = sorted(v for v in p2o.copper_edges(kit.copper['top'], 1, e) if abs(abs(v) - half_w) < e)
+    notch_lines = sorted(v for v in p2o.copper_edges(notch.copper['top'], 1, e) if abs(abs(v) - half_w) < e)
+    assert len(kit_lines) == 4, kit_lines
+    assert len(notch_lines) == 4 and np.allclose(notch_lines, kit_lines, atol=1e-9), (kit_lines, notch_lines)
+    # The whole y-mesh across the strip, at every ladder level.
+    for k in (1, 2, 3, 4, 6):
+        yk = p2o.mesh_lines(kit, p2o.level(kit, k))['y']
+        yn = p2o.mesh_lines(notch, p2o.level(notch, k))['y']
+        inner = lambda y: y[np.abs(y) <= half_w + 2 * p2o.level(kit, k).edge_mm / 3 + 1e-9]
+        assert len(inner(yk)) == len(inner(yn)) and np.allclose(inner(yk), inner(yn), atol=1e-6), k
+
+
+# sha256 of validation/openems/refset/rules.py at 20dd88a: the rule the exam's arbitrated rows cite
+# (docs/textbook-exam.md, "Rows openEMS arbitrates"). Changing rules.py must change this on purpose,
+# together with a change-log entry in docs/openems-refs.md and the exam's text.
+RULES_SHA256_20DD88A = '0f74c84920546ef9940b31da7aae7e1376858b23fc809cb6e95dd3efa394189c'
+
+
+def test_rules_are_pinned() -> None:
+    import hashlib
+    assert hashlib.sha256((HERE / 'rules.py').read_bytes()).hexdigest() == RULES_SHA256_20DD88A
+
+
+def test_slanted_copper_fails_fast() -> None:
+    project = json.loads((REPO / 'examples' / 'textbook' / 'kit-ex37-thru.json').read_text())
+    project['geometry']['top'][0]['polygon'][1][1] = '-1.0 mm'
+    try:
+        p2o.read_structure(project)
+    except p2o.Unsupported as e:
+        assert 'not parallel' in str(e)
+    else:
+        raise AssertionError('a slanted edge was accepted')
+
+
+def test_bad_length_and_material_fail_fast() -> None:
+    project = json.loads((REPO / 'examples' / 'textbook' / 'kit-ex37-thru.json').read_text())
+    project['stackup'][1]['thickness'] = 'h + 1 mm'
+    try:
+        p2o.read_structure(project)
+    except p2o.Unsupported:
+        pass
+    else:
+        raise AssertionError('an expression length was accepted')
+    project = json.loads((REPO / 'examples' / 'textbook' / 'kit-ex37-thru.json').read_text())
+    project['stackup'][1]['material'] = 'nope'
+    try:
+        p2o.read_structure(project)
+    except p2o.Unsupported as e:
+        assert 'nope' in str(e)
+    else:
+        raise AssertionError('an unknown material was accepted')
+
+
 if __name__ == '__main__':
     for name, fn in sorted(globals().items()):
         if name.startswith('test_'):

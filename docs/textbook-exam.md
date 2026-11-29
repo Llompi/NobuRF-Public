@@ -410,16 +410,14 @@ departures are listed below).
 
 **The rule.** It is the reference set's
 `validation/openems/refset/rules.py` as it stood at commit `20dd88a`
-(Nov 22, 03:07 UTC), before the k = 3, 4 and 6 runs below. That file
-is not on main yet, so it is copied unedited to
-[`scripts/textbook_exam/openems/refset_rules.py`](../scripts/textbook_exam/openems/refset_rules.py)
-and called as it is. An earlier version (`12d67be`, Nov 21) let level 1
+(Nov 22, 03:07 UTC), before the k = 3, 4 and 6 runs below, and is
+imported from there unchanged. An earlier version (`12d67be`, Nov 21) let level 1
 count and had no error estimate; `20dd88a` made it stricter after a
-review of the reference set, and the change is logged in that branch's
-`docs/openems-refs.md`. A later revision on that branch (`6357439`,
-Nov 22, 08:24 UTC) dropped the growing-step test after the transformer
-rows below had failed it; it was reverted (`485feb0`), so `20dd88a`
-is still the current rule, and the change log there records why. The rule asks two
+review of the reference set, and the change is logged in
+`docs/openems-refs.md`. A later revision (`6357439`, Nov 22, 08:24 UTC)
+dropped the growing-step test after the transformer rows below had
+failed it; it was reverted (`485feb0`), so `20dd88a` is still the
+current rule, and the change log records why. The rule asks two
 separate questions.
 
 - **Has openEMS converged?** Only levels finer than level 1 (k ≥ 2)

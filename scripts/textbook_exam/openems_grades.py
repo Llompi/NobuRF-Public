@@ -3,8 +3,7 @@
 Some book references are ideal circuits that the drawn structure cannot match (junctions, step
 discontinuities, open-end fringing). For those counted rows a blind openEMS solve of the same structure, run
 up a mesh ladder, is the arbiter. The rule is the reference set's own, as it stood before the k = 3 and k = 4
-runs: validation/openems/refset/rules.py at commit 20dd88a, copied unedited to openems/refset_rules.py and
-called here as it is. In short: only levels finer than level 1 (k >= 2) count and at least three are needed;
+runs: validation/openems/refset/rules.py, imported from there unchanged since commit 20dd88a. In short: only levels finer than level 1 (k >= 2) count and at least three are needed;
 the last step and a Richardson error estimate must each be within a quarter of the row's pass tolerance; a
 converged row "agrees" when NobuRF lies within the band of the finest openEMS value, else "differs". Neither
 says who is right about the book: openEMS's own value graded against the book says that, and only for a
@@ -12,7 +11,7 @@ converged row.
 
 The openEMS values are read off the openEMS S-parameters by the exam's own read-off code
 (openems/circuits/exam_readoff.py), on the openEMS runs' own 5 MHz grid. The openEMS solves themselves were
-made by circuits/circuit_openems.py, not by exam.py as the copied rule's docstring describes for the
+made by circuits/circuit_openems.py, not by exam.py as the rule's docstring describes for the
 reference set's own runs. The exam's grades and tally are not changed.
 
     python3 scripts/textbook_exam/openems_grades.py
@@ -28,8 +27,9 @@ from scorecard import GRADES, VERDICT, labels, number
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'openems'))
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'openems' / 'circuits'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'validation' / 'openems' / 'refset'))
 from exam_readoff import all_levels  # noqa: E402
-from refset_rules import LADDER, arbitrate  # noqa: E402
+from rules import LADDER, arbitrate  # noqa: E402
 
 REFS = GRADES.parent / 'openems-refs.json'
 # A later, uncounted NobuRF run of some rows (main at ed09944); shown under the counted rows.

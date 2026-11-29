@@ -1,6 +1,6 @@
 """Reads each openEMS circuit run with the exam's own read-off code, next to analyze.py's reading.
 
-The reference-set rule (../refset_rules.py, a copy of validation/openems/refset/rules.py at
+The reference-set rule (validation/openems/refset/rules.py, unchanged since
 20dd88a) takes a row's openEMS value from the same exam code that reads NobuRF's, so both curves
 are read the same way. The exam's graders in exam.py
 read the quantities below; the calls here are theirs, applied to the openEMS S-parameters:

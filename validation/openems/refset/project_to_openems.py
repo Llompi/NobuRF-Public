@@ -50,11 +50,18 @@ class Unsupported(ValueError):
 def length_mm(text: str | float) -> float:
     if isinstance(text, (int, float)):
         return float(text)
-    value, unit = text.split()
+    parts = text.split() if isinstance(text, str) else []
+    if len(parts) != 2:
+        raise Unsupported(f'length {text!r}: only "<number> <unit>" is drawn (resolve expressions first)')
+    value, unit = parts
+    try:
+        number = float(value)
+    except ValueError:
+        raise Unsupported(f'length {text!r}: only "<number> <unit>" is drawn (resolve expressions first)') from None
     scale = {'mm': 1.0, 'um': 1e-3, 'mil': 0.0254, 'cm': 10.0}
     if unit not in scale:
         raise Unsupported(f'length {text!r}: unit {unit!r} is not handled')
-    return float(value) * scale[unit]
+    return number * scale[unit]
 
 
 def polygon_mm(points: list) -> np.ndarray:
@@ -120,6 +127,8 @@ def read_structure(project: dict, lossy_as_conductivity: bool = False) -> Struct
                 raise Unsupported(f'{path}: copper material {entry.get("material")!r}; only "pec" is drawn')
             layers.append(Layer(entry['name'], 'copper', z, z))
         elif entry['type'] == 'dielectric':
+            if entry.get('material') not in materials:
+                raise Unsupported(f'{path}.material {entry.get("material")!r} is not in $.materials')
             m = materials[entry['material']]
             extra_keys = set(m) - {'eps_r', 'tan_delta'}
             if extra_keys:
@@ -143,7 +152,12 @@ def read_structure(project: dict, lossy_as_conductivity: bool = False) -> Struct
             path = f'$.geometry.{layer_name}[{k}]'
             if shape.get('op') != 'add' or set(shape) - {'id', 'op', 'polygon'}:
                 raise Unsupported(f'{path}: only op "add" with a polygon is drawn')
-            polys.append(polygon_mm(shape['polygon']))
+            poly = polygon_mm(shape['polygon'])
+            for v0, v1 in zip(poly, np.roll(poly, -1, axis=0)):
+                if abs(v0[0] - v1[0]) > 1e-9 and abs(v0[1] - v1[1]) > 1e-9:
+                    raise Unsupported(f'{path}: an edge from {v0.tolist()} to {v1.tolist()} is not parallel to x or y; '
+                                      'the mesh rule needs axis-aligned copper')
+            polys.append(poly)
         copper[layer_name] = polys
 
     ports = []
@@ -216,33 +230,37 @@ def copper_edges(polys: list[np.ndarray], axis: int, e: float) -> list[float]:
     """Mesh lines for every copper edge normal to `axis` (0 = x, 1 = y).
 
     openEMS's usual rule puts lines a third of the edge cell inside the copper and two thirds outside,
-    which centres the edge singularity between them. It needs a side: where copper lies on one side of
-    the edge everywhere along it, the rule applies; where it does not (a step between two widths, a
-    T-junction), one line goes on the edge itself.
+    which centers the edge singularity between them. It needs a side. Each edge is split at every vertex
+    of the layer's copper that lies along it, and each piece is classed by which side holds copper: one
+    side, both (a T-junction where another shape meets the edge) or neither. Pieces with copper on both
+    sides or neither are not edges and say nothing. If the remaining pieces all have copper on the same
+    side, the thirds rule applies, so a line with a stub on it is meshed like the same line without one;
+    if they disagree (a step between two widths seen from both sides), one line goes on the edge itself.
+    Edges must be axis-aligned (read_structure refuses others).
     """
+    other = 1 - axis
+    breaks = sorted({float(v[other]) for p in polys for v in p})
+    delta = e * 1e-3
     lines: list[float] = []
     for p in polys:
         for a, b in zip(p, np.roll(p, -1, axis=0)):
             if abs(a[axis] - b[axis]) > 1e-9:
-                continue  # not normal to this axis (or not axis-aligned)
-            c = a[axis]
-            other = 1 - axis
-            lo, hi = sorted((a[other], b[other]))
-            samples = np.linspace(lo, hi, 9)[1:-1]
-            delta = e * 1e-3
+                continue  # parallel to this axis
+            c = float(a[axis])
+            lo, hi = sorted((float(a[other]), float(b[other])))
+            cuts = [lo] + [v for v in breaks if lo < v < hi] + [hi]
             sides = set()
-            for s in samples:
+            for s0, s1 in zip(cuts[:-1], cuts[1:]):
+                s = (s0 + s1) / 2
                 pt_plus = (c + delta, s) if axis == 0 else (s, c + delta)
                 pt_minus = (c - delta, s) if axis == 0 else (s, c - delta)
                 plus, minus = inside(polys, *pt_plus), inside(polys, *pt_minus)
                 if plus != minus:
                     sides.add(1 if plus else -1)
-                else:
-                    sides.add(0)
-            if sides == {1} or sides == {-1}:
+            if len(sides) == 1:
                 inward = sides.pop()
                 lines += [c + inward * e / 3, c - inward * 2 * e / 3]
-            elif sides != {0}:
+            elif sides:
                 lines.append(c)
     return lines
 

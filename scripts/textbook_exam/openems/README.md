@@ -51,8 +51,8 @@ made before the run.
   single-mesh transformer runs. The transformer references the exam uses are in `circuits/`.
 - `circuits/`: the openEMS ladder runs of the exam's circuit rows (`circuit_openems.py`, `analyze.py`, `exam_readoff.py`,
   `recip.py`; `results_v2/` k = 1 and 2, `results_ladder/` k = 3, 4 and 6), read by `openems_grades.py`.
-- `refset_rules.py`: the reference set's arbitration rule, an unedited copy of
-  `validation/openems/refset/rules.py` at commit `20dd88a` until that file reaches main.
+- The arbitration rule is the reference set's own, imported from
+  `validation/openems/refset/rules.py` (unchanged since commit `20dd88a`).
 
 ## Caveats
 

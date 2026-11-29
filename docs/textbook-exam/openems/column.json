@@ -5,27 +5,27 @@
   "levels": {
    "1": {
     "book_verdict": "pass",
-    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "converter_sha256": "2042ce44e582b4bc5ca33d34446f19ee80ca33ea609815121e059981c34608b3",
     "openems_version": "0.37.0.post1.dev87+gccb44721f",
-    "value": 49.68155389616534
+    "value": 49.68155368633518
    },
    "2": {
     "book_verdict": "pass",
-    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "converter_sha256": "2042ce44e582b4bc5ca33d34446f19ee80ca33ea609815121e059981c34608b3",
     "openems_version": "0.37.0.post1.dev87+gccb44721f",
-    "value": 50.00233480893111
+    "value": 50.002335713757525
    },
    "3": {
     "book_verdict": "pass",
-    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "converter_sha256": "2042ce44e582b4bc5ca33d34446f19ee80ca33ea609815121e059981c34608b3",
     "openems_version": "0.37.0.post1.dev87+gccb44721f",
-    "value": 50.102030249106335
+    "value": 50.10202959141319
    },
    "4": {
     "book_verdict": "pass",
-    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "converter_sha256": "2042ce44e582b4bc5ca33d34446f19ee80ca33ea609815121e059981c34608b3",
     "openems_version": "0.37.0.post1.dev87+gccb44721f",
-    "value": 50.15831379960018
+    "value": 50.15831394059939
    }
   },
   "post_hoc": false,
@@ -36,11 +36,11 @@
   "unit": "ohm",
   "nobu": 50.11946446460975,
   "converged": false,
-  "reference": 50.15831379960018,
-  "band": 0.2713390964887026,
-  "extrapolated": 50.42965289608888,
+  "reference": 50.15831394059939,
+  "band": 0.27138160896851105,
+  "extrapolated": 50.4296955495679,
   "settled": "not converged",
-  "note": "error estimate 0.2713 > 0.2508",
+  "note": "error estimate 0.2714 > 0.2508",
   "openems_book_verdict": "pass"
  },
  {
@@ -49,27 +49,27 @@
   "levels": {
    "1": {
     "book_verdict": "pass",
-    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "converter_sha256": "2042ce44e582b4bc5ca33d34446f19ee80ca33ea609815121e059981c34608b3",
     "openems_version": "0.37.0.post1.dev87+gccb44721f",
-    "value": 90.79823631075708
+    "value": 90.79823817314204
    },
    "2": {
     "book_verdict": "pass",
-    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "converter_sha256": "2042ce44e582b4bc5ca33d34446f19ee80ca33ea609815121e059981c34608b3",
     "openems_version": "0.37.0.post1.dev87+gccb44721f",
-    "value": 90.796412792007
+    "value": 90.79641295584177
    },
    "3": {
     "book_verdict": "pass",
-    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "converter_sha256": "2042ce44e582b4bc5ca33d34446f19ee80ca33ea609815121e059981c34608b3",
     "openems_version": "0.37.0.post1.dev87+gccb44721f",
-    "value": 90.80316213363555
+    "value": 90.8031622483322
    },
    "4": {
     "book_verdict": "pass",
-    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "converter_sha256": "2042ce44e582b4bc5ca33d34446f19ee80ca33ea609815121e059981c34608b3",
     "openems_version": "0.37.0.post1.dev87+gccb44721f",
-    "value": 90.80229095379755
+    "value": 90.80229031916943
    }
   },
   "post_hoc": false,
@@ -80,9 +80,9 @@
   "unit": "deg",
   "nobu": 90.77983008566655,
   "converged": true,
-  "reference": 90.80229095379755,
-  "band": 0.22700572738449387,
-  "extrapolated": 90.80229095379755,
+  "reference": 90.80229031916943,
+  "band": 0.22700572579792358,
+  "extrapolated": 90.80229031916943,
   "settled": "agrees",
   "note": "NobuRF 90.78 vs openEMS 90.8 +- 0.227",
   "openems_book_verdict": "pass"
@@ -93,27 +93,27 @@
   "levels": {
    "1": {
     "book_verdict": "close",
-    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "converter_sha256": "2042ce44e582b4bc5ca33d34446f19ee80ca33ea609815121e059981c34608b3",
     "openems_version": "0.37.0.post1.dev87+gccb44721f",
-    "value": 1.902457409621259
+    "value": 1.902457407265876
    },
    "2": {
     "book_verdict": "close",
-    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "converter_sha256": "2042ce44e582b4bc5ca33d34446f19ee80ca33ea609815121e059981c34608b3",
     "openems_version": "0.37.0.post1.dev87+gccb44721f",
-    "value": 1.9022077477030466
+    "value": 1.9022077485324278
    },
    "3": {
     "book_verdict": "close",
-    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "converter_sha256": "2042ce44e582b4bc5ca33d34446f19ee80ca33ea609815121e059981c34608b3",
     "openems_version": "0.37.0.post1.dev87+gccb44721f",
-    "value": 1.902361414495995
+    "value": 1.9023614137224718
    },
    "4": {
     "book_verdict": "close",
-    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "converter_sha256": "2042ce44e582b4bc5ca33d34446f19ee80ca33ea609815121e059981c34608b3",
     "openems_version": "0.37.0.post1.dev87+gccb44721f",
-    "value": 1.90231280524069
+    "value": 1.9023128057208067
    }
   },
   "post_hoc": false,
@@ -124,9 +124,9 @@
   "unit": "",
   "nobu": 1.9016932738662624,
   "converged": true,
-  "reference": 1.90231280524069,
-  "band": 0.004755782013101725,
-  "extrapolated": 1.90231280524069,
+  "reference": 1.9023128057208067,
+  "band": 0.004755782014302017,
+  "extrapolated": 1.9023128057208067,
   "settled": "agrees",
   "note": "NobuRF 1.902 vs openEMS 1.902 +- 0.00476",
   "openems_book_verdict": "close"
@@ -137,27 +137,27 @@
   "levels": {
    "1": {
     "book_verdict": "pass",
-    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "converter_sha256": "2042ce44e582b4bc5ca33d34446f19ee80ca33ea609815121e059981c34608b3",
     "openems_version": "0.37.0.post1.dev87+gccb44721f",
-    "value": 2.4920373755048426
+    "value": 2.485257779715451
    },
    "2": {
     "book_verdict": "pass",
-    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "converter_sha256": "2042ce44e582b4bc5ca33d34446f19ee80ca33ea609815121e059981c34608b3",
     "openems_version": "0.37.0.post1.dev87+gccb44721f",
-    "value": 2.490443048512918
+    "value": 2.4870296361548743
    },
    "3": {
     "book_verdict": "pass",
-    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "converter_sha256": "2042ce44e582b4bc5ca33d34446f19ee80ca33ea609815121e059981c34608b3",
     "openems_version": "0.37.0.post1.dev87+gccb44721f",
-    "value": 2.489610636980758
+    "value": 2.4872742759400377
    },
    "4": {
     "book_verdict": "pass",
-    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "converter_sha256": "2042ce44e582b4bc5ca33d34446f19ee80ca33ea609815121e059981c34608b3",
     "openems_version": "0.37.0.post1.dev87+gccb44721f",
-    "value": 2.489111023219129
+    "value": 2.4873370355151057
    }
   },
   "post_hoc": false,
@@ -168,11 +168,11 @@
   "unit": "GHz",
   "nobu": 2.4825615397150402,
   "converged": true,
-  "reference": 2.489111023219129,
-  "band": 0.012445555116095646,
-  "extrapolated": 2.48588146909564,
+  "reference": 2.4873370355151057,
+  "band": 0.012436685177575528,
+  "extrapolated": 2.4873862771519333,
   "settled": "agrees",
-  "note": "NobuRF 2.483 vs openEMS 2.489 +- 0.0124",
+  "note": "NobuRF 2.483 vs openEMS 2.487 +- 0.0124",
   "openems_book_verdict": "pass"
  }
 ]
