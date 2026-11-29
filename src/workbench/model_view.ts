@@ -278,6 +278,13 @@ export class ModelView {
       plane.receiveShadow = true;
       this.board.add(plane);
       this.copperPlanes.unshift({ layer: name, mesh: plane });
+      // Solid copper: its outer face too, the copper's thickness out from the board (top up, bottom down).
+      const layer = r.stackup.find((l) => l.name === name);
+      if (layer?.type === 'copper' && layer.solid !== null) {
+        const face = plane.clone();
+        face.position.z = this.copperZ.get(name)! + (layer.solid === 'up' ? 1 : -1) * layer.thicknessMm + lift;
+        this.board.add(face);
+      }
     });
 
     r.ports.forEach((port, index) => {

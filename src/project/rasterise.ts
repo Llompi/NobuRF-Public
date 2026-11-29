@@ -397,7 +397,7 @@ interface UncorrectedEdge { at: number; why: string; spacing: boolean }
 function copperEdgeLines(
   r: ReturnType<typeof resolveProject>, axis: 0 | 1, edgeCellMm: number, edgeShiftMm: (layer: string, at: number) => number | undefined,
   obstacles: number[], ports: Vec2[], keepDrawn: number[] = [], cellOf: (at: number) => number = () => edgeCellMm,
-  zTooFine: (layer: string, at: number) => boolean = () => false,
+  zTooFine: (layer: string, at: number) => boolean = () => false, solidTooThick: (layer: string, at: number) => boolean = () => false,
 ): { lines: number[]; followers: Map<number, number>; corrections: EdgeCorrection[]; uncorrected: UncorrectedEdge[] } {
   const probe = 1e-4 * edgeCellMm;
   const same = (u: number, v: number) => Math.abs(u - v) <= EDGE_TOLERANCE_MM;
@@ -435,6 +435,7 @@ function copperEdgeLines(
         const why = r.conformal || onRim || correctable ? null
           : inwards.size === 2 ? 'the copper changes side along it'
             : !wide ? 'the copper is under two edge cells wide (the offset needs a uniform lattice across it)'
+              : solidTooThick(layer, at) ? `the solid copper of layer "${layer}" is more than ${SOLID_COPPER_MAX_CELLS} times the cell beside the edge thick, the most its offset is solved for`
               : `the z cells at layer "${layer}" are outside ${EDGE_OFFSET_CELL_RATIO.join(' to ')} of the cell beside the edge`;
         // A finer local cell can make a narrow strip two cells wide, and bring z cells finer than
         // the cell beside the edge back into EDGE_OFFSET_CELL_RATIO: both are matters of spacing.
@@ -594,15 +595,24 @@ function gradedBoardAxis(
     return below >= min && below <= max && above >= min && above <= max && thickness <= SOLID_COPPER_MAX_CELLS
       ? sheetEdgeOffsetCells(below, above, thickness) * cell : undefined;
   };
-  /** The z cells at the edge's layer are under EDGE_OFFSET_CELL_RATIO's floor for its cell, and none over its ceiling. */
+  /** Solid copper on the edge's layer more than SOLID_COPPER_MAX_CELLS of its cell (as shiftFor takes it) thick: no offset. */
+  const solidTooThickFor = (localCell: Map<number, number>) => (layer: string, at: number) =>
+    (layerZCells.get(layer)?.thickness ?? 0) > SOLID_COPPER_MAX_CELLS * (localCell.get(at) ?? cellOf(at));
+  const solidTooThickReason = (layer: string) =>
+    `the solid copper of layer "${layer}" is more than ${SOLID_COPPER_MAX_CELLS} times the cell beside the edge thick, the most its offset is solved for`;
+  /**
+   * The z cells at the edge's layer are under EDGE_OFFSET_CELL_RATIO's floor for its cell, and none over its ceiling,
+   * and solid copper there would still be within SOLID_COPPER_MAX_CELLS of a halved cell (else refining cannot help).
+   */
   const zTooFine = (layer: string, at: number) => {
     const z = layerZCells.get(layer);
+    if (z && z.thickness > (SOLID_COPPER_MAX_CELLS * cellOf(at)) / 2) return false;
     const [min, max] = EDGE_OFFSET_CELL_RATIO;
     return z !== undefined && Math.min(z.below, z.above) < min * cellOf(at) && Math.max(z.below, z.above) <= max * cellOf(at) / 2;
   };
   const layout = (keepDrawn: number[], localCell: Map<number, number>) => {
     const passWarnings: string[] = [];
-    const copperLines = copperEdgeLines(r, axis, g.edgeCellMm, shiftFor(localCell), obstacles, ports, keepDrawn, cellOf, zTooFine);
+    const copperLines = copperEdgeLines(r, axis, g.edgeCellMm, shiftFor(localCell), obstacles, ports, keepDrawn, cellOf, zTooFine, solidTooThickFor(localCell));
     // A port drawn on a corrected copper edge goes on that edge's line (rasterise places it there).
     const portLines = ports.filter((_, n) => !copperLines.followers.has(n)).map((port) => port[axis]);
     const candidates = [...boardCoords, ...componentPoints, ...portLines, ...copperLines.lines];
@@ -667,6 +677,7 @@ function gradedBoardAxis(
     const lines = p.lines.slice();
     const at = p.corrections.map(({ line }) => lines.findIndex((v) => Math.abs(v - line) <= EDGE_TOLERANCE_MM));
     const unsettled = new Set<number>();
+    const tooThick = new Set<number>();
     for (let sweep = 0; ; sweep++) {
       if (sweep === 60) throw new Error(`mesh: the corrected copper edge lines along ${name} do not settle together`);
       let moved = false;
@@ -675,8 +686,13 @@ function gradedBoardAxis(
         if (unsettled.has(c.at)) return;
         for (let step = 0; ; step++) {
           if (step === 60) throw new Error(`mesh: the line for the copper edge at ${name} = ${roundMicron(c.at)} mm does not settle on its cell`);
-          const shift = shiftFor(new Map([[c.at, Math.abs(lines[k - c.inward] - lines[k])]]))(c.layer, c.at);
-          if (shift === undefined) { unsettled.add(c.at); return; }
+          const cell = new Map([[c.at, Math.abs(lines[k - c.inward] - lines[k])]]);
+          const shift = shiftFor(cell)(c.layer, c.at);
+          if (shift === undefined) {
+            unsettled.add(c.at);
+            if (solidTooThickFor(cell)(c.layer, c.at)) tooThick.add(c.at);
+            return;
+          }
           const target = c.at + c.inward * shift;
           const done = Math.abs(target - lines[k]) <= EDGE_LINE_SETTLE_CELLS * c.cellMm;
           if (step === 0 && !done) moved = true;
@@ -701,7 +717,8 @@ function gradedBoardAxis(
       const outside = Math.abs(lines[at[n] - c.inward] - lines[at[n]]) / c.cellMm;
       const inside = Math.abs(lines[at[n] + c.inward] - lines[at[n]]) / c.cellMm;
       const depth = Math.abs(c.at - lines[at[n]]) / c.cellMm;
-      if (unsettled.has(c.at)) rejected.set(c.at, `the z cells are outside ${EDGE_OFFSET_CELL_RATIO.join(' to ')} of the cell beside its line`);
+      if (tooThick.has(c.at)) rejected.set(c.at, solidTooThickReason(c.layer));
+      else if (unsettled.has(c.at)) rejected.set(c.at, `the z cells are outside ${EDGE_OFFSET_CELL_RATIO.join(' to ')} of the cell beside its line`);
       else if (outside < OUTSIDE_CELL_RANGE[0] || outside > OUTSIDE_CELL_RANGE[1]) rejected.set(c.at, `the grading cannot keep the cell outside it within ${OUTSIDE_CELL_RANGE.join(' to ')} edge cells`);
       else if (outside <= OUTSIDE_CELL_MIN_DEPTHS * depth) rejected.set(c.at, `the cell outside its line is under ${OUTSIDE_CELL_MIN_DEPTHS} times its depth, so its copper would reach a cell past the drawn edge`);
       else if (inside < INSIDE_CELL_MIN) rejected.set(c.at, `the cell inside its line would be under ${INSIDE_CELL_MIN} edge cell`);
@@ -1173,6 +1190,11 @@ export function rasterise(project: Project, options: RasteriseOptions = {}): Ras
   const surfaceShapes: SurfaceShape[] = [];
   const shapeKeys = new Map<string, number>();
   const planeShape = new Map<number, number>();
+  for (const layer of r.stackup) {
+    if (layer.type === 'copper' && layer.solid !== null && layer.conductivitySPerM !== null) {
+      warnings.push(`layer "${layer.name}": the loss of solid copper is not validated yet: both faces carry the surface impedance and the side walls none (docs/validation.md section 7.9)`);
+    }
+  }
   for (const [kk, plane] of copperPlanes) {
     if (plane.conductivity === null) continue;
     // Rs assumes copper several skin depths thick; thinner copper loses more than the model says.

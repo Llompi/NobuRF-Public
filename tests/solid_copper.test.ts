@@ -58,6 +58,15 @@ describe('solid copper', () => {
     expect(() => rasterise(parseProject(solidJson('1.6 mm')))).toThrow(/more than 6 edge cells/);
   });
 
+  it('names the thickness as the reason when copper near the limit loses its offset', () => {
+    const json = solidJson('1.45 mm');
+    json.mesh.air_margin_cells = { xy: 18, below: 3, above: 8 };
+    const edges = rasterise(parseProject(json)).warnings.filter((w) => w.includes('keep their drawn line'));
+    expect(edges.length).toBeGreaterThan(0);
+    for (const w of edges) expect(w).not.toMatch(/z cells/);
+    expect(edges.join()).toMatch(/solid copper of layer "top" is more than 6 times the cell beside the edge thick/);
+  });
+
   it('measures the air past a solid from its outer face', () => {
     const [sheet, solid] = [solidJson(), solidJson('1.2 mm')];
     sheet.stackup[2] = { type: 'copper', name: 'top', material: 'pec' };
@@ -85,6 +94,7 @@ describe('solid copper', () => {
     expect(onPlane(k)).toBeGreaterThan(0);
     expect(onPlane(kTop)).toBe(onPlane(k));
     expect(onPlane(k) + onPlane(kTop)).toBe(sheets!.eIndex.length);
+    expect(rasterise(parseProject(solid)).warnings.some((w) => w.includes('loss of solid copper is not validated'))).toBe(true);
   });
 
   it('refuses what it does not draw yet', () => {

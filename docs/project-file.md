@@ -577,6 +577,8 @@ thicker: 0.26 cell at a third of a cell, 0.20 at one cell.
   time step: 35 µm copper on 0.05 mm edge cells takes about 1.4 times the
   steps of a sheet. A warning says how much. Copper more than six edge
   cells thick is refused, since its edge offset is not solved past that.
+  Close to that limit, an edge whose neighboring cell the grading makes
+  smaller than `edge_cell` keeps its drawn line, and the warning says so.
 - The z cells next to both faces are `edge_cell`, held as beside a sheet,
   so the edge offset holds for thin copper too.
 - The air margin above a top solid (below a bottom one) is measured from
@@ -584,7 +586,8 @@ thicker: 0.26 cell at a third of a cell, 0.20 at one cell.
 - With a conductor, both faces carry the surface impedance of
   [Conductor loss](#conductor-loss), with the edge factor on their
   outermost edges. The side walls are lossless. This loss is not validated
-  yet (see validation.md).
+  yet (see validation.md), and a warning says so; solid copper also sits
+  outside the validated envelope of the accuracy check.
 - Only the first and last layers of the stackup can be solid copper. An inner layer would
   have to push dielectric aside, which the material slabs cannot hold yet.
   `mesh.conformal` and SMA connectors or coax probes on a solid layer are

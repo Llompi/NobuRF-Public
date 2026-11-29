@@ -41,6 +41,7 @@ export const VALIDATED = {
   ports: { max: 1, evidence: 'the measured benchmarks that agree are one-port patches with a lumped feed; the Sheen 1990 four-port branch-line coupler reads 7 to 9 % low, and the SMA edge launch and coax probe are checked against openEMS only (docs/validation.md sections 3.2, 7)' },
   copperLoss: { evidence: 'copper loss matches the Pozar 6.3 cavity wall Q within 0.3 %, but has no measured strip-loss benchmark yet (docs/validation.md sections 7.2, 7.3)' },
   materials: { evidence: 'frequency-dependent and magnetic materials match the closed-form slab reflection and transmission coefficients within 6e-3, most within 2e-3 (docs/validation.md section 2.4), but no measured board or ferrite part has checked them yet' },
+  solidCopper: { evidence: 'every measured benchmark has sheet copper; solid copper is checked only against a 2D field solve of the same cross-section (Z0 within 0.5 %, eps_eff 1.5 to 1.9 % high), and its conductor loss is not validated at all (docs/validation.md section 7.9)' },
   edges: { evidence: 'every benchmark has axis-aligned copper; slanted or curved edges are staircased on the grid, which the mesh band measures but no benchmark has checked' },
 } as const;
 
@@ -77,6 +78,9 @@ export function envelopeFindings(resolved: ResolvedProject, fMinGhz: number, fMa
 
   const lossyCopper = resolved.stackup.some((l) => l.type === 'copper' && l.conductivitySPerM !== null);
   add('copper model', lossyCopper ? 'lossy conductor' : 'perfect conductor', 'perfect conductor', !lossyCopper, VALIDATED.copperLoss.evidence);
+  const solid = resolved.stackup.flatMap((l) => (l.type === 'copper' && l.solid !== null ? [l] : []));
+  add('copper thickness', solid.length > 0 ? `solid: ${solid.map((l) => `"${l.name}" ${fmt(l.thicknessMm)} mm${l.conductivitySPerM === null ? '' : ', lossy'}`).join(', ')}` : 'sheet',
+    'sheet', solid.length === 0, VALIDATED.solidCopper.evidence);
 
   const slanted = Object.values(resolved.copper).flat().some((shape) => shape.polygon.some(([x, y], n) => {
     const [x2, y2] = shape.polygon[(n + 1) % shape.polygon.length];
