@@ -65,6 +65,11 @@ describe('parseExcellon', () => {
     expect(file.holes.map((h) => h.drill)).toEqual([0.3, 2]);
   });
 
+  it('does not take a stray % before M48 for the end of the header', () => {
+    // T1 is defined in the header; the hit has no tool selected and must be refused, not given T1 silently.
+    expect(() => parseExcellon('%\nM48\nMETRIC\nT1C0.3\n%\nX1.0Y1.0\nM30\n', 'stray.drl')).toThrow('before any tool is chosen');
+  });
+
   it('refuses a tool without a valid diameter, with its line', () => {
     expect(() => parseExcellon('M48\nMETRIC\nT1C-\n%\n', 'bad-tool.drl')).toThrow('line 3');
   });
