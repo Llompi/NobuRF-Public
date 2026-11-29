@@ -151,6 +151,13 @@
       </table>
     </div>
     <p>
+      A second set of 26 references was frozen before the FEM produced any result, and the FEM is graded on it
+      blind: the code that runs each case sees the geometry, never the answer. On the 8 cases with rectangular
+      shapes, 6 pass, 1 is close (a coarse default mesh; the converged value passes) and 1 fails on its convergence
+      order, where the error stalls at 0.0014&nbsp;%, inside the reference's own spread. That grading found one real
+      bug, now fixed: two coupled striplines came back with their modes mixed.
+    </p>
+    <p>
       The waveguide errors fall fourfold each time the mesh is halved, as smooth fields should. Z0 on a strip converges
       more slowly, because the field is singular at a strip's edge. Figure&nbsp;1 shows how it falls.
     </p>
