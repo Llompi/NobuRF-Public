@@ -1,0 +1,178 @@
+[
+ {
+  "book": 50,
+  "case": "line",
+  "levels": {
+   "1": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 49.68155389616534
+   },
+   "2": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 50.00233480893111
+   },
+   "3": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 50.102030249106335
+   },
+   "4": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 50.15831379960018
+   }
+  },
+  "post_hoc": false,
+  "quantity": "Characteristic impedance",
+  "relative": true,
+  "source": "cloud",
+  "tolerance": 2,
+  "unit": "ohm",
+  "nobu": 50.11946446460975,
+  "converged": false,
+  "reference": 50.15831379960018,
+  "band": 0.2713390964887026,
+  "extrapolated": 50.42965289608888,
+  "settled": "not converged",
+  "note": "error estimate 0.2713 > 0.2508",
+  "openems_book_verdict": "pass"
+ },
+ {
+  "book": 90,
+  "case": "line",
+  "levels": {
+   "1": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 90.79823631075708
+   },
+   "2": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 90.796412792007
+   },
+   "3": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 90.80316213363555
+   },
+   "4": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 90.80229095379755
+   }
+  },
+  "post_hoc": false,
+  "quantity": "Phase of the 21.9 mm line at 2.5 GHz",
+  "relative": true,
+  "source": "cloud",
+  "tolerance": 1,
+  "unit": "deg",
+  "nobu": 90.77983008566655,
+  "converged": true,
+  "reference": 90.80229095379755,
+  "band": 0.22700572738449387,
+  "extrapolated": 90.80229095379755,
+  "settled": "agrees",
+  "note": "NobuRF 90.78 vs openEMS 90.8 +- 0.227",
+  "openems_book_verdict": "pass"
+ },
+ {
+  "book": 1.8712012933564859,
+  "case": "line",
+  "levels": {
+   "1": {
+    "book_verdict": "close",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 1.902457409621259
+   },
+   "2": {
+    "book_verdict": "close",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 1.9022077477030466
+   },
+   "3": {
+    "book_verdict": "close",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 1.902361414495995
+   },
+   "4": {
+    "book_verdict": "close",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 1.90231280524069
+   }
+  },
+  "post_hoc": false,
+  "quantity": "eps_eff of the 50 ohm line (W = 3.91 mm)",
+  "relative": true,
+  "source": "cloud",
+  "tolerance": 1,
+  "unit": "",
+  "nobu": 1.9016932738662624,
+  "converged": true,
+  "reference": 1.90231280524069,
+  "band": 0.004755782013101725,
+  "extrapolated": 1.90231280524069,
+  "settled": "agrees",
+  "note": "NobuRF 1.902 vs openEMS 1.902 +- 0.00476",
+  "openems_book_verdict": "close"
+ },
+ {
+  "book": 2.5,
+  "case": "stub-notch",
+  "levels": {
+   "1": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 2.4920373755048426
+   },
+   "2": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 2.490443048512918
+   },
+   "3": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 2.489610636980758
+   },
+   "4": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 2.489111023219129
+   }
+  },
+  "post_hoc": false,
+  "quantity": "S21 null of a lambda/4 open stub",
+  "relative": true,
+  "source": "cloud",
+  "tolerance": 2,
+  "unit": "GHz",
+  "nobu": 2.4825615397150402,
+  "converged": true,
+  "reference": 2.489111023219129,
+  "band": 0.012445555116095646,
+  "extrapolated": 2.48588146909564,
+  "settled": "agrees",
+  "note": "NobuRF 2.483 vs openEMS 2.489 +- 0.0124",
+  "openems_book_verdict": "pass"
+ }
+]

@@ -80,6 +80,21 @@ default graded mesh, provided the ports are de-embedded. The exam needed
 external scripts for that.
 
 
+## openEMS beside the book
+
+Disputed rows get a second solver, without touching the grading above.
+[The openEMS reference set](openems-refs.md) solves the exam's own project
+files with openEMS at a ladder of meshes and reads them with this exam's own
+code. It arbitrates a row only once openEMS has stopped moving with the mesh,
+and it shows the result in a separate column, with openEMS's own book verdict.
+On the rows that pass or are close, it finds three that converge and agree
+with NobuRF: Ex. 3.7's εe, the line's phase, and the open-stub notch. On εe,
+openEMS reads 1.902, the same as NobuRF, so the +1.6 % "close" against Pozar's
+eq. 3.195 comes from the book's formula. Ex. 3.7's Z0 has not converged yet.
+The circuit rows are arbitrated under the same rule in
+[Rows openEMS arbitrates](#rows-openems-arbitrates) below, from the solver
+thread's own openEMS runs.
+
 ## Grading changes after the first run
 
 The scorecard was computed with the solver on main at `0858537`; each

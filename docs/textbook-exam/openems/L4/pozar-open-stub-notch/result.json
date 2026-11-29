@@ -1,0 +1,41 @@
+{
+  "solver": "openEMS",
+  "openems_version": "0.37.0.post1.dev87+gccb44721f",
+  "project": "pozar-open-stub-notch",
+  "loss_model": "lossless",
+  "provenance": {
+    "project_sha256": "5def1473cf79d5ce8c7d8b3ad4c10c1ba9df8b7d1214b16f092124ff3bab07de",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada"
+  },
+  "level": {
+    "k": 4,
+    "edge_mm": 0.05,
+    "dielectric_cells": 16,
+    "max_cell_mm": 1.0,
+    "growth": 1.3,
+    "end_criteria_db": 60,
+    "pml_cells": 8,
+    "lines": {
+      "x": 154,
+      "y": 135,
+      "z": 62
+    }
+  },
+  "runs": [
+    {
+      "excited_port": "p1",
+      "wall_s": 952.1,
+      "cells": 1250622,
+      "t_end_ns": 5.921,
+      "tail_db": -120.2
+    },
+    {
+      "excited_port": "p2",
+      "wall_s": 837.2,
+      "cells": 1250622,
+      "t_end_ns": 5.921,
+      "tail_db": -120.2
+    }
+  ],
+  "solve_ms": 1789300
+}

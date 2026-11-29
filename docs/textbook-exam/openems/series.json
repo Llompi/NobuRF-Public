@@ -1,0 +1,146 @@
+{
+ "cloud | line | Characteristic impedance": {
+  "book": 50,
+  "case": "line",
+  "levels": {
+   "1": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 49.68155389616534
+   },
+   "2": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 50.00233480893111
+   },
+   "3": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 50.102030249106335
+   },
+   "4": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 50.15831379960018
+   }
+  },
+  "post_hoc": false,
+  "quantity": "Characteristic impedance",
+  "relative": true,
+  "source": "cloud",
+  "tolerance": 2,
+  "unit": "ohm"
+ },
+ "cloud | line | Phase of the 21.9 mm line at 2.5 GHz": {
+  "book": 90,
+  "case": "line",
+  "levels": {
+   "1": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 90.79823631075708
+   },
+   "2": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 90.796412792007
+   },
+   "3": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 90.80316213363555
+   },
+   "4": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 90.80229095379755
+   }
+  },
+  "post_hoc": false,
+  "quantity": "Phase of the 21.9 mm line at 2.5 GHz",
+  "relative": true,
+  "source": "cloud",
+  "tolerance": 1,
+  "unit": "deg"
+ },
+ "cloud | line | eps_eff of the 50 ohm line (W = 3.91 mm)": {
+  "book": 1.8712012933564859,
+  "case": "line",
+  "levels": {
+   "1": {
+    "book_verdict": "close",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 1.902457409621259
+   },
+   "2": {
+    "book_verdict": "close",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 1.9022077477030466
+   },
+   "3": {
+    "book_verdict": "close",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 1.902361414495995
+   },
+   "4": {
+    "book_verdict": "close",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 1.90231280524069
+   }
+  },
+  "post_hoc": false,
+  "quantity": "eps_eff of the 50 ohm line (W = 3.91 mm)",
+  "relative": true,
+  "source": "cloud",
+  "tolerance": 1,
+  "unit": ""
+ },
+ "cloud | stub-notch | S21 null of a lambda/4 open stub": {
+  "book": 2.5,
+  "case": "stub-notch",
+  "levels": {
+   "1": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 2.4920373755048426
+   },
+   "2": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 2.490443048512918
+   },
+   "3": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 2.489610636980758
+   },
+   "4": {
+    "book_verdict": "pass",
+    "converter_sha256": "ff893dfb8c233741b8e77c02afb97d915866b8e3502e2c45b3893ad091f70ada",
+    "openems_version": "0.37.0.post1.dev87+gccb44721f",
+    "value": 2.489111023219129
+   }
+  },
+  "post_hoc": false,
+  "quantity": "S21 null of a lambda/4 open stub",
+  "relative": true,
+  "source": "cloud",
+  "tolerance": 2,
+  "unit": "GHz"
+ }
+}
