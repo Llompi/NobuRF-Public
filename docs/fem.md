@@ -253,7 +253,12 @@ are in `scripts/lab/fdtd_fem_gap_*`, with the Line view):
 
 ## 6. What's next
 
-- A blind grading against a frozen set of 26 references written before any FEM result.
+- A blind grading against a frozen set of 26 references written before any FEM result. A first
+  run on the 8 rectangular 2D cases: 6 pass, 1 close (a coarse default mesh on a square guide's
+  higher modes; the converged value passes), 1 fail (the convergence order of a boxed microstrip's
+  static εeff, whose error stalls at 1.4e-5, inside the reference's own spread). The curved and
+  L-shaped cases wait for a mesher. The grading found one real bug, now fixed: a coupled
+  stripline's two degenerate modes came back mixed instead of even and odd.
 - The 2D modes as an FDTD wave port: the FDTD line driven by its own exact mode, which removes the
   lumped port's error (section 6 of [validation.md](validation.md), item 3).
 - 3D eigenmode and driven 3D finite-element solvers, in progress.
