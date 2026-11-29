@@ -147,8 +147,17 @@ the method and its limits: [deembedding.md](deembedding.md).
 A lumped port is a 50 Ω source in one column of the grid. A real board is fed
 through a connector or a coax probe, and the transition changes Z_in (about
 30 Ω more capacitive on the validation patch; [validation.md](validation.md)
-section 3.2). Two port kinds model the coax in the grid instead, as metal and
-PTFE, with the wave launched and read on the coax line itself:
+section 3.2). A lumped port also acts as a thin wire about as wide as the
+cells around it, so its own inductance depends on the mesh: each halving of
+those cells adds about mu0 h ln 2 / 2 pi, 0.14 nH per mm of port height (for
+a 1.6 mm board, 0.22 nH or 8 Ω at 6 GHz). The resonance (the Re Z peak) does
+not move, but S11 depth and match do, so a lumped port's S11 changes a little
+on every mesh refinement instead of converging. openEMS shows the same: on the
+Chang 10.5 × 7 mm patch (h 3.175 mm), port cells of 0.4 and about 0.8 mm
+differ by 0.41 nH against 0.44 nH from the formula, and on an identical grid
+NobuRF and openEMS lumped ports agree within 0.05 nH. Two port kinds model the
+coax in the grid instead, as metal and PTFE, with the wave launched and read
+on the coax line itself, so they have no such term:
 
 ```json
 "ports": [
