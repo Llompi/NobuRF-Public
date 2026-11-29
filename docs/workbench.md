@@ -85,7 +85,9 @@ out of range or does not parse, and the field with the problem shows the message
 model view keeps drawing the last valid version meanwhile.
 
 The stackup is listed bottom to top. Copper layers are zero-thickness sheets between dielectric
-layers. "Add layer pair on top" adds a dielectric and a copper layer above the current top.
+layers. On the top and bottom copper, **Solid** draws the copper with its **Thickness** instead,
+which matters for tight pairs and narrow lines; it needs a graded mesh, and the thickness becomes
+the smallest cell, so runs take longer ([project-file.md](project-file.md#solid-copper)). "Add layer pair on top" adds a dielectric and a copper layer above the current top (the old top stops being solid).
 
 Copper shapes are painted in list order. A shape set to "Cut copper" removes copper painted before
 it, which is how you make slots and notches. "Add rectangle" adds a rectangle to that layer; edit
@@ -287,7 +289,7 @@ On a Mac, use Cmd instead of Ctrl.
 
 ## Limits today
 
-- Planar boards only: copper sheets on a stackup, no vias or 3D bodies yet.
+- Planar boards only: copper on a stackup (sheets, or solid on the top and bottom layers) and vias; no 3D bodies yet.
 - Lumped ports only. The modelled SMA connector is validated in the solver
   ([validation.md](validation.md#32-a-modelled-sma-connector-instead-of-a-lumped-port)) but cannot be
   placed in the workbench yet.

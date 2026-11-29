@@ -11,8 +11,11 @@ export type Vec2 = [x: number, y: number];
 export const DEFAULT_COPPER_THICKNESS_MM = 0.035;
 
 export type ResolvedLayer =
-  /** conductivity null: PEC. thicknessMm only sets the edge loss (edgeLossFactor). */
-  | { type: 'copper'; name: string; conductivitySPerM: number | null; thicknessMm: number; roughness: Roughness | null }
+  /**
+   * conductivity null: PEC. On a sheet (solid null) thicknessMm only sets the edge loss (edgeLossFactor);
+   * a solid layer is drawn thicknessMm thick, up from the top layer or down from the bottom one.
+   */
+  | { type: 'copper'; name: string; conductivitySPerM: number | null; thicknessMm: number; roughness: Roughness | null; solid: 'up' | 'down' | null; path: string }
   | {
     type: 'dielectric'; name: string; epsR: number; tanDelta: number; thicknessMm: number; path: string;
     /** Frequency-dependent and magnetic parts (materials.ts); null where the plain eps_r, tan_delta path applies. Shared by layers of one material. */
@@ -180,7 +183,16 @@ export function resolveProject(p: Project): ResolvedProject {
       if (p.stackup[n - 1]?.type === 'copper') fail(path, `two copper layers with nothing between them ("${p.stackup[n - 1].name}", "${layer.name}")`);
       const thicknessMm = layer.thickness === undefined ? DEFAULT_COPPER_THICKNESS_MM : positiveLength(layer.thickness, `${path}.thickness`);
       const conductor = m.kind === 'conductor' ? m : null;
-      return { type: 'copper', name: layer.name, conductivitySPerM: conductor?.conductivity_s_per_m ?? null, thicknessMm, roughness: conductor?.roughness ? toRoughness(conductor.roughness) : null };
+      let solid: 'up' | 'down' | null = null;
+      if (layer.solid) {
+        // Outward only: on an inner layer the copper would displace dielectric, which the slabs cannot hold yet.
+        if (n === p.stackup.length - 1) solid = 'up';
+        else if (n === 0) solid = 'down';
+        else fail(`${path}.solid`, `layer "${layer.name}" is not the first or last layer of the stackup; only copper on the outside of the stack (nothing past it) can be solid today`);
+        if (p.mesh.graded === undefined) fail(`${path}.solid`, 'solid copper needs a graded mesh (mesh.graded): the thickness gets its own cell');
+        if (p.mesh.conformal === true) fail(`${path}.solid`, 'solid copper does not work with mesh.conformal yet');
+      }
+      return { type: 'copper', name: layer.name, conductivitySPerM: conductor?.conductivity_s_per_m ?? null, thicknessMm, roughness: conductor?.roughness ? toRoughness(conductor.roughness) : null, solid, path };
     }
     if (m.kind !== 'dielectric') fail(`${path}.material`, `dielectric layer needs a dielectric; "${layer.material}" is a conductor`);
     const thicknessMm = positiveLength(layer.thickness, `${path}.thickness`);
@@ -314,6 +326,11 @@ export function resolveProject(p: Project): ResolvedProject {
       }));
     }
   });
+  for (const layer of stackup) {
+    if (layer.type !== 'copper' || layer.solid === null) continue;
+    const coax = ports.find((port) => port.kind !== 'lumped' && port.between.includes(layer.name));
+    if (coax) fail(`${layer.path}.solid`, `port "${coax.id}" is an SMA connector or coax probe on this layer; solid copper takes lumped ports only today`);
+  }
   if (vias.length > 0 && ports.some((port) => port.kind !== 'lumped')) {
     fail('$.vias', 'vias are not supported yet in a project with an SMA connector or coax probe: the connector repaints the copper around it');
   }

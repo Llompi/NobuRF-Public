@@ -106,6 +106,15 @@ describe('workbench structural edits', () => {
     expect(doc.geometry.top.map((s) => s.id)).toEqual(['patch', 'patch_2', 'feed', 'top_rect']);
   });
 
+  it('adding a layer pair on a solid top clears solid on the layer that becomes inner', () => {
+    const doc = example();
+    const top = doc.stackup.at(-1)!;
+    if (top.type !== 'copper') throw new Error('example top is copper');
+    top.solid = true;
+    const next = actions.addLayerPair(doc).doc;
+    expect(next.stackup.filter((l) => l.type === 'copper' && l.solid)).toEqual([]);
+  });
+
   it('removing a port drops it from the excited list', () => {
     let doc = actions.addPort(example()).doc;
     doc.ports[1] = { ...(doc.ports[1] as LumpedPort), x: '0 mm', y: '0 mm' };

@@ -66,6 +66,11 @@ export interface FixedInterval {
   start: number;
   end: number;
   maxCellMm: number;
+  /**
+   * One cell from start to end with no lines inside (solid copper), and no
+   * pull on the cells beside it: they follow the field without it.
+   */
+  oneCell?: boolean;
 }
 
 /** A point (e.g. a copper edge) where cells may be at most `cellMm`, growing away from it. */
@@ -119,7 +124,7 @@ export function gradedLines(intervals: FixedInterval[], options: GradingOptions,
   const sizeAt = (u: number, skip = -1): number => {
     let s = options.maxCellMm;
     for (let j = 0; j < intervals.length; j++) {
-      if (j === skip) continue;
+      if (j === skip || intervals[j].oneCell) continue;
       const { start, end } = intervals[j];
       s = Math.min(s, u < start ? lowEnds[j] + slope * (start - u) : u > end ? highEnds[j] + slope * (u - end) : limits[j]);
     }
@@ -127,7 +132,8 @@ export function gradedLines(intervals: FixedInterval[], options: GradingOptions,
     return s;
   };
   // Midpoint samples fine enough that one sample spans at most an eighth of the smallest cell.
-  const smallestSize = () => Math.min(...limits, ...lowEnds, ...highEnds, ...refinements.map((r) => r.cellMm));
+  const graded = limits.filter((_, j) => !intervals[j].oneCell);
+  const smallestSize = () => Math.min(...graded, ...lowEnds, ...highEnds, ...refinements.map((r) => r.cellMm));
   /** Lines strictly inside [start, end], where the running integral of 1/s (midpoint rule) crosses k/n of its total. */
   const place = (start: number, end: number, smallest: number): number[] => {
     const samples = Math.min(1 << 20, Math.max(256, Math.ceil((8 * (end - start)) / smallest)));
@@ -150,12 +156,13 @@ export function gradedLines(intervals: FixedInterval[], options: GradingOptions,
   for (let round = 0; ; round++) {
     if (round === maxRounds) throw new Error(`gradedLines: interval end cells still changing after ${maxRounds} rounds`);
     const smallest = smallestSize();
-    const cells = intervals.map(({ start, end }) => {
-      const nodes = [start, ...place(start, end, smallest), end];
+    const cells = intervals.map(({ start, end, oneCell }) => {
+      const nodes = [start, ...(oneCell ? [] : place(start, end, smallest)), end];
       return { first: nodes[1] - start, last: end - nodes[nodes.length - 2] };
     });
     let changed = false;
     for (let j = 0; j + 1 < intervals.length; j++) {
+      if (intervals[j].oneCell || intervals[j + 1].oneCell) continue;
       const [below, above] = [cells[j].last, cells[j + 1].first];
       if (below > growth * above && above < lowEnds[j + 1]) [lowEnds[j + 1], changed] = [above, true];
       if (above > growth * below && below < highEnds[j]) [highEnds[j], changed] = [below, true];
@@ -165,7 +172,7 @@ export function gradedLines(intervals: FixedInterval[], options: GradingOptions,
 
   const smallest = smallestSize();
   const lines: number[] = [intervals[0].start];
-  for (const { start, end } of intervals) lines.push(...place(start, end, smallest), end);
+  for (const { start, end, oneCell } of intervals) lines.push(...(oneCell ? [] : place(start, end, smallest)), end);
   return Float64Array.from(lines);
 }
 

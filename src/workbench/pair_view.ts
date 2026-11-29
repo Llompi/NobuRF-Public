@@ -238,8 +238,11 @@ export class PairView {
     notes.push('Skew is the difference of the two lines\' step-response 50 % crossings. The mode-conversion figure reads the same skew from ' +
       'Im(Scd21 / Sdd21); it matches only when the lines differ in delay alone, so a gap between the two points at impedance or loss imbalance too.');
     notes.push('The ports are lumped: the bumps at both ends of the TDR are the port connections, and on the four-port Sheen branch-line coupler ' +
-      'lumped ports read 7 to 9 % low (docs/validation.md). NobuRF is not yet validated on a coupled pair, and its zero-thickness copper ' +
-      'understates the coupling between the traces.');
+      'lumped ports read 7 to 9 % low (docs/validation.md). Coupled pairs are checked only against a 2D field solve, not yet against a measured board.');
+    if (!solvedWithSolidCopper(r.projectText)) {
+      notes.push('The copper is a zero-thickness sheet, which misses the coupling between the traces\' side walls: on a tight pair 35 µm copper ' +
+        'lowers Zdiff by about 9 %. Make the signal copper layer solid to include it (docs/validation.md section 7.9).');
+    }
     const decay = Math.min(...r.runs.map((run) => run.energyDecayDb));
     if (decay < TIMING_ENERGY_DECAY_DB - 5) {
       notes.unshift(`The runs stopped at ${Number.isFinite(decay) ? `${decay.toFixed(0)} dB` : 'their step limit, with no'} energy decay. Skew and the TDR level rest on the lowest frequencies, ` +
@@ -252,6 +255,15 @@ export class PairView {
     if (f[0] > 2 * df) notes.push(`The band starts at ${f[0]} GHz, so the TDR level is extrapolated towards DC and can be several ohms off. Start the band one frequency step above DC for a true level.`);
     this.el.facts.innerHTML = facts(rows);
     this.el.notes.innerHTML = notes.map((n) => `<p class="note">${escapeHtml(n)}</p>`).join('');
+  }
+}
+
+/** Whether the solved project draws any copper layer solid; false when its text no longer parses. */
+function solvedWithSolidCopper(projectText: string): boolean {
+  try {
+    return resolveProject(parseProject(JSON.parse(projectText))).stackup.some((l) => l.type === 'copper' && l.solid !== null);
+  } catch {
+    return false;
   }
 }
 

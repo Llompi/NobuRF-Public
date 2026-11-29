@@ -58,7 +58,8 @@ Only the files listed here are published on this site. Links inside the two guid
 into the source tree (`../src/...`, `../examples/...`) work from the source repository, not from here.
 
 Lengths take units and may use variables (`12.4 mm`, `62 mil`, `patch_w / 2`). Keep the board planar:
-copper sheets on a stackup with lumped ports, and vias (the tree's Vias group). 3D bodies cannot be drawn in the app yet.
+copper sheets on a stackup with lumped ports, and vias (the tree's Vias group); the top and bottom copper
+can be drawn with their thickness (`solid: true` on the layer). 3D bodies cannot be drawn in the app yet.
 
 ## 4. If you drive the browser yourself
 

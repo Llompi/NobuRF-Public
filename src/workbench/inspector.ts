@@ -175,7 +175,15 @@ export class Inspector {
         const layer = d.stackup[s.index];
         const name: Field = { label: 'Name', path: [...p, '@name'], kind: 'text', rename: (doc, v) => actions.renameLayer(doc, s.index, v) };
         return layer.type === 'copper'
-          ? [name, { label: 'Metal', path: [...p, 'material'], kind: 'select', options: conductorOptions(), hint: '"pec" is lossless; "copper" adds the skin-effect surface impedance, growing as √f across the band.' }]
+          ? [
+            name,
+            { label: 'Metal', path: [...p, 'material'], kind: 'select', options: conductorOptions(), hint: '"pec" is lossless; "copper" adds the skin-effect surface impedance, growing as √f across the band.' },
+            { label: 'Thickness', path: [...p, 'thickness'], kind: 'length', hint: 'Empty: 35 µm (1 oz). On sheet copper it sets only the loss at copper edges.' },
+            // Only the outside copper can be solid; a layer marked solid elsewhere shows it too, to clear it.
+            ...(s.index === 0 || s.index === d.stackup.length - 1 || layer.solid !== undefined
+              ? [{ label: 'Solid', path: [...p, 'solid'], kind: 'bool', hint: 'Draws the copper with its thickness, outward from the board, instead of as a sheet. Needs a graded mesh; the thickness becomes the smallest cell, so runs take longer.' } satisfies Field]
+              : []),
+          ]
           : [name, { label: 'Material', path: [...p, 'material'], kind: 'select', options: dielectricOptions() }, { label: 'Thickness', path: [...p, 'thickness'], kind: 'length' }];
       }
       case 'shape': {
@@ -580,9 +588,9 @@ export class Inspector {
       return;
     }
     if (kind === 'bool') {
-      // An unlocked variable has no "locked" key, as the schema documents.
+      // An unlocked variable has no "locked" key and sheet copper no "solid" key, as the schema documents.
       const checked = (input as HTMLInputElement).checked;
-      this.store.set(path, checked ? true : path.at(-1) === 'locked' ? undefined : false);
+      this.store.set(path, checked ? true : ['locked', 'solid'].includes(String(path.at(-1))) ? undefined : false);
       return;
     }
     if (path.at(-1) === 'deembed') {
@@ -692,8 +700,10 @@ function parseInput(kind: Kind, text: string, path: JsonPath): unknown {
     if (trimmed === '') return path.at(-1) === 'far_field_ghz' || path.at(-1) === 'near_field_mm' ? undefined : [];
     return trimmed.split(/[\s,;]+/).filter(Boolean).map((t) => (Number.isFinite(Number(t)) ? Number(t) : t));
   }
-  // Optional keys disappear when cleared: range bounds, a component's width and connection.
+  // Optional keys disappear when cleared: range bounds, a component's width and connection, a via's antipad, a layer's
+  // thickness (optional on copper; a dielectric without one gets the parser's error).
   if (trimmed === '' && ['min', 'max', 'width', 'connection', 'antipad'].includes(String(path.at(-1)))) return undefined;
+  if (trimmed === '' && path[0] === 'stackup' && path.at(-1) === 'thickness') return undefined;
   return kind === 'length' ? trimmed : text;
 }
 

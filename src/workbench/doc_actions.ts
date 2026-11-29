@@ -120,6 +120,9 @@ export function addLayerPair(doc: Doc): { doc: Doc; index: number } {
   const dielectric = freeName('prepreg', names);
   const copper = freeName('l' + (doc.stackup.filter((l) => l.type === 'copper').length + 1), names);
   const next = copy(doc);
+  // The old top becomes an inner layer, which cannot be solid.
+  const oldTop = next.stackup.at(-1);
+  if (oldTop?.type === 'copper') delete oldTop.solid;
   next.stackup.push({ type: 'dielectric', name: dielectric, material: 'FR-4', thickness: '0.2 mm' }, { type: 'copper', name: copper, material: 'copper' });
   next.geometry = { ...next.geometry, [copper]: [] };
   return { doc: next, index: next.stackup.length - 1 };

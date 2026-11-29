@@ -60,7 +60,8 @@ is a complete project.
 - **Unknown keys are errors**, so a typo never silently does nothing. Every
   error names the JSON path, e.g. `$.mesh.cell: bare number 1 is not a length`.
 - x and y are board coordinates. z is the stackup, listed **bottom to top**;
-  copper layers are zero-thickness sheets between dielectric layers.
+  copper layers are zero-thickness sheets between dielectric layers, unless
+  the top or bottom one is drawn solid (see [Solid copper](#solid-copper)).
 
 ## Sections
 
@@ -68,7 +69,7 @@ is a complete project.
 | --- | --- |
 | `variables` | Named expressions, each with optional `min`, `max` and `locked`. Variables may use other variables. An edit that breaks a range or touches a locked variable is refused. |
 | `materials` | Dielectrics as `{ eps_r, tan_delta }` and conductors as `{ conductivity_s_per_m }`, added to the built-ins `FR-4`, `RO4003C`, `air`, `pec` and `copper` (5.8e7 S/m). A dielectric may also be magnetic and frequency-dependent: see [Materials that vary with frequency, and magnetic materials](#materials-that-vary-with-frequency-and-magnetic-materials). |
-| `stackup` | Layers bottom to top: `{ type: "copper", name, material, thickness? }` or `{ type: "dielectric", name, material, thickness }`. A copper layer's `thickness` (default 35 µm, 1 oz) only sets its edge loss; the copper is still drawn as a sheet. |
+| `stackup` | Layers bottom to top: `{ type: "copper", name, material, thickness?, solid? }` or `{ type: "dielectric", name, material, thickness }`. A copper layer is a sheet, its `thickness` (default 35 µm, 1 oz) setting only its edge loss, unless the layer is the top or bottom one and has `solid: true` ([Solid copper](#solid-copper)). |
 | `board.outline` | Polygon; dielectric exists only inside it. |
 | `geometry` | Per copper layer, shapes painted in order: `op: "add"` makes copper, `op: "cut"` removes it (slots, notches). A cut removes the copper strictly inside it, plus any part of its outline that lies on the outline of an earlier add. A notch or chamfer drawn from a patch edge therefore opens that edge, while a slot inside the patch keeps copper along its rim. |
 | `ports` | One or more lumped ports with unique ids: `{ id, x, y, between: [layer, layer], reference_impedance_ohm }` (optionally `kind: "lumped"`), SMA connectors on board edges, or coax probes through the ground plane, mixed freely: see [Coax feeds](#coax-feeds-sma-connector-and-probe-through-the-ground). A lumped port may add `deembed: { length }` to remove itself and that much of its feed line from the results: see [De-embedding](#de-embedding-a-port). |
@@ -539,6 +540,50 @@ mirror, a 90 degree turn and a shift of the board. The time step follows the sma
 so a 0.05 mm gap costs steps; `result.json` records the smallest and largest cell.
 Slanted and curved edges staircase on the lines around them unless
 `mesh.conformal` is true ([conformal.md](conformal.md)); the two combine.
+
+## Solid copper
+
+```json
+{ "type": "copper", "name": "top", "material": "copper", "thickness": "35 um", "solid": true }
+```
+
+A sheet has no thickness, so it misses the field between the side walls
+of real copper. On one line that is a few percent (35 µm makes Pozar's
+50 Ω alumina line 2.9 % lower in Z0 and 3.6 % lower in εeff, by a 2D
+field solve), and on a tight pair it is more: the odd mode lives in the
+gap between the walls. `solid: true` draws the copper as a solid of its
+`thickness`, outward from the board, so up from the top layer and down
+from the bottom one. The mesh gets a line at both faces, and every node
+the copper touches is metal from one face to the other. Like a sheet's
+edge, a solid's edge on the Yee grid acts some way past its last node, so
+its line also goes that offset inside the copper; the offset is solved
+the same way, on the grid's own cells, against the exact field of a
+semi-infinite slab of the copper's thickness (`thickSlabField` in
+`src/engine/yee_edge.ts`, from its Schwarz–Christoffel map). It is 0.3535
+cell at zero thickness, the sheet's value, and falls as the copper gets
+thicker: 0.26 cell at a third of a cell, 0.20 at one cell.
+
+- It needs a graded mesh. The solid is one cell tall, however thick, so
+  copper thinner than `edge_cell` becomes the smallest cell and sets the
+  time step: 35 µm copper on 0.05 mm edge cells takes about 1.4 times the
+  steps of a sheet. A warning says how much. Copper more than six edge
+  cells thick is refused, since its edge offset is not solved past that.
+- The z cells next to both faces are `edge_cell`, held as beside a sheet,
+  so the edge offset holds for thin copper too.
+- The air margin above a top solid (below a bottom one) is measured from
+  its outer face.
+- With a conductor, both faces carry the surface impedance of
+  [Conductor loss](#conductor-loss), with the edge factor on their
+  outermost edges. The side walls are lossless. This loss is not validated
+  yet (see validation.md).
+- Only the first and last layers of the stackup can be solid copper. An inner layer would
+  have to push dielectric aside, which the material slabs cannot hold yet.
+  `mesh.conformal` and SMA connectors or coax probes on a solid layer are
+  refused for now.
+
+Ports, components and vias attach to the face next to the board, as on a
+sheet. See [validation.md](validation.md) for the checks against a 2D field
+solve.
 
 ## Conductor loss
 

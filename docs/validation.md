@@ -1351,6 +1351,79 @@ falls back to the half thru at any frequency, and none warns.
   The error box matches too, sign included: both pick the sign nearer an
   ideal line of half the thru's phase (`error_box_sign`).
 
+### 7.9 Solid copper
+
+A copper layer with `solid: true` ([project-file.md](project-file.md#solid-copper))
+is drawn with its thickness as one cell, and its edges get the offset of that
+one-cell-thick edge on the Yee grid, solved against the exact field of a
+semi-infinite slab (`thickSlabField`, `src/engine/yee_edge.ts`). The reference
+is a 2D Laplace solve of the same cross-section with the strip's real
+thickness ([`scripts/validate/wheeler_strip2d.ts`](../scripts/validate/wheeler_strip2d.ts)),
+which shares nothing with the FDTD grid: a grounded box 64 h wide either side
+of the strip and 80 h tall (half that size moves the values by at most
+0.07 %), its cells at the strip 0.005 and 0.0025 mm and extrapolated to zero
+(the 0.005 mm values are 0.04 to 0.35 % from the limit). The FDTD side is
+solved as `noburf solve` solves it, GPU (lavapipe), by
+[`scripts/validate/solid_copper.ts`](../scripts/validate/solid_copper.ts);
+the data is in [`validation/data/solid_copper.json`](validation/data/solid_copper.json).
+
+**One line.** Pozar Ex. 3.7's 50 Ω line (W/h = 1 on 0.5 mm of εr 9.9,
+lossless, PEC strip), 0.05 mm edge cells, a 20 mm line between 10 mm feeds,
+de-embedded. Z0 is the kit's low-frequency line impedance, εeff its value at
+2 GHz (the line's own dispersion there is about +0.2 %, which is not
+corrected).
+
+| Strip | Z0, NobuRF | 2D solve | Difference | εeff, NobuRF | 2D solve | Difference |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sheet | 49.12 Ω | 49.01 Ω (zero thickness) | +0.21 % | 6.673 | 6.637 | +0.55 % |
+| Solid 35 µm | 47.54 Ω | 47.59 Ω | −0.10 % | 6.492 | 6.398 | +1.47 % |
+| Solid 100 µm | 45.73 Ω | 45.95 Ω | −0.48 % | 6.242 | 6.129 | +1.86 % |
+| Solid 200 µm | 44.00 Ω | 44.21 Ω | −0.46 % | 5.962 | 5.849 | +1.94 % |
+
+Against real 35 µm copper, the sheet reads Z0 3.2 % and εeff 4.3 % high;
+the solid strip reads Z0 0.10 % low and εeff 1.5 % high. Z0 stays within
+0.5 % at every thickness, 200 µm (four edge cells, one tall cell) included.
+εeff does not: its excess grows with the thickness, from 0.55 % on the
+sheet to 1.9 % at 200 µm. One likely part is that the offset is solved for
+the magnetic field alone, so it puts the edge where the inductance wants
+it, while the substrate below the strip moves the electric edge (for a
+sheet the difference is up to 0.03 cell, `yee_edge.ts`); a capacitance
+about 1 % high with the inductance right would read as this εeff excess
+with Z0 about 0.5 % low. That has not been measured yet, and neither has
+how the error converges with the edge cell (half the edge cell is 3 million
+cells a solve, too slow on the cloud CPU renderer).
+
+An earlier build without the offset, with the solid's edges on their drawn
+lines, read the 35, 100 and 200 µm lines Z0 1.8 to 2.8 % low and εeff 2.1
+to 2.9 % high (`line_without_offset` in the data): the solid acted wider
+than drawn, as a sheet does without its offset. That is what the offset is
+for.
+
+**A tight pair.** Two 0.3 mm lines with a 0.15 mm gap on 0.2 mm of εr 4.4
+(lossless, PEC), 15 mm long, lumped ports at the four ends, 0.05 mm edge
+cells, 60 dB energy stop. Differential and common-mode impedance along the
+middle of the line from the mixed-mode TDR (`analyseDifferential`), against
+2 Z_odd and Z_even / 2 from the 2D solve of the pair:
+
+| Copper | Zdiff, NobuRF | 2D solve | Difference | Zcomm, NobuRF | 2D solve | Difference |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sheet | 94.99 Ω | 95.18 Ω (zero thickness) | −0.20 % | 33.45 Ω | 33.09 Ω | +1.09 % |
+| Solid 35 µm | 85.15 Ω | 86.19 Ω | −1.21 % | 32.00 Ω | 31.97 Ω | +0.11 % |
+
+35 µm of copper takes 9.4 % off this pair's differential impedance, because
+the odd mode's field runs between the side walls. The sheet misses all of it
+and reads 10.2 % high against the real pair; the solid reads 1.2 % low.
+
+**Loss, not validated yet.** With a conductor, both faces of a solid carry
+the surface impedance, the sheet's edge factor on their outermost edges, and
+the side walls none. The check in `solid_copper.ts loss` (the same line with
+copper strip and ground, against Wheeler's loss of the thick strip) cannot
+judge it: a 20 mm line loses about 0.05 dB, and the de-embedded attenuation
+scatters from −67 % to several times Wheeler's value between 2 and 6 GHz
+for the sheet and the solid alike (`loss` in the data). Copper loss on solid
+copper should be treated as unverified until a check with a longer line or a
+resonator can resolve it.
+
 ## References
 
 - K. S. Yee, "Numerical solution of initial boundary value problems involving Maxwell's equations in isotropic media," *IEEE Trans. Antennas Propag.*, AP-14, 1966.

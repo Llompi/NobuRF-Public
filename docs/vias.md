@@ -115,8 +115,8 @@ most of the value on the widest one. Three checks on NobuRF's side
 | Change | Drill | L at 2 GHz | Against the base case |
 |---|---|---|---|
 | 0.05 mm cells at the via | 0.8 mm | 0.097 nH | +0.005 nH |
-| 12 cells across the substrate | 0.4 mm | 0.221 nH | 0.000 nH |
-| Plane 6 mm before the via | 0.4 mm | 0.221 nH | 0.000 nH |
+| 12 cells across the substrate | 0.4 mm | 0.221 nH | −0.001 nH |
+| Plane 6 mm before the via | 0.4 mm | 0.221 nH | −0.001 nH |
 
 The barrel's staircase is not the cause. Finer cells at the via give the
 grid a rounder barrel, and the 0.8 mm via, where the gap is largest
