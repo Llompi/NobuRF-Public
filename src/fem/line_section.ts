@@ -352,8 +352,13 @@ export function solveLineSection(s: LineSection, options: LineSolveOptions): Lin
   return { modes: out, unknowns, cells: { x: grid.xLines.length - 1, y: grid.yLines.length - 1 } };
 }
 
-/** Two modes whose betas agree this closely are one degenerate pair (exact for TEM lines in one dielectric). */
-const DEGENERATE_BETA = 1e-8;
+/**
+ * Two modes whose betas agree this closely are one degenerate pair. TEM lines in one dielectric are exactly
+ * degenerate, but rounding splits them by about 1e-8 at a million unknowns; 1e-6 leaves room above that. Modes of
+ * two distinct lines are rarely this close, and when they are (identical lines far apart) even and odd is the
+ * right split anyway.
+ */
+const DEGENERATE_BETA = 1e-6;
 
 /**
  * Two signal lines in one homogeneous dielectric (stripline, coax pairs) carry two TEM modes with the same beta,
