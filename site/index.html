@@ -21,7 +21,7 @@
   "@type": "SoftwareApplication",
   "name": "NobuRF",
   "url": "https://noburf.com/",
-  "description": "A free, open-source 3D FDTD field solver for antennas and PCB traces that runs in the browser, on the GPU through WebGPU or on the CPU.",
+  "description": "A free, open-source field solver for antennas and PCB traces: a 3D FDTD solver that runs in the browser, on the GPU through WebGPU or on the CPU, and a FEM solver for resonators, S-parameters and line impedance.",
   "applicationCategory": "DesignApplication",
   "applicationSubCategory": "Antenna and RF simulation",
   "operatingSystem": "Windows, macOS, ChromeOS",
@@ -345,6 +345,32 @@
     <p>The <a href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/validation.md">validation report</a> has the method, the scripts, every check and its figure. For the openEMS numbers on one page, and how the two tools differ, see <a href="noburf-vs-openems/">NobuRF and openEMS compared</a>. For the line cross-section solver against exact answers, openEMS and the FDTD, see <a href="fem-validation/">how accurate the cross-section solver is</a>.</p>
   </section>
 
+  <section id="solvers" aria-labelledby="solvers-heading">
+    <h2 id="solvers-heading">Two solvers, each with its own job</h2>
+    <p>
+      NobuRF solves Maxwell's equations two ways. The FDTD solver steps the field through time on a grid of boxes, on
+      your GPU, so one run covers a whole band. The FEM solver works one frequency at a time on a mesh that follows the
+      copper edges: tetrahedra for a board, triangles for a line's cross-section. It finds a resonator's frequency and Q,
+      a board's S-parameters at the frequencies you pick, and a line's impedance.
+    </p>
+    <div class="table-scroll" role="region" aria-labelledby="solvers-heading" tabindex="0">
+      <table>
+        <thead>
+          <tr><td></td><th scope="col">FDTD</th><th scope="col">FEM</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Use it for</th><td>Antennas, transitions, vias and emissions over a wide band</td><td>Resonant frequency and Q, and Z0, εeff and loss of a line or a pair</td></tr>
+          <tr><th scope="row">Strengths</th><td>Fields over time, and the whole band from one run</td><td>The mesh follows thin and curved copper, and a high-Q part needs no long ring-down</td></tr>
+          <tr><th scope="row">Limits</th><td>Thin and curved features need fine cells</td><td>One solve per frequency, and several GB of memory for a 3D board</td></tr>
+          <tr><th scope="row">Time</th><td>Seconds to minutes on a GPU</td><td>About 20 minutes for a 5.8&nbsp;GHz patch sweep on four CPU cores, about two for a line's cross-section</td></tr>
+          <tr><th scope="row">Runs on</th><td>The GPU in your browser, or the CPU</td><td>The CPU, from the command line. The cross-section also runs in the workbench</td></tr>
+          <tr><th scope="row">Checked against</th><td>openEMS, within 1&nbsp;% on the patch's resonance</td><td>The exact modes of a metal box, within 1&nbsp;ppm on a refined mesh. The patch, 1.0 to 1.4&nbsp;% below the FDTD and openEMS. A differential pair, within 0.2&nbsp;% of openEMS</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The <a href="fem-validation/">cross-section validation page</a> has the 2D checks against exact answers, openEMS and the FDTD.</p>
+  </section>
+
   <section id="agent" aria-labelledby="agent-heading">
     <h2 id="agent-heading">From one sentence to an antenna</h2>
     <p>
@@ -486,6 +512,7 @@
       <li>Microstrip mode ports.</li>
       <li>Thin-wire feeds.</li>
       <li>Larger grids through f16 storage and multiple GPUs, for 2.4&nbsp;GHz boards and arrays.</li>
+      <li>The FEM solver's matrix factorization on the GPU, for faster 3D sweeps.</li>
       <li>A fabricated board measured on a VNA.</li>
     </ol>
   </section>
