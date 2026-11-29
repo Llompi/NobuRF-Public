@@ -1,0 +1,38 @@
+{
+ "project": "pozar-6.3-halfwave-resonator.json",
+ "res": "fine",
+ "edge": 0.1,
+ "dcells": 8,
+ "per_lambda": 30,
+ "coarse_mm": 1.2598,
+ "eps_r": 2.08,
+ "tan_delta": 0.0,
+ "h_mm": 1.59,
+ "cells": 226800,
+ "min_cell_mm": 0.03333,
+ "ports": [
+  {
+   "box": "trace2",
+   "side": "-x",
+   "ref_plane_x_mm": -12.2115
+  },
+  {
+   "box": "trace3",
+   "side": "+x",
+   "ref_plane_x_mm": 12.2115
+  }
+ ],
+ "wall_s": [],
+ "excitations": [
+  1,
+  2
+ ],
+ "calibration_lines": 1,
+ "paths": {
+  "0": "<TEMP>\\oems_ckt_fine_p1_cnpmzni1",
+  "1": "<TEMP>\\oems_ckt_fine_p2_2zzfpvow"
+ },
+ "cal_paths": {
+  "0": "<TEMP>\\oems_cal_fine_p1_hzm3j9jq"
+ }
+}

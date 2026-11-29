@@ -48,7 +48,15 @@ class Grade:
     note: str = ''
     absolute: bool = False
     extra: dict = field(default_factory=dict)
-    post_hoc: bool = False  # metric chosen after the first full run: reported, never counted
+    post_hoc: bool = False  # metric or geometry chosen after the first full run: reported, never counted
+
+
+# Pass and close tolerances (percent) of every frequency row; openems_grades.py grades against openEMS with the same.
+FREQUENCY_TOL_PCT = (2, 5)
+
+
+def verdict_for(err: float, tol_pass: float, tol_close: float) -> str:
+    return 'pass' if abs(err) <= tol_pass else 'close' if abs(err) <= tol_close else 'fail'
 
 
 def graded(case: str, source: str, quantity: str, book: float, nobu: float, unit: str,
@@ -56,8 +64,7 @@ def graded(case: str, source: str, quantity: str, book: float, nobu: float, unit
            **extra) -> Grade:
     """Pass within tol_pass, close within tol_close: percent of the book value, or absolute units."""
     err = nobu - book if absolute else 100 * (nobu - book) / book
-    verdict = 'pass' if abs(err) <= tol_pass else 'close' if abs(err) <= tol_close else 'fail'
-    return Grade(case, source, quantity, book, nobu, unit, err, verdict, note, absolute, extra, post_hoc)
+    return Grade(case, source, quantity, book, nobu, unit, err, verdict_for(err, tol_pass, tol_close), note, absolute, extra, post_hoc)
 
 
 # --- Calibration kits: thru + two lines of each feed impedance -----------------
@@ -214,9 +221,9 @@ def grade_match(case: str, src: str, f: np.ndarray, g: np.ndarray, f0: float, bw
     worst = float(mag[book_band].max())
     k0 = int(np.argmin(np.abs(f - f0)))
     return [
-        graded(case, src, f'Centre of the matched band (|Gamma| <= {2 * gamma_max:.2g})', f0, centre, 'GHz', 2, 5,
+        graded(case, src, f'Centre of the matched band (|Gamma| <= {2 * gamma_max:.2g})', f0, centre, 'GHz', *FREQUENCY_TOL_PCT,
                note + (f' Band {band[0]:.2f} to {band[1]:.2f} GHz.' if band else ''), gamma_at_f0=float(mag[k0])),
-        graded(case, src, 'Centre, midway between the outermost |Gamma| minima', f0, centre_minima, 'GHz', 2, 5,
+        graded(case, src, 'Centre, midway between the outermost |Gamma| minima', f0, centre_minima, 'GHz', *FREQUENCY_TOL_PCT,
                (f'Minima at {minima[0]:.2f} and {minima[-1]:.2f} GHz. ' if minima else '')
                + f'Metric chosen after the first run; not counted. |Gamma| at {f0} GHz: {mag[k0]:.3f}.', post_hoc=True),
         graded(case, src, f'Worst |Gamma| over the book\'s band ({100 * bw_book:.0f} %, {f0 * (1 - bw_book / 2):.2f} to '
@@ -280,7 +287,7 @@ def case_stub_tuner() -> list[Grade]:
     y = 1 / zd + 1j * np.tan(beta * l_l * lam * 1e-3) / 50
     g_ideal = np.abs(nw.gamma_of(1 / y, 50))
     return [
-        graded('stub-tuner', 'Pozar Ex. 5.2', 'Frequency of best match', 2.0, f_best, 'GHz', 2, 5,
+        graded('stub-tuner', 'Pozar Ex. 5.2', 'Frequency of best match', 2.0, f_best, 'GHz', *FREQUENCY_TOL_PCT,
                f'd = {d_l * lam:.2f} mm, stub {l_l * lam:.2f} mm. |Gamma| at 2 GHz {mag[k0]:.3f} (book: 0); '
                f'best {mag.min():.3f}.', gamma_at_f0=float(mag[k0])),
         graded('stub-tuner', 'Pozar Ex. 5.2', '|Gamma| at 2 GHz', 0.0, float(mag[k0]), '', 0.1, 0.2,
@@ -306,7 +313,7 @@ def case_stub_notch() -> list[Grade]:
     w = ms_width(RO4003C, 50)
     dl = th.open_end_extension_mm(k50.eps_eff_book, w / RO4003C.h_mm, RO4003C.h_mm)
     corrected = 2.5 * lq / (lq + dl)
-    return [graded('stub-notch', 'Pozar §3.8, §8.5', 'S21 null of a lambda/4 open stub', 2.5, f_null, 'GHz', 2, 5,
+    return [graded('stub-notch', 'Pozar §3.8, §8.5', 'S21 null of a lambda/4 open stub', 2.5, f_null, 'GHz', *FREQUENCY_TOL_PCT,
                    f'Stub {lq:.2f} mm. The ideal stub ignores the open end; with Hammerstad\'s open-end extension '
                    f'({dl:.2f} mm) the null is expected at {corrected:.3f} GHz, '
                    f'{100 * (f_null - corrected) / corrected:+.1f} % from NobuRF.',
@@ -338,13 +345,13 @@ def case_stepped_lpf(refine: int = 1) -> list[Grade]:
     f3_rel = nw.first_crossing(f, s21_db - s21_db[passband].max(), -3, 0.5)
     k4 = int(np.argmin(np.abs(f - 4.0)))
     return [
-        graded('stepped-lpf' + suffix(refine), 'Pozar Ex. 8.6', '-3 dB cutoff', f3i, f3, 'GHz', 2, 5,
+        graded('stepped-lpf' + suffix(refine), 'Pozar Ex. 8.6', '-3 dB cutoff', f3i, f3, 'GHz', *FREQUENCY_TOL_PCT,
                f'Book design fc = 2.5 GHz; the ideal-line circuit of the same sections reaches -3 dB at {f3i:.3f} GHz. '
                'Lengths ' + ', '.join(f'{l:.2f}' for _, l in sections) + ' mm.'),
         Grade('stepped-lpf' + suffix(refine), 'Pozar Ex. 8.6', 'Attenuation at 4 GHz (book: at least 20 dB)', 20.0,
               float(-s21_db[k4]), 'dB', float(-s21_db[k4] - 20), 'pass' if -s21_db[k4] >= 20 else 'fail',
               f'The design requirement the example starts from. Ideal-line circuit {-ideal_db[k4]:.1f} dB.', True),
-        graded('stepped-lpf' + suffix(refine), 'Pozar Ex. 8.6', '-3 dB cutoff from the passband level', f3i, f3_rel, 'GHz', 2, 5,
+        graded('stepped-lpf' + suffix(refine), 'Pozar Ex. 8.6', '-3 dB cutoff from the passband level', f3i, f3_rel, 'GHz', *FREQUENCY_TOL_PCT,
                'Removes the 0.5 dB dielectric loss the ideal reference lacks. Metric chosen after the first run; not counted.',
                post_hoc=True),
     ]
@@ -375,9 +382,9 @@ def case_branch_line(refine: int = 1) -> list[Grade]:
     dphase = math.degrees(np.angle(s[k3, 1, 0] / s[k3, 2, 0]))
     src = 'Pozar §7.5'
     return [
-        graded('branch-line' + suffix(refine), src, 'Isolation (S41) null', 3.0, f_iso, 'GHz', 2, 5,
+        graded('branch-line' + suffix(refine), src, 'Isolation (S41) null', 3.0, f_iso, 'GHz', *FREQUENCY_TOL_PCT,
                f'S41 at 3 GHz {nw.db(s[k3, 3, 0]):.1f} dB.'),
-        graded('branch-line' + suffix(refine), src, 'Input match (S11) null', 3.0, f_match, 'GHz', 2, 5,
+        graded('branch-line' + suffix(refine), src, 'Input match (S11) null', 3.0, f_match, 'GHz', *FREQUENCY_TOL_PCT,
                f'S11 at 3 GHz {nw.db(s[k3, 0, 0]):.1f} dB.'),
         graded('branch-line' + suffix(refine), src, 'Through |S21| at 3 GHz', -3.01, float(s21[k3]), 'dB', 0.5, 1.0, absolute=True),
         graded('branch-line' + suffix(refine), src, 'Coupled |S31| at 3 GHz', -3.01, float(s31[k3]), 'dB', 0.5, 1.0, absolute=True),
@@ -406,7 +413,7 @@ def case_resonator() -> list[Grade]:
     ee = th.microstrip_eps_eff(sub.eps_r, w / sub.h_mm)
     dl = th.open_end_extension_mm(ee, w / sub.h_mm, sub.h_mm)
     corrected = 5.0 * l_res / (l_res + 2 * dl)
-    return [graded('resonator', 'Pozar Ex. 6.2', 'Resonant frequency', 5.0, f_peak, 'GHz', 2, 5,
+    return [graded('resonator', 'Pozar Ex. 6.2', 'Resonant frequency', 5.0, f_peak, 'GHz', *FREQUENCY_TOL_PCT,
                    f'Line {l_res:.2f} mm, W {w:.2f} mm, {gap} mm coupling gaps. With Hammerstad\'s open-end extension '
                    f'({dl:.2f} mm per end) the resonance is expected at {corrected:.3f} GHz '
                    f'({100 * (f_peak - corrected) / corrected:+.1f} % from NobuRF); the gaps pull it a little lower still. '

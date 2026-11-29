@@ -183,14 +183,14 @@ async function casePlanes() {
   const mag = Array.from(short.s.fGHz, (_, m) => Math.hypot(...gammaIn(short.s, m, 10)));
   const bandAt = (limit: number) => {
     const band = bandBelow(short.s.fGHz, mag, limit, 3);
-    return band && { gamma_max: limit, band_ghz: band.map((x) => round(x)), centre_ghz: round((band[0] + band[1]) / 2) };
+    return band && { gamma_max: limit, band_ghz: band.map((x) => round(x)), center_ghz: round((band[0] + band[1]) / 2) };
   };
   const grades = JSON.parse(readFileSync(new URL('../../docs/textbook-exam/results/grades.json', import.meta.url), 'utf8')) as Record<string, Array<{ quantity: string; nobu: number; book: number }>>;
   const exam = grades['quarter-wave'];
   const quarterWave = {
     description: 'Pozar Ex. 5.5, the 10 mm structure terminated in 10 ohm at the section end: the matched band',
     bands: [bandAt(0.4), bandAt(0.2)],
-    book: { centre_ghz: 3 },
+    book: { center_ghz: 3 },
     textbook_exam_external_calibration: exam.map((g) => ({ quantity: g.quantity, nobu: g.nobu, book: g.book })),
   };
   return { planes, quarterWave };

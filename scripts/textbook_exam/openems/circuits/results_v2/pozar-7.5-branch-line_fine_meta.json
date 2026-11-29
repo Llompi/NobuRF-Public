@@ -1,0 +1,53 @@
+{
+ "project": "pozar-7.5-branch-line.json",
+ "res": "fine",
+ "edge": 0.1,
+ "dcells": 8,
+ "per_lambda": 30,
+ "coarse_mm": 1.0608,
+ "eps_r": 3.55,
+ "tan_delta": 0.0,
+ "h_mm": 0.813,
+ "cells": 510720,
+ "min_cell_mm": 0.03333,
+ "ports": [
+  {
+   "box": "trace2",
+   "side": "-x",
+   "ref_plane_x_mm": -8.2482
+  },
+  {
+   "box": "trace3",
+   "side": "+x",
+   "ref_plane_x_mm": 8.2482
+  },
+  {
+   "box": "trace6",
+   "side": "+x",
+   "ref_plane_x_mm": 8.2482
+  },
+  {
+   "box": "trace5",
+   "side": "-x",
+   "ref_plane_x_mm": -8.2482
+  }
+ ],
+ "wall_s": [],
+ "excitations": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "calibration_lines": 2,
+ "paths": {
+  "0": "<TEMP>\\oems_ckt_fine_p1_8q3jv1nv",
+  "1": "<TEMP>\\oems_ckt_fine_p2_bgb2kyle",
+  "2": "<TEMP>\\oems_ckt_fine_p3_wjn601t8",
+  "3": "<TEMP>\\oems_ckt_fine_p4_cwsf85kh"
+ },
+ "cal_paths": {
+  "0": "<TEMP>\\oems_cal_fine_p1_htynd18q",
+  "2": "<TEMP>\\oems_cal_fine_p3_hb1nqljp"
+ }
+}

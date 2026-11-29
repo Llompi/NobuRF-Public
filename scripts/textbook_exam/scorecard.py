@@ -21,6 +21,13 @@ def number(v: float | None, unit: str) -> str:
     return f'{text} {unit}'.strip()
 
 
+def labels(case: str, g: dict) -> tuple[str, str]:
+    """Problem and quantity cells of a grade row, as the scorecard prints them."""
+    source = g['source'] + (' (refined mesh)' if case.endswith('-r2') else '')
+    quantity = g['quantity'].replace('|', '\\|') + (' (chosen after the run, not counted)' if g.get('post_hoc') else '')
+    return source, quantity
+
+
 def main() -> None:
     grades = json.loads(GRADES.read_text())
     print('| Problem | Quantity | Reference | NobuRF | Error | Verdict |')
@@ -34,8 +41,7 @@ def main() -> None:
             absolute = g.get('absolute', False)
             err = g['error_pct']
             err_text = (f'{err:+.2f} {g["unit"]}'.strip() if absolute else f'{err:+.1f} %') if err is not None else ''
-            source = g['source'] + (' (refined mesh)' if case.endswith('-r2') else '')
-            quantity = g['quantity'].replace('|', '\\|') + (' (chosen after the run, not counted)' if g.get('post_hoc') else '')
+            source, quantity = labels(case, g)
             print(f"| {source} | {quantity} | {number(g['book'], g['unit'])} | {number(g['nobu'], g['unit'])} "
                   f"| {err_text} | {VERDICT[g['verdict']]} |")
             if not case.endswith('-r2') and not g.get('post_hoc'):

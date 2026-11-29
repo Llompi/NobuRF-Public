@@ -1,0 +1,44 @@
+{
+ "project": "pozar-ex5.6-binomial.json",
+ "res": "k3",
+ "edge": 0.06666666666666667,
+ "dcells": 12,
+ "per_lambda": 30,
+ "coarse_mm": 1.0608,
+ "eps_r": 3.55,
+ "tan_delta": 0.0,
+ "h_mm": 0.813,
+ "cells": 577044,
+ "min_cell_mm": 0.02222,
+ "ports": [
+  {
+   "box": "trace1",
+   "side": "-x",
+   "ref_plane_x_mm": -22.9723
+  },
+  {
+   "box": "trace5",
+   "side": "+x",
+   "ref_plane_x_mm": 22.9723
+  }
+ ],
+ "wall_s": [
+  56.3,
+  59.9,
+  55.4,
+  54.0
+ ],
+ "excitations": [
+  1,
+  2
+ ],
+ "calibration_lines": 2,
+ "paths": {
+  "0": "/tmp/oems_ckt_k3_p1_iwem2f7w",
+  "1": "/tmp/oems_ckt_k3_p2_nvnaduh7"
+ },
+ "cal_paths": {
+  "0": "/tmp/oems_cal_k3_p1_oa2yeikm",
+  "1": "/tmp/oems_cal_k3_p2_7q55iq89"
+ }
+}

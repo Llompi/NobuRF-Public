@@ -47,9 +47,12 @@ made before the run.
 ## Files
 
 - `slwg_openems.py`: the stripline and WR-90 runs above.
-- `cheb_openems.py`: shared mesh helpers (`sized_lines`, `thirds`). It is also the solver thread's
-  openEMS reference for the Pozar Ex. 5.7 Chebyshev and Ex. 5.6 binomial transformers; those results
-  are not part of this exam's rows.
+- `cheb_openems.py`: shared mesh helpers (`sized_lines`, `thirds`), and the solver thread's first,
+  single-mesh transformer runs. The transformer references the exam uses are in `circuits/`.
+- `circuits/`: the openEMS ladder runs of the exam's circuit rows (`circuit_openems.py`, `analyze.py`, `exam_readoff.py`,
+  `recip.py`; `results_v2/` k = 1 and 2, `results_ladder/` k = 3, 4 and 6), read by `openems_grades.py`.
+- `refset_rules.py`: the reference set's arbitration rule, an unedited copy of
+  `validation/openems/refset/rules.py` at commit `20dd88a` until that file reaches main.
 
 ## Caveats
 

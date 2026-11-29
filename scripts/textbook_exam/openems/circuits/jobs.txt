@@ -1,0 +1,11 @@
+# project  args (reference planes at the circuit ends; one excitation per port)
+pozar-ex5.7-chebyshev.json --ports trace1:-x:-22.9703,trace5:+x:22.9703 --res coarse --f-min 1 --f-max 5
+pozar-ex5.7-chebyshev.json --ports trace1:-x:-22.9703,trace5:+x:22.9703 --res fine --f-min 1 --f-max 5
+pozar-ex5.6-binomial.json --ports trace1:-x:-22.9723,trace5:+x:22.9723 --res coarse --f-min 1 --f-max 5
+pozar-ex5.6-binomial.json --ports trace1:-x:-22.9723,trace5:+x:22.9723 --res fine --f-min 1 --f-max 5
+pozar-ex8.6-stepped-lpf.json --ports trace1:-x:-16.9166,trace8:+x:16.9166 --res coarse --f-min 0.5 --f-max 5
+pozar-ex8.6-stepped-lpf.json --ports trace1:-x:-16.9166,trace8:+x:16.9166 --res fine --f-min 0.5 --f-max 5
+pozar-7.5-branch-line.json --ports trace2:-x:-8.2482,trace3:+x:8.2482,trace6:+x:8.2482,trace5:-x:-8.2482 --res coarse --f-min 1 --f-max 5
+pozar-7.5-branch-line.json --ports trace2:-x:-8.2482,trace3:+x:8.2482,trace6:+x:8.2482,trace5:-x:-8.2482 --res fine --f-min 1 --f-max 5
+pozar-6.3-halfwave-resonator.json --ports trace2:-x:-12.2115,trace3:+x:12.2115 --res coarse --f-min 4 --f-max 5.5
+pozar-6.3-halfwave-resonator.json --ports trace2:-x:-12.2115,trace3:+x:12.2115 --res fine --f-min 4 --f-max 5.5

@@ -42,11 +42,24 @@ Every metric is the one fixed before the first full run; see
   meets the 20 dB requirement). The binomial's band center fails on the
   default mesh (−5.0 %) and is close on the refined one (−4.7 %); the
   Chebyshev's center passes on the refined mesh.
+- openEMS arbitrates rows whose book reference is an ideal circuit. Their
+  book grades stay as they were
+  ([openEMS-arbitrated rows](#rows-openems-arbitrates)).
+  - The coupler, filter and resonator have converged in openEMS, and
+    openEMS fails the book on them by about as much as NobuRF does. So
+    those book fails come from the book's ideal circuits, not from the
+    solver, unless both inherit an error in how the exam draws them.
+  - NobuRF agrees with openEMS on the coupler's nulls and the filter's
+    refined mesh. It differs on the filter's default mesh (+3.5 %) and,
+    narrowly, on the resonator (+0.55 % against a 0.50 % band).
+  - The transformers did not converge in openEMS up to the ladder's
+    finest level, so they stay unsettled.
 - Fail, solved on one mesh only: the λ/2 resonator, the dipole impedance at
   exactly λ/2, and the monopole's impedance at λ/4 and its resonant height.
   In each, the book's model leaves something out: junctions, open ends,
-  wire radius, the coupling gaps. No independent solver run exists yet to
-  split the gap between the book and NobuRF.
+  wire radius, the coupling gaps. For the resonator, openEMS also misses the
+  book by 9.3 % (bullet above); no independent solver run exists
+  yet for the dipole and monopole.
 - Pass, after the models were rebuilt: the stripline (εe −0.2 %, Z0
   +0.2 %; openEMS on the same geometry agrees to 0.01 % and 0.7 %).
 - Pass against the book but not a real agreement: the WR-90 (TE10 cutoff
@@ -364,6 +377,194 @@ The two-line method gives a TE10 cutoff of 6.517 GHz (−0.6 % against
 6.557) and λg = 39.51 mm at 10 GHz (−0.5 %). See the next section for the
 openEMS comparison and why the first model could not be answered.
 
+## Rows openEMS arbitrates
+
+Six counted rows grade circuits whose book reference is an ideal circuit
+that the drawn structure is not:
+
+- the branch-line nulls (ideal λ/4 arms, no junction effects);
+- the stepped filter's cutoff (ideal line sections, no step
+  discontinuities);
+- the λ/2 resonator (no open-end fringing or gap coupling);
+- the two transformers' band centers (ideal sections, no steps).
+
+openEMS arbitrates such rows under the openEMS reference set's rule. The
+solver thread solved the same project files in openEMS without seeing
+NobuRF's numbers, on a mesh ladder modeled on the reference set's (the
+departures are listed below).
+
+**The rule.** It is the reference set's
+`validation/openems/refset/rules.py` as it stood at commit `20dd88a`
+(Nov 22, 03:07 UTC), before the k = 3, 4 and 6 runs below. That file
+is not on main yet, so it is copied unedited to
+[`scripts/textbook_exam/openems/refset_rules.py`](../scripts/textbook_exam/openems/refset_rules.py)
+and called as it is. An earlier version (`12d67be`, Nov 21) let level 1
+count and had no error estimate; `20dd88a` made it stricter after a
+review of the reference set, and the change is logged in that branch's
+`docs/openems-refs.md`. The rule asks two separate questions.
+
+- **Has openEMS converged?** Only levels finer than level 1 (k ≥ 2)
+  count, and at least three are needed. The last step and a Richardson
+  estimate of the error left in the finest value must each be at most a
+  quarter of the pass tolerance (0.5 % of the value), and the last step
+  must be no larger than the one before.
+- **Then, does NobuRF agree with openEMS?** It agrees when it is within
+  a band of the finest openEMS value (the largest of the spread over
+  k ≥ 2, the error estimate and the 0.5 % threshold), and differs
+  otherwise. Who is right about the book is a separate question:
+  openEMS's own value graded against the book answers it, and only once
+  it has converged.
+
+The exam's grades and its tally (17 pass, 7 close, 10 fail) are
+unchanged; the rule does not regrade rows.
+
+| Problem | Quantity | Book | NobuRF vs book | openEMS levels, GHz | openEMS vs book | NobuRF vs openEMS | Rule outcome |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Pozar §7.5 | Isolation (S41) null | 3 GHz | +7.9 %, fail | k1 3.2395, k2 3.2396, k3 3.2382, k4 3.2369 | +7.9 %, fail | -0.0 % | agrees |
+| Pozar §7.5 (refined mesh) | Isolation (S41) null | 3 GHz | +7.9 %, fail | k1 3.2395, k2 3.2396, k3 3.2382, k4 3.2369 | +7.9 %, fail | +0.0 % | agrees |
+| Pozar §7.5 | Input match (S11) null | 3 GHz | +7.8 %, fail | k1 3.2501, k2 3.2452, k3 3.2436, k4 3.2432 | +8.1 %, fail | -0.3 % | agrees |
+| Pozar §7.5 (refined mesh) | Input match (S11) null | 3 GHz | +7.9 %, fail | k1 3.2501, k2 3.2452, k3 3.2436, k4 3.2432 | +8.1 %, fail | -0.2 % | agrees |
+| Pozar Ex. 8.6 | -3 dB cutoff | 2.419 GHz | -10.0 %, fail | k1 2.1447, k2 2.1172, k3 2.1068, k4 2.1028 | -13.1 %, fail | +3.5 % | differs |
+| Pozar Ex. 8.6 (refined mesh) | -3 dB cutoff | 2.419 GHz | -13.4 %, fail | k1 2.1447, k2 2.1172, k3 2.1068, k4 2.1028 | -13.1 %, fail | -0.4 % | agrees |
+| Pozar Ex. 6.2 | Resonant frequency | 5 GHz | -8.8 %, fail | k1 4.4974, k2 4.5242, k3 4.5304, k4 4.5335 | -9.3 %, fail | +0.5 % | differs |
+| Pozar Ex. 5.6 | Center of the matched band (\|Gamma\| <= 0.1) | 3 GHz | -5.0 %, fail | k1 2.8069, k2 2.9568, k3 2.9864, k4 2.9864, k6 2.9851 | -0.5 % at k6, not graded (not converged) | -4.5 % | not converged (step grew (3.291e-05 -> 0.001308)) |
+| Pozar Ex. 5.6 (refined mesh) | Center of the matched band (\|Gamma\| <= 0.1) | 3 GHz | -4.7 %, close | k1 2.8069, k2 2.9568, k3 2.9864, k4 2.9864, k6 2.9851 | -0.5 % at k6, not graded (not converged) | -4.3 % | not converged (step grew (3.291e-05 -> 0.001308)) |
+| Pozar Ex. 5.6, main at ed09944 (not counted) | Center of the matched band (\|Gamma\| <= 0.1) | 3 GHz | -3.9 %, close | k1 2.8069, k2 2.9568, k3 2.9864, k4 2.9864, k6 2.9851 | -0.5 % at k6, not graded (not converged) | -3.4 % | not converged (step grew (3.291e-05 -> 0.001308)) |
+| Pozar Ex. 5.6 (refined mesh), main at ed09944 (not counted) | Center of the matched band (\|Gamma\| <= 0.1) | 3 GHz | -5.1 %, fail | k1 2.8069, k2 2.9568, k3 2.9864, k4 2.9864, k6 2.9851 | -0.5 % at k6, not graded (not converged) | -4.7 % | not converged (step grew (3.291e-05 -> 0.001308)) |
+| Pozar Ex. 5.7 | Center of the matched band (\|Gamma\| <= 0.1) | 3 GHz | -3.6 %, close | k1 2.8296, k2 2.9814, k3 2.9821, k4 2.9813, k6 2.9780 | -0.7 % at k6, not graded (not converged) | -2.9 % | not converged (step grew (0.0008544 -> 0.003232)) |
+| Pozar Ex. 5.7 (refined mesh) | Center of the matched band (\|Gamma\| <= 0.1) | 3 GHz | -1.7 %, pass | k1 2.8296, k2 2.9814, k3 2.9821, k4 2.9813, k6 2.9780 | -0.7 % at k6, not graded (not converged) | -1.0 % | not converged (step grew (0.0008544 -> 0.003232)) |
+| Pozar Ex. 5.7, main at ed09944 (not counted) | Center of the matched band (\|Gamma\| <= 0.1) | 3 GHz | -5.4 %, fail | k1 2.8296, k2 2.9814, k3 2.9821, k4 2.9813, k6 2.9780 | -0.7 % at k6, not graded (not converged) | -4.7 % | not converged (step grew (0.0008544 -> 0.003232)) |
+| Pozar Ex. 5.7 (refined mesh), main at ed09944 (not counted) | Center of the matched band (\|Gamma\| <= 0.1) | 3 GHz | -1.2 %, pass | k1 2.8296, k2 2.9814, k3 2.9821, k4 2.9813, k6 2.9780 | -0.7 % at k6, not graded (not converged) | -0.5 % | not converged (step grew (0.0008544 -> 0.003232)) |
+
+What the rule says:
+
+- **Converged: the coupler's two nulls, the filter and the resonator.**
+  Each ran k = 1 to 4. Their last steps are 0.01 to 0.19 % against the
+  0.5 % limit, and their error estimates are within it too.
+- **openEMS fails the book on all four** (+7.9 %, +8.1 %, −13.1 % and
+  −9.3 %), on the same structures, by about as much as NobuRF does
+  (the filter: openEMS −13.1 %, NobuRF −10.0 % and −13.4 %). Those book
+  fails are not the solver's: the book's ideal circuits leave out
+  junctions, steps and open-end fringing. Both solvers would inherit an
+  error in how the exam draws a structure, so this does not rule that
+  out.
+- **NobuRF agrees with openEMS** on both coupler nulls (within 0.3 %) and
+  on the filter's refined-mesh cutoff (−0.4 %).
+- **It differs on two counted rows:**
+  - the filter on the default mesh, +3.5 % against a 0.7 % band; the
+    refined mesh closes that gap, which points at NobuRF's default mesh
+    rather than at its model of the filter;
+  - the resonator, +0.55 % (4.558 against 4.534 GHz) against a 0.50 %
+    band, a narrow miss.
+- **Not converged: the two transformers, with the ladder used up.** Both
+  ran k = 1, 2, 3, 4 and 6, the whole ladder. Between the levels from
+  k = 3 up their steps are small (0.11 % at most), but each grew at the last level
+  (binomial 2.9864, 2.9864, 2.9851 GHz; Chebyshev 2.9821, 2.9813,
+  2.9780 GHz), and the rule does not accept a growing step. The rule has
+  no further level, so these two rows stay unsettled. openEMS is within
+  0.7 % of the book on both and NobuRF reads 1.0 to 4.5 % below openEMS,
+  most on the default mesh. That points at NobuRF, but the rule does not
+  settle it.
+
+A separate NobuRF run of the transformer rows is listed under the counted
+rows and not tallied ([`results/after-98/`](textbook-exam/results/after-98/)).
+It ran on main at `ed09944` (after #98), on a laptop GPU, with tracked
+files modified in the run tree, as the counted runs also record. The
+counted rows are from `0858537` on a software GPU, and the engine and the
+meshes changed between the two (the Chebyshev's mesh signature differs),
+so the shift cannot be put on any one PR. On the refined mesh the
+Chebyshev moves to −0.5 % from openEMS; on the default 0.2 mm mesh it
+moves to −4.7 %.
+
+**How these runs depart from the reference set's ladder.** The
+reference set's notes describe the ladder its rule was written for.
+These runs differ from it in ways the reader should weigh:
+
+- **Level 1 is not the exam's own mesh.** It has the exam's 0.2 mm edge
+  cell and 4 substrate cells, but openEMS's own mesher, thirds rule and
+  grading, so its bulk and line cells differ from NobuRF's solve.
+- **The bulk cell.** It is λ/20 at k = 1 and λ/30 for every k ≥ 2, where
+  the reference set keeps the project's cell at every level. The levels
+  that count (k ≥ 2) share one bulk cell, so "converged" means converged
+  for that cell.
+- **What was seen when.** The k = 1 and 2 runs were made on Nov 21 and
+  22 and committed after `20dd88a`. An earlier version of this section
+  applied the older `12d67be` rule to levels up to k = 3 and reported
+  outcomes (the S41 null not converged, the filter's refined mesh
+  differing, the Chebyshev differing). The coupler, filter and resonator
+  k = 4 runs and the transformers' k = 6 runs were made after those had
+  been seen. Each added level is one the rule requires: a case climbs
+  the ladder until it converges or the ladder runs out, and none was
+  stopped early. Moving to `20dd88a` and the added levels changed those
+  three outcomes to agrees, agrees and not converged.
+- **Order of the levels.** The transformers first skipped k = 3. Their
+  k = 4 was chosen after an earlier off-ladder run at the same 0.05 mm
+  edge cell with 8 substrate cells (Chebyshev 2.9824 GHz). Their k = 3
+  was run afterwards, once the rule's need for three levels above k = 1
+  was pointed out in review, with the same script and build.
+- **Energy stop and ring-down.** 50 dB, as in the exam; the reference
+  set uses 60 dB. The reference set also rejects a run whose excited
+  port has not rung down 40 dB; these runs kept only frequency-domain
+  port data, so that check cannot be applied to them.
+- **Step and junction edges.** They get the thirds rule plus a line on
+  the edge, where the reference set puts a single line on the edge.
+- **Not ingested.** The reference set reads its runs through
+  `refset.py ingest`, with provenance and converter checks. These runs
+  are not ingested; `openems_grades.py` reads them and calls the rule
+  directly.
+- **Solver path.** openEMS solved each project file through
+  `circuit_openems.py`, its own converter, not through the exam's
+  `exam.py`, and its ports are de-embedded with β and Z0 from a matched
+  straight-line run of each feed on the same mesh. The exam de-embeds
+  NobuRF with its own line kits. S is referenced to 50 Ω in both. The
+  exam does not de-embed the resonator: it reads the peak of |S21|
+  between its lumped ports, and line de-embedding does not move that
+  peak.
+
+**Same read-off as NobuRF.** The rule takes openEMS's value from the
+same exam code that reads NobuRF's. The values in the table are read off
+the openEMS S-parameters by the exam's own functions (band edges around
+3 GHz, the first −3 dB crossing above 0.5 GHz, the refined minimum of
+|S41| and |S11|, the refined peak of |S21|), in
+[`exam_readoff.py`](../scripts/textbook_exam/openems/circuits/exam_readoff.py).
+The openEMS runs are sampled every 5 MHz (1.9 MHz for the resonator)
+and read on that grid. NobuRF is sampled every 50 MHz (5 MHz for the
+resonator). Resampled to the exam's own grid, the openEMS values move
+by at most 4.5 MHz (0.14 %, the coupler's nulls) and the others by under
+1.4 MHz. The full-grid values match the solver thread's `analyze.py` to
+0.35 MHz at every level but one. The Chebyshev at k = 1 reads 2.8296 GHz with the exam's
+read-off and 2.9061 GHz with `analyze.py`: at that level |Γ| rises above
+0.1 inside the band, and the exam takes the band around 3 GHz where
+`analyze.py` takes the outermost edges. Level 1 does not count toward
+convergence.
+
+Other notes on the runs:
+
+- **Geometry.** They used the exam's project files at `a0a2ef0`, with the
+  feeds, substrate and ground carried through the PML so that openEMS's
+  line ports see matched lines.
+- **Loss.** The filter's tan δ is set at the project's
+  `loss_reference_ghz`.
+- **Reciprocity.** S12 and S21 agree within 0.8 % on every level, with
+  three exceptions: the coupler (1.9 % at k = 1, 1.6 % at k = 3), the
+  resonator at k = 3 (1.5 %), and the filter (14 to 16 % near 4.8 to
+  5 GHz, deep in its stopband where |Z12| is about 1 Ω, far from the
+  cutoff).
+- **Files.** Everything is in
+  [`scripts/textbook_exam/openems/circuits/`](../scripts/textbook_exam/openems/circuits/):
+  - k = 1 and 2 in `results_v2/`, run on a laptop;
+  - k = 3, 4 and 6 in `results_ladder/`, run in the cloud with the same
+    script (one mesh entry added per level);
+  - `exam_readoff.py` reads every run the exam's way and prints the
+    comparison with `analyze.py`; `recip.py` checks reciprocity.
+- **Resolution.** NobuRF finds the coupler's nulls, the filter's cutoff
+  and the transformers' bands on a 50 MHz grid, which resolves them to
+  roughly 0.4 % (the resonator is read on a 5 MHz grid). That is about the size of the 0.5 % threshold.
+
+Reproduce with `python3 scripts/textbook_exam/openems_grades.py`. It reads
+`grades.json`, `after-98/grades.json`, `openems-refs.json` and the openEMS
+runs, solves nothing, and prints the table and a count of outcomes.
+
 ## The stripline and waveguide models were rebuilt
 
 The first stripline and WR-90 models were graded inconclusive because their
@@ -447,8 +648,11 @@ the walls are walls on the grid. It reads a TE10 cutoff of 6.565 GHz and a
 guide wavelength of 39.76 mm, against openEMS's solid-wall guide at
 6.566 GHz and 39.81 mm (−0.01 % and −0.1 %) and the book's 6.557 GHz and
 39.71 mm (+0.1 % each). Both lines reach the 50 dB stop (5,800 and 9,300
-steps) and pass the passivity check. It was solved with the same solver
-source as the counted rows (main at `a0a2ef0`). So the guide solve itself is right
+steps) and pass the passivity check. Its `result.json` records commit `2839878`, a local
+commit of this follow-up before it was rebased onto main, with
+`exam.py` modified (the new case, not yet committed). Its solver source
+(`src/`, `server/`) is identical to main at `a0a2ef0`, the solver of the
+counted rows, and it ran on the cloud's software GPU (llvmpipe). So the guide solve itself is right
 when the walls are solid on the grid; the 2 % gap above is in how a
 one-column post fence is drawn, which stays open. The refined-mesh solve
 of the post fence has not been run.
@@ -498,7 +702,7 @@ These problems need something the project file cannot describe.
 | Any problem with ε(f) over a wide band | Debye or Lorentz dielectrics | **Dispersive materials**. The loss tangent is exact at one frequency |
 | Balanis ch. 6, arrays: array factor, phased and Dolph–Chebyshev arrays | Several driven ports with set amplitudes and phases, and their combined pattern | The array far field with set port drives exists now (`outputs.array_excitation`), but no array problem has been built with it |
 | Balanis ch. 10, helix; vertical dipoles; Yagis with round elements | Thin wires in any direction | **Thin-wire model** |
-| Balanis ch. 14, circularly polarised patches: axial ratio | Axial ratio from the far field | Not reported. `far_field.json` holds complex E_θ and E_φ, so it is a post-processing step |
+| Balanis ch. 14, circularly polarized patches: axial ratio | Axial ratio from the far field | Not reported. `far_field.json` holds complex E_θ and E_φ, so it is a post-processing step |
 | Pozar chs. 10 to 13: noise, amplifiers, mixers, oscillators | Active and nonlinear devices | Outside a field solver's job. 3D field solvers generally leave these to a circuit simulator |
 
 These could be built today but were not run:
@@ -539,13 +743,13 @@ problems it would open up.
 | 2 | **Calibrated ports in `noburf solve`**: built-in de-embedding (TRL or a mode port with a reference plane) | Every circuit row. The exam needed 3 extra solves per line impedance and a Python calibration to get past the port's own reflection | Medium |
 | 3 | **Lumped R, L, C** on any grid edge, horizontal included | Pozar's L-sections, Wilkinson divider, lumped filter prototypes, chip-resistor loads | Small to medium; it is a standard FDTD extension |
 | 4 | **Vias** | Short-circuited stubs as Ex. 5.2 prints them, stripline, shorted patches and PIFAs, via fences, grounded coplanar line | Small; it is a PEC column, as the port already is. Added since (PR #84); the rebuilt stripline uses via fences |
-| 5 | **An independent solve of the junction-dominated cases** (the branch-line coupler and stepped filter in openEMS or another independent solver, from a converter or a port of the geometry) | Says whether the coupler's +7.8 % and the filter's shift come from NobuRF or from the book's junction-free model | Small |
+| 5 | **An independent solve of the junction-dominated cases** | Done for the coupler, filter and resonator ([rows openEMS arbitrates](#rows-openems-arbitrates)): openEMS fails the book on them by about as much as NobuRF, so those book fails come from the book's ideal circuits unless both solvers inherit an error in how the exam draws them. NobuRF agrees with openEMS on the coupler's nulls and the filter's refined mesh, and differs on the filter's default mesh (+3.5 %) and narrowly on the resonator (+0.55 % against a 0.50 % band). The transformers did not converge up to the ladder's finest level and stay unsettled | Small |
 | 6 | **The microstrip εe excess** (+0.2 to +1.1 % against the static formula, mostly dispersion and board size) | Shifts microstrip frequencies by up to about −0.5 % | Small; the estimated parts add up to the whole excess |
 | 7 | **Waveguide ports and guided-mode absorption** | Waveguide circuits in Pozar chs. 3 and 4. The WR-90 rows no longer need it: the rebuilt model answers them with probe ports, via-fence walls and open ends | Medium |
 | 8 | ~~Far field for several ports, with excitation weights~~ Done (`outputs.array_excitation`) | Balanis ch. 6 arrays, once an array problem is built for this exam | Done |
 | 9 | **Thin wires in any direction** | Vertical dipoles, helices, Yagis with round elements | Medium to large |
 | 10 | **Dispersive and anisotropic materials** | Wideband FR-4 and ferrites (Pozar ch. 9) | Medium each |
-| 11 | Axial ratio in `far_field.json` | Circular polarisation problems | Small; it post-processes data already written |
+| 11 | Axial ratio in `far_field.json` | Circular polarization problems | Small; it post-processes data already written |
 
 ## Reproduce
 
@@ -555,6 +759,7 @@ python3 scripts/textbook_exam/exam.py               # every case on the GPU (hou
 python3 scripts/textbook_exam/exam.py --only line,stub-tuner
 python3 scripts/textbook_exam/exam.py --cpu         # CPU reference solver
 python3 scripts/textbook_exam/scorecard.py          # the scorecard table
+python3 scripts/textbook_exam/openems_grades.py     # rows openEMS arbitrates
 ```
 
 A solve is skipped when its project file has not changed since the stored
