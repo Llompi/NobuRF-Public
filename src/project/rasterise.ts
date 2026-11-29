@@ -563,7 +563,7 @@ function gradedBoardAxis(
   r: ReturnType<typeof resolveProject>, axis: 0 | 1, marginMm: [low: number, high: number], pml: [number, number], extra: Refinement[],
   layerZCells: Map<string, LayerZCells>, layerHoldMm: (layer: string, cellMm: number) => number, warnings: string[],
   refined: RefineLevels = new Map(),
-): AxisLayout & { spacingBlocked: number[]; refinedLeft: number[] } {
+): AxisLayout & { spacingBlocked: number[]; refinedLeft: number[]; correctedAt: number[] } {
   const g = r.graded!;
   const cellOf = localEdgeCell(refined, g.edgeCellMm);
   const [lo, hi] = [Math.min(...r.boardOutline.map((p) => p[axis])), Math.max(...r.boardOutline.map((p) => p[axis]))];
@@ -760,7 +760,7 @@ function gradedBoardAxis(
     warnings.push(`mesh: ${correctedRefined.length} copper edge(s) along ${name} could not be corrected at edge_cell, so the mesh is refined locally around them: ` +
       `${correctedRefined.map(([at, level]) => `${name} = ${roundMicron(at)} mm (edge_cell / ${2 ** level})`).join(', ')}`);
   }
-  return { lines: padUniform(lines, pml[0], pml[1]), origin: pml[0] + nearestLine(lines, lo), portsOnCorrectedEdges: followers, spacingBlocked, refinedLeft };
+  return { lines: padUniform(lines, pml[0], pml[1]), origin: pml[0] + nearestLine(lines, lo), portsOnCorrectedEdges: followers, spacingBlocked, refinedLeft, correctedAt: [...correctedAt] };
 }
 
 export function rasterise(project: Project, options: RasteriseOptions = {}): Rasterised {
@@ -918,6 +918,24 @@ export function rasterise(project: Project, options: RasteriseOptions = {}): Ras
       builds.set(key, built);
       return built;
     };
+    /**
+     * Drops the refinement of edges the unrefined mesh already corrects (refined only because
+     * another edge's refinement made their layer's z cells too fine, and that edge was later given
+     * up), all at once so a mirror-symmetric board stays symmetric, if no corrected edge is lost.
+     */
+    const withoutNeedless = (built: ReturnType<typeof build>) => {
+      const kept = refined.map((levels) => new Map(levels)) as [RefineLevels, RefineLevels];
+      refined.forEach((levels) => levels.clear());
+      const plain = builtFor();
+      const needless = kept.map((levels, n) => [...levels.keys()].filter((at) => has([plain.x, plain.y][n].correctedAt, at)));
+      kept.forEach((levels, n) => levels.forEach((level, at) => needless[n].includes(at) || refined[n].set(at, level)));
+      if (needless.every((list) => list.length === 0)) return built;
+      const pruned = builtFor();
+      const keepsAll = [built.x, built.y].every((axis, n) => axis.correctedAt.every((at) => has([pruned.x, pruned.y][n].correctedAt, at)));
+      if (keepsAll) return pruned;
+      kept.forEach((levels, n) => { refined[n].clear(); levels.forEach((level, at) => refined[n].set(at, level)); });
+      return built;
+    };
     /** Refines up to `maxLevel` halvings until no edge changes; the mesh it ends on. */
     const refineUpTo = (maxLevel: number) => {
       refined.forEach((levels) => levels.clear());
@@ -945,7 +963,7 @@ export function rasterise(project: Project, options: RasteriseOptions = {}): Ras
             changed = true;
           }
         });
-        if (!changed) return built;
+        if (!changed) return withoutNeedless(built);
       }
     };
     // Work per run goes as cells over the smallest cell (which sets the time step). Refinement whose

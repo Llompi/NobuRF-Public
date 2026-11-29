@@ -127,6 +127,20 @@ describe('local refinement at copper edges too close to correct at edge_cell', (
     expect(started).toBe(expected);
   });
 
+  it('drops refinement of an edge the unrefined mesh already corrects', () => {
+    // Two stepped sections under the feed: their crowded edges give up, and the feed's edges at x = ±1,
+    // corrected without refinement, must not keep the edge_cell / 2 they were given meanwhile.
+    const json = graded();
+    json.geometry.top.push(
+      { id: 'first', op: 'add', polygon: rect('-0.624 mm', '-patch / 2 - 2 mm', '0.624 mm', '-patch / 2 - 1 mm') },
+      { id: 'second', op: 'add', polygon: rect('-0.665 mm', '-patch / 2 - 3 mm', '0.665 mm', '-patch / 2 - 2 mm') },
+    );
+    const auto = rasterise(parseProject(json));
+    const off = rasterise(parseProject(json), { refineCrowdedEdges: false });
+    for (const axis of ['x', 'y', 'z'] as const) expect(Array.from(auto.model.mesh![axis])).toEqual(Array.from(off.model.mesh![axis]));
+    expect(auto.warnings.some((w) => w.includes('refined locally'))).toBe(false);
+  });
+
   it('leaves a board with nothing crowded exactly as it was', () => {
     const json = graded();
     const auto = rasterise(parseProject(json));
