@@ -41,7 +41,7 @@ made before the run.
 - Stripline: compared with NobuRF's rebuilt rows directly (eps_eff 2.195 vs 2.195; Z0 49.74 vs 50.08 ohm,
   different Z0 methods, see docs/textbook-exam.md).
 - WR-90: the like-for-like reference for NobuRF's fenced geometry is the fenced guide above (6.650 GHz,
-  40.27 mm). NobuRF reads 2.0 % / 1.9 % below it, so its pass against the book is two errors cancelling.
+  40.27 mm). NobuRF reads 2.0 % / 1.9 % below it, so its pass against the book is two errors canceling.
   The exam's grading against the book was not changed.
 
 ## Files
@@ -50,3 +50,10 @@ made before the run.
 - `cheb_openems.py`: shared mesh helpers (`sized_lines`, `thirds`). It is also the solver thread's
   openEMS reference for the Pozar Ex. 5.7 Chebyshev and Ex. 5.6 binomial transformers; those results
   are not part of this exam's rows.
+
+## Caveats
+
+- The fenced WR-90 reference is one mesh (0.25 mm cells at the posts, so a 0.5 mm post is about two
+  cells across). It has not been refined.
+- `stripline_L80_e0.1_p0.2_d16.json`: `eps_eff_probe_mean` (1.84) and `eps_eff_probe_range` are invalid
+  (the probe phase wrapped). Use the two-line eps_eff above; the Z0 from that run's probes is unaffected.

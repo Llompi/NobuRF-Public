@@ -420,19 +420,21 @@ def via_fence(fence_id: str, x0: float, x1: float, y: float, between: list[str],
             'between': between}
 
 
-def waveguide_project(name: str, length_mm: float) -> dict:
+def waveguide_project(name: str, length_mm: float, pitch_mm: float = 1.0, drill_mm: float = 0.5) -> dict:
     """Air-filled WR-90 (a = 22.86, b = 10.16 mm) along x between two probe ports.
 
-    The broad walls are two copper sheets b apart; the narrow walls are via fences a apart (drill 0.5 mm,
-    pitch 1 mm), tying the sheets into one conductor as the guide's walls are. On 0.5 mm cells each via is
-    one grid column at every other node of the wall line, so the fence is a row of posts, not a wall. The guide sits in open
+    The broad walls are two copper sheets b apart; the narrow walls are via fences a apart (drill_mm,
+    pitch_mm), tying the sheets into one conductor as the guide's walls are. On 0.5 mm cells the default
+    fence (drill 0.5, pitch 1 mm) puts one grid column at every other node of the wall line, a row of posts,
+    not a wall. The guide sits in open
     space (PML on every face), so it ends in an open end radiating into the PML. The first model used the
     PEC faces of the box as narrow walls, one cell away from the sheets: the sheets were then separate
     conductors and the guide also carried a TEM mode, resonant along the sheets."""
     a, b, cell = 22.86, 10.16, 1.0
     half = length_mm / 2 + 15
     outline = (-half, -(a / 2 + 1), half, a / 2 + 1)
-    fences = [via_fence(f'wall{n + 1}', -half + 0.5, half - 0.5, y, ['bottom', 'top']) for n, y in enumerate((-a / 2, a / 2))]
+    fences = [via_fence(f'wall{n + 1}', -half + 0.5, half - 0.5, y, ['bottom', 'top'], drill_mm, pitch_mm)
+              for n, y in enumerate((-a / 2, a / 2))]
     return {
         'noburf_project': 1, 'name': name, 'variables': {}, 'materials': {},
         'stackup': [{'type': 'copper', 'name': 'bottom', 'material': 'pec'},
@@ -452,35 +454,77 @@ def waveguide_project(name: str, length_mm: float) -> dict:
     }
 
 
-def case_waveguide() -> list[Grade]:
-    """Pozar section 3.3: TE10 cutoff and guide wavelength of air-filled WR-90."""
-    short, long_ = solve(waveguide_project('pozar-3.3-wr90-short', 40)), solve(waveguide_project('pozar-3.3-wr90-long', 52))
+# openEMS on the same via-fence geometry (scripts/textbook_exam/openems/README.md). Not used to grade.
+OPENEMS_WR90_NOTE = ('Graded against the book; openEMS on the same via-fence geometry reads {ref}, about 2 % above '
+                     'NobuRF, and that geometry is itself about 1.4 % above the book, so this pass is two errors canceling.')
+
+
+def waveguide_beta(short: 'build.Solved', long_: 'build.Solved'):
+    """TE10 cutoff (GHz), guide wavelength at 10 GHz (mm), |eigenvalue| spread and the worst energy decay of a pair."""
     f, s1, _ = nw.read_touchstone(short.touchstone())
     _, s2, _ = nw.read_touchstone(long_.touchstone())
     values, _ = nw.line_eigen_phase(s1, s2, 50)
     beta = np.abs(np.angle(values[:, 0])) / 12e-3  # rad/m over the 12 mm extra length
     k0 = 2 * np.pi * f * 1e9 / th.C0
     sel = (f >= 8.5) & (f <= 12.0)
-    kc2 = np.mean(k0[sel] ** 2 - beta[sel] ** 2)
-    fc = math.sqrt(kc2) * th.C0 / (2 * math.pi) / 1e9
-    k10 = int(np.argmin(np.abs(f - 10.0)))
-    lam_g = 2 * math.pi / beta[k10] * 1e3
-    fc_book = th.te10_cutoff_ghz(22.86)
-    # A lossless guide section has |eigenvalue| = 1; anything else means the two solves disagree.
+    fc = math.sqrt(np.mean(k0[sel] ** 2 - beta[sel] ** 2)) * th.C0 / (2 * math.pi) / 1e9
+    lam_g = 2 * math.pi / beta[int(np.argmin(np.abs(f - 10.0)))] * 1e3
     spread = float(np.max(np.abs(np.abs(values[sel, 0]) - 1)))
     decay = min(r['energy_decay_db'] for r in short.result['runs'] + long_.result['runs'])
-    if spread > 0.1:
-        why = (f'Inconclusive: the two solves are not consistent (|eigenvalue| off 1 by up to {spread:.2f}; a lossless guide '
-               f'gives 1); the energy fell {decay:.0f} dB in 150,000 steps.')
-        return [Grade('waveguide', 'Pozar §3.3 (WR-90, TE10)', 'TE10 cutoff frequency', fc_book, fc, 'GHz',
-                      100 * (fc - fc_book) / fc_book, 'inconclusive', why),
-                Grade('waveguide', 'Pozar §3.3 (WR-90, TE10)', 'Guide wavelength at 10 GHz', th.guide_wavelength_mm(10, fc_book),
-                      lam_g, 'mm', 100 * (lam_g / th.guide_wavelength_mm(10, fc_book) - 1), 'inconclusive', why)]
+    return fc, lam_g, spread, decay
+
+
+def waveguide_inconclusive(case: str, quantities: tuple[str, str], fc: float, lam_g: float, spread: float,
+                           decay: float) -> list[Grade] | None:
+    """Both WR-90 rows as inconclusive when the two solves disagree (a lossless guide has |eigenvalue| = 1), else None."""
+    if spread <= 0.1:
+        return None
+    fc_book = th.te10_cutoff_ghz(22.86)
+    lam_book = th.guide_wavelength_mm(10, fc_book)
+    why = (f'Inconclusive: the two solves are not consistent (|eigenvalue| off 1 by up to {spread:.2f}; a lossless guide '
+           f'gives 1); the energy fell {decay:.0f} dB.')
+    return [Grade(case, 'Pozar §3.3 (WR-90, TE10)', quantities[0], fc_book, fc, 'GHz',
+                  100 * (fc - fc_book) / fc_book, 'inconclusive', why),
+            Grade(case, 'Pozar §3.3 (WR-90, TE10)', quantities[1], lam_book, lam_g, 'mm',
+                  100 * (lam_g / lam_book - 1), 'inconclusive', why)]
+
+
+def case_waveguide_wall() -> list[Grade]:
+    """Follow-up to the WR-90 rows, added after their run and never counted: the same guide with a fence of
+    0.25 mm vias every 0.5 mm, one via at every node of the 0.5 mm wall line, so that on the grid the
+    narrow walls are walls (Ez = 0 at every node) rather than a row of posts. Its like-for-like openEMS
+    reference is the solid-wall guide (6.566 GHz, 39.81 mm)."""
+    pair = [solve(waveguide_project(f'pozar-3.3-wr90-wall-{tag}', length, pitch_mm=0.5, drill_mm=0.25))
+            for tag, length in (('short', 40), ('long', 52))]
+    fc, lam_g, spread, decay = waveguide_beta(*pair)
+    quantities = ('TE10 cutoff frequency, fence at every node', 'Guide wavelength at 10 GHz, fence at every node')
+    if bad := waveguide_inconclusive('waveguide-wall', quantities, fc, lam_g, spread, decay):
+        return bad
+    fc_book = th.te10_cutoff_ghz(22.86)
+    note = (f'Fence at every node (0.25 mm vias, 0.5 mm pitch). Added after the run, not counted. openEMS solid walls: {{ref}}. '
+            f'|eigenvalue| spread {spread:.3f}, worst energy decay {decay:.1f} dB.')
+    return [
+        graded('waveguide-wall', 'Pozar §3.3 (WR-90, TE10)', quantities[0], fc_book, fc, 'GHz', 1, 3,
+               note.format(ref='6.566 GHz'), post_hoc=True),
+        graded('waveguide-wall', 'Pozar §3.3 (WR-90, TE10)', quantities[1],
+               th.guide_wavelength_mm(10, fc_book), lam_g, 'mm', 1, 3, note.format(ref='39.81 mm'), post_hoc=True),
+    ]
+
+
+def case_waveguide() -> list[Grade]:
+    """Pozar section 3.3: TE10 cutoff and guide wavelength of air-filled WR-90."""
+    pair = [solve(waveguide_project(f'pozar-3.3-wr90-{tag}', length)) for tag, length in (('short', 40), ('long', 52))]
+    fc, lam_g, spread, decay = waveguide_beta(*pair)
+    if bad := waveguide_inconclusive('waveguide', ('TE10 cutoff frequency', 'Guide wavelength at 10 GHz'),
+                                     fc, lam_g, spread, decay):
+        return bad
+    fc_book = th.te10_cutoff_ghz(22.86)
     return [
         graded('waveguide', 'Pozar §3.3 (WR-90, TE10)', 'TE10 cutoff frequency', fc_book, fc, 'GHz', 1, 3,
-               'From beta^2 = k0^2 - kc^2 fitted over 8.5-12 GHz; beta from the two-line method (40 and 52 mm probe spacing).'),
+               'From beta^2 = k0^2 - kc^2 fitted over 8.5-12 GHz; beta from the two-line method (40 and 52 mm probe spacing). '
+               + OPENEMS_WR90_NOTE.format(ref='6.650 GHz')),
         graded('waveguide', 'Pozar §3.3 (WR-90, TE10)', 'Guide wavelength at 10 GHz', th.guide_wavelength_mm(10, fc_book),
-               lam_g, 'mm', 1, 3),
+               lam_g, 'mm', 1, 3, OPENEMS_WR90_NOTE.format(ref='40.27 mm')),
     ]
 
 
@@ -490,7 +534,7 @@ def case_stripline() -> list[Grade]:
     The two ground planes are tied by a via fence on each side, as a stripline board's are, and the board
     sits in open space (PML on every face). The fences are s = 1.5 b from the strip edges, a rule fixed
     before the solve: close enough that the fenced parallel-plate mode (cutoff c / (2 (W + 2 s) sqrt(eps_r))
-    = 8.25 GHz) stays above the 8 GHz band, far enough that the strip's field at the fence centre line is
+    = 8.25 GHz) stays above the 8 GHz band, far enough that the strip's field at the fence center line is
     down to exp(-pi s / b) < 1 % (about 1.2 % at the barrel's edge). The first model had no vias: its ground sheets stopped one cell short of a PEC box
     and floated, and the sheets and the box rang as a line of their own."""
     b, eps = 3.2, 2.2
@@ -734,7 +778,7 @@ def case_mesh_check() -> list[Grade]:
 
 
 CASES = {
-    'line': case_line, 'stripline': case_stripline, 'waveguide': case_waveguide,
+    'line': case_line, 'stripline': case_stripline, 'waveguide': case_waveguide, 'waveguide-wall': case_waveguide_wall,
     'quarter-wave': case_quarter_wave, 'binomial': case_binomial, 'chebyshev': case_chebyshev,
     'stub-tuner': case_stub_tuner, 'stub-notch': case_stub_notch, 'stepped-lpf': case_stepped_lpf,
     'branch-line': case_branch_line, 'resonator': case_resonator,

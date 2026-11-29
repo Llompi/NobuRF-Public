@@ -53,7 +53,7 @@
       "unit": "GHz",
       "error_pct": -0.617263523322444,
       "verdict": "pass",
-      "note": "From beta^2 = k0^2 - kc^2 fitted over 8.5-12 GHz; beta from the two-line method (40 and 52 mm probe spacing).",
+      "note": "From beta^2 = k0^2 - kc^2 fitted over 8.5-12 GHz; beta from the two-line method (40 and 52 mm probe spacing). Graded against the book; openEMS on the same via-fence geometry reads 6.650 GHz, about 2 % above NobuRF, and that geometry is itself about 1.4 % above the book, so this pass is two errors canceling.",
       "absolute": false,
       "extra": {},
       "post_hoc": false
@@ -67,7 +67,7 @@
       "unit": "mm",
       "error_pct": -0.48636937632687355,
       "verdict": "pass",
-      "note": "",
+      "note": "Graded against the book; openEMS on the same via-fence geometry reads 40.27 mm, about 2 % above NobuRF, and that geometry is itself about 1.4 % above the book, so this pass is two errors canceling.",
       "absolute": false,
       "extra": {},
       "post_hoc": false
@@ -847,6 +847,36 @@
       "absolute": true,
       "extra": {},
       "post_hoc": false
+    }
+  ],
+  "waveguide-wall": [
+    {
+      "case": "waveguide-wall",
+      "source": "Pozar \u00a73.3 (WR-90, TE10)",
+      "quantity": "TE10 cutoff frequency, fence at every node",
+      "book": 6.557140376202975,
+      "nobu": 6.565267602246213,
+      "unit": "GHz",
+      "error_pct": 0.12394467064840474,
+      "verdict": "pass",
+      "note": "Fence at every node (0.25 mm vias, 0.5 mm pitch). Added after the run, not counted. openEMS solid walls: 6.566 GHz. |eigenvalue| spread 0.048, worst energy decay 50.5 dB.",
+      "absolute": false,
+      "extra": {},
+      "post_hoc": true
+    },
+    {
+      "case": "waveguide-wall",
+      "source": "Pozar \u00a73.3 (WR-90, TE10)",
+      "quantity": "Guide wavelength at 10 GHz, fence at every node",
+      "book": 39.7071192111121,
+      "nobu": 39.764676386198076,
+      "unit": "mm",
+      "error_pct": 0.1449542959285439,
+      "verdict": "pass",
+      "note": "Fence at every node (0.25 mm vias, 0.5 mm pitch). Added after the run, not counted. openEMS solid walls: 39.81 mm. |eigenvalue| spread 0.048, worst energy decay 50.5 dB.",
+      "absolute": false,
+      "extra": {},
+      "post_hoc": true
     }
   ]
 }

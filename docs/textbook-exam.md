@@ -53,6 +53,8 @@ Every metric is the one fixed before the first full run; see
   −0.6 %, guide wavelength −0.5 %). openEMS on the same via-fence geometry
   reads 2.0 % higher than NobuRF, and that geometry is itself 1.4 % above
   the book's solid-wall guide; the two errors cancel.
+  A follow-up with a via at every grid node, so the walls are walls on the
+  grid, agrees with openEMS's solid-wall guide to 0.1 % (not counted).
 - The first stripline and WR-90 models never rang down. Their metal sheets
   floated inside a PEC box, and the PML inside that box also lets the field
   energy grow late in the run, an engine issue that is still open.
@@ -221,7 +223,7 @@ ports do, and that is how εe is measured.
 | Balanis Ex. 14.1, §14.2.3 | Directivity, benchmark file's 31.8 x 29 mm ground | 7.077 dBi | 8.059 dBi | +0.98 dBi | Close |
 | Balanis Ex. 14.1, §14.2.3 | Directivity, 120 mm ground | 7.077 dBi | 7.704 dBi | +0.63 dBi | Close |
 
-On the default mesh, with the refined-mesh rows and the four rows marked "chosen after the run" left out: 17 pass, 7 close and 10 fail. The stripline and WR-90 rows are from the rebuilt models on `a0a2ef0`; the first models' rows (all four inconclusive) are in [the rebuild section](#the-stripline-and-waveguide-models-were-rebuilt).
+On the default mesh, with the refined-mesh rows and the four rows marked "chosen after the run" left out: 17 pass, 7 close and 10 fail. The stripline and WR-90 rows are from the rebuilt models on `a0a2ef0`; the first models' rows (all four inconclusive) are in [the rebuild section](#the-stripline-and-waveguide-models-were-rebuilt). The two WR-90 passes are against the book only: openEMS on the same via-fence geometry reads 2.0 % and 1.9 % above NobuRF, so they are two errors canceling (same section).
 
 Each row's data is in
 [`docs/textbook-exam/results/grades.json`](textbook-exam/results/grades.json).
@@ -426,7 +428,9 @@ guide (6.566 GHz), so on its grid the post fence acts electrically wider
 than a solid wall on the via center line, which a post fence should not do.
 openEMS shows the drawn fence is about 0.3 mm narrower electrically than
 the book's walls (+1.4 % in cutoff; the SIW rule a − d²/0.95p predicts
-+1.1 %). So the book pass is two errors of about the same size cancelling.
++1.1 %). So the book pass is two errors of about the same size canceling.
+The openEMS fenced reference is a single mesh (0.25 mm cells, so a
+0.5 mm post is about two cells across); it has not been refined.
 An earlier version of this section called the solid-wall guide the
 like-for-like reference, on the belief that the fence filled every node;
 it does not. Likely causes, not yet tested: a one-column via reads like a
@@ -436,7 +440,21 @@ follow-ups are a fence that fills every node of the wall line and a
 refined-mesh solve; either would be a new, separately recorded run, not a
 change to this one.
 
-On the PML growth: holding the PML's CFS α at its maximum through the
+Follow-up, added after the run and not counted in the tally: the same guide
+with a 0.25 mm via at every 0.5 mm node of the wall line
+(`exam.py --only waveguide-wall`, project files `pozar-3.3-wr90-wall-*`), so
+the walls are walls on the grid. It reads a TE10 cutoff of 6.565 GHz and a
+guide wavelength of 39.76 mm, against openEMS's solid-wall guide at
+6.566 GHz and 39.81 mm (−0.01 % and −0.1 %) and the book's 6.557 GHz and
+39.71 mm (+0.1 % each). Both lines reach the 50 dB stop (5,800 and 9,300
+steps) and pass the passivity check. It was solved with the same solver
+source as the counted rows (main at `a0a2ef0`). So the guide solve itself is right
+when the walls are solid on the grid; the 2 % gap above is in how a
+one-column post fence is drawn, which stays open. The refined-mesh solve
+of the post fence has not been run.
+
+On the PML growth: the rebuild sidesteps it and does not fix it; it stays
+an open solver issue. Holding the PML's CFS α at its maximum through the
 layer stops it, but raises the 8-cell normal-incidence reflection from −67
 to −26 dB at 0.5 GHz, so it is open with the solver work rather than fixed
 here.
