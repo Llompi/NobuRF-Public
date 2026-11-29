@@ -12,6 +12,8 @@
   to an exact two-post formula, and what a via at the end of a microstrip reads.
 - [Differential pairs](differential-pairs.md): mixed-mode S-parameters, differential impedance and skew of
   paired ports, in the workbench, from a solve and from any Touchstone file (`noburf pair`).
+- [Finite-element cross sections](fem.md): `noburf modes`, a 2D finite-element mode solver for the
+  cut through a line or waveguide (εeff, loss, Z0, Zdiff), independent of the FDTD solver, and its validation.
 - [AI-directed design](design-agent.md): `npm run design`, where a language model picks the design
   strategy and the solver and an optimiser find the numbers. Covers spend caps and the Cerebras race.
 - [Which variables matter](sensitivity.md): `npm run design -- sensitivity`, the workbench's

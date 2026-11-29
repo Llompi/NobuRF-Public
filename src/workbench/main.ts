@@ -13,7 +13,9 @@ import type { DrawToolKind, Drawn } from './draw_tool';
 import { chartPng, csvFile, download, safeName, touchstoneFile } from './export';
 import { canRecordVideo, fieldFramePng, phaseDegrees, recordPhaseCycle } from './field_capture';
 import { ImportDialog } from './import_dialog';
-import { analyseLine, LineView } from './line_view';
+import { analyseLine, LineView, trustedFit, type LineAnalysis } from './line_view';
+import { lineCut, type CutChoice } from './cross_section';
+import { CrossSectionPanel } from './cross_section_view';
 import { pairState, PairView, withPairs } from './pair_view';
 import { differentialJson } from '../engine/differential';
 import { MaterialDialog } from './material_dialog';
@@ -69,7 +71,10 @@ const emissionsView = new EmissionsView({
   height: byId('nf-height'), frequency: byId('nf-frequency'), quantity: byId('nf-quantity'), drive: byId('nf-drive'),
   facts: byId('emissions-facts'), notes: byId('emissions-notes'),
 });
-const lineView = new LineView(byId('line-chart'), byId('line-facts'), byId('line-notes'));
+const lineView = new LineView(byId('line-chart'), byId('line-facts'), byId('line-notes'), [byId('line-chart-area'), byId('line-export')]);
+const crossSection = new CrossSectionPanel({
+  status: byId('fem-status'), picture: byId('fem-picture'), caption: byId('fem-caption'), table: byId('fem-table'), facts: byId('fem-facts'), notes: byId('fem-notes'),
+});
 const pairView = new PairView({
   bar: byId('pair-bar'), sChart: byId('pair-s-chart'), tdrChart: byId('pair-tdr-chart'), facts: byId('pair-facts'), notes: byId('pair-notes'),
 }, (pairs) => store.update((doc) => withPairs(doc as Record<string, unknown>, pairs)));
@@ -137,6 +142,8 @@ function showTab(tab: Tab): void {
     byId(`tab-${t}`).tabIndex = selected ? 0 : -1;
     byId(`view-${t}`).hidden = !selected;
   }
+  // Every switch, so leaving the Line tab cancels a cross-section solve still waiting to start.
+  updateLineCrossSection();
 }
 
 function wireTabs(): void {
@@ -168,9 +175,10 @@ function updateResultTabs(): void {
   setTabOff('emissions', result?.farField || result?.nearField ? null : has
     ? 'Emissions need "Far field at" or "Near-field scan at" under Setup, Analysis and outputs. Enter one, then solve again.' : notSolved);
   if (result && !tabIsOff('emissions')) emissionsView.show(result);
-  const line = result ? analyseLine(result) : null;
-  setTabOff('line', line?.ok ? null : line ? line.reason : 'Line is for two ports at the ends of a straight strip. Solve the project to see it.');
-  if (result && line?.ok) lineView.show(result, line);
+  lineAnalysis = result ? analyseLine(result) : null;
+  if (result && lineAnalysis?.ok) lineView.show(result, lineAnalysis);
+  else if (result) lineView.showWithoutFdtd(isPairResult() ? PAIR_FDTD_ELSEWHERE : `No FDTD line fit: ${lineAnalysis && !lineAnalysis.ok ? lineAnalysis.reason : ''}`);
+  updateLineCrossSection();
   updatePairTab();
   // A tab that this result cannot fill must not keep showing the last one.
   const open = TABS.find((t) => byId(`tab-${t}`).getAttribute('aria-selected') === 'true');
@@ -182,6 +190,33 @@ function updateResultTabs(): void {
   cutButton.disabled = !fields;
   if (!fields) showFieldMode('none'); // A disabled button must not stay pressed.
   byId<HTMLInputElement>('show-lobe').disabled = !result?.farField;
+}
+
+/** The field fit of the shown result, worked out once per solve. */
+let lineAnalysis: LineAnalysis | null = null;
+const PAIR_FDTD_ELSEWHERE = 'The FDTD line fit is for a line between two ports. This pair\'s FDTD results, Zdiff from the TDR and the mixed-mode S-parameters, are in the Differential tab.';
+const isPairResult = () => result?.portIds.length === 4;
+
+/**
+ * The Line tab and its 2D FEM cross-section follow the document: the
+ * cross-section needs no solve, so the tab opens for a line or a pair before
+ * the first FDTD solve, and a running cross-section solve stops the moment
+ * the project changes.
+ */
+function updateLineCrossSection(): void {
+  const { project, resolved } = store.validation;
+  const cut: CutChoice = project && resolved ? lineCut(resolved.ports, project.outputs.differential_pairs) : { ok: false, reason: 'The project needs a fix before its cross-section can be solved.' };
+  const off = !lineAnalysis?.ok && !cut.ok;
+  setTabOff('line', off ? (cut.ok ? 'Line is for a line or a pair between ports. Solve the project to see it.' : cut.reason) : null);
+  const open = !byId('view-line').hidden;
+  if (open && off) return showTab(result ? 'sparams' : 'model');
+  if (!result) {
+    lineView.showWithoutFdtd(cut.ok && cut.kind === 'pair'
+      ? 'Solve the project for the FDTD results of the pair: Zdiff from the TDR and the mixed-mode S-parameters, in the Differential tab.'
+      : 'Solve the project to add the FDTD line fit and the TDR from each port.');
+  }
+  crossSection.update(project, cut, open);
+  crossSection.setFdtdFit(lineAnalysis && !resultIsStale() ? trustedFit(lineAnalysis) : null);
 }
 
 /** The Differential tab follows the document's pairing, which can change without a new solve. */
@@ -341,6 +376,7 @@ store.subscribe(() => {
   renderValidity();
   syncResultWithDocument();
   updatePairTab();
+  updateLineCrossSection();
   const v = store.validation;
   const shown = v.resolved ?? portlessView(store.document);
   if (shown) {

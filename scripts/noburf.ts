@@ -16,6 +16,7 @@
  * sparams.s<N>p (Touchstone v1) when every port is excited, and with
  * outputs.differential_pairs also differential.json (mixed-mode S, TDR, skew).
  *   npm run noburf -- pair <file.sNp> --pair 1,3 --pair 2,4 ...   (any Touchstone file; see src/node/pair_command.ts)
+ *   npm run noburf -- modes <project.json> --at <x>,<y> --along x|y ...   (a line's 2D modes, eps_eff and Z0; see src/node/modes_command.ts)
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -38,6 +39,7 @@ import type { VoxelModel } from '../src/engine/voxelize';
 import { runImportCommand } from '../src/import/command';
 import { checkDeembedding, deembedProject, type KitSolver, type PortDeembedding } from '../src/project/deembed_kit';
 import { analyseDifferential, constantLossNote, differentialJson, differentialSummaryLines, pairSpecsFromIds, TIMING_ENERGY_DECAY_DB } from '../src/engine/differential';
+import { MODES_USAGE, runModesCommand } from '../src/node/modes_command';
 import { PAIR_USAGE, runPairCommand } from '../src/node/pair_command';
 import { rasterise } from '../src/project/rasterise';
 import { arrayPortDrives, constantLossDielectrics, drivenPorts, resolveProject } from '../src/project/resolve';
@@ -49,7 +51,7 @@ import { assessAccuracy, BAND_SCOPE, boardCellSizeMm, convergenceSummary, type A
 import { onePortScattering, passivityCheck, reciprocityCheck } from '../src/verify/checks';
 import { DEFAULT_DELTA_S, type GciEstimate } from '../src/verify/convergence';
 
-const USAGE = 'usage: noburf solve <project.json> [--gpu | --cpu] [--out <dir>] [--mesh-check off|check|refine] [--delta-s <tolerance>]\n       noburf import ... (run "noburf import" for its options)\n       ' + PAIR_USAGE.replace('usage: ', '');
+const USAGE = 'usage: noburf solve <project.json> [--gpu | --cpu] [--out <dir>] [--mesh-check off|check|refine] [--delta-s <tolerance>]\n       noburf import ... (run "noburf import" for its options)\n       ' + PAIR_USAGE.replace('usage: ', '') + '\n       ' + MODES_USAGE.replace('usage: ', '');
 
 /** "auto": the GPU when a WebGPU adapter is found, else the CPU reference with a notice. */
 export type SolverChoice = 'auto' | 'gpu' | 'cpu';
@@ -598,6 +600,7 @@ const rawFileName = (file: string) => file.replace(/\.(s\d+p)$/, '.raw.$1');
 async function main(): Promise<void> {
   if (process.argv[2] === 'import') return runImportCommand(process.argv.slice(3));
   if (process.argv[2] === 'pair') return runPairCommand(process.argv.slice(3));
+  if (process.argv[2] === 'modes') return runModesCommand(process.argv.slice(3));
   const { projectPath, outDir, solverChoice, accuracy: accuracyMode, deltaS } = parseArgs(process.argv.slice(2));
   const text = readFileSync(projectPath, 'utf8');
   // De-embedding's refusals come before the solve, not after it. Bad JSON is left to the solve, which names the file.
