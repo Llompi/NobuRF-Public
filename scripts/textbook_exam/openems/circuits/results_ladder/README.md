@@ -13,5 +13,6 @@ Run with run_ladder.sh (first five) and run_ladder2.sh (coupler, filter and reso
 | Stepped LPF 8.6 | -3 dB |S21| GHz | 2.1447 | 2.1172 | 2.1068 | 2.1028 | |
 | Resonator 6.3 | S21 peak GHz | 4.4974 | 4.5242 | 4.5304 | 4.5335 | |
 
-These are analyze.py's readings. The exam's own read-off (../exam_readoff.py) agrees to 0.35 MHz except the
-Chebyshev at k=1 (2.8296 GHz), where |Gamma| rises above 0.1 inside the band.
+These are analyze.py's readings, not the graded values: openems_grades.py grades the exam's own
+read-off (../exam_readoff.py). It agrees with analyze.py to 0.35 MHz except the Chebyshev at k=1
+(2.8296 GHz), where |Gamma| rises above 0.1 inside the band.

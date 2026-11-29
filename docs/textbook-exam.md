@@ -416,7 +416,11 @@ is not on main yet, so it is copied unedited to
 and called as it is. An earlier version (`12d67be`, Nov 21) let level 1
 count and had no error estimate; `20dd88a` made it stricter after a
 review of the reference set, and the change is logged in that branch's
-`docs/openems-refs.md`. The rule asks two separate questions.
+`docs/openems-refs.md`. A later revision on that branch (`6357439`,
+Nov 22, 08:24 UTC) dropped the growing-step test after the transformer
+rows below had failed it; it was reverted (`485feb0`), so `20dd88a`
+is still the current rule, and the change log there records why. The rule asks two
+separate questions.
 
 - **Has openEMS converged?** Only levels finer than level 1 (k ≥ 2)
   count, and at least three are needed. The last step and a Richardson
@@ -473,13 +477,13 @@ What the rule says:
     band, a narrow miss.
 - **Not converged: the two transformers, with the ladder used up.** Both
   ran k = 1, 2, 3, 4 and 6, the whole ladder. Between the levels from
-  k = 3 up their steps are small (0.11 % at most), but each grew at the last level
-  (binomial 2.9864, 2.9864, 2.9851 GHz; Chebyshev 2.9821, 2.9813,
+  k = 3 up their steps are small (0.11 % at most), but each grew at the
+  last level (binomial 2.9864, 2.9864, 2.9851 GHz; Chebyshev 2.9821, 2.9813,
   2.9780 GHz), and the rule does not accept a growing step. The rule has
-  no further level, so these two rows stay unsettled. openEMS is within
-  0.7 % of the book on both and NobuRF reads 1.0 to 4.5 % below openEMS,
-  most on the default mesh. That points at NobuRF, but the rule does not
-  settle it.
+  no further level, so these two rows stay unsettled, and so does
+  openEMS's own distance from the book (within 0.7 % at k = 6). NobuRF
+  reads 1.0 to 4.5 % below openEMS's finest value, most on the default
+  mesh.
 
 A separate NobuRF run of the transformer rows is listed under the counted
 rows and not tallied ([`results/after-98/`](textbook-exam/results/after-98/)).
@@ -527,6 +531,11 @@ These runs differ from it in ways the reader should weigh:
   `refset.py ingest`, with provenance and converter checks. These runs
   are not ingested; `openems_grades.py` reads them and calls the rule
   directly.
+- **Build and machine.** No run's metadata records the openEMS version
+  or a start time. The k = 3, 4 and 6 runs' version (v0.37.0-87, in the
+  cloud) and their time windows come from the hand-written heading of
+  `results_ladder/README.md`. The k = 1 and 2 runs were made on a
+  laptop, and their version is not recorded.
 - **Solver path.** openEMS solved each project file through
   `circuit_openems.py`, its own converter, not through the exam's
   `exam.py`, and its ports are de-embedded with β and Z0 from a matched
@@ -552,6 +561,14 @@ read-off and 2.9061 GHz with `analyze.py`: at that level |Γ| rises above
 0.1 inside the band, and the exam takes the band around 3 GHz where
 `analyze.py` takes the outermost edges. Level 1 does not count toward
 convergence.
+
+The 0.35 MHz agreement still decides one row. With the exam's read-off
+the S41 null's steps from k = 2 are 1.50 and then 1.24 MHz, so it converges and
+NobuRF agrees. With `analyze.py`'s values (3.2398, 3.2385, 3.2366 GHz)
+the steps are 1.3 and then 1.9 MHz, and the rule would call it not
+converged because the step grew. The rule takes the exam's read-off,
+and the switch to it was made before the k = 4 runs, but the outcome
+rests on differences of a few tenths of a MHz.
 
 Other notes on the runs:
 

@@ -52,8 +52,9 @@ def main() -> None:
     outcomes: dict[str, int] = {}
     for ref in refs:
         values = levels_of.get((ref['case'], ref['quantity']))
-        if not values or 1 not in values or not set(values) <= set(LADDER):
-            raise SystemExit(f"{ref['case']} / {ref['quantity']}: openEMS levels {values} lack level 1 or leave the ladder")
+        if not values or sorted(values) != list(LADDER[:len(values)]):
+            raise SystemExit(f"{ref['case']} / {ref['quantity']}: openEMS levels {sorted(values or {})} are not "
+                             f"the start of the ladder {LADDER}")
         rows = [(case, g, record) for record in (grades, later) for case in (ref['case'], ref['case'] + '-r2')
                 for g in record.get(case, []) if g['quantity'] == ref['quantity']]
         if not any(record is grades for _, _, record in rows):
@@ -63,6 +64,9 @@ def main() -> None:
                 raise SystemExit(f"{case} / {g['quantity']}: not a counted frequency row")
         shown = ', '.join(f"k{k} {'no reading' if v is None else f'{v:.4f}'}" for k, v in sorted(values.items()))
         reference = arbitrate(values, tolerance, True, None)
+        if not reference.converged and max(values) != LADDER[-1]:
+            raise SystemExit(f"{ref['case']} / {ref['quantity']}: not converged at k{max(values)}; the rule runs it "
+                             f"up the ladder to k{LADDER[-1]} first")
         book = rows[0][1]['book']
         finest = values[max(values)]
         if finest is None:
