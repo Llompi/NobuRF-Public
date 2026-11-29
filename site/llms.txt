@@ -2,6 +2,8 @@
 
 > NobuRF is a free, open-source 3D FDTD field solver for antennas and PCB traces. It runs in Chrome or Edge 113 or later, on the visitor's GPU through WebGPU or on the CPU when there is no WebGPU. There is no account, no API key and nothing to install. It is licensed under the GNU AGPL-3.0.
 
+NobuRF also has a finite-element (FEM) solver, which runs on the CPU from the command line: 3D eigenmode for resonant frequency and Q, 3D driven for S-parameters at chosen frequencies, and a 2D cross-section mode solver for a line's Z0, εeff and loss, which also runs in the workbench.
+
 The workbench builds a patch antenna, a 50 Ω microstrip line, a differential pair or a blank board from a few numbers, imports Gerber, DXF, STEP and Excellon drill files, and reports S-parameters, the Smith chart, input impedance, the far field, differential-pair results, near-field emission maps and field maps. A project is one JSON file that an AI agent can write for its user.
 
 Accuracy: on the same patch antenna, with both on graded meshes with 0.25 mm cells at the copper, NobuRF's resonance is within 0.4 % of openEMS, another open-source FDTD solver. Against published measurements, Chang et al. (1986) patches land within 4 % for substrate thickness up to 0.11 of the wavelength in the substrate. The validated range is one-port, lumped-fed patches on substrates with εr 2.2 to 2.33; FR-4 agrees with openEMS but has no measured benchmark yet. No fabricated board has been measured on a VNA yet, and NobuRF makes no claim to match a commercial solver.
