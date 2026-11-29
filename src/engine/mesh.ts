@@ -188,14 +188,16 @@ export function gradedLines(intervals: FixedInterval[], options: GradingOptions,
  * went, where it was], so the caller can warn.
  */
 export function mergeFixedLines(
-  values: number[], mergeMm: number, { pinned = [], preferred = [] }: { pinned?: number[]; preferred?: number[] } = {},
+  values: number[], mergeMm: number | ((at: number) => number), { pinned = [], preferred = [] }: { pinned?: number[]; preferred?: number[] } = {},
 ): { lines: number[]; merged: Array<[number, number]> } {
   const sorted = [...new Set(values)].sort((a, b) => a - b);
+  /** The merge distance between two values: the smaller of theirs, so it is symmetric. */
+  const within = (a: number, b: number) => (typeof mergeMm === 'number' ? mergeMm : Math.min(mergeMm(a), mergeMm(b)));
   const middle = (group: number[]) => (group.length === 0 ? undefined : (group[0] + group[group.length - 1]) / 2);
   /** One line for values within `mergeMm` of each other: the pin, else the middle of the preferred, else the middle. */
   const oneLine = (group: number[]): number => {
     const pin = group.filter((v) => pinned.includes(v));
-    if (pin.length > 1) throw new Error(`mesh lines ${pin.join(' and ')} must both stay exact but are closer than ${mergeMm} mm`);
+    if (pin.length > 1) throw new Error(`mesh lines ${pin.join(' and ')} must both stay exact but are closer than ${within(pin[0], pin[1])} mm`);
     return pin[0] ?? middle(group.filter((v) => preferred.includes(v))) ?? middle(group)!;
   };
   /** Runs of sorted values whose neighbours are at most `mergeMm` apart. */
@@ -203,7 +205,7 @@ export function mergeFixedLines(
     const out: number[][] = [];
     for (const v of list) {
       const run = out[out.length - 1];
-      if (run && v - run[run.length - 1] <= mergeMm) run.push(v);
+      if (run && v - run[run.length - 1] <= within(run[run.length - 1], v)) run.push(v);
       else out.push([v]);
     }
     return out;
@@ -212,7 +214,7 @@ export function mergeFixedLines(
   const merged: Array<[number, number]> = [];
   for (const group of chains(sorted)) {
     let kept: number[];
-    if (group[group.length - 1] - group[0] <= mergeMm) {
+    if (group[group.length - 1] - group[0] <= within(group[0], group[group.length - 1])) {
       kept = [oneLine(group)];
     } else {
       // Anchors more than mergeMm apart (each merged anchor lies within its run, so runs stay apart), then even fill.
@@ -221,7 +223,7 @@ export function mergeFixedLines(
       kept = [anchors[0]];
       for (let n = 1; n < anchors.length; n++) {
         const [a, b] = [anchors[n - 1], anchors[n]];
-        const gaps = Math.max(1, Math.floor((b - a) / mergeMm));
+        const gaps = Math.max(1, Math.floor((b - a) / within(a, b)));
         for (let m = 1; m <= gaps; m++) kept.push(m === gaps ? b : a + ((b - a) * m) / gaps);
       }
     }

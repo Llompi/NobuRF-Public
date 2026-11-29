@@ -296,6 +296,8 @@ export class Inspector {
             { label: 'Cell at copper edges', path: ['mesh', 'graded', 'edge_cell'], kind: 'length' },
             { label: 'Cells across a dielectric', path: ['mesh', 'graded', 'dielectric_cells'], kind: 'integer' },
             { label: 'Largest growth between cells', path: ['mesh', 'graded', 'max_growth'], kind: 'number' },
+            { label: 'Local refinement budget', path: ['mesh', 'graded', 'local_refine_cost'], kind: 'number', unit: '× run time',
+              hint: 'Refines the mesh around copper edges too close to correct at the edge cell, up to this many times the run time. 1 turns it off; empty means 2.' },
           ] as Field[] : []),
         ];
       case 'analysis':
@@ -682,7 +684,7 @@ function parseInput(kind: Kind, text: string, path: JsonPath): unknown {
   const trimmed = text.trim();
   if (kind === 'number' || kind === 'integer') {
     // A component leaves out a part whose value is cleared; the schema then asks for a connection only if it still needs one.
-    if (trimmed === '' && ['r_ohm', 'l_nh', 'c_pf'].includes(String(path.at(-1)))) return undefined;
+    if (trimmed === '' && ['r_ohm', 'l_nh', 'c_pf', 'local_refine_cost'].includes(String(path.at(-1)))) return undefined;
     const n = Number(trimmed);
     return trimmed !== '' && Number.isFinite(n) ? n : trimmed;
   }

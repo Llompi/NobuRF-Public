@@ -14,7 +14,7 @@
  * plane through the feed centre (x = port x), for figures.
  */
 import { writeFileSync, readFileSync } from 'node:fs';
-import { ENERGY_STOP_RUN, timestepSec } from '../src/engine/config';
+import { projectRunControl, timestepSec } from '../src/engine/config';
 import { addCoaxFeed, coaxImpedanceOhm, coaxRefinements, edgeLaunchSma, solveCoaxFeed } from '../src/engine/coax_feed';
 import { CpuFdtd } from '../src/engine/fdtd_cpu';
 import { smallestCell } from '../src/engine/mesh';
@@ -85,7 +85,7 @@ function main() {
   const exc: ExcitationConfig = {
     fMinGHz: project.analysis.f_min_ghz, fMaxGHz: project.analysis.f_max_ghz, nFreq: project.analysis.n_freq, z0: project.ports[0].reference_impedance_ohm,
   };
-  const control = { ...ENERGY_STOP_RUN, maxSteps: project.analysis.stop.max_steps, stopAtEnergyDecayDb: project.analysis.stop.energy_decay_db };
+  const control = projectRunControl(project.analysis.stop, board.grid);
   const t0 = Date.now();
   const axisI = board.mesh.x.findIndex((x) => Math.abs(x - spec.axisMm[0]) < 1e-9);
   if (axisI < 0) throw new Error(`no mesh line at the coax axis x = ${spec.axisMm[0]} mm`);

@@ -74,7 +74,7 @@ is a complete project.
 | `ports` | One or more lumped ports with unique ids: `{ id, x, y, between: [layer, layer], reference_impedance_ohm }` (optionally `kind: "lumped"`), SMA connectors on board edges, or coax probes through the ground plane, mixed freely: see [Coax feeds](#coax-feeds-sma-connector-and-probe-through-the-ground). A lumped port may add `deembed: { length }` to remove itself and that much of its feed line from the results: see [De-embedding](#de-embedding-a-port). |
 | `components` | Optional lumped resistors, inductors and capacitors (SMD parts, matching networks): see [Lumped components](#lumped-components). |
 | `boundaries` | Per face (`x_min` … `z_max`): `{ type: "pml", cells }` or `{ type: "pec" }`. |
-| `mesh` | `cell` and `air_margin_cells: { xy, below, above }` (each at least 1, in multiples of `cell`). Without `graded` the cells are uniform cubes of `cell`. With `graded: { edge_cell, dielectric_cells, max_growth }`, see below. `conformal: true` models slanted and curved copper edges by the part of each cell they cover ([conformal.md](conformal.md)). |
+| `mesh` | `cell` and `air_margin_cells: { xy, below, above }` (each at least 1, in multiples of `cell`). Without `graded` the cells are uniform cubes of `cell`. With `graded: { edge_cell, dielectric_cells, max_growth }` and optional `local_refine_cost`, see below. `conformal: true` models slanted and curved copper edges by the part of each cell they cover ([conformal.md](conformal.md)). |
 | `analysis` | Band (`f_min_ghz`, `f_max_ghz`, `n_freq`), `loss_reference_ghz` (where `eps_r` and `tan_delta` hold exactly for a material without its own `at_ghz`), `stop: { energy_decay_db, max_steps }`, and optional `excite`: the ids of the ports to excite (default: every port). |
 | `outputs` | `zin_at_ghz`: frequencies at which `result.json` reports Z_in. Optional `far_field_ghz`: 1 to 16 frequencies inside the band at which to compute the far field (writes `far_field.json`). Optional `array_excitation`: with several ports, the amplitude and phase of each port's source in that far field (see [Far field of an array](#far-field-of-an-array)). Optional `near_field_mm`: 1 to 4 heights above the top copper for a near-field scan (workbench only, see below). Optional `differential_pairs`: ports read as differential pairs, `{ id, positive, negative, differential_ohm?, common_ohm? }` per pair end (writes `differential.json`; see [differential-pairs.md](differential-pairs.md)). |
 
@@ -505,9 +505,27 @@ edge), where the cell inside the moved line is under half an edge cell, and
 with `mesh.conformal`. A step in width (an edge on another line with
 its copper on the same side, whose span lies wholly beside this edge's span)
 only bounds the cell the offset is solved for, so its line needs only 0.5
-edge cell outside the moved line instead of the 1.5-cell clearance. Edges closer than `edge_cell / 4` to another line share
-a merged line between them and are named in their own warning. Uniform meshes
-are unchanged. Cells are `edge_cell` at copper edges and copper layers, at most a
+edge cell outside the moved line instead of the 1.5-cell clearance. Edges closer than `edge_cell / 4` (the local edge cell's quarter where it is refined) to another line share
+a merged line between them and are named in their own warning. An edge
+kept only for spacing (a gap, step or strip too narrow in edge cells, or z
+cells under a quarter of the edge cell and none over it) gets a halved edge
+cell around it, along its axis and in z at its layer, and the mesh is built
+again, up to `edge_cell / 4`; refinement that does not correct its edge is
+dropped. Because z is shared, finer z cells at a layer can refine that layer's
+other edges too, so the cost grows with the copper on the layer. That
+refinement is limited to runs at most `local_refine_cost` times as long as
+without it (default 2; cells over the smallest cell, which sets the time step;
+1 turns it off); past that the mesh keeps `edge_cell` there and a warning says
+what it would cost. One halving is tried first and a second only if the first
+fits; each level is taken whole or not at all. Since a halving usually halves
+the time step, the default mostly applies where the smallest cell is already
+well under `edge_cell` (on random stepped lines it would cost 3.5 to 3.7 times
+and is dropped), and the second halving is rarely within it. `max_steps` grows
+with the shorter time step, so a refined run covers the same time. The 2 is a cost choice: one halving of the time step,
+where halving `edge_cell` everywhere costs 8 to 16 times. Over the repository's
+graded projects the default changes two meshes (the Pozar binomial and
+Chebyshev transformers, about 1.8 and 1.55 times the run). Uniform meshes are
+unchanged. Cells are `edge_cell` at copper edges and copper layers, at most a
 dielectric's thickness over `dielectric_cells` inside it, and grow by at most
 `max_growth` per cell up to `cell`. Every edge that keeps its drawn line is
 named in a warning with its reason. Fixed lines closer than `edge_cell / 4`

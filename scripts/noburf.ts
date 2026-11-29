@@ -22,7 +22,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { ENERGY_STOP_RUN, timestepSec } from '../src/engine/config';
+import { projectRunControl, timestepSec } from '../src/engine/config';
 import { solvePorts } from '../src/engine/coax_feed';
 import { CpuFdtd } from '../src/engine/fdtd_cpu';
 import { gpuPortLimitExceeded } from '../src/engine/gpu_limits';
@@ -405,11 +405,7 @@ export async function solveProjectText(text: string, sourceName: string, useGpu:
   const port = project.ports[excited[0]];
   const a = project.analysis;
   const exc: ExcitationConfig = { fMinGHz: a.f_min_ghz, fMaxGHz: a.f_max_ghz, nFreq: a.n_freq, z0: port.reference_impedance_ohm };
-  const control: RunControl = {
-    maxSteps: a.stop.max_steps,
-    stopAtEnergyDecayDb: a.stop.energy_decay_db,
-    energyCheckEverySteps: ENERGY_STOP_RUN.energyCheckEverySteps,
-  };
+  const control: RunControl = projectRunControl(a.stop, model.grid);
   const { nx, ny, nz } = model.grid;
   const componentCount = project.components?.length ?? 0;
   console.log(`${project.name}: ${nx}x${ny}x${nz} cells, up to ${control.maxSteps} steps` +
@@ -423,8 +419,8 @@ export async function solveProjectText(text: string, sourceName: string, useGpu:
   // Recorded before the solve: the source can change while a long run is going.
   const source = solverSource(warnings);
   const truncated = (energyDecayDb: number) => (Number.isNaN(energyDecayDb)
-    ? `no energy check ran within ${a.stop.max_steps} steps (one runs every ${control.energyCheckEverySteps}); results are approximate`
-    : `energy fell only ${energyDecayDb.toFixed(1)} dB of the requested ${a.stop.energy_decay_db} dB within ${a.stop.max_steps} steps; results are approximate`);
+    ? `no energy check ran within ${control.maxSteps} steps (one runs every ${control.energyCheckEverySteps}); results are approximate`
+    : `energy fell only ${energyDecayDb.toFixed(1)} dB of the requested ${a.stop.energy_decay_db} dB within ${control.maxSteps} steps; results are approximate`);
   const runLabel = (n: number) => (multiport ? `port "${portIds[excited[n]]}" run: ` : '');
   if (coaxPorts.length > 0) {
     if (farField) throw new Error('$.outputs.far_field_ghz: the far field is not computed with an sma_edge or coax_probe port yet');

@@ -74,7 +74,7 @@ export interface ResolvedProject {
   cellMm: number;
   airMarginCells: Project['mesh']['air_margin_cells'];
   /** Graded mesh settings in mm, or null for uniform cubic cells. */
-  graded: { edgeCellMm: number; dielectricCells: number; maxGrowth: number } | null;
+  graded: { edgeCellMm: number; dielectricCells: number; maxGrowth: number; localRefineCost: number | null } | null;
   /** Copper edges by covered fraction (conformal.ts) instead of a staircase. */
   conformal: boolean;
 }
@@ -345,6 +345,7 @@ export function resolveProject(p: Project): ResolvedProject {
       edgeCellMm: positiveLength(p.mesh.graded.edge_cell, '$.mesh.graded.edge_cell'),
       dielectricCells: p.mesh.graded.dielectric_cells,
       maxGrowth: p.mesh.graded.max_growth,
+      localRefineCost: p.mesh.graded.local_refine_cost ?? null,
     },
   };
 }

@@ -277,6 +277,12 @@ export interface GradedMesh {
   dielectric_cells: number;
   /** Largest ratio between neighbouring cells, e.g. 1.3. */
   max_growth: number;
+  /**
+   * Longest a run may become, as a multiple of the run without it, from
+   * refining the mesh around copper edges too close to correct at edge_cell.
+   * 1 turns that refinement off. Default 2.
+   */
+  local_refine_cost?: number;
 }
 
 export interface Project {
@@ -449,11 +455,12 @@ function readInteger(v: unknown, path: string, lo: number, hi: number): number {
 
 /** Lengths are strings; a bare number is the most likely mistake, so name it. */
 function readGradedMesh(v: unknown, path: string): GradedMesh {
-  const o = readObject(v, path, ['edge_cell', 'dielectric_cells', 'max_growth']);
+  const o = readObject(v, path, ['edge_cell', 'dielectric_cells', 'max_growth'], ['local_refine_cost']);
   return {
     edge_cell: readLength(o.edge_cell, `${path}.edge_cell`),
     dielectric_cells: readInteger(o.dielectric_cells, `${path}.dielectric_cells`, 1, 100),
     max_growth: readNumber(o.max_growth, `${path}.max_growth`, 1.01, 3),
+    ...(o.local_refine_cost === undefined ? {} : { local_refine_cost: readNumber(o.local_refine_cost, `${path}.local_refine_cost`, 1, 100) }),
   };
 }
 
