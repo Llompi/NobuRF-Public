@@ -53,32 +53,49 @@ describe('new project templates', () => {
     expect(note).toMatch(/the resonance lands a few percent off 10 GHz and the inset depth usually needs adjusting/);
   });
 
-  it('patch: narrows the inset gap on a small patch, so a 28 GHz patch keeps its inset', () => {
-    const spec = { template: 'patch' as const, frequencyGHz: 28, substrate: 'RT/duroid 5880', thicknessMm: 0.254 };
+  it.each([
+    // Common mmWave stackups whose patch is under the design agent's 6 x 10 mm least board.
+    [28, 'RT/duroid 5880', 0.254], [28, 'RO4003C', 0.254], [28, 'RO4350B', 0.254], [24, 'FR-4', 0.508], [18, 'RO3010', 0.508],
+  ])('patch: %s GHz on %s %s mm builds on its default board with an inset', (frequencyGHz, substrate, thicknessMm) => {
+    const spec = { template: 'patch' as const, frequencyGHz, substrate, thicknessMm };
     const p = newProject({ ...spec, name: 'mmwave' });
-    // A 4.23 mm patch with a 0.78 mm feed: (4.23 - 0.78) / 6 = 0.575 mm each side, above the template's 0.5 mm least gap.
-    expect(Number.parseFloat(p.variables.inset_gap.value)).toBeCloseTo(0.575, 2);
+    // The gap is a quarter of the copper either side of the feed, at most 1 mm: as much copper stays beside each notch.
+    const gap = Number.parseFloat(p.variables.inset_gap.value);
+    const copper = (Number.parseFloat(p.variables.patch_w.value) - Number.parseFloat(p.variables.feed_w.value)) / 2 - gap;
+    expect(gap).toBeLessThan(1);
+    expect(copper).toBeCloseTo(gap, 2);
     expect(p.geometry.top.map((s) => s.id)).toEqual(['patch', 'inset_left', 'inset_right', 'feed', 'inset_feed']);
     expect(() => rasterise(p)).not.toThrow();
-    expect(patchNote(spec)).toMatch(/inset for 50 Ω/);
+    expect(patchNote(spec)).toMatch(/inset for 50 Ω .* a few percent off/);
   });
 
-  it('patch: a board too narrow for an inset gets an edge feed, and the note blames the board', () => {
+  it('patch: a narrow board keeps the inset, and the note says the board makes the numbers rough', () => {
     const spec = { template: 'patch' as const, frequencyGHz: 10, substrate: 'RT/duroid 5880', thicknessMm: 0.787, boardWMm: 7 };
     const p = newProject({ ...spec, name: 'narrow' });
-    expect(p.geometry.top.map((s) => s.id)).toEqual(['patch', 'feed']);
-    expect(p.variables.inset_d).toBeUndefined();
+    expect(p.geometry.top.map((s) => s.id)).toEqual(['patch', 'inset_left', 'inset_right', 'feed', 'inset_feed']);
     expect(() => rasterise(p)).not.toThrow();
     const note = patchNote(spec);
-    expect(note).toMatch(/The 5\.00 mm patch leaves no room for an inset beside the 2\.\d\d mm feed/);
-    expect(note).toMatch(/The board holds the patch below the 11\.\d\d mm × 9\.\d\d mm the formulas ask for\. Use a larger board/);
-    expect(note).not.toMatch(/few percent|pulls the resonance/);
+    expect(note).toMatch(/The board holds the patch below the 11\.\d\d mm × 9\.\d\d mm the formulas ask for, so these numbers are only rough\. Use a larger board/);
+    // Only W is clamped: no claim about which way the resonance moves.
+    expect(note).not.toMatch(/few percent|resonance/);
   });
 
   it('patch: a board that shortens the patch says the resonance lands high, not a few percent off', () => {
     const note = patchNote({ template: 'patch', frequencyGHz: 10, substrate: 'RT/duroid 5880', thicknessMm: 1.588, boardLMm: 12 });
-    expect(note).toMatch(/× 6\.00 mm .* so expect the resonance above 10 GHz\. Use a larger board/);
+    expect(note).toMatch(/× 6\.00 mm .* only rough\. Expect the resonance above 10 GHz\. Use a larger board/);
     expect(note).not.toMatch(/few percent/);
+  });
+
+  it('patch: a board that trims the patch by under 1 % does not call the numbers rough', () => {
+    // The formulas ask for L = 9.05 mm; a 14.98 mm board holds it to 8.98 mm.
+    const note = patchNote({ template: 'patch', frequencyGHz: 10, substrate: 'RT/duroid 5880', thicknessMm: 1.588, boardLMm: 14.98 });
+    expect(note).toMatch(/× 8\.98 mm .* a few percent off 10 GHz/);
+    expect(note).not.toMatch(/rough/);
+  });
+
+  it('patch: refuses a 50 ohm feed too thin to draw, in words', () => {
+    expect(() => newProject({ template: 'patch', name: 'thin', frequencyGHz: 10, substrate: 'RT/duroid 5880', thicknessMm: 0.01 }))
+      .toThrow(/mm wide, under the 0\.1 mm New can draw\. Use a thicker substrate\.$/);
   });
 
   it('patch: refuses a feed wider than half the patch, without suggesting a board that would not help', () => {

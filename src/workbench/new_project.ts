@@ -47,7 +47,8 @@ export function defaultBoardMm(spec: Omit<NewProjectSpec, 'boardWMm' | 'boardLMm
   const epsR = substrateEpsR(spec.substrate);
   if (spec.template === 'patch') {
     const est = patchEstimateMm(spec.frequencyGHz, epsR, spec.thicknessMm);
-    return { w: Math.ceil(1.5 * est.w), l: Math.ceil(1.5 * est.l + 6) };
+    // At least the 6 x 10 mm the patch template needs for a patch and its feed, which a mmWave patch is smaller than.
+    return { w: Math.max(6, Math.ceil(1.5 * est.w)), l: Math.max(10, Math.ceil(1.5 * est.l + 6)) };
   }
   if (spec.template === 'blank') {
     // Half a free-space wavelength square, at least 20 mm: room for a patch, a filter or a short line.
@@ -105,7 +106,10 @@ function stepLimit(project: Project, frequencyGHz: number): number {
 
 /** Gap on each side of the feed in an inset, as in the design agent's template, and the least its bounds allow. */
 const INSET_GAP_MM = 1;
-const INSET_GAP_MIN_MM = 0.5;
+/** The narrowest notch New cuts: 0.15 mm (6 mil), a common minimum space for a standard PCB etch. */
+const INSET_GAP_MIN_MM = 0.15;
+/** How far the board may shrink the patch before the note says the board, not the formulas, sets the resonance. */
+const CLAMP_TOLERANCE = 0.01;
 
 /**
  * How New sizes a patch, in the closed forms a textbook uses, so a student can
@@ -119,11 +123,13 @@ export function patchSizing(spec: Pick<NewProjectSpec, 'frequencyGHz' | 'substra
   const patchL = Math.min(est.l, board.l - 6);
   const feedW = microstripWidthMm(50, epsR, spec.thicknessMm);
   const edgeOhm = patchEdgeResistanceOhm(spec.frequencyGHz, patchW, patchL);
-  // The notch beside the feed shrinks with a small patch, so that each side keeps at least two gaps of copper
-  // beside the notches; below the template's 0.5 mm least gap there is no room for an inset.
-  const insetGapMm = Math.min(INSET_GAP_MM, (patchW - feedW) / 6);
+  // The notch beside the feed shrinks with a small patch, so that each side keeps at least a gap's width of copper
+  // beside the notches; below an etchable gap there is no room for an inset.
+  const insetGapMm = Math.min(INSET_GAP_MM, (patchW - feedW) / 4);
   const insetMm = insetGapMm >= INSET_GAP_MIN_MM ? insetDepthMm(edgeOhm, patchL, 50) : null;
-  return { epsR, est, patchW, patchL, feedW, edgeOhm, insetGapMm, insetMm };
+  const clampedW = patchW < est.w * (1 - CLAMP_TOLERANCE);
+  const clampedL = patchL < est.l * (1 - CLAMP_TOLERANCE);
+  return { epsR, est, patchW, patchL, feedW, edgeOhm, insetGapMm, insetMm, clampedW, clampedL };
 }
 
 /** What New tells the student about a patch it built: where the numbers come from, and what to expect. */
@@ -136,12 +142,17 @@ export function patchNote(spec: Omit<NewProjectSpec, 'name'>): string {
     ? `${sizes}, so a ${mm(s.insetMm)} inset for 50 Ω (Balanis eq. 14-20a).`
     : s.insetGapMm >= INSET_GAP_MIN_MM
       ? `${sizes}, at or below 50 Ω already, so the feed meets the edge directly.`
-      : `${sizes}. The ${mm(s.patchW)} patch leaves no room for an inset beside the ${mm(s.feedW)} feed, so it meets the edge directly and is not matched.`;
-  // A board too small for the patch shortens it, which moves the resonance more than the formulas' usual error.
-  if (s.patchL < s.est.l || s.patchW < s.est.w) {
-    const shorter = s.patchL < s.est.l ? `, so expect the resonance above ${f}` : '';
-    return `${feed} The board holds the patch below the ${mm(s.est.w)} × ${mm(s.est.l)} the formulas ask for${shorter}. ` +
-      'Use a larger board, or solve and adjust from there.';
+      : `${sizes}. The ${mm(s.patchW)} patch leaves no room for notches of at least ${mm(INSET_GAP_MIN_MM)}, the usual etch limit, ` +
+        `beside the ${mm(s.feedW)} feed, so it meets the edge directly and is not matched.`;
+  // A board too small for the patch shrinks it, which moves the resonance more than the formulas' usual error,
+  // and the edge resistance and inset above are then for a patch the formulas did not size.
+  if (s.clampedL || s.clampedW) {
+    const edgeFed = s.insetMm === null;
+    const resonance = s.clampedL && edgeFed ? `The shorter patch pushes the resonance above ${f} and the edge feed pulls it down, so solve to see where it lands. `
+      : s.clampedL ? `Expect the resonance above ${f}. `
+      : '';
+    return `${feed} The board holds the patch below the ${mm(s.est.w)} × ${mm(s.est.l)} the formulas ask for, so these numbers are only rough. ` +
+      `${resonance}Use a larger board, or solve and adjust from there.`;
   }
   if (s.insetMm !== null) {
     return `${feed} These formulas ignore the feed line and the finite ground, so treat both as starting points: ` +
@@ -161,6 +172,10 @@ function patchProject(spec: NewProjectSpec, board: { w: number; l: number }): Pr
   // The design agent keeps the feed under a third of the patch so an inset fits beside it. Textbook designs on
   // thick, low-εr laminates need more: Balanis Example 14.1 (10 GHz, εr 2.2, 1.588 mm) has a 4.9 mm feed on an
   // 11.9 mm patch, which still leaves room for a 1 mm gap each side.
+  if (sizing.feedW < 0.1) {
+    throw new Error(`A 50 Ω feed on ${spec.thicknessMm} mm ${spec.substrate} is ${sizing.feedW.toFixed(3)} mm wide, under the 0.1 mm ` +
+      'New can draw. Use a thicker substrate.');
+  }
   if (sizing.feedW > sizing.patchW / 2) {
     const boardLimited = board.w - 2 < patchEstimateMm(spec.frequencyGHz, sizing.epsR, spec.thicknessMm).w;
     throw new Error(`A 50 Ω feed on ${spec.thicknessMm} mm ${spec.substrate} is ${sizing.feedW.toFixed(2)} mm wide, more than half ` +
@@ -177,7 +192,7 @@ function patchProject(spec: NewProjectSpec, board: { w: number; l: number }): Pr
   let project = design.project;
   if (sizing.insetMm !== null) {
     project.variables.inset_d = { ...project.variables.inset_d, value: `${Number(sizing.insetMm.toFixed(3))} mm` };
-    project.variables.inset_gap = { ...project.variables.inset_gap, value: mm(sizing.insetGapMm) };
+    project.variables.inset_gap = { ...project.variables.inset_gap, value: mm(sizing.insetGapMm), min: mm(INSET_GAP_MIN_MM) };
   }
   // The design agent's optional features removed, except the inset when it fits: the textbook 50 Ω match.
   const removed = Object.entries(design.features).filter(([name]) => !(name === 'inset' && sizing.insetMm !== null));

@@ -43,9 +43,11 @@ afterwards.
 - Patch antenna: a rectangular patch for your design frequency, laminate and thickness, with one
   port. W and L come from the transmission-line model, and the edge resistance from the same model with
   mutual coupling (Balanis, Antenna Theory, 14.2). A 50 Ω line feeds the patch through an inset cut to
-  the depth that model gives for 50 Ω, with notches 1 mm wide, or narrower on a small patch. When the
-  patch is too narrow for an inset, the feed meets the edge instead and the patch is not matched. A
-  board you set smaller than the patch the formulas ask for shrinks the patch, and the console says so.
+  the depth that model gives for 50 Ω, with notches 1 mm wide. On a small patch the notches narrow to
+  leave as much copper beside them, down to 0.15 mm, a common etch limit; below that the feed meets
+  the edge instead and the patch is not matched. The board is at least 6 × 10 mm, so a mmWave patch has
+  room for its feed. A board you set more than 1 % smaller than the patch the formulas ask for shrinks
+  the patch, and the console says the numbers are then only rough.
   The console lists the numbers. The model ignores the feed line and the
   finite ground, so treat the sizes and the inset as starting points. For Balanis Example 14.1, NobuRF
   and openEMS both put the inset patch at about 10.4 GHz, but with a shallow dip: R at the port is
