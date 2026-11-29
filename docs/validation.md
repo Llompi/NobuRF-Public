@@ -300,7 +300,7 @@ leave on their drawn lines are corrected too. That costs cells (1.35 to 1.8
 times as many here) and is the reason the 0.5 mm inset row now lands on the
 0.25 mm one. One edge per case still keeps its drawn line: the feed end at
 y = −10.2 mm, 0.2 mm from the port line, too close to correct (the solver
-warns about it).
+warns about it). Local refinement leaves these meshes unchanged at its default cost cap.
 
 The openEMS column uses openEMS's own advice for zero-thickness metal: mesh
 lines a third of a cell inside each copper edge and two thirds outside

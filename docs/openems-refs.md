@@ -42,7 +42,8 @@ enough to arbitrate the row.
 
 ## The rules
 
-**Current revision: the rules of `20dd88a` (Nov 22), the post-review rules.**
+**Current revision: the rules of `20dd88a` (Nov 22), the post-review rules.** Commit ids on this
+page are from NobuRF's development history; the public port is commits c2fb52de to 94f37131.
 They replace the first revision, `12d67be`. A later change, `6357439`, was
 reverted. The change log gives the differences and when each revision came
 relative to the runs.
@@ -128,7 +129,7 @@ A reference run on another machine, or with another script, goes in through
 
 ```json
 {
-  "source": "laptop blind openEMS (thread name, date)",
+  "source": "blind openEMS run (who ran it, date)",
   "provenance": {"openems_version": "...", "script": "...", "commit": "...", "levels": "how level k was meshed"},
   "rows": [
     {"case": "stepped-lpf", "quantity": "-3 dB cutoff", "levels": {"2": 2.18, "3": 2.17, "4": 2.168}}
@@ -175,7 +176,7 @@ Results are reused when both the project file and the converter are unchanged.
   change still has CRLF and stops; `rm validation/openems/refset/rules.py && git checkout -- validation/openems/refset/rules.py`
   restores the LF file.
 
-- Nov 22, converter follow-up from the PR #125 review. No rule changed. The
+- Nov 22, converter follow-up from the review of the reference set. No rule changed. The
   converter's edge rule used to sample seven points along each copper edge.
   Where a stub met a line, the junction made the edge look two-sided, so the
   notch's feed line got a single line on its top edge where the calibration
@@ -218,7 +219,7 @@ Results are reused when both the project file and the converter are unchanged.
   binomial and Chebyshev transformers failed the test "last step no larger
   than the one before" with tiny steps. The binomial read 2.9864, 2.9864 and
   2.9851 GHz at L3, L4 and L6, and the Chebyshev 2.9821, 2.9813 and 2.9780 GHz.
-  These are the solver thread's runs on main, in
+  These are the circuit runs, in
   `scripts/textbook_exam/openems/circuits/results_ladder/`, arbitrated in
   docs/textbook-exam.md under "Rows openEMS arbitrates".
   - The change dropped the test and leaned on an order-0.5 Richardson estimate

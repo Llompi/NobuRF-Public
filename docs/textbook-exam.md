@@ -92,8 +92,8 @@ with NobuRF: Ex. 3.7's εe, the line's phase, and the open-stub notch. On εe,
 openEMS reads 1.902, the same as NobuRF, so the +1.6 % "close" against Pozar's
 eq. 3.195 comes from the book's formula. Ex. 3.7's Z0 has not converged yet.
 The circuit rows are arbitrated under the same rule in
-[Rows openEMS arbitrates](#rows-openems-arbitrates) below, from the solver
-thread's own openEMS runs.
+[Rows openEMS arbitrates](#rows-openems-arbitrates) below, from a separate set of
+openEMS runs.
 
 ## Grading changes after the first run
 
@@ -404,12 +404,12 @@ that the drawn structure is not:
 - the two transformers' band centers (ideal sections, no steps).
 
 openEMS arbitrates such rows under the openEMS reference set's rule. The
-solver thread solved the same project files in openEMS without seeing
-NobuRF's numbers, on a mesh ladder modeled on the reference set's (the
+same project files were solved in openEMS without seeing NobuRF's numbers, on a mesh ladder modeled on the reference set's (the
 departures are listed below).
 
 **The rule.** It is the reference set's
-`validation/openems/refset/rules.py` as it stood at commit `20dd88a`
+`validation/openems/refset/rules.py` as it stood at commit `20dd88a` (commit ids on this page are from
+NobuRF's development history; the public port is commits c2fb52de to 94f37131)
 (Nov 22, 03:07 UTC), before the k = 3, 4 and 6 runs below, and is
 imported from there unchanged. An earlier version (`12d67be`, Nov 21) let level 1
 count and had no error estimate; `20dd88a` made it stricter after a
@@ -553,7 +553,7 @@ The openEMS runs are sampled every 5 MHz (1.9 MHz for the resonator)
 and read on that grid. NobuRF is sampled every 50 MHz (5 MHz for the
 resonator). Resampled to the exam's own grid, the openEMS values move
 by at most 4.5 MHz (0.14 %, the coupler's nulls) and the others by under
-1.4 MHz. The full-grid values match the solver thread's `analyze.py` to
+1.4 MHz. The full-grid values match the circuit runs' own `analyze.py` to
 0.35 MHz at every level but one. The Chebyshev at k = 1 reads 2.8296 GHz with the exam's
 read-off and 2.9061 GHz with `analyze.py`: at that level |Γ| rises above
 0.1 inside the band, and the exam takes the band around 3 GHz where

@@ -222,7 +222,7 @@
       "stopAtEnergyDecayDb": 50,
       "energyCheckEverySteps": 100
     },
-    "solver": "noburf 0.1.0 (WGSL on nvidia turing nvidia-geforce-gtx-1660-ti-with-max-q-design D3D12 driver version 32.0.15.9649)",
+    "solver": "noburf 0.1.0 (WGSL on an NVIDIA laptop GPU, D3D12)",
     "git_commit": "ed099444c6594747113b7a84fcb3db3534802c2b",
     "tracked_files_modified": true,
     "warnings": [

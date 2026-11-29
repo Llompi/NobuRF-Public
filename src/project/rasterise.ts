@@ -760,11 +760,11 @@ function gradedBoardAxis(
   // A line whose z cells could not be settled is not a matter of spacing.
   const spacingBlocked = [...new Set(pass.uncorrected.filter((u) => u.spacing && !correctedAt.has(u.at) && !zRejected.has(u.at)).map((u) => u.at))];
   const refinedLeft = [...named.keys()].filter(isRefined);
-  // An edge whose drawn line merged into a neighbour's (closer than a quarter of its local edge cell) sits on neither line.
+  // An edge whose drawn line merged into a neighbor's (closer than a quarter of its local edge cell) sits on neither line.
   const merged = [...named].filter(([at]) => !lines.some((v) => Math.abs(v - at) <= EDGE_TOLERANCE_MM));
   for (const [at] of merged) named.delete(at);
   if (merged.length > 0) {
-    warnings.push(`mesh: ${merged.length} copper edge(s) along ${name} are not corrected and sit on a line merged with a neighbour's (closer than a quarter of the local edge cell), ` +
+    warnings.push(`mesh: ${merged.length} copper edge(s) along ${name} are not corrected and sit on a line merged with a neighbor's (closer than a quarter of the local edge cell), ` +
       `under that from where they are drawn: ${merged.map(([at, why]) => `${name} = ${roundMicron(at)} mm (${why})`).join('; ')}`);
   }
   if (named.size > 0) {
