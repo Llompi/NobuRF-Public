@@ -239,15 +239,14 @@ After a solve the result tabs open.
 
 ### 2D FEM cross-section
 
-The Line tab also solves the line a second, independent way: a 2D finite-element mode solve of the
+The Line tab gives a line's Z0, εeff and loss from a 2D finite-element mode solve of the
 board cut across the line halfway between its ports (for a pair, halfway between the two ends'
 pairs), the same solver as `noburf modes` ([fem.md](fem.md)). It needs no FDTD solve and no WebGPU:
-it starts when you open the tab, runs in a background worker for 20 s to a minute, and stops and
-starts again when you edit the project. The two methods share nothing but the geometry, so where
-they agree, both are checked; the table puts the FDTD line fit beside it, row by row, with the
-difference in percent, once there is a solve.
+it starts when you open the tab, runs in a background worker for a few minutes (most of it the
+finer check mesh), and stops and starts again when you edit the project. Once there is a 3D solve,
+the table puts the FDTD line fit beside it, row by row, with the difference in percent.
 
-- For a line: εeff, Z0 (the power-current impedance Z_PI) and the dielectric loss in dB/mm at the
+- For a line: εeff, Z0 (Z_VI, the voltage under the strip over its current, as the FDTD line fit reads it) and the dielectric loss in dB/mm at the
   frequencies listed under "Report Z at" (the FDTD fit's frequencies), else the band's ends and
   middle. For a pair: Zdiff = 2 Z_odd, Zcomm = Z_even / 2, and εeff and the loss of the odd and even
   modes.

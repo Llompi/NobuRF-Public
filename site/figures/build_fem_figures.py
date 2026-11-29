@@ -130,7 +130,7 @@ def convergence_figure(layout_name):
     if layout_name == "wide":
         x_ticks = [(2e4, "20k"), (5e4, "50k"), (1e5, "100k"), (2e5, "200k"), (5e5, "500k"), (1e6, "1M")]
     parts += axes(frame, x_ticks, [(0.05, "0.05 %"), (0.1, "0.1 %"), (0.2, "0.2 %"), (0.5, "0.5 %")],
-                  "Unknowns in the mesh", "Z0 error against Cohn's formula (FEM reads low)")
+                  "Unknowns in the mesh", "Z0 error against Cohn's formula (reads low)")
     entries = []
     for index, line in enumerate(lines):
         points = [(run["unknowns"], abs(run["errorPct"])) for run in line["runs"]]
@@ -170,7 +170,7 @@ def fdtd_figure(layout_name):
     description = (
         "FDTD with the workbench's fit: " + ", ".join(f"{eps:.4f} at {scale:g}" for scale, eps in workbench)
         + ". FDTD with the fit 4 mm further from the ports: " + ", ".join(f"{eps:.4f} at {scale:g}" for scale, eps in wider)
-        + f". A straight line through the second set reaches {intercept:.4f} at zero cell size. FEM: {FEM_REFERENCE_EPS_EFF:.3f}."
+        + f". A straight line through the second set reaches {intercept:.4f} at zero cell size. Cross-section solver: {FEM_REFERENCE_EPS_EFF:.3f}."
     )
     parts = svg_open("fdtd-onto-fem", layout_name, f"Effective permittivity of the workbench line at 2.45 GHz against FDTD cell size. {description}")
     parts += axes(frame, [(0, "0"), (0.354, "0.35"), (0.5, "0.5"), (0.707, "0.71"), (1, "1")],
@@ -178,7 +178,7 @@ def fdtd_figure(layout_name):
                   "FDTD cell size, relative to the template's mesh", "εeff at 2.45 GHz")
     fem_y = frame.y(FEM_REFERENCE_EPS_EFF)
     parts.append(f'<line class="reference" x1="{frame.x0}" x2="{frame.x1}" y1="{fem_y:.1f}" y2="{fem_y:.1f}"/>')
-    parts.append(f'<text class="reference-text" x="{frame.x(0.62):.1f}" y="{fem_y + 22:.1f}">FEM, {FEM_REFERENCE_EPS_EFF:.3f}</text>')
+    parts.append(f'<text class="reference-text" x="{frame.x(0.55):.1f}" y="{fem_y + 22:.1f}">cross-section, {FEM_REFERENCE_EPS_EFF:.3f}</text>')
     parts.append(polyline(frame, [(0, intercept), (wider[-1][0], intercept + slope * wider[-1][0])], "guide"))
     parts.append(polyline(frame, workbench, "series series-1"))
     parts += markers(frame, workbench, "marker marker-1")
@@ -188,7 +188,7 @@ def fdtd_figure(layout_name):
         ("series series-1", "marker marker-1", "FDTD, workbench fit"),
         ("series series-2", "marker marker-2", "FDTD, fit 4 mm in"),
         ("guide", None, "straight-line fit"),
-        ("reference", None, "FEM"),
+        ("reference", None, "cross-section"),
     ])
     parts.append("</svg>")
     return parts, intercept

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A second solver to check the first: NobuRF's FEM · NobuRF</title>
-<meta name="description" content="NobuRF has a finite-element mode solver next to its FDTD solver. How it checks against exact answers, against openEMS, and against NobuRF's own FDTD.">
-<meta property="og:title" content="A second solver to check the first: NobuRF's FEM">
-<meta property="og:description" content="A finite-element cross-section solver, checked against exact answers, openEMS and NobuRF's own FDTD, with every number reproducible.">
+<title>How accurate the cross-section solver is · NobuRF</title>
+<meta name="description" content="When to use NobuRF's cross-section solver, a 2D finite-element mode solver for line impedance, and how close it lands to exact answers, openEMS and the 3D FDTD.">
+<meta property="og:title" content="How accurate the cross-section solver is">
+<meta property="og:description" content="Z0, εeff and loss of a line from a 2D finite-element solve of its cross-section, checked against exact answers, openEMS and the 3D FDTD.">
 <meta property="og:image" content="https://noburf.com/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -19,8 +19,8 @@
 {
  "@context": "https://schema.org",
  "@type": "TechArticle",
- "headline": "A second solver to check the first: NobuRF's FEM",
- "description": "NobuRF's finite-element mode solver, checked against exact answers, openEMS and NobuRF's own FDTD.",
+ "headline": "How accurate the cross-section solver is",
+ "description": "When to use NobuRF's 2D finite-element cross-section solver, and how it compares with exact answers, openEMS and the 3D FDTD.",
  "url": "https://noburf.com/fem-validation/",
  "about": {
   "@type": "SoftwareApplication",
@@ -92,12 +92,12 @@
 
 <main id="main" class="page">
   <div class="intro">
-    <h1>A second solver to check the first</h1>
+    <h1>How accurate the cross-section solver is</h1>
     <p class="lede">
-      NobuRF's main solver is FDTD: it steps Maxwell's equations forward in time on a grid. Next to it there is now a
-      finite-element (FEM) solver for the cross-section of a line. It solves the same equations by a different method,
-      so when the two agree, a mistake would have to be in both. This page shows how the FEM checks against exact
-      answers, against openEMS, and against NobuRF's own FDTD.
+      NobuRF has two solvers for two jobs. The FDTD solver simulates a whole board in 3D. The cross-section solver, a
+      2D finite-element (FEM) mode solver, solves only the cut across a straight line, which is all it takes to get the
+      line's Z0, εeff and loss. This page covers when to use which, and how close the cross-section solver lands to
+      exact answers, to openEMS and to the FDTD.
     </p>
     <div class="actions">
       <a class="button primary" href="../line-impedance/">Find a line's impedance with it</a>
@@ -106,23 +106,23 @@
   </div>
 
   <section id="solvers" aria-labelledby="solvers-heading">
-    <h2 id="solvers-heading">What each solver does</h2>
+    <h2 id="solvers-heading">Which to use</h2>
     <div class="table-scroll" role="region" aria-labelledby="solvers-heading" tabindex="0">
       <table>
         <thead>
-          <tr><td></td><th scope="col">FDTD</th><th scope="col">2D FEM</th></tr>
+          <tr><td></td><th scope="col">3D FDTD</th><th scope="col">Cross-section (2D FEM)</th></tr>
         </thead>
         <tbody>
-          <tr><th scope="row">What it solves</th><td>The whole board in 3D, in time</td><td>One cut across a line, at one frequency at a time</td></tr>
-          <tr><th scope="row">What you get</th><td>S-parameters, fields, far field, everything a board does</td><td>The line's modes: Z0, εeff and loss, or Zdiff and Zcomm for a pair</td></tr>
-          <tr><th scope="row">Mesh</th><td>A grid of boxes</td><td>Triangles, smallest at the copper edges</td></tr>
-          <tr><th scope="row">Time</th><td>Seconds to minutes</td><td>Seconds</td></tr>
-          <tr><th scope="row">Where it runs</th><td>The GPU in your browser, or the CPU</td><td>The CPU, in your browser or from the command line</td></tr>
+          <tr><th scope="row">Use it for</th><td>Antennas, transitions, vias, connectors: anything that changes along its length. S-parameters, fields and far field</td><td>Stackup and trace-width choices: Z0, εeff and loss of a straight line, or Zdiff and Zcomm of a pair</td></tr>
+          <tr><th scope="row">Strengths</th><td>Sees the whole structure, ports, bends, radiation and coupling included. One run covers a wide band</td><td>Triangles follow the copper edges, so the mesh error is small, and every answer comes with an error bar. Needs no ports</td></tr>
+          <tr><th scope="row">Limits</th><td>A grid of boxes: thin features need fine cells, and on the default line mesh εeff reads about 1&nbsp;% high</td><td>A uniform line only. Shapes are rectangles, and the metal box around the cut must stand clear of the field</td></tr>
+          <tr><th scope="row">Time</th><td>Seconds to minutes on a GPU</td><td>About two minutes on one CPU core for a microstrip, check mesh included</td></tr>
+          <tr><th scope="row">Runs on</th><td>The GPU in your browser, or the CPU</td><td>The CPU, in your browser or from the command line</td></tr>
         </tbody>
       </table>
     </div>
     <p>
-      The FEM uses edge elements for the field across the line and nodal elements for the field along it, after Lee,
+      The solver uses edge elements for the field across the line and nodal elements for the field along it, after Lee,
       Sun and Cendes (1991). For the sparse solver, the eigensolver and the checks each mode passes, see the
       <a href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/fem.md#numerics-for-the-reviewer">numerics notes</a>
       in the report.
@@ -132,8 +132,8 @@
   <section id="exact" aria-labelledby="exact-heading">
     <h2 id="exact-heading">Against exact answers</h2>
     <p>
-      Each reference is an exact formula or a separate numerical solve converged well past the FEM's own error, and I
-      wrote them before running the FEM. None were changed after a run.
+      Each reference is an exact formula or a separate numerical solve converged well past the solver's own error,
+      fixed before the solver ran.
     </p>
     <div class="table-scroll" role="region" aria-labelledby="exact-caption" tabindex="0">
       <table>
@@ -151,11 +151,10 @@
       </table>
     </div>
     <p>
-      A second set of 26 references was frozen before the FEM produced any result, and the FEM is graded on it
-      blind: the code that runs each case sees the geometry, never the answer. On the 8 cases with rectangular
-      shapes, 6 pass, 1 is close (a coarse default mesh; the converged value passes) and 1 fails on its convergence
-      order, where the error stalls at 0.0014&nbsp;%, inside the reference's own spread. That grading found one real
-      bug, now fixed: two coupled striplines came back with their modes mixed.
+      A second set of 26 references, frozen before the solver produced any result, is graded blind: the code that
+      runs each case sees the geometry, never the answer. Of the 8 cases with rectangular shapes, 6 pass, 1 is close
+      (its default mesh is coarse; the converged value passes) and 1 fails on its convergence order, where the error
+      stalls at 0.0014&nbsp;%, inside the reference's own spread.
     </p>
     <p>
       The waveguide errors fall fourfold each time the mesh is halved, as smooth fields should. Z0 on a strip converges
@@ -187,7 +186,7 @@
 <text class="tick" x="520.0" y="376" text-anchor="middle">1M</text>
 <line class="axis" x1="84" x2="520" y1="350" y2="350"/>
 <text class="axis-label" x="302.0" y="404" text-anchor="middle">Unknowns in the mesh</text>
-<text class="axis-label" x="84" y="18" text-anchor="start">Z0 error against Cohn's formula (FEM reads low)</text>
+<text class="axis-label" x="84" y="18" text-anchor="start">Z0 error against Cohn's formula (reads low)</text>
 <path class="series series-1" d="M154.4 89.3 L306.6 195.2 L461.5 292.4"/>
 <circle class="marker marker-1" cx="154.4" cy="89.3" r="5"/>
 <circle class="marker marker-1" cx="306.6" cy="195.2" r="5"/>
@@ -230,7 +229,7 @@
 <text class="tick" x="400.0" y="310" text-anchor="middle">1M</text>
 <line class="axis" x1="66" x2="400" y1="284" y2="284"/>
 <text class="axis-label" x="233.0" y="338" text-anchor="middle">Unknowns in the mesh</text>
-<text class="axis-label" x="66" y="18" text-anchor="start">Z0 error against Cohn's formula (FEM reads low)</text>
+<text class="axis-label" x="66" y="18" text-anchor="start">Z0 error against Cohn's formula (reads low)</text>
 <path class="series series-1" d="M119.9 77.0 L236.6 161.2 L355.2 238.3"/>
 <circle class="marker marker-1" cx="119.9" cy="77.0" r="5"/>
 <circle class="marker marker-1" cx="236.6" cy="161.2" r="5"/>
@@ -287,14 +286,14 @@
   <section id="openems" aria-labelledby="openems-heading">
     <h2 id="openems-heading">Against openEMS</h2>
     <p>
-      openEMS is a separate open-source FDTD code. I had run two lines in it before the FEM existed, so these are blind
-      comparisons for the FEM.
+      openEMS is a separate open-source FDTD code. Both lines were solved in openEMS before the cross-section solver
+      existed, so neither comparison was tuned to it.
     </p>
     <div class="table-scroll" role="region" aria-labelledby="openems-caption" tabindex="0">
       <table>
         <caption id="openems-caption">Source: the FEM report, section 4.4. openEMS on its finer mesh where two meshes were run.</caption>
         <thead>
-          <tr><th scope="col">Line</th><th scope="col">FEM</th><th scope="col">openEMS</th><th scope="col">NobuRF FDTD</th></tr>
+          <tr><th scope="col">Line</th><th scope="col">Cross-section</th><th scope="col">openEMS</th><th scope="col">NobuRF FDTD</th></tr>
         </thead>
         <tbody>
           <tr><th scope="row">Differential pair on 0.5&nbsp;mm FR-4, Zdiff</th><td>97.27&nbsp;Ω</td><td>97.25&nbsp;Ω</td><td>97.1&nbsp;Ω</td></tr>
@@ -305,43 +304,43 @@
       </table>
     </div>
     <p>
-      On the pair, the three agree within 0.2&nbsp;%. On alumina, the FEM and openEMS agree on εeff within 0.05&nbsp;%,
-      and NobuRF's FDTD reads 0.8&nbsp;% above both. I had already traced that excess to the FDTD side, and the FEM now
-      says the same. It is still open. openEMS's Z0 reads 1.1&nbsp;% below the FEM, and 2.0&nbsp;% below on its coarser mesh,
-      so it moves toward the FEM as its mesh is refined. I haven't run it finer yet.
+      On the pair, the three agree within 0.2&nbsp;%. On alumina, the cross-section and openEMS agree on εeff within
+      0.05&nbsp;%, and NobuRF's FDTD reads 0.8&nbsp;% above both, a known FDTD excess that the validation report covers.
+      openEMS's Z0 reads 1.1&nbsp;% below the cross-section, and 2.0&nbsp;% below on its coarser mesh, so it moves toward
+      it as its mesh is refined. It hasn't been run finer.
     </p>
   </section>
 
   <section id="fdtd" aria-labelledby="fdtd-heading">
-    <h2 id="fdtd-heading">Against NobuRF's own FDTD</h2>
+    <h2 id="fdtd-heading">Both solvers on the same line</h2>
     <p>
-      The workbench now shows the FEM next to the FDTD on the same line. On the line template, a 50&nbsp;Ω microstrip on
-      1.6&nbsp;mm FR-4, the first version showed the FDTD's Z0 2.6 to 5&nbsp;% above the FEM. Taking it apart, most of
-      that was on the FEM side:
+      The workbench's Line tab shows both for the same line. For the two to be comparable, the cut has to match the 3D
+      model, and by default it does:
     </p>
     <ul>
       <li>
-        The FEM's box was too small. Its metal walls stood 9&nbsp;mm from the strip and its lid 10&nbsp;mm above, which
-        pulled εeff 1 to 2&nbsp;% low. The mesh error bar couldn't show that: it measures the mesh, not the box. The box
-        now stands 20 substrate thicknesses out, and doubling it moves εeff by 0.04&nbsp;% at most.
+        The cut's metal walls stand 20 substrate thicknesses out and its lid 20 stack heights up. Doubling that moves
+        εeff by 0.04&nbsp;% at most. A box only 6 to 10&nbsp;mm across would read εeff 1 to 2&nbsp;% low on this line,
+        and the mesh error bar can't show that, because it measures the mesh only.
       </li>
       <li>
-        The two compared different impedances. The FDTD reads the voltage under the strip and the current on it, V/I.
-        The FEM had shown 2P/I², which on this line is 0.8 to 3.8&nbsp;% lower. Both are now V/I.
+        Z0 is V/I, the voltage under the strip over the current on it, as the FDTD line fit reads it. Defined by power
+        and current instead, Z0 reads 0.8 to 3.8&nbsp;% lower on this line.
       </li>
       <li>
-        The FEM now uses the same material model as the FDTD at each frequency, and the board's real width with air
-        beyond it.
+        The cut keeps the board's real width, with air beyond it, and the same frequency-dependent FR-4 model as the 3D
+        solve.
       </li>
     </ul>
     <p>
-      Compared like for like, the FDTD reads Z0 0.2 to 0.5&nbsp;% and εeff 0.8 to 1.0&nbsp;% above the FEM at the
-      template's mesh. Refining the FDTD mesh closes the εeff gap, as Figure&nbsp;2 shows.
+      On the line template, a 50&nbsp;Ω microstrip on 1.6&nbsp;mm FR-4, the FDTD at its default mesh reads Z0 0.2 to
+      0.5&nbsp;% and εeff 0.8 to 1.0&nbsp;% above the cross-section. Refining the FDTD mesh closes the εeff gap, as
+      Figure&nbsp;2 shows.
     </p>
     <figure class="plot-figure">
 <!-- figure:fdtd-onto-fem -->
 <svg class="plot plot-wide" viewBox="0 0 720 420" role="img" aria-labelledby="fdtd-onto-fem-title-wide">
-<title id="fdtd-onto-fem-title-wide">Effective permittivity of the workbench line at 2.45 GHz against FDTD cell size. FDTD with the workbench's fit: 3.4183 at 1, 3.4197 at 0.707, 3.4102 at 0.5, 3.4049 at 0.354. FDTD with the fit 4 mm further from the ports: 3.4165 at 1, 3.4100 at 0.707, 3.4014 at 0.5, 3.3967 at 0.354. A straight line through the second set reaches 3.3862 at zero cell size. FEM: 3.390.</title>
+<title id="fdtd-onto-fem-title-wide">Effective permittivity of the workbench line at 2.45 GHz against FDTD cell size. FDTD with the workbench's fit: 3.4183 at 1, 3.4197 at 0.707, 3.4102 at 0.5, 3.4049 at 0.354. FDTD with the fit 4 mm further from the ports: 3.4165 at 1, 3.4100 at 0.707, 3.4014 at 0.5, 3.3967 at 0.354. A straight line through the second set reaches 3.3862 at zero cell size. Cross-section solver: 3.390.</title>
 <line class="grid" x1="84" x2="520" y1="350.0" y2="350.0"/>
 <text class="tick" x="74" y="355.0" text-anchor="end">3.380</text>
 <line class="grid" x1="84" x2="520" y1="278.9" y2="278.9"/>
@@ -366,7 +365,7 @@
 <text class="axis-label" x="302.0" y="404" text-anchor="middle">FDTD cell size, relative to the template's mesh</text>
 <text class="axis-label" x="84" y="18" text-anchor="start">εeff at 2.45 GHz</text>
 <line class="reference" x1="84" x2="520" y1="278.9" y2="278.9"/>
-<text class="reference-text" x="341.4" y="300.9">FEM, 3.390</text>
+<text class="reference-text" x="312.4" y="300.9">cross-section, 3.390</text>
 <path class="guide" d="M84.0 305.7 L231.0 227.3"/>
 <path class="series series-1" d="M499.2 77.8 L377.6 67.4 L291.6 135.2 L231.0 172.9"/>
 <circle class="marker marker-1" cx="499.2" cy="77.8" r="5"/>
@@ -387,10 +386,10 @@
 <line class="guide" x1="538" x2="564" y1="110" y2="110"/>
 <text class="legend-text" x="574" y="115">straight-line fit</text>
 <line class="reference" x1="538" x2="564" y1="140" y2="140"/>
-<text class="legend-text" x="574" y="145">FEM</text>
+<text class="legend-text" x="574" y="145">cross-section</text>
 </svg>
 <svg class="plot plot-narrow" viewBox="0 0 420 460" role="img" aria-labelledby="fdtd-onto-fem-title-narrow">
-<title id="fdtd-onto-fem-title-narrow">Effective permittivity of the workbench line at 2.45 GHz against FDTD cell size. FDTD with the workbench's fit: 3.4183 at 1, 3.4197 at 0.707, 3.4102 at 0.5, 3.4049 at 0.354. FDTD with the fit 4 mm further from the ports: 3.4165 at 1, 3.4100 at 0.707, 3.4014 at 0.5, 3.3967 at 0.354. A straight line through the second set reaches 3.3862 at zero cell size. FEM: 3.390.</title>
+<title id="fdtd-onto-fem-title-narrow">Effective permittivity of the workbench line at 2.45 GHz against FDTD cell size. FDTD with the workbench's fit: 3.4183 at 1, 3.4197 at 0.707, 3.4102 at 0.5, 3.4049 at 0.354. FDTD with the fit 4 mm further from the ports: 3.4165 at 1, 3.4100 at 0.707, 3.4014 at 0.5, 3.3967 at 0.354. A straight line through the second set reaches 3.3862 at zero cell size. Cross-section solver: 3.390.</title>
 <line class="grid" x1="66" x2="400" y1="284.0" y2="284.0"/>
 <text class="tick" x="56" y="289.0" text-anchor="end">3.380</text>
 <line class="grid" x1="66" x2="400" y1="227.6" y2="227.6"/>
@@ -415,7 +414,7 @@
 <text class="axis-label" x="233.0" y="338" text-anchor="middle">FDTD cell size, relative to the template's mesh</text>
 <text class="axis-label" x="66" y="18" text-anchor="start">εeff at 2.45 GHz</text>
 <line class="reference" x1="66" x2="400" y1="227.6" y2="227.6"/>
-<text class="reference-text" x="263.2" y="249.6">FEM, 3.390</text>
+<text class="reference-text" x="241.0" y="249.6">cross-section, 3.390</text>
 <path class="guide" d="M66.0 248.9 L178.6 186.6"/>
 <path class="series series-1" d="M384.1 67.9 L290.9 59.7 L225.0 113.5 L178.6 143.4"/>
 <circle class="marker marker-1" cx="384.1" cy="67.9" r="5"/>
@@ -436,14 +435,14 @@
 <line class="guide" x1="66" x2="92" y1="410" y2="410"/>
 <text class="legend-text" x="102" y="415">straight-line fit</text>
 <line class="reference" x1="66" x2="92" y1="434" y2="434"/>
-<text class="legend-text" x="102" y="439">FEM</text>
+<text class="legend-text" x="102" y="439">cross-section</text>
 </svg>
 <!-- /figure:fdtd-onto-fem -->
       <figcaption>
         Figure 2. The FDTD's εeff on the line template at 2.45&nbsp;GHz as every cell shrinks, read with the
-        workbench's line fit and with the fit window kept 4&nbsp;mm further from the ports. The dashed line is the FEM.
-        A straight line through the second set reaches 3.386 at zero cell size, 0.1&nbsp;% below the FEM. At the
-        finest mesh, 1.6 million cells, the FDTD is within 0.2&nbsp;% of the FEM at every frequency.
+        workbench's line fit and with the fit window kept 4&nbsp;mm further from the ports. The dashed line is the
+        cross-section solver. A straight line through the second set reaches 3.386 at zero cell size, 0.1&nbsp;% below
+        it. At the finest mesh, 1.6 million cells, the FDTD is within 0.2&nbsp;% of it at every frequency.
       </figcaption>
     </figure>
     <div class="table-scroll" role="region" aria-labelledby="fdtd-caption" tabindex="0">
@@ -457,14 +456,13 @@
           <tr><th scope="row">0.71</th><td>394k</td><td>3.4197</td><td>3.4100</td></tr>
           <tr><th scope="row">0.5</th><td>758k</td><td>3.4102</td><td>3.4014</td></tr>
           <tr><th scope="row">0.35</th><td>1.60M</td><td>3.4049</td><td>3.3967</td></tr>
-          <tr><th scope="row">FEM</th><td></td><td colspan="2">3.390</td></tr>
+          <tr><th scope="row">Cross-section</th><td></td><td colspan="2">3.390</td></tr>
         </tbody>
       </table>
     </div>
     <p>
       The remaining FDTD excess shrinks roughly in proportion to the cell size. The fit window also matters: kept
-      closer to the ports, it picks up some of their near field, and reads εeff higher on finer meshes. Widening the
-      workbench's default fit window is on the list.
+      closer to the ports, it picks up some of their near field, and reads εeff higher on finer meshes.
     </p>
   </section>
 
@@ -479,11 +477,12 @@
   </section>
 
   <section id="three-d" aria-labelledby="three-d-heading">
-    <h2 id="three-d-heading">Next: FEM in 3D</h2>
+    <h2 id="three-d-heading">Coming in 3D</h2>
     <p>
-      Two 3D finite-element solvers are in progress: one for the resonant modes and Q of a cavity or antenna, and one
-      driven at a port, like the FDTD. Each gets its checks here once it passes them. The 2D modes will also feed the
-      FDTD as a wave port, so a line is driven by its own exact mode instead of a lumped source.
+      Two 3D finite-element solvers are in progress, each for its own job: an eigenmode solver for the resonant
+      frequencies and Q of a cavity or antenna, and a driven solver for S-parameters of small, high-Q structures. Each
+      gets its checks on this page once it passes them. The cross-section's modes will also drive the FDTD as a wave
+      port, so a line is fed by its own exact mode instead of a lumped source.
     </p>
   </section>
 

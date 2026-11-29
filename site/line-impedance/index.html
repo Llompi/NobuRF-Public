@@ -92,14 +92,14 @@
   <div class="intro">
     <h1>Find a line's impedance from its cross-section</h1>
     <p class="lede">
-      For a line that runs straight, the cut across it tells you most of what you want: Z0, the effective
-      permittivity and the dielectric loss. NobuRF solves that cut with a 2D finite-element (FEM) mode solver, in a
-      couple of minutes on the CPU, and puts the answer next to the 3D FDTD solve of the whole line. The two are
-      separate methods, so where they agree, each checks the other.
+      For a straight line, the cut across it holds most of what you want to know: Z0, the effective permittivity and
+      the dielectric loss. The Line tab's cross-section solver, a 2D finite-element (FEM) mode solver, works these
+      out in a couple of minutes on the CPU, without solving the whole board. After a 3D solve, the FDTD line fit
+      sits beside it.
     </p>
     <div class="actions">
       <a class="button primary" href="../app/">Open the workbench</a>
-      <a class="button" href="../fem-validation/">How the FEM is checked</a>
+      <a class="button" href="../fem-validation/">How accurate it is</a>
     </div>
   </div>
 
