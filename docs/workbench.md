@@ -44,9 +44,9 @@ afterwards.
   port. W and L come from the transmission-line model, and the edge resistance from the same model with
   mutual coupling (Balanis, Antenna Theory, 14.2). A 50 Ω line feeds the patch through an inset cut to
   the depth that model gives for 50 Ω, with notches 1 mm wide. On a small patch the notches narrow to
-  leave as much copper beside them, down to 0.15 mm, a common etch limit; below that the feed meets
-  the edge instead and the patch is not matched. The board is at least 6 × 10 mm, so a mmWave patch has
-  room for its feed. A board you set more than 1 % smaller than the patch the formulas ask for shrinks
+  leave twice their width of copper beside them, down to 0.15 mm, a common etch limit. Only a patch
+  under about 1.8 mm wide runs out of room, and then the feed meets the edge and is not matched. The
+  board is at least 6 × 10 mm, so a mmWave patch has room for its feed. A board you set more than 1 % smaller than the patch the formulas ask for shrinks
   the patch, and the console says the numbers are then only rough.
   The console lists the numbers. The model ignores the feed line and the
   finite ground, so treat the sizes and the inset as starting points. For Balanis Example 14.1, NobuRF

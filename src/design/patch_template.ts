@@ -118,6 +118,9 @@ export const PATCH_FEATURES: FeatureMap = {
  * from the textbook estimate, clamped to the board. The template holds every
  * feature's shapes; the design session removes the ones that are switched off.
  */
+/** The least board patchDesign accepts: a 4 mm patch, plus 2 mm across and 6 mm along for the feed and port. */
+export const PATCH_BOARD_MIN_MM = { w: 6, l: 10 };
+
 export function patchDesign(request: PatchRequest): DesignFile {
   const { goal, boardWMm, boardLMm } = request;
   const sub = request.substrate ?? DEFAULT_SUBSTRATE;
@@ -128,7 +131,7 @@ export function patchDesign(request: PatchRequest): DesignFile {
   // Room for the feed: the port sits 1 mm in from the board edge, the patch at least 2 mm beyond it.
   const patchWMax = boardWMm - 2;
   const patchLMax = boardLMm - 6;
-  if (patchWMax < 4 || patchLMax < 4) throw new Error(`a ${boardWMm} x ${boardLMm} mm board leaves no room for a patch and its feed`);
+  if (boardWMm < PATCH_BOARD_MIN_MM.w || boardLMm < PATCH_BOARD_MIN_MM.l) throw new Error(`a ${boardWMm} x ${boardLMm} mm board leaves no room for a patch and its feed`);
   const patchW = Math.min(est.w, patchWMax);
   const patchL = Math.min(est.l, patchLMax);
   // A patch clamped to a small board can be narrower than three 50-ohm feed widths: start the feed at its maximum.

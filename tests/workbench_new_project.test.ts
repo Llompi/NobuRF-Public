@@ -59,11 +59,12 @@ describe('new project templates', () => {
   ])('patch: %s GHz on %s %s mm builds on its default board with an inset', (frequencyGHz, substrate, thicknessMm) => {
     const spec = { template: 'patch' as const, frequencyGHz, substrate, thicknessMm };
     const p = newProject({ ...spec, name: 'mmwave' });
-    // The gap is a quarter of the copper either side of the feed, at most 1 mm: as much copper stays beside each notch.
+    // The gap is a sixth of the patch beside the feed, at most 1 mm: twice its width of copper stays beside each notch.
     const gap = Number.parseFloat(p.variables.inset_gap.value);
     const copper = (Number.parseFloat(p.variables.patch_w.value) - Number.parseFloat(p.variables.feed_w.value)) / 2 - gap;
     expect(gap).toBeLessThan(1);
-    expect(copper).toBeCloseTo(gap, 2);
+    expect(gap).toBeGreaterThanOrEqual(0.15);
+    expect(copper).toBeCloseTo(2 * gap, 2);
     expect(p.geometry.top.map((s) => s.id)).toEqual(['patch', 'inset_left', 'inset_right', 'feed', 'inset_feed']);
     expect(() => rasterise(p)).not.toThrow();
     expect(patchNote(spec)).toMatch(/inset for 50 Ω .* a few percent off/);
@@ -95,7 +96,36 @@ describe('new project templates', () => {
 
   it('patch: refuses a 50 ohm feed too thin to draw, in words', () => {
     expect(() => newProject({ template: 'patch', name: 'thin', frequencyGHz: 10, substrate: 'RT/duroid 5880', thicknessMm: 0.01 }))
-      .toThrow(/mm wide, under the 0\.1 mm New can draw\. Use a thicker substrate\.$/);
+      .toThrow(/mm wide, under the 0\.15 mm a standard etch holds\. Use a thicker substrate\.$/);
+  });
+
+  it('patch: a 40 GHz patch on 0.254 mm RO3010, with an inset under the agent\'s 0.5 mm, builds', () => {
+    const p = newProject({ template: 'patch', name: 'ka', frequencyGHz: 40, substrate: 'RO3010', thicknessMm: 0.254 });
+    expect(Number.parseFloat(p.variables.inset_d.value)).toBeLessThan(0.5);
+    expect(p.variables.inset_d.min).toBe('0 mm');
+    expect(() => rasterise(p)).not.toThrow();
+  });
+
+  it('patch: a 40 GHz patch on 0.787 mm RO3010, under 1 mm long, builds with its length bound at the etch limit', () => {
+    const p = newProject({ template: 'patch', name: 'ka-thick', frequencyGHz: 40, substrate: 'RO3010', thicknessMm: 0.787 });
+    expect(Number.parseFloat(p.variables.patch_l.value)).toBeLessThan(1);
+    expect(p.variables.patch_l.min).toBe('0.15 mm');
+    expect(() => rasterise(p)).not.toThrow();
+  });
+
+  it('patch: an ordinary patch keeps the bounds New gave it before the mmWave relaxations', () => {
+    const p = newProject({ template: 'patch', name: 'wifi', frequencyGHz: 2.45, substrate: 'FR-4', thicknessMm: 1.6 });
+    expect([p.variables.patch_w.min, p.variables.patch_l.min, p.variables.inset_d.min]).toEqual(['1 mm', '1 mm', '0.5 mm']);
+  });
+
+  it('line: refuses a 50 ohm line too thin to etch, in words', () => {
+    expect(() => newProject({ template: 'line', name: 'thin', frequencyGHz: 10, substrate: 'RT/duroid 5880', thicknessMm: 0.01 }))
+      .toThrow(/^A 50 Ω line on 0\.01 mm RT\/duroid 5880 is 0\.0\d\d mm wide, under the 0\.15 mm a standard etch holds\. Use a thicker substrate\.$/);
+  });
+
+  it('patch: refuses a board under the 6 x 10 mm a patch and its feed need, in words', () => {
+    expect(() => newProject({ template: 'patch', name: 'tiny', frequencyGHz: 40, substrate: 'RT/duroid 5880', thicknessMm: 0.254, boardWMm: 5 }))
+      .toThrow(/^A 5 × 10 mm board leaves no room for a patch and its feed\. The patch needs at least 6 × 10 mm\.$/);
   });
 
   it('patch: refuses a feed wider than half the patch, without suggesting a board that would not help', () => {
