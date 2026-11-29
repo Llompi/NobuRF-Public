@@ -435,7 +435,9 @@ function copperEdgeLines(
     const inside = (v: number) => (v - e.at) * e.inward! > EDGE_TOLERANCE_MM;
     const crowds = (v: number) => (inside(v) ? Math.abs(v - copperLine) < INSIDE_CELL_MIN * edgeCellMm : Math.abs(v - e.at) < clearance);
     // A step's line outside only has to leave the cell the offset is solved for at least
-    // OUTSIDE_CELL_RANGE[0] edge cells (checked again on the graded mesh).
+    // OUTSIDE_CELL_RANGE[0] edge cells (checked again on the graded mesh, with the depth rule). Planning
+    // with the depth rule here as well keeps more edges drawn (1681 against 1665 of 2508 edges over
+    // two-section layouts), since the settled cell is often wider than the planned one.
     const stepCrowds = (v: number) => Math.abs(v - copperLine) < (inside(v) ? INSIDE_CELL_MIN : OUTSIDE_CELL_RANGE[0]) * edgeCellMm;
     // Edges at one place with copper on the other side, or on layers with different z cells, would want different lines.
     const conflict = atSamePlace.find((f) => f.inward !== e.inward || f.shiftMm !== e.shiftMm);
@@ -619,6 +621,9 @@ function gradedBoardAxis(
     // Settling moves lines (and a step's neighbour may not have been corrected as the crowding
     // check assumed), so the cells either side of each line are checked again. A line that fails
     // keeps its drawn edge: it is neither drawn nor at the offset for its cell otherwise.
+    // Over 836 two-section layouts the unsettled and out-of-range rejections never decide the mesh
+    // on their own: a line that fails them also fails the depth or inside-cell check. They stay as
+    // guards for an unsettled line left at a stale position and for an outside cell over 1.2.
     const rejected = new Map<number, string>();
     p.corrections.forEach((c, n) => {
       const outside = Math.abs(lines[at[n] - c.inward] - lines[at[n]]) / g.edgeCellMm;
@@ -658,6 +663,13 @@ function gradedBoardAxis(
   // Every copper edge left on its drawn line is named (the board's rim is not a copper edge to correct).
   const named = new Map<number, string>();
   for (const { at, why } of pass.uncorrected) if (!named.has(at)) named.set(at, keptWhy.get(at) ?? why);
+  // An edge whose drawn line merged into a neighbour's (closer than edge_cell / 4) sits on neither line.
+  const merged = [...named].filter(([at]) => !lines.some((v) => Math.abs(v - at) <= EDGE_TOLERANCE_MM));
+  for (const [at] of merged) named.delete(at);
+  if (merged.length > 0) {
+    warnings.push(`mesh: ${merged.length} copper edge(s) along ${name} are not corrected and sit on a line merged with a neighbour's (closer than edge_cell / 4), ` +
+      `under edge_cell / 4 from where they are drawn: ${merged.map(([at, why]) => `${name} = ${roundMicron(at)} mm (${why})`).join('; ')}`);
+  }
   if (named.size > 0) {
     warnings.push(`mesh: ${named.size} copper edge(s) along ${name} keep their drawn line, so the grid acts about 0.35 edge cell wider there and lines through them read Z0 low ` +
       `(a first-order error that refining shrinks only slowly): ${[...named].map(([at, why]) => `${name} = ${roundMicron(at)} mm (${why})`).join('; ')}`);

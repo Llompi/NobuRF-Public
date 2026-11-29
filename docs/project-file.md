@@ -498,14 +498,16 @@ beside the edge, where another edge, a port, a component or a
 refinement lies outside the copper within 1.5 edge cells (a narrow gap or a
 port beside the edge) or inside it within half an edge cell of the moved
 line, where another edge at the same place cannot move, where the settled
-cell outside the moved line is outside 0.5 to 1.2 edge cells or no more than
-twice the line's depth inside the drawn edge (the copper would then reach a
-cell past the drawn edge), where the cell inside it is under half an edge
-cell, and with `mesh.conformal`. A step in width (an edge on another line with
+cell outside the moved line is outside 0.5 to 1.2 edge cells, where that cell
+is no more than twice the distance the line moved in (copper is marked at each
+cell edge's midpoint, so the copper would then reach a cell past the drawn
+edge), where the cell inside the moved line is under half an edge cell, and
+with `mesh.conformal`. A step in width (an edge on another line with
 its copper on the same side, whose span lies wholly beside this edge's span)
 only bounds the cell the offset is solved for, so its line needs only 0.5
-edge cell outside the moved line instead of the 1.5-cell clearance. Uniform meshes are
-unchanged. Cells are `edge_cell` at copper edges and copper layers, at most a
+edge cell outside the moved line instead of the 1.5-cell clearance. Edges closer than `edge_cell / 4` to another line share
+a merged line between them and are named in their own warning. Uniform meshes
+are unchanged. Cells are `edge_cell` at copper edges and copper layers, at most a
 dielectric's thickness over `dielectric_cells` inside it, and grow by at most
 `max_growth` per cell up to `cell`. Every edge that keeps its drawn line is
 named in a warning with its reason. Fixed lines closer than `edge_cell / 4`

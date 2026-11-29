@@ -129,10 +129,24 @@ describe('copper edge placement on graded meshes', () => {
   };
   // Each layout below broke an invariant on the first version of the settle (one sweep, no re-check
   // of the inside cell or the depth): 1.15/0.65 needs a second sweep (a single sweep leaves x = 1
-  // off its offset), 0.75/1.2 left a 0.49 edge cell inside x = 0.75, and the others left an outside
-  // cell under twice the depth (0.50 to 0.55 edge cell against depths of 0.27 to 0.28).
+  // off its offset), 0.75/1.2 left both a 0.49 edge cell inside x = 0.75 and an outside cell under
+  // twice the depth (the depth check now rejects it first), and the others left an outside cell
+  // under twice the depth (0.50 to 0.55 edge cell against depths of 0.27 to 0.28).
   it.each([[1.15, 0.65], [0.75, 1.2], [0.7, 1.4], [0.8, 1.3], [1.3, 0.75], [1.3, 0.9]])('holds every edge of a 2 mm feed above sections %s then %s mm half-wide: drawn, or settled with both cells in range', (first, second) => {
     expectHeld(twoSections(first, second), [1, first, second]);
+  });
+
+  it('names edges on a merged line apart from edges that keep their drawn line', () => {
+    // A 0.95 mm half-wide section under the 1 mm feed: x = 0.95 and 1 are closer than edge_cell / 4
+    // and share one line between them, so neither keeps its drawn line.
+    const json = graded();
+    json.geometry.top.push({ id: 'narrow', op: 'add', polygon: rect('-0.95 mm', '-patch / 2 - 2 mm', '0.95 mm', '-patch / 2 - 1 mm') });
+    const { model, warnings } = rasterise(parseProject(json));
+    expect(hasLine(model.mesh!.x, 1) || hasLine(model.mesh!.x, 0.95)).toBe(false);
+    const merged = warnings.find((w) => /along x are not corrected and sit on a line merged/.test(w));
+    expect(merged).toMatch(/x = 1 mm/);
+    expect(merged).toMatch(/x = 0.95 mm/);
+    expect(warnings.some((w) => /along x keep their drawn line.*x = (1|0.95) mm \(/.test(w))).toBe(false);
   });
 
   // These end the layout passes on a phase whose lines cannot all be settled; an earlier pass with
