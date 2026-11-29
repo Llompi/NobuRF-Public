@@ -1,7 +1,8 @@
 /**
  * The Line view, for a two-port project whose ports sit at the two ends of a
  * straight strip: Z0, eps_eff and loss from the fields along the strip, and
- * a step TDR from each port.
+ * a step TDR from each port. The 2D FEM cross-section under the chart
+ * (cross_section_view.ts) needs no solve and also shows for a pair.
  */
 import { escapeHtml, withMinus } from '../ui/format';
 import { LineChart, type Trace } from './line_chart';
@@ -40,6 +41,12 @@ export function analyseLine(r: WorkbenchResult): LineAnalysis {
 
 /** Above this the field is not one uniform line (a bend, an off-centre port, a second conductor). */
 const MAX_RESIDUAL = 0.1;
+
+/** The field fit when it reads as one uniform line, else null: what the view shows and the cross-section compares with. */
+export function trustedFit(analysis: LineAnalysis): LineFromFields[] | null {
+  if (!analysis.ok || !analysis.fit) return null;
+  return Math.max(...analysis.fit.map((f) => f.residual)) <= MAX_RESIDUAL ? analysis.fit : null;
+}
 /**
  * A step that comes back at least this much of itself reads as an open end:
  * 19 times the reference impedance. The chart stops there and labels it
@@ -59,11 +66,19 @@ const facts = (rows: Array<[string, string]>) => rows.map(([k, v]) => `<dt>${esc
 export class LineView {
   private readonly chart: LineChart;
 
-  constructor(canvas: HTMLCanvasElement, private readonly factsEl: HTMLElement, private readonly notesEl: HTMLElement) {
+  constructor(canvas: HTMLCanvasElement, private readonly factsEl: HTMLElement, private readonly notesEl: HTMLElement, private readonly fdtdOnly: HTMLElement[]) {
     this.chart = new LineChart(canvas);
   }
 
+  /** No FDTD line result to show (no solve yet, or not a two-port line): the chart and its export go, the cross-section stays. */
+  showWithoutFdtd(reason: string): void {
+    for (const el of this.fdtdOnly) el.hidden = true;
+    this.factsEl.innerHTML = '';
+    this.notesEl.innerHTML = `<p class="note">${escapeHtml(reason)}</p>`;
+  }
+
   show(r: WorkbenchResult, analysis: Extract<LineAnalysis, { ok: true }>): void {
+    for (const el of this.fdtdOnly) el.hidden = false;
     const zRef = r.z0[0];
     const fTop = r.s.fGHz[r.s.fGHz.length - 1];
     const lengthMm = Math.hypot(r.ports[1].xMm - r.ports[0].xMm, r.ports[1].yMm - r.ports[0].yMm);

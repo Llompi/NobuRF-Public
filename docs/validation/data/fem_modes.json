@@ -1,0 +1,1757 @@
+{
+  "generated": "2026-11-29T07:23:48.173Z",
+  "quick": false,
+  "refines": [
+    0,
+    1
+  ],
+  "laplaceFinesMm": [
+    0.01,
+    0.005,
+    0.0025
+  ],
+  "rows": [
+    {
+      "case": "WR-90 8 GHz",
+      "quantity": "beta TE10 rad/mm",
+      "kind": "exact",
+      "reference": 0.09605262557183016,
+      "fem": [
+        0.09606593543892208,
+        0.0960559530762493
+      ],
+      "errorPct": [
+        0.013856848797928647,
+        0.0034642513927475934
+      ],
+      "convergenceRatio": 3.9999547454719786,
+      "note": "mode 1 of 1 propagating"
+    },
+    {
+      "case": "WR-90 10 GHz",
+      "quantity": "beta TE10 rad/mm",
+      "kind": "exact",
+      "reference": 0.1582382563130197,
+      "fem": [
+        0.15824633592439685,
+        0.15824027617241737
+      ],
+      "errorPct": [
+        0.0051059785196207975,
+        0.0012764671734553906
+      ],
+      "convergenceRatio": 4.0000860388747315,
+      "note": "mode 1 of 1 propagating"
+    },
+    {
+      "case": "WR-90 12 GHz",
+      "quantity": "beta TE10 rad/mm",
+      "kind": "exact",
+      "reference": 0.21063389501112909,
+      "fem": [
+        0.21063996486913603,
+        0.21063541243035025
+      ],
+      "errorPct": [
+        0.0028817099957345427,
+        0.0007204060016475711
+      ],
+      "convergenceRatio": 4.000119362059813,
+      "note": "mode 1 of 1 propagating"
+    },
+    {
+      "case": "WR-90 15 GHz",
+      "quantity": "beta TE10 rad/mm",
+      "kind": "exact",
+      "reference": 0.2827479888725656,
+      "fem": [
+        0.28275251065904505,
+        0.2827491192800179
+      ],
+      "errorPct": [
+        0.0015992285205997272,
+        0.00039979327768780045
+      ],
+      "convergenceRatio": 4.000138596248656,
+      "note": "mode 1 of 3 propagating"
+    },
+    {
+      "case": "WR-90 15 GHz",
+      "quantity": "beta TE20 rad/mm",
+      "kind": "exact",
+      "reference": 0.15260233226673137,
+      "fem": [
+        0.152736346825224,
+        0.1526358414766946
+      ],
+      "errorPct": [
+        0.08781946940259525,
+        0.021958517583242514
+      ],
+      "convergenceRatio": 3.9993350675736896,
+      "note": "mode 2 of 3 propagating"
+    },
+    {
+      "case": "WR-90 15 GHz",
+      "quantity": "beta TE01 rad/mm",
+      "kind": "exact",
+      "reference": 0.056751732584751226,
+      "fem": [
+        0.05732633423501652,
+        0.056895897306438716
+      ],
+      "errorPct": [
+        1.0124830099366608,
+        0.25402699639557036
+      ],
+      "convergenceRatio": 3.9857299590316937,
+      "note": "mode 3 of 3 propagating"
+    },
+    {
+      "case": "WR-90 16 GHz",
+      "quantity": "beta TE20 rad/mm",
+      "kind": "exact",
+      "reference": 0.1921052511436603,
+      "fem": [
+        0.1922117253063399,
+        0.19213187087784758
+      ],
+      "errorPct": [
+        0.05542491006659871,
+        0.013856848799705763
+      ],
+      "convergenceRatio": 3.999820656755351,
+      "note": "mode 2 of 3 propagating"
+    },
+    {
+      "case": "WR-90 16 GHz",
+      "quantity": "beta TE01 rad/mm",
+      "kind": "exact",
+      "reference": 0.12976022061900958,
+      "fem": [
+        0.13001255439590675,
+        0.12982333701622964
+      ],
+      "errorPct": [
+        0.19446158128696386,
+        0.04864079062055628
+      ],
+      "convergenceRatio": 3.997911604767001,
+      "note": "mode 3 of 3 propagating"
+    },
+    {
+      "case": "WR-90 18 GHz",
+      "quantity": "beta TE11 rad/mm",
+      "kind": "exact",
+      "reference": 0.16679582811555002,
+      "fem": [
+        0.1668449601354294,
+        0.16680806636770176
+      ],
+      "errorPct": [
+        0.029456384152094228,
+        0.007337265140266859
+      ],
+      "convergenceRatio": 4.014627192690339,
+      "note": "mode 4 of 5 propagating"
+    },
+    {
+      "case": "WR-90 18 GHz",
+      "quantity": "beta TM11 rad/mm",
+      "kind": "exact",
+      "reference": 0.16679582811555002,
+      "fem": [
+        0.16585508905679008,
+        0.166561325643524
+      ],
+      "errorPct": [
+        -0.564006347993445,
+        -0.14059252840758837
+      ],
+      "convergenceRatio": 4.011638131710299,
+      "note": "mode 5 of 5 propagating"
+    },
+    {
+      "case": "WR-90 + slab eps 2.55, x in [0, a/2], 10 GHz",
+      "quantity": "beta LSE10 rad/mm",
+      "kind": "exact",
+      "reference": 0.2681851714588302,
+      "fem": [
+        0.26817370800107776,
+        0.26818202716725953
+      ],
+      "errorPct": [
+        -0.004274456223690275,
+        -0.0011724330445129281
+      ],
+      "convergenceRatio": 3.645799855006681
+    },
+    {
+      "case": "WR-90 + centred slab eps 2.55, width a/2, 10 GHz",
+      "quantity": "beta LSE10 rad/mm",
+      "kind": "exact",
+      "reference": 0.2888666304434195,
+      "fem": [
+        0.2888379453307773,
+        0.28885905487781927
+      ],
+      "errorPct": [
+        -0.009930227177216377,
+        -0.002622513229924302
+      ],
+      "convergenceRatio": 3.7865308223833094
+    },
+    {
+      "case": "stripline W 0.5, b 2, eps 2.2, 1 GHz",
+      "quantity": "eps_eff",
+      "kind": "exact",
+      "reference": 2.2,
+      "fem": [
+        2.1999999970458703,
+        2.2000000227355847
+      ],
+      "errorPct": [
+        -1.34278628620295e-7,
+        0.000001033435660279348
+      ],
+      "convergenceRatio": 0.12993419308174264
+    },
+    {
+      "case": "stripline W 0.5, b 2, eps 2.2, 1 GHz",
+      "quantity": "Z_PI ohm",
+      "kind": "exact",
+      "reference": 94.33208918512634,
+      "fem": [
+        93.99668040316632,
+        94.2192792196801
+      ],
+      "errorPct": [
+        -0.35556170212850274,
+        -0.11958811303844093
+      ],
+      "convergenceRatio": 2.973219437070718
+    },
+    {
+      "case": "stripline W 0.5, b 2, eps 2.2, 1 GHz",
+      "quantity": "Z_PV ohm",
+      "kind": "exact",
+      "reference": 94.33208918512634,
+      "fem": [
+        93.99668040256405,
+        94.21927922038621
+      ],
+      "errorPct": [
+        -0.3555617027669602,
+        -0.11958811228990567
+      ],
+      "convergenceRatio": 2.9732194610197293
+    },
+    {
+      "case": "stripline W 0.5, b 2, eps 2.2, 1 GHz",
+      "quantity": "Z_VI ohm",
+      "kind": "exact",
+      "reference": 94.33208918512634,
+      "fem": [
+        93.99668040286518,
+        94.21927922003316
+      ],
+      "errorPct": [
+        -0.355561702447739,
+        -0.1195881126641733
+      ],
+      "convergenceRatio": 2.9732194490452866
+    },
+    {
+      "case": "stripline W 0.5, b 2, eps 2.2, 1 GHz",
+      "quantity": "Z_PI ohm vs FD Laplace (boxed)",
+      "kind": "exact",
+      "reference": 94.28965210546443,
+      "referenceUncertainty": 0.20605376884956123,
+      "fem": [
+        93.99668040316632,
+        94.2192792196801
+      ],
+      "errorPct": [
+        -0.31071458612490205,
+        -0.07463479206139179
+      ],
+      "convergenceRatio": 4.163133272607229,
+      "note": "FD Laplace of the 20 x 2 mm box; Cohn (infinite width) 94.3321 ohm"
+    },
+    {
+      "case": "stripline W 1, b 2, eps 2.2, 1 GHz",
+      "quantity": "eps_eff",
+      "kind": "exact",
+      "reference": 2.2,
+      "fem": [
+        2.1999999978059526,
+        2.1999999986535683
+      ],
+      "errorPct": [
+        -9.972943682999935e-8,
+        -6.120144794992526e-8
+      ],
+      "convergenceRatio": 1.6295274077763244
+    },
+    {
+      "case": "stripline W 1, b 2, eps 2.2, 1 GHz",
+      "quantity": "Z_PI ohm",
+      "kind": "exact",
+      "reference": 67.71154450612927,
+      "fem": [
+        67.47809948831448,
+        67.62503556672637
+      ],
+      "errorPct": [
+        -0.34476398303638756,
+        -0.12776098970105954
+      ],
+      "convergenceRatio": 2.698507453981694
+    },
+    {
+      "case": "stripline W 1, b 2, eps 2.2, 1 GHz",
+      "quantity": "Z_PV ohm",
+      "kind": "exact",
+      "reference": 67.71154450612927,
+      "fem": [
+        67.47809948807213,
+        67.62503556669625
+      ],
+      "errorPct": [
+        -0.34476398339430575,
+        -0.1277609897455317
+      ],
+      "convergenceRatio": 2.69850745584384
+    },
+    {
+      "case": "stripline W 1, b 2, eps 2.2, 1 GHz",
+      "quantity": "Z_VI ohm",
+      "kind": "exact",
+      "reference": 67.71154450612927,
+      "fem": [
+        67.47809948819331,
+        67.6250355667113
+      ],
+      "errorPct": [
+        -0.3447639832153467,
+        -0.12776098972330613
+      ],
+      "convergenceRatio": 2.698507454912545
+    },
+    {
+      "case": "stripline W 1, b 2, eps 2.2, 1 GHz",
+      "quantity": "Z_PI ohm vs FD Laplace (boxed)",
+      "kind": "exact",
+      "reference": 67.68748366159357,
+      "referenceUncertainty": 0.09770470351843667,
+      "fem": [
+        67.47809948831448,
+        67.62503556672637
+      ],
+      "errorPct": [
+        -0.3093395735109842,
+        -0.0922594422026665
+      ],
+      "convergenceRatio": 3.352931321993659,
+      "note": "FD Laplace of the 20 x 2 mm box; Cohn (infinite width) 67.7115 ohm"
+    },
+    {
+      "case": "stripline W 2, b 2, eps 2.2, 1 GHz",
+      "quantity": "eps_eff",
+      "kind": "exact",
+      "reference": 2.2,
+      "fem": [
+        2.199999998952749,
+        2.199999997706432
+      ],
+      "errorPct": [
+        -4.7602326121291706e-8,
+        -1.0425309100851749e-7
+      ],
+      "convergenceRatio": 0.45660349885839446
+    },
+    {
+      "case": "stripline W 2, b 2, eps 2.2, 1 GHz",
+      "quantity": "Z_PI ohm",
+      "kind": "exact",
+      "reference": 44.06140508475308,
+      "fem": [
+        43.91313797643181,
+        44.00142224096001
+      ],
+      "errorPct": [
+        -0.3365010898678236,
+        -0.13613465952275963
+      ],
+      "convergenceRatio": 2.4718252577813646
+    },
+    {
+      "case": "stripline W 2, b 2, eps 2.2, 1 GHz",
+      "quantity": "Z_PV ohm",
+      "kind": "exact",
+      "reference": 44.06140508475308,
+      "fem": [
+        43.91313797655409,
+        44.00142224079439
+      ],
+      "errorPct": [
+        -0.33650108959030794,
+        -0.13613465989864507
+      ],
+      "convergenceRatio": 2.4718252489177965
+    },
+    {
+      "case": "stripline W 2, b 2, eps 2.2, 1 GHz",
+      "quantity": "Z_VI ohm",
+      "kind": "exact",
+      "reference": 44.06140508475308,
+      "fem": [
+        43.913137976492955,
+        44.0014222408772
+      ],
+      "errorPct": [
+        -0.3365010897290577,
+        -0.1361346597107104
+      ],
+      "convergenceRatio": 2.4718252533493748
+    },
+    {
+      "case": "stripline W 2, b 2, eps 2.2, 1 GHz",
+      "quantity": "Z_PI ohm vs FD Laplace (boxed)",
+      "kind": "exact",
+      "reference": 44.044919687084864,
+      "referenceUncertainty": 0.03512654765660157,
+      "fem": [
+        43.91313797643181,
+        44.00142224096001
+      ],
+      "errorPct": [
+        -0.29919843557279346,
+        -0.09875701087407718
+      ],
+      "convergenceRatio": 3.029642482337731,
+      "note": "FD Laplace of the 20 x 2 mm box; Cohn (infinite width) 44.0614 ohm"
+    },
+    {
+      "case": "stripline W 1, b 2, eps 2.2, tan_d 0.002, 1 GHz",
+      "quantity": "alpha_d dB/mm",
+      "kind": "exact",
+      "reference": 0.0002700129512035284,
+      "fem": [
+        0.00027001295134810216,
+        0.00027001295120420647
+      ],
+      "errorPct": [
+        5.35432656831091e-8,
+        2.5112130201537304e-10
+      ],
+      "convergenceRatio": 213.21674128557726
+    },
+    {
+      "case": "stripline W 1, b 2, eps 2.2, tan_d 0.002, 1 GHz",
+      "quantity": "eps_eff",
+      "kind": "exact",
+      "reference": 2.2,
+      "fem": [
+        2.2000021979024504,
+        2.200002200047581
+      ],
+      "errorPct": [
+        0.00009990465683012478,
+        0.00010000216277283867
+      ],
+      "convergenceRatio": 0.9990249616607254
+    },
+    {
+      "case": "stripline W 1, b 2, eps 2.2, tan_d 0.002, 1 GHz",
+      "quantity": "Z_PI ohm",
+      "kind": "exact",
+      "reference": 67.71154450612927,
+      "fem": [
+        67.4779982699455,
+        67.6249341080073
+      ],
+      "errorPct": [
+        -0.34491346769180437,
+        -0.12791082931823622
+      ],
+      "convergenceRatio": 2.6965149825874057,
+      "note": "lossy: Re Z"
+    },
+    {
+      "case": "microstrip W 3, h 1.6, FR-4, 0.1 GHz",
+      "quantity": "eps_eff",
+      "kind": "exact",
+      "reference": 3.304606415224006,
+      "referenceUncertainty": 0.00006837937978998454,
+      "fem": [
+        3.3043995309927015,
+        3.3045717311315648
+      ],
+      "errorPct": [
+        -0.0062604802300041985,
+        -0.001049568029688561
+      ],
+      "convergenceRatio": 5.964816050906081
+    },
+    {
+      "case": "microstrip W 3, h 1.6, FR-4, 0.1 GHz",
+      "quantity": "Z_PI ohm",
+      "kind": "exact",
+      "reference": 50.3470565919949,
+      "referenceUncertainty": 0.014877998990606045,
+      "fem": [
+        50.21432341458613,
+        50.320123754223346
+      ],
+      "errorPct": [
+        -0.26363641967079987,
+        -0.05349436410913472
+      ],
+      "convergenceRatio": 4.928302711159459
+    },
+    {
+      "case": "microstrip W 3, h 1.6, FR-4, 0.1 GHz",
+      "quantity": "Z_PV ohm",
+      "kind": "exact",
+      "reference": 50.3470565919949,
+      "referenceUncertainty": 0.014877998990606045,
+      "fem": [
+        50.22065399386217,
+        50.32645646568565
+      ],
+      "errorPct": [
+        -0.25106253808852397,
+        -0.040916247549857454
+      ],
+      "convergenceRatio": 6.136010829991145
+    },
+    {
+      "case": "microstrip W 3, h 1.6, FR-4, 0.1 GHz",
+      "quantity": "Z_VI ohm",
+      "kind": "exact",
+      "reference": 50.3470565919949,
+      "referenceUncertainty": 0.014877998990606045,
+      "fem": [
+        50.21748860446748,
+        50.32329001034049
+      ],
+      "errorPct": [
+        -0.2573496770176971,
+        -0.047205503684172555
+      ],
+      "convergenceRatio": 5.45168797984849
+    },
+    {
+      "case": "microstrip W 3, h 1.6, FR-4, 1 GHz",
+      "quantity": "eps_eff vs Kirschning-Jansen",
+      "kind": "comparison",
+      "reference": 3.319943341715601,
+      "fem": [
+        3.317687627587181,
+        3.317831734664863
+      ],
+      "errorPct": [
+        -0.06794435616043364,
+        -0.06360370745504011
+      ],
+      "convergenceRatio": 1.0682452152409798,
+      "note": "KJ dispersing the boxed Laplace static value (KJ with Hammerstad-Jensen static: 3.3405); open-line fit, ~0.6 %"
+    },
+    {
+      "case": "microstrip W 3, h 1.6, FR-4, 5 GHz",
+      "quantity": "eps_eff vs Kirschning-Jansen",
+      "kind": "comparison",
+      "reference": 3.4351435632606853,
+      "fem": [
+        3.458142539582815,
+        3.4580528006067985
+      ],
+      "errorPct": [
+        0.6695200913320408,
+        0.6669077121297229
+      ],
+      "convergenceRatio": 1.0039171524857247,
+      "note": "KJ dispersing the boxed Laplace static value (KJ with Hammerstad-Jensen static: 3.4535); open-line fit, ~0.6 %"
+    },
+    {
+      "case": "microstrip W 3, h 1.6, FR-4, 10 GHz",
+      "quantity": "eps_eff vs Kirschning-Jansen",
+      "kind": "comparison",
+      "reference": 3.607569657356158,
+      "fem": [
+        3.6311705045287908,
+        3.630788018827346
+      ],
+      "errorPct": [
+        0.6542035058008737,
+        0.6436011962747078
+      ],
+      "convergenceRatio": 1.0164734148841459,
+      "note": "KJ dispersing the boxed Laplace static value (KJ with Hammerstad-Jensen static: 3.6227); open-line fit, ~0.6 %; f h = 16 GHz mm is outside KJ's validated range"
+    },
+    {
+      "case": "microstrip W 3, h 1.6, FR-4, 20 GHz",
+      "quantity": "eps_eff vs Kirschning-Jansen",
+      "kind": "comparison",
+      "reference": 3.88614232772766,
+      "fem": [
+        3.8916071450724226,
+        3.8909989357085593
+      ],
+      "errorPct": [
+        0.14062319091534375,
+        0.12497246810152092
+      ],
+      "convergenceRatio": 1.1252333658090918,
+      "note": "KJ dispersing the boxed Laplace static value (KJ with Hammerstad-Jensen static: 3.8959); open-line fit, ~0.6 %; f h = 32 GHz mm is outside KJ's validated range"
+    },
+    {
+      "case": "microstrip W 0.5, h 1.6, FR-4, 0.1 GHz",
+      "quantity": "eps_eff",
+      "kind": "exact",
+      "reference": 2.9890824917926895,
+      "referenceUncertainty": 0.0001050374687610045,
+      "fem": [
+        2.988948236064527,
+        2.9887820338957933
+      ],
+      "errorPct": [
+        -0.0044915364005816034,
+        -0.010051843591507785
+      ],
+      "convergenceRatio": 0.4468370761733937
+    },
+    {
+      "case": "microstrip W 0.5, h 1.6, FR-4, 0.1 GHz",
+      "quantity": "Z_PI ohm",
+      "kind": "exact",
+      "reference": 111.98695069802248,
+      "referenceUncertainty": 0.11180660511961094,
+      "fem": [
+        111.62237363001202,
+        111.9707413815437
+      ],
+      "errorPct": [
+        -0.32555317002385326,
+        -0.014474290422004796
+      ],
+      "convergenceRatio": 22.491822433583707
+    },
+    {
+      "case": "microstrip W 0.5, h 1.6, FR-4, 0.1 GHz",
+      "quantity": "Z_PV ohm",
+      "kind": "exact",
+      "reference": 111.98695069802248,
+      "referenceUncertainty": 0.11180660511961094,
+      "fem": [
+        111.62827648630967,
+        111.97664156481196
+      ],
+      "errorPct": [
+        -0.3202821484799508,
+        -0.009205655789597774
+      ],
+      "convergenceRatio": 34.791888356488826
+    },
+    {
+      "case": "microstrip W 0.5, h 1.6, FR-4, 0.1 GHz",
+      "quantity": "Z_VI ohm",
+      "kind": "exact",
+      "reference": 111.98695069802248,
+      "referenceUncertainty": 0.11180660511961094,
+      "fem": [
+        111.62532501914224,
+        111.97369143431582
+      ],
+      "errorPct": [
+        -0.3229176940940051,
+        -0.011840007808063402
+      ],
+      "convergenceRatio": 27.273435907203407
+    },
+    {
+      "case": "microstrip W 0.5, h 1.6, FR-4, 1 GHz",
+      "quantity": "eps_eff vs Kirschning-Jansen",
+      "kind": "comparison",
+      "reference": 2.994588350733105,
+      "fem": [
+        2.994300872241396,
+        2.9941148928429913
+      ],
+      "errorPct": [
+        -0.009599933548084912,
+        -0.015810449873614973
+      ],
+      "convergenceRatio": 0.6071891454591444,
+      "note": "KJ dispersing the boxed Laplace static value (KJ with Hammerstad-Jensen static: 3.0017); open-line fit, ~0.6 %"
+    },
+    {
+      "case": "microstrip W 0.5, h 1.6, FR-4, 5 GHz",
+      "quantity": "eps_eff vs Kirschning-Jansen",
+      "kind": "comparison",
+      "reference": 3.0461543413209293,
+      "fem": [
+        3.0627343945851604,
+        3.0623734581052924
+      ],
+      "errorPct": [
+        0.5442945893884457,
+        0.5324456664703937
+      ],
+      "convergenceRatio": 1.022253769096477,
+      "note": "KJ dispersing the boxed Laplace static value (KJ with Hammerstad-Jensen static: 3.0531); open-line fit, ~0.6 %"
+    },
+    {
+      "case": "microstrip W 0.5, h 1.6, FR-4, 10 GHz",
+      "quantity": "eps_eff vs Kirschning-Jansen",
+      "kind": "comparison",
+      "reference": 3.1428290465329027,
+      "fem": [
+        3.166781615411123,
+        3.166117492323495
+      ],
+      "errorPct": [
+        0.7621340048592203,
+        0.7410026267984158
+      ],
+      "convergenceRatio": 1.028517278207373,
+      "note": "KJ dispersing the boxed Laplace static value (KJ with Hammerstad-Jensen static: 3.1492); open-line fit, ~0.6 %; f h = 16 GHz mm is outside KJ's validated range"
+    },
+    {
+      "case": "microstrip W 0.5, h 1.6, FR-4, 20 GHz",
+      "quantity": "eps_eff vs Kirschning-Jansen",
+      "kind": "comparison",
+      "reference": 3.3713436632413725,
+      "fem": [
+        3.386670897990583,
+        3.385543121023655
+      ],
+      "errorPct": [
+        0.4546328194401291,
+        0.4211809652365826
+      ],
+      "convergenceRatio": 1.0794239459154005,
+      "note": "KJ dispersing the boxed Laplace static value (KJ with Hammerstad-Jensen static: 3.3766); open-line fit, ~0.6 %; f h = 32 GHz mm is outside KJ's validated range"
+    },
+    {
+      "case": "coupled microstrip W 1, gap 0.5, h 1.6, FR-4, 0.1 GHz",
+      "quantity": "eps_eff (even)",
+      "kind": "exact",
+      "reference": 3.244956073389736,
+      "referenceUncertainty": 0.00012714526951418392,
+      "fem": [
+        3.244523174361076,
+        3.2447418569928086
+      ],
+      "errorPct": [
+        -0.013340674538245329,
+        -0.0066015191602710535
+      ],
+      "convergenceRatio": 2.0208491734041365
+    },
+    {
+      "case": "coupled microstrip W 1, gap 0.5, h 1.6, FR-4, 0.1 GHz",
+      "quantity": "Z_PI (even) ohm",
+      "kind": "exact",
+      "reference": 113.69002552448745,
+      "referenceUncertainty": 0.053477724043730746,
+      "fem": [
+        113.45406148236205,
+        113.66570555562909
+      ],
+      "errorPct": [
+        -0.20755034668769512,
+        -0.021391471016185302
+      ],
+      "convergenceRatio": 9.70248126137083
+    },
+    {
+      "case": "coupled microstrip W 1, gap 0.5, h 1.6, FR-4, 0.1 GHz",
+      "quantity": "Z_PV (even) ohm",
+      "kind": "exact",
+      "reference": 113.69002552448745,
+      "referenceUncertainty": 0.053477724043730746,
+      "fem": [
+        113.46626649939054,
+        113.67790382759114
+      ],
+      "errorPct": [
+        -0.19681500119701847,
+        -0.0106620583823376
+      ],
+      "convergenceRatio": 18.459381306995603
+    },
+    {
+      "case": "coupled microstrip W 1, gap 0.5, h 1.6, FR-4, 0.1 GHz",
+      "quantity": "Z_VI (even) ohm",
+      "kind": "exact",
+      "reference": 113.69002552448745,
+      "referenceUncertainty": 0.053477724043730746,
+      "fem": [
+        113.46015671348194,
+        113.67181753647776
+      ],
+      "errorPct": [
+        -0.20218907502664404,
+        -0.016015466550995158
+      ],
+      "convergenceRatio": 12.624613487396692
+    },
+    {
+      "case": "coupled microstrip W 1, gap 0.5, h 1.6, FR-4, 0.1 GHz",
+      "quantity": "eps_eff (odd)",
+      "kind": "exact",
+      "reference": 2.7535205384761987,
+      "referenceUncertainty": 0.00012957769732668822,
+      "fem": [
+        2.7533518961363623,
+        2.753407959945844
+      ],
+      "errorPct": [
+        -0.0061246080237957745,
+        -0.004088530620408828
+      ],
+      "convergenceRatio": 1.4979973473167607
+    },
+    {
+      "case": "coupled microstrip W 1, gap 0.5, h 1.6, FR-4, 0.1 GHz",
+      "quantity": "Z_PI (odd) ohm",
+      "kind": "exact",
+      "reference": 56.98149462394903,
+      "referenceUncertainty": 0.07299220602676115,
+      "fem": [
+        56.79839104220791,
+        56.98064912541542
+      ],
+      "errorPct": [
+        -0.3213386783718454,
+        -0.0014838124889392007
+      ],
+      "convergenceRatio": 216.56286139064318
+    },
+    {
+      "case": "coupled microstrip W 1, gap 0.5, h 1.6, FR-4, 0.1 GHz",
+      "quantity": "Z_PV (odd) ohm",
+      "kind": "exact",
+      "reference": 56.98149462394903,
+      "referenceUncertainty": 0.07299220602676115,
+      "fem": [
+        56.79903011654182,
+        56.981287797616275
+      ],
+      "errorPct": [
+        -0.3202171312131956,
+        -0.0003629710559932056
+      ],
+      "convergenceRatio": 882.2112009371616
+    },
+    {
+      "case": "coupled microstrip W 1, gap 0.5, h 1.6, FR-4, 0.1 GHz",
+      "quantity": "Z_VI (odd) ohm",
+      "kind": "exact",
+      "reference": 56.98149462394903,
+      "referenceUncertainty": 0.07299220602676115,
+      "fem": [
+        56.798707017747894,
+        56.98096121118905
+      ],
+      "errorPct": [
+        -0.32078415529015225,
+        -0.0009361157749642568
+      ],
+      "convergenceRatio": 342.6757286537561
+    }
+  ],
+  "runs": [
+    {
+      "case": "WR-90 8 GHz",
+      "refine": 0,
+      "seconds": 0.4624228529999964,
+      "unknowns": 3471,
+      "cells": {
+        "x": 45,
+        "y": 20
+      },
+      "betas": [
+        0.09606593543892208
+      ]
+    },
+    {
+      "case": "WR-90 8 GHz",
+      "refine": 1,
+      "seconds": 1.8654470449999936,
+      "unknowns": 14141,
+      "cells": {
+        "x": 90,
+        "y": 40
+      },
+      "betas": [
+        0.0960559530762493
+      ]
+    },
+    {
+      "case": "WR-90 10 GHz",
+      "refine": 0,
+      "seconds": 0.34310774899998797,
+      "unknowns": 3471,
+      "cells": {
+        "x": 45,
+        "y": 20
+      },
+      "betas": [
+        0.15824633592439685
+      ]
+    },
+    {
+      "case": "WR-90 10 GHz",
+      "refine": 1,
+      "seconds": 1.4209159749999962,
+      "unknowns": 14141,
+      "cells": {
+        "x": 90,
+        "y": 40
+      },
+      "betas": [
+        0.15824027617241737
+      ]
+    },
+    {
+      "case": "WR-90 12 GHz",
+      "refine": 0,
+      "seconds": 0.20946448500000406,
+      "unknowns": 3471,
+      "cells": {
+        "x": 45,
+        "y": 20
+      },
+      "betas": [
+        0.21063996486913603
+      ]
+    },
+    {
+      "case": "WR-90 12 GHz",
+      "refine": 1,
+      "seconds": 1.248384824000008,
+      "unknowns": 14141,
+      "cells": {
+        "x": 90,
+        "y": 40
+      },
+      "betas": [
+        0.21063541243035025
+      ]
+    },
+    {
+      "case": "WR-90 15 GHz",
+      "refine": 0,
+      "seconds": 0.3233054490000068,
+      "unknowns": 3471,
+      "cells": {
+        "x": 45,
+        "y": 20
+      },
+      "betas": [
+        0.28275251065904505,
+        0.152736346825224,
+        0.05732633423501652
+      ]
+    },
+    {
+      "case": "WR-90 15 GHz",
+      "refine": 1,
+      "seconds": 1.517912073000014,
+      "unknowns": 14141,
+      "cells": {
+        "x": 90,
+        "y": 40
+      },
+      "betas": [
+        0.2827491192800179,
+        0.1526358414766946,
+        0.056895897306438716
+      ]
+    },
+    {
+      "case": "WR-90 16 GHz",
+      "refine": 0,
+      "seconds": 0.314975821,
+      "unknowns": 3471,
+      "cells": {
+        "x": 45,
+        "y": 20
+      },
+      "betas": [
+        0.3058854981651097,
+        0.1922117253063399,
+        0.13001255439590675
+      ]
+    },
+    {
+      "case": "WR-90 16 GHz",
+      "refine": 1,
+      "seconds": 1.444862351000018,
+      "unknowns": 14141,
+      "cells": {
+        "x": 90,
+        "y": 40
+      },
+      "betas": [
+        0.30588236326625184,
+        0.19213187087784758,
+        0.12982333701622964
+      ]
+    },
+    {
+      "case": "WR-90 18 GHz",
+      "refine": 0,
+      "seconds": 0.1768346260000253,
+      "unknowns": 3471,
+      "cells": {
+        "x": 45,
+        "y": 20
+      },
+      "betas": [
+        0.3513337291077891,
+        0.2584855867670518,
+        0.21627000606097604,
+        0.1668449601354294,
+        0.16585508905679008
+      ]
+    },
+    {
+      "case": "WR-90 18 GHz",
+      "refine": 1,
+      "seconds": 1.1863084299999755,
+      "unknowns": 14141,
+      "cells": {
+        "x": 90,
+        "y": 40
+      },
+      "betas": [
+        0.35133099974015797,
+        0.2584262119601863,
+        0.21615630931133667,
+        0.16680806636770176,
+        0.166561325643524
+      ]
+    },
+    {
+      "case": "WR-90 + slab eps 2.55, x in [0, a/2], 10 GHz",
+      "refine": 0,
+      "seconds": 0.18655242200000793,
+      "unknowns": 3549,
+      "cells": {
+        "x": 46,
+        "y": 20
+      },
+      "betas": [
+        0.26817370800107776
+      ]
+    },
+    {
+      "case": "WR-90 + slab eps 2.55, x in [0, a/2], 10 GHz",
+      "refine": 1,
+      "seconds": 1.2740012129999814,
+      "unknowns": 14141,
+      "cells": {
+        "x": 90,
+        "y": 40
+      },
+      "betas": [
+        0.26818202716725953
+      ]
+    },
+    {
+      "case": "WR-90 + centred slab eps 2.55, width a/2, 10 GHz",
+      "refine": 0,
+      "seconds": 0.259938777000003,
+      "unknowns": 3627,
+      "cells": {
+        "x": 47,
+        "y": 20
+      },
+      "betas": [
+        0.2888379453307773
+      ]
+    },
+    {
+      "case": "WR-90 + centred slab eps 2.55, width a/2, 10 GHz",
+      "refine": 1,
+      "seconds": 1.2181771230000014,
+      "unknowns": 14299,
+      "cells": {
+        "x": 91,
+        "y": 40
+      },
+      "betas": [
+        0.28885905487781927
+      ]
+    },
+    {
+      "case": "stripline W 0.5, b 2, eps 2.2, 1 GHz",
+      "refine": 0,
+      "seconds": 5.706921369000018,
+      "unknowns": 51116,
+      "cells": {
+        "x": 259,
+        "y": 50
+      },
+      "betas": [
+        0.03108640534109888
+      ]
+    },
+    {
+      "case": "stripline W 0.5, b 2, eps 2.2, 1 GHz",
+      "refine": 1,
+      "seconds": 43.37680444499999,
+      "unknowns": 205036,
+      "cells": {
+        "x": 516,
+        "y": 100
+      },
+      "betas": [
+        0.031086405522599076
+      ]
+    },
+    {
+      "case": "stripline W 1, b 2, eps 2.2, 1 GHz",
+      "refine": 0,
+      "seconds": 4.294688892999984,
+      "unknowns": 42824,
+      "cells": {
+        "x": 247,
+        "y": 44
+      },
+      "betas": [
+        0.03108640534646893
+      ]
+    },
+    {
+      "case": "stripline W 1, b 2, eps 2.2, 1 GHz",
+      "refine": 1,
+      "seconds": 25.924704432999977,
+      "unknowns": 167960,
+      "cells": {
+        "x": 492,
+        "y": 86
+      },
+      "betas": [
+        0.031086405352457415
+      ]
+    },
+    {
+      "case": "stripline W 2, b 2, eps 2.2, 1 GHz",
+      "refine": 0,
+      "seconds": 3.0270667440000105,
+      "unknowns": 35100,
+      "cells": {
+        "x": 235,
+        "y": 38
+      },
+      "betas": [
+        0.031086405354571155
+      ]
+    },
+    {
+      "case": "stripline W 2, b 2, eps 2.2, 1 GHz",
+      "refine": 1,
+      "seconds": 17.406556415,
+      "unknowns": 137004,
+      "cells": {
+        "x": 467,
+        "y": 74
+      },
+      "betas": [
+        0.031086405345765813
+      ]
+    },
+    {
+      "case": "stripline W 1, b 2, eps 2.2, tan_d 0.002, 1 GHz",
+      "refine": 0,
+      "seconds": 4.7359503069999915,
+      "unknowns": 42824,
+      "cells": {
+        "x": 247,
+        "y": 44
+      },
+      "betas": [
+        0.0310864208903495
+      ]
+    },
+    {
+      "case": "stripline W 1, b 2, eps 2.2, tan_d 0.002, 1 GHz",
+      "refine": 1,
+      "seconds": 19.770180414000002,
+      "unknowns": 167960,
+      "cells": {
+        "x": 492,
+        "y": 86
+      },
+      "betas": [
+        0.03108642090550504
+      ]
+    },
+    {
+      "case": "microstrip W 3, h 1.6, FR-4, 0.1 GHz",
+      "refine": 0,
+      "seconds": 2.6308836209999864,
+      "unknowns": 26246,
+      "cells": {
+        "x": 113,
+        "y": 59
+      },
+      "betas": [
+        0.0038098286322027297
+      ]
+    },
+    {
+      "case": "microstrip W 3, h 1.6, FR-4, 0.1 GHz",
+      "refine": 1,
+      "seconds": 16.072258699,
+      "unknowns": 104926,
+      "cells": {
+        "x": 226,
+        "y": 117
+      },
+      "betas": [
+        0.003809927900536728
+      ]
+    },
+    {
+      "case": "microstrip W 3, h 1.6, FR-4, 1 GHz",
+      "refine": 0,
+      "seconds": 2.3856429280000158,
+      "unknowns": 26246,
+      "cells": {
+        "x": 113,
+        "y": 59
+      },
+      "betas": [
+        0.03817481244588956
+      ]
+    },
+    {
+      "case": "microstrip W 3, h 1.6, FR-4, 1 GHz",
+      "refine": 1,
+      "seconds": 16.568303743999977,
+      "unknowns": 104926,
+      "cells": {
+        "x": 226,
+        "y": 117
+      },
+      "betas": [
+        0.03817564151745133
+      ]
+    },
+    {
+      "case": "microstrip W 3, h 1.6, FR-4, 5 GHz",
+      "refine": 0,
+      "seconds": 2.3609192369999947,
+      "unknowns": 26246,
+      "cells": {
+        "x": 113,
+        "y": 59
+      },
+      "betas": [
+        0.1948725261149001,
+        0.060730901091393424,
+        0
+      ]
+    },
+    {
+      "case": "microstrip W 3, h 1.6, FR-4, 5 GHz",
+      "refine": 1,
+      "seconds": 15.357428736000031,
+      "unknowns": 104926,
+      "cells": {
+        "x": 226,
+        "y": 117
+      },
+      "betas": [
+        0.19486999762247967,
+        0.06070926454055699,
+        0
+      ]
+    },
+    {
+      "case": "microstrip W 3, h 1.6, FR-4, 10 GHz",
+      "refine": 0,
+      "seconds": 7.151672449000005,
+      "unknowns": 31036,
+      "cells": {
+        "x": 123,
+        "y": 64
+      },
+      "betas": [
+        0.3993764814211857,
+        0.19763742060195855,
+        0.1351041140853109
+      ]
+    },
+    {
+      "case": "microstrip W 3, h 1.6, FR-4, 10 GHz",
+      "refine": 1,
+      "seconds": 44.44725540999998,
+      "unknowns": 123054,
+      "cells": {
+        "x": 244,
+        "y": 127
+      },
+      "betas": [
+        0.39935544690679803,
+        0.19763573013591135,
+        0.1350410396096028
+      ]
+    },
+    {
+      "case": "microstrip W 3, h 1.6, FR-4, 20 GHz",
+      "refine": 0,
+      "seconds": 7.5632103740000165,
+      "unknowns": 53494,
+      "cells": {
+        "x": 159,
+        "y": 85
+      },
+      "betas": [
+        0.8269012665698032,
+        0.5393402939676403,
+        0.4976227515679627
+      ]
+    },
+    {
+      "case": "microstrip W 3, h 1.6, FR-4, 20 GHz",
+      "refine": 1,
+      "seconds": 49.38070500300004,
+      "unknowns": 213838,
+      "cells": {
+        "x": 318,
+        "y": 169
+      },
+      "betas": [
+        0.8268366468989986,
+        0.5386880153288538,
+        0.4976699837852554
+      ]
+    },
+    {
+      "case": "microstrip W 0.5, h 1.6, FR-4, 0.1 GHz",
+      "refine": 0,
+      "seconds": 3.672894801000017,
+      "unknowns": 33350,
+      "cells": {
+        "x": 119,
+        "y": 71
+      },
+      "betas": [
+        0.0036234173733757312
+      ]
+    },
+    {
+      "case": "microstrip W 0.5, h 1.6, FR-4, 0.1 GHz",
+      "refine": 1,
+      "seconds": 26.77717742100003,
+      "unknowns": 132392,
+      "cells": {
+        "x": 238,
+        "y": 140
+      },
+      "betas": [
+        0.0036233166308820438
+      ]
+    },
+    {
+      "case": "microstrip W 0.5, h 1.6, FR-4, 1 GHz",
+      "refine": 0,
+      "seconds": 3.3450395530000097,
+      "unknowns": 33350,
+      "cells": {
+        "x": 119,
+        "y": 71
+      },
+      "betas": [
+        0.0362666034682981
+      ]
+    },
+    {
+      "case": "microstrip W 0.5, h 1.6, FR-4, 1 GHz",
+      "refine": 1,
+      "seconds": 29.51622454799997,
+      "unknowns": 132392,
+      "cells": {
+        "x": 238,
+        "y": 140
+      },
+      "betas": [
+        0.03626547717102226
+      ]
+    },
+    {
+      "case": "microstrip W 0.5, h 1.6, FR-4, 5 GHz",
+      "refine": 0,
+      "seconds": 3.4583608129999486,
+      "unknowns": 33350,
+      "cells": {
+        "x": 119,
+        "y": 71
+      },
+      "betas": [
+        0.18339345721112998,
+        0.049578306914731314,
+        0
+      ]
+    },
+    {
+      "case": "microstrip W 0.5, h 1.6, FR-4, 5 GHz",
+      "refine": 1,
+      "seconds": 27.95702382599999,
+      "unknowns": 132392,
+      "cells": {
+        "x": 238,
+        "y": 140
+      },
+      "betas": [
+        0.1833826506359182,
+        0.049545076601845706,
+        0
+      ]
+    },
+    {
+      "case": "microstrip W 0.5, h 1.6, FR-4, 10 GHz",
+      "refine": 0,
+      "seconds": 6.61387487,
+      "unknowns": 38136,
+      "cells": {
+        "x": 127,
+        "y": 76
+      },
+      "betas": [
+        0.37296512411725274,
+        0.19632441776712706,
+        0.1335109116651343
+      ]
+    },
+    {
+      "case": "microstrip W 0.5, h 1.6, FR-4, 10 GHz",
+      "refine": 1,
+      "seconds": 39.088102530999926,
+      "unknowns": 151460,
+      "cells": {
+        "x": 254,
+        "y": 150
+      },
+      "betas": [
+        0.3729260137889122,
+        0.19631960778046537,
+        0.13345461402125897
+      ]
+    },
+    {
+      "case": "microstrip W 0.5, h 1.6, FR-4, 20 GHz",
+      "refine": 0,
+      "seconds": 9.949047076000017,
+      "unknowns": 63430,
+      "cells": {
+        "x": 165,
+        "y": 97
+      },
+      "betas": [
+        0.7713929386633509,
+        0.4996241308515185,
+        0.49621720859062185
+      ]
+    },
+    {
+      "case": "microstrip W 0.5, h 1.6, FR-4, 20 GHz",
+      "refine": 1,
+      "seconds": 71.21545768300001,
+      "unknowns": 252264,
+      "cells": {
+        "x": 330,
+        "y": 192
+      },
+      "betas": [
+        0.7712644892727776,
+        0.4996788879784252,
+        0.49622260381458827
+      ]
+    },
+    {
+      "case": "coupled microstrip W 1, gap 0.5, h 1.6, FR-4, 0.1 GHz",
+      "refine": 0,
+      "seconds": 6.935724921000074,
+      "unknowns": 55815,
+      "cells": {
+        "x": 199,
+        "y": 71
+      },
+      "betas": [
+        0.0037751534190135125,
+        0.0034776832669618646
+      ]
+    },
+    {
+      "case": "coupled microstrip W 1, gap 0.5, h 1.6, FR-4, 0.1 GHz",
+      "refine": 1,
+      "seconds": 61.08505814799992,
+      "unknowns": 220371,
+      "cells": {
+        "x": 396,
+        "y": 140
+      },
+      "betas": [
+        0.0037752806405696795,
+        0.003477718673111709
+      ]
+    }
+  ],
+  "laplace": [
+    {
+      "geometry": {
+        "widthMm": 0.5,
+        "substrateMm": 1,
+        "epsR": 1,
+        "boxWidthMm": 20,
+        "boxHeightMm": 2
+      },
+      "mode": "single",
+      "result": {
+        "epsEff": 1,
+        "z0Ohm": 139.85415505866433,
+        "levels": [
+          [
+            0.01,
+            1,
+            138.92657034844726
+          ],
+          [
+            0.005,
+            1,
+            139.3217125241187
+          ],
+          [
+            0.0025,
+            1,
+            139.54852792890384
+          ]
+        ],
+        "epsEffUncertainty": 0,
+        "z0Uncertainty": 0.3056271297604951,
+        "observedOrder": 0.8008532130494159
+      },
+      "seconds": 4.1316662630000005
+    },
+    {
+      "geometry": {
+        "widthMm": 1,
+        "substrateMm": 1,
+        "epsR": 1,
+        "boxWidthMm": 20,
+        "boxHeightMm": 2
+      },
+      "mode": "single",
+      "result": {
+        "epsEff": 1,
+        "z0Ohm": 100.39676278528454,
+        "levels": [
+          [
+            0.01,
+            1,
+            99.95323809741379
+          ],
+          [
+            0.005,
+            1,
+            100.14323690152823
+          ],
+          [
+            0.0025,
+            1,
+            100.25184329040142
+          ]
+        ],
+        "epsEffUncertainty": 0,
+        "z0Uncertainty": 0.14491949488311207,
+        "observedOrder": 0.8068813644767021
+      },
+      "seconds": 3.241315499
+    },
+    {
+      "geometry": {
+        "widthMm": 2,
+        "substrateMm": 1,
+        "epsR": 1,
+        "boxWidthMm": 20,
+        "boxHeightMm": 2
+      },
+      "mode": "single",
+      "result": {
+        "epsEff": 1,
+        "z0Ohm": 65.32917334952175,
+        "levels": [
+          [
+            0.01,
+            1,
+            65.15347584298019
+          ],
+          [
+            0.005,
+            1,
+            65.23349664605318
+          ],
+          [
+            0.0025,
+            1,
+            65.2770722596042
+          ]
+        ],
+        "epsEffUncertainty": 0,
+        "z0Uncertainty": 0.052101089917556465,
+        "observedOrder": 0.8768541295078748
+      },
+      "seconds": 2.5983787549999997
+    },
+    {
+      "geometry": {
+        "widthMm": 3,
+        "substrateMm": 1.6,
+        "epsR": 4.4,
+        "boxWidthMm": 35,
+        "boxHeightMm": 19.200000000000003
+      },
+      "mode": "single",
+      "result": {
+        "epsEff": 3.304606415224006,
+        "z0Ohm": 50.3470565919949,
+        "levels": [
+          [
+            0.01,
+            3.3051544868471434,
+            50.2756569504258
+          ],
+          [
+            0.005,
+            3.30480000447389,
+            50.314463896567936
+          ],
+          [
+            0.0025,
+            3.304674794603796,
+            50.33217859300429
+          ]
+        ],
+        "epsEffUncertainty": 0.00006837937978998454,
+        "z0Uncertainty": 0.014877998990606045,
+        "observedOrder": 1.1313681634690784
+      },
+      "seconds": 26.233422295
+    },
+    {
+      "geometry": {
+        "widthMm": 0.5,
+        "substrateMm": 1.6,
+        "epsR": 4.4,
+        "boxWidthMm": 32.5,
+        "boxHeightMm": 19.200000000000003
+      },
+      "mode": "single",
+      "result": {
+        "epsEff": 2.9890824917926895,
+        "z0Ohm": 111.98695069802248,
+        "levels": [
+          [
+            0.01,
+            2.990127338905272,
+            111.47670901929045
+          ],
+          [
+            0.005,
+            2.9894137742944125,
+            111.74810265032362
+          ],
+          [
+            0.0025,
+            2.9891875292614505,
+            111.87514409290287
+          ]
+        ],
+        "epsEffUncertainty": 0.0001050374687610045,
+        "z0Uncertainty": 0.11180660511961094,
+        "observedOrder": 1.0950876647549683
+      },
+      "seconds": 23.808987103
+    },
+    {
+      "geometry": {
+        "widthMm": 1,
+        "gapMm": 0.5,
+        "substrateMm": 1.6,
+        "epsR": 4.4,
+        "boxWidthMm": 34.5,
+        "boxHeightMm": 19.200000000000003
+      },
+      "mode": "even",
+      "result": {
+        "epsEff": 3.244956073389736,
+        "z0Ohm": 113.69002552448745,
+        "levels": [
+          [
+            0.01,
+            3.2458391294823628,
+            113.45331610277542
+          ],
+          [
+            0.005,
+            3.245291150104673,
+            113.57751471997132
+          ],
+          [
+            0.0025,
+            3.24508321865925,
+            113.63654780044372
+          ]
+        ],
+        "epsEffUncertainty": 0.00012714526951418392,
+        "z0Uncertainty": 0.053477724043730746,
+        "observedOrder": 1.0730535791765696
+      },
+      "seconds": 38.765402607000006
+    },
+    {
+      "geometry": {
+        "widthMm": 1,
+        "gapMm": 0.5,
+        "substrateMm": 1.6,
+        "epsR": 4.4,
+        "boxWidthMm": 34.5,
+        "boxHeightMm": 19.200000000000003
+      },
+      "mode": "odd",
+      "result": {
+        "epsEff": 2.7535205384761987,
+        "z0Ohm": 56.98149462394903,
+        "levels": [
+          [
+            0.01,
+            2.753273801275343,
+            56.660576733917544
+          ],
+          [
+            0.005,
+            2.7532613830815453,
+            56.828443963228956
+          ],
+          [
+            0.0025,
+            2.753390960778872,
+            56.90850241792227
+          ]
+        ],
+        "epsEffUncertainty": 0.00012957769732668822,
+        "z0Uncertainty": 0.07299220602676115,
+        "observedOrder": 1.068194943984811
+      },
+      "seconds": 27.339337197
+    }
+  ]
+}
