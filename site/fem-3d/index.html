@@ -281,6 +281,7 @@
         </thead>
         <tbody>
           <tr><th scope="row">FEM, 2.5&nbsp;mm port, 428k unknowns</th><td>4.675&nbsp;GHz</td><td>5.35&nbsp;GHz, −5.4&nbsp;dB</td></tr>
+          <tr><th scope="row">FEM, 2.5&nbsp;mm port, 806k unknowns, refined at the peak</th><td>4.730&nbsp;GHz</td><td>outside its band</td></tr>
           <tr><th scope="row">openEMS, 2.5&nbsp;mm port, 0.25&nbsp;mm mesh, edge rule</th><td>4.73&nbsp;GHz</td><td>5.48&nbsp;GHz, −5.6&nbsp;dB</td></tr>
           <tr><th scope="row">openEMS, 2.5&nbsp;mm port, 0.5&nbsp;mm mesh, edge rule</th><td>4.74&nbsp;GHz</td><td>5.46&nbsp;GHz, −5.6&nbsp;dB</td></tr>
           <tr><th scope="row">openEMS, 2.5&nbsp;mm port, 0.25&nbsp;mm mesh, lines on edges</th><td>4.67&nbsp;GHz</td><td>5.41&nbsp;GHz, −5.2&nbsp;dB</td></tr>
@@ -301,9 +302,15 @@
       The FEM run above isn't as converged as it looked. It refined its mesh at 6&nbsp;GHz, the middle of its
       4.5 to 7.5&nbsp;GHz band, where S changes little from one mesh to the next, so it stopped early. Refined at
       5.05&nbsp;GHz instead, in a 4.5 to 5.6&nbsp;GHz band, S still changes by 0.10 between the last two passes,
-      and at 468k unknowns the peak has moved up to 4.700&nbsp;GHz, 0.6&nbsp;% below openEMS. A larger run to see
-      where it settles is next. Until then, read the FEM's patch frequencies as up to 1 to 2.5&nbsp;% low, and set the
-      band close to the frequencies you care about, since the mesh adapts at its middle.
+      and at 468k unknowns the peak has moved up to 4.700&nbsp;GHz.
+    </p>
+    <p>
+      With its factorization stored in single precision, which halves the memory, a run refined at the peak
+      (4.55 to 4.95&nbsp;GHz) reached 806k unknowns in 74 minutes on a 4-core cloud machine. The peak went from
+      4.683&nbsp;GHz at 474k unknowns to 4.730&nbsp;GHz, where openEMS has it. S still changed by 0.07 on that pass,
+      so the FEM hasn't settled, and the next pass, 1.6M unknowns, needs more memory than that machine has. On meshes
+      under 500k unknowns, read the FEM's patch frequencies as up to 1 to 2.5&nbsp;% low, and set the band close to
+      the frequencies you care about, since the mesh adapts at its middle.
     </p>
   </section>
 
@@ -389,8 +396,9 @@
         </thead>
         <tbody>
           <tr><th scope="row">First pass</th><td>244k</td><td>2&nbsp;min</td><td></td></tr>
-          <tr><th scope="row">2.5&nbsp;mm port, converged</th><td>428k</td><td>6&nbsp;min</td><td>59&nbsp;min, 12 frequencies</td></tr>
+          <tr><th scope="row">2.5&nbsp;mm port, adapted at 6&nbsp;GHz</th><td>428k</td><td>6&nbsp;min</td><td>59&nbsp;min, 12 frequencies</td></tr>
           <tr><th scope="row">Line port, third pass</th><td>571k</td><td>10&nbsp;min</td><td>96&nbsp;min, 12 frequencies</td></tr>
+          <tr><th scope="row">2.5&nbsp;mm port, fourth pass, single-precision factorization</th><td>806k</td><td>23&nbsp;min</td><td>74&nbsp;min, 8 frequencies</td></tr>
         </tbody>
       </table>
     </div>
@@ -438,6 +446,7 @@
           <tr><th scope="row"><code>--order</code></th><td>2</td><td>Element order, 1 or 2</td></tr>
           <tr><th scope="row"><code>--threads</code></th><td>all</td><td>CPU threads for the factorization</td></tr>
           <tr><th scope="row"><code>--gpu</code></th><td>off</td><td>Run the factorization's large blocks on the GPU</td></tr>
+          <tr><th scope="row"><code>--float32-factor</code></th><td>off</td><td>Store the factorization in single precision: half the memory, so larger meshes fit under <code>--memory-gb</code></td></tr>
         </tbody>
       </table>
     </div>

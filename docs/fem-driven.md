@@ -34,7 +34,10 @@ It writes `s11.s1p` (or `sparams.s<N>p`) and `fem_result.json` into
 5. **Solver.** A supernodal sparse LDLᵀ factorization on all CPU threads
    (`--threads`). With `--gpu`, its large dense blocks run on WebGPU in
    float32, and GMRES brings the answer back to double precision. If there
-   is no GPU adapter, it falls back to the CPU and says so.
+   is no GPU adapter, it falls back to the CPU and says so. With
+   `--float32-factor`, the factorization is stored in float32 (half the
+   memory, so about 1.6 times the unknowns fit under `--memory-gb`), and
+   GMRES again restores double precision.
 
 ## Ports: give them a width
 
@@ -70,6 +73,7 @@ model:
 | | Re Z_in peak at the port | S11 dip |
 | --- | --- | --- |
 | FEM, 2.5 mm port (428k unknowns, 59 min on 4 cores) | 4.675 GHz | 5.35 GHz, −5.4 dB |
+| FEM, 2.5 mm port (806k unknowns, refined at the peak, 4.55-4.95 GHz) | 4.730 GHz | outside the band |
 | openEMS, feed-wide port, 0.25 mm mesh, edge rule | 4.73 GHz | 5.48 GHz, −5.6 dB |
 | openEMS, feed-wide port, 0.5 mm mesh, edge rule | 4.74 GHz | 5.46 GHz, −5.6 dB |
 | openEMS, feed-wide port, 0.25 mm mesh, lines on edges | 4.67 GHz | 5.41 GHz, −5.2 dB |
@@ -98,9 +102,17 @@ That FEM run was less converged than it looked. The mesh adapts at the
 middle of the band, here 6 GHz, where S changes little between meshes, so
 it stopped after two passes. With the band set to 4.5-5.6 GHz (adapting at
 5.05 GHz), S still changed by 0.10 between the last two passes, and at
-468k unknowns the peak moved up to 4.700 GHz, 0.6 % below openEMS. A larger
-run is next. Until then, read the FEM's patch frequencies as up to 1 to
-2.5 % low, and set the band close to the frequencies you care about.
+468k unknowns the peak moved up to 4.700 GHz.
+
+With `--float32-factor` (the factorization stored in single precision, half
+the memory), a run refined at the peak (band 4.55-4.95 GHz)
+reached 806k unknowns in 74 min on 4 cores
+with `--memory-gb 12`. The peak went from 4.683 GHz (474k) to 4.730 GHz,
+on openEMS's edge-rule value (docs/validation/data/fem_driven_patch_peak_806k.*).
+S still changed by 0.07 on that pass, so it has not settled; the next pass
+(1.6M unknowns) does not fit 15 GB. On meshes under 500k unknowns, read the
+FEM's patch frequencies as up to 1 to 2.5 % low, and set the band close to
+the frequencies you care about.
 
 The blind-graded validation set (`validation/fem`, frozen before any FEM
 result) checks the solver against exact answers. The straight WR-90 guide
@@ -114,8 +126,9 @@ These were measured in a 4-core cloud container, second order:
 | Model | Unknowns | One pass | Whole run |
 | --- | --- | --- | --- |
 | Patch, pass 0 | 244k | 2 min | |
-| Patch, 2.5 mm port, converged | 428k | 6 min | 59 min, 12 frequencies |
+| Patch, 2.5 mm port, adapted at 6 GHz | 428k | 6 min | 59 min, 12 frequencies |
 | Patch, line port, pass 2 | 571k | 10 min | 96 min, 12 frequencies |
+| Patch, 2.5 mm port, pass 3, `--float32-factor` | 806k | 23 min | 74 min, 8 frequencies |
 
 The pass times include meshing and assembly; the factorization is most of
 each. Peak memory was 5.4 GB at 320k unknowns. `--memory-gb` caps
