@@ -32,3 +32,4 @@ Accuracy: on the same patch antenna, with both on graded meshes with 0.25 mm cel
 ## Optional
 
 - [Videos](https://noburf.com/videos/): the hackathon video
+- [Privacy](https://noburf.com/privacy/): no data collected, and what stays in your browser

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · NobuRF</title>
+<meta name="description" content="NobuRF collects no data. The solver runs in your browser and your designs stay on your computer.">
+<link rel="canonical" href="https://noburf.com/privacy/">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/ibm-plex-sans-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/source-serif-4-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jost-800-latin.woff2" as="font" type="font/woff2" crossorigin media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+  /* One statement, set as large as the screen allows, then the plain facts behind it. */
+  .statement { padding-block: var(--space-5); }
+  .statement h1 { font-size: clamp(3.5rem, 1rem + 11vw, 10rem); line-height: 0.95; letter-spacing: -0.02em; margin: 0 0 var(--space-4); }
+  .statement p { max-width: 52ch; color: var(--ink-muted); }
+  .statement .actions { margin-bottom: 0; }
+  @media (prefers-color-scheme: dark) {
+    .statement h1 { letter-spacing: 0; }
+  }
+</style>
+</head>
+<body>
+<main id="main" class="page statement">
+  <h1>No data collected.</h1>
+  <p>NobuRF runs in your browser. Your designs never leave your computer, and there are no accounts, ads, analytics or cookies of our own. The app saves your latest design in this browser's storage so it's still there next time. Clearing the site's data in your browser removes it.</p>
+  <p>Cloudflare hosts the site. Like any web host, it sees standard request details such as your IP address, and handles them under <a href="https://www.cloudflare.com/privacypolicy/">its own privacy policy</a>.</p>
+  <p>The AI design features aren't part of this site. They run on your own computer with your own API key, and send your prompts only to the AI provider you choose.</p>
+  <div class="actions">
+    <a class="button primary" href="../">Back to NobuRF</a>
+  </div>
+</main>
+</body>
+</html>
