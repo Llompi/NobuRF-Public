@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How accurate the 3D finite-element solver is · NobuRF</title>
+<meta name="description" content="When to use NobuRF's driven 3D finite-element solver instead of the FDTD, how to run it, and how close it lands to exact answers and to openEMS on a patch antenna.">
+<meta property="og:title" content="How accurate the 3D finite-element solver is">
+<meta property="og:description" content="S-parameters from a tetrahedral mesh that refines itself, checked against exact waveguide answers and against openEMS on a 5.8 GHz patch.">
+<meta property="og:image" content="https://noburf.com/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Current on the copper of a patch antenna for the 5.8 GHz band, and the line: Maxwell's equations, solved in a browser tab.">
+<meta property="og:url" content="https://noburf.com/fem-3d/">
+<link rel="canonical" href="https://noburf.com/fem-3d/">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "How accurate the 3D finite-element solver is",
+ "description": "When to use NobuRF's driven 3D finite-element solver, how to run it, and how it compares with exact answers and openEMS.",
+ "url": "https://noburf.com/fem-3d/",
+ "about": {
+  "@type": "SoftwareApplication",
+  "name": "NobuRF",
+  "url": "https://noburf.com/"
+ },
+ "isPartOf": {
+  "@type": "WebSite",
+  "name": "NobuRF",
+  "url": "https://noburf.com/"
+ }
+}
+</script>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/ibm-plex-sans-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/source-serif-4-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jost-800-latin.woff2" as="font" type="font/woff2" crossorigin media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+  /* Plots drawn by site/figures/build_fem_3d_figures.py, with the series colors of the cross-section
+     page. The text and tables carry the same numbers. */
+  .plot-figure { --series-1: #00b894; --series-2: #257de0; --series-3: #f2a600; }
+  .plot { display: block; width: 100%; height: auto; max-width: 760px; color: var(--ink); }
+  .plot-narrow { display: none; }
+  @media (max-width: 640px) {
+    .plot-wide { display: none; }
+    .plot-narrow { display: block; }
+  }
+  .plot text { font: 14px var(--font-body); fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .plot .tick, .plot .axis-label { fill: var(--ink-muted); }
+  .plot .grid { stroke: var(--rule); stroke-width: 1; }
+  .plot .axis { stroke: var(--ink-muted); stroke-width: 1; }
+  .plot path, .plot line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .plot .series { stroke-width: 2; }
+  .plot .series-1 { stroke: var(--series-1); stroke-width: 3; }
+  .plot .series-2 { stroke: var(--series-2); }
+  .plot .series-3 { stroke: var(--series-3); stroke-dasharray: 6 5; }
+  .page pre { overflow-x: auto; max-width: min(100%, 52rem); padding: var(--space-2); border: 1px solid var(--rule); border-radius: var(--radius); font: 0.875rem/1.5 var(--font-data); }
+  @media (prefers-color-scheme: dark) {
+    .plot-figure { --series-1: #00a888; --series-2: #338ced; --series-3: #d28e05; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="page">
+    <a class="wordmark" href="../">NobuRF</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="../#accuracy">Accuracy</a>
+      <a href="../#agent">AI design</a>
+      <a href="../#guides">Guides</a>
+      <a href="../videos/">Videos</a>
+      <a href="../#roadmap">Roadmap</a>
+      <a href="https://github.com/Llompi/NobuRF-Public">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="page">
+  <div class="intro">
+    <h1>How accurate the 3D finite-element solver is</h1>
+    <p class="lede">
+      The 3D finite-element (FEM) solver takes the same project file as the FDTD and writes the same Touchstone
+      files, but it solves one frequency at a time on a mesh of tetrahedra that refines itself where the error is
+      largest. This page covers when to use it, how to run it, and how close it lands to exact answers and to openEMS
+      on a 5.8&nbsp;GHz patch antenna.
+    </p>
+    <div class="actions">
+      <a class="button primary" href="#run">Run it on a patch</a>
+      <a class="button" href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/fem-driven.md">Read the guide</a>
+    </div>
+  </div>
+
+  <section id="solvers" aria-labelledby="solvers-heading">
+    <h2 id="solvers-heading">Which to use</h2>
+    <div class="table-scroll" role="region" aria-labelledby="solvers-heading" tabindex="0">
+      <table>
+        <thead>
+          <tr><td></td><th scope="col">3D FDTD</th><th scope="col">3D FEM</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Use it for</th><td>Wideband runs, antennas with their far field, SMA and coax feeds, solid copper</td><td>S-parameters at chosen frequencies on a mesh that follows the copper outline, and narrow bands where an FDTD run would take long to ring down</td></tr>
+          <tr><th scope="row">Strengths</th><td>One run covers a wide band. Fast on a GPU</td><td>Tetrahedra follow the copper outline. Second-order elements. The mesh refines where its error estimate is largest and stops when S stops moving. A high Q needs no longer run, only more sweep points near the peak</td></tr>
+          <tr><th scope="row">Limits</th><td>A grid of boxes: thin features need fine cells everywhere along them</td><td>Lumped ports only, copper as zero-thickness sheets, no far field yet. Memory grows fast: 5.4&nbsp;GB at 320k unknowns</td></tr>
+          <tr><th scope="row">Time on the patch</th><td>Seconds to minutes on a GPU</td><td>About an hour on 4 CPU cores, adaptive passes included</td></tr>
+          <tr><th scope="row">Runs on</th><td>The GPU in your browser, or the CPU</td><td>The command line (not released yet), on all CPU threads, with an optional GPU for the factorization</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      For a wideband patch, the FDTD is the faster tool. The FEM's tetrahedra fit curved and angled outlines without
+      a staircase, and its cost doesn't grow with how long a structure rings, so high-Q filters and cavities are
+      where it should pay off. None has been validated yet.
+    </p>
+  </section>
+
+  <section id="patch" aria-labelledby="patch-heading">
+    <h2 id="patch-heading">A patch antenna, against openEMS</h2>
+    <p>
+      The project is the edge-fed patch in <code>examples/patch-5g8-graded.json</code>: zero-thickness copper on
+      1.5&nbsp;mm of lossless FR-4 (εr&nbsp;4.4), fed by 3.8&nbsp;mm of 2.5&nbsp;mm line from a port at its end.
+      openEMS, a separate open-source FDTD code, solved it with a port as wide as the feed line, and the FEM run
+      below uses a port of the same width. openEMS ran twice: with its own rule for zero-thickness copper, mesh lines
+      a third of a cell inside each edge, and earlier with lines on the drawn edges, which the
+      <a href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/validation.md">validation report</a> shows
+      reads about 1&nbsp;% low.
+    </p>
+    <figure class="plot-figure">
+<!-- figure:patch-resistance -->
+<svg class="plot plot-wide" viewBox="0 0 720 420" role="img" aria-labelledby="patch-resistance-title-wide">
+<title id="patch-resistance-title-wide">Input resistance of the edge-fed patch from 4.5 to 6.5 GHz, port as wide as the feed. 3D FEM: peak 540 Ω at 4.675 GHz; openEMS, edge rule: peak 587 Ω at 4.730 GHz; openEMS, on edges: peak 566 Ω at 4.670 GHz.</title>
+<line class="grid" x1="84" x2="520" y1="350.0" y2="350.0"/>
+<text class="tick" x="74" y="355.0" text-anchor="end">0</text>
+<line class="grid" x1="84" x2="520" y1="243.3" y2="243.3"/>
+<text class="tick" x="74" y="248.3" text-anchor="end">200</text>
+<line class="grid" x1="84" x2="520" y1="136.7" y2="136.7"/>
+<text class="tick" x="74" y="141.7" text-anchor="end">400</text>
+<line class="grid" x1="84" x2="520" y1="30.0" y2="30.0"/>
+<text class="tick" x="74" y="35.0" text-anchor="end">600</text>
+<line class="axis" x1="84.0" x2="84.0" y1="350" y2="356"/>
+<text class="tick" x="84.0" y="376" text-anchor="middle">4.5</text>
+<line class="axis" x1="193.0" x2="193.0" y1="350" y2="356"/>
+<text class="tick" x="193.0" y="376" text-anchor="middle">5</text>
+<line class="axis" x1="302.0" x2="302.0" y1="350" y2="356"/>
+<text class="tick" x="302.0" y="376" text-anchor="middle">5.5</text>
+<line class="axis" x1="411.0" x2="411.0" y1="350" y2="356"/>
+<text class="tick" x="411.0" y="376" text-anchor="middle">6</text>
+<line class="axis" x1="520.0" x2="520.0" y1="350" y2="356"/>
+<text class="tick" x="520.0" y="376" text-anchor="middle">6.5</text>
+<line class="axis" x1="84" x2="520" y1="350" y2="350"/>
+<text class="axis-label" x="302.0" y="404" text-anchor="middle">Frequency (GHz)</text>
+<text class="axis-label" x="84" y="18" text-anchor="start">Input resistance, Re Zin (Ω)</text>
+<path class="series series-1" d="M84.0 289.8 L89.5 273.6 L94.9 251.7 L100.4 222.1 L105.8 183.3 L111.2 136.4 L116.7 90.1 L122.1 61.8 L127.6 66.6 L133.0 100.0 L138.5 144.6 L144.0 186.4 L149.4 220.3 L154.9 246.4 L160.3 266.1 L165.8 281.0 L171.2 292.4 L176.6 301.3 L182.1 308.2 L187.5 313.8 L193.0 318.3 L198.5 321.9 L203.9 325.0 L209.4 327.5 L214.8 329.7 L220.2 331.5 L225.7 333.1 L231.1 334.5 L236.6 335.7 L242.0 336.7 L247.5 337.6 L253.0 338.4 L258.4 339.1 L263.9 339.8 L269.3 340.4 L274.8 340.9 L280.2 341.4 L285.6 341.8 L291.1 342.2 L296.5 342.5 L302.0 342.8 L307.5 343.1 L312.9 343.4 L318.4 343.6 L323.8 343.8 L329.2 344.0 L334.7 344.2 L340.1 344.4 L345.6 344.5 L351.0 344.7 L356.5 344.8 L362.0 344.9 L367.4 345.0 L372.9 345.1 L378.3 345.2 L383.8 345.3 L389.2 345.4 L394.6 345.4 L400.1 345.5 L405.5 345.5 L411.0 345.6 L416.5 345.6 L421.9 345.6 L427.4 345.7 L432.8 345.7 L438.2 345.7 L443.7 345.7 L449.1 345.7 L454.6 345.6 L460.0 345.6 L465.5 345.6 L471.0 345.5 L476.4 345.5 L481.9 345.4 L487.3 345.3 L492.8 345.2 L498.2 345.1 L503.6 345.0 L509.1 344.8 L514.5 344.7 L520.0 344.5"/>
+<path class="series series-2" d="M84.0 301.7 L86.2 297.5 L88.4 292.8 L90.5 287.6 L92.7 281.9 L94.9 275.4 L97.1 268.1 L99.3 259.9 L101.4 250.8 L103.6 240.5 L105.8 228.9 L108.0 216.0 L110.2 201.6 L112.3 185.6 L114.5 168.2 L116.7 149.4 L118.9 129.6 L121.1 109.4 L123.2 89.5 L125.4 71.1 L127.6 55.5 L129.8 43.9 L132.0 37.6 L134.1 37.0 L136.3 42.2 L138.5 52.5 L140.7 66.9 L142.9 84.1 L145.0 102.7 L147.2 121.9 L149.4 140.6 L151.6 158.5 L153.8 175.2 L155.9 190.5 L158.1 204.4 L160.3 216.9 L162.5 228.2 L164.7 238.3 L166.8 247.3 L169.0 255.3 L171.2 262.6 L173.4 269.0 L175.6 274.8 L177.7 280.1 L179.9 284.8 L182.1 289.0 L184.3 292.9 L186.5 296.4 L188.6 299.6 L190.8 302.5 L193.0 305.2 L195.2 307.6 L197.4 309.8 L199.5 311.9 L201.7 313.8 L203.9 315.6 L206.1 317.2 L208.3 318.7 L210.4 320.1 L212.6 321.4 L214.8 322.6 L217.0 323.8 L219.2 324.8 L221.3 325.8 L223.5 326.8 L225.7 327.7 L227.9 328.5 L230.1 329.3 L232.2 330.0 L234.4 330.7 L236.6 331.3 L238.8 331.9 L241.0 332.5 L243.1 333.1 L245.3 333.6 L247.5 334.1 L249.7 334.6 L251.9 335.0 L254.0 335.4 L256.2 335.8 L258.4 336.2 L260.6 336.6 L262.8 336.9 L264.9 337.2 L267.1 337.5 L269.3 337.8 L271.5 338.1 L273.7 338.4 L275.8 338.7 L278.0 338.9 L280.2 339.1 L282.4 339.4 L284.6 339.6 L286.7 339.8 L288.9 340.0 L291.1 340.2 L293.3 340.4 L295.5 340.6 L297.6 340.7 L299.8 340.9 L302.0 341.1 L304.2 341.2 L306.4 341.3 L308.5 341.5 L310.7 341.6 L312.9 341.8 L315.1 341.9 L317.3 342.0 L319.4 342.1 L321.6 342.2 L323.8 342.3 L326.0 342.5 L328.2 342.6 L330.3 342.7 L332.5 342.7 L334.7 342.8 L336.9 342.9 L339.1 343.0 L341.2 343.1 L343.4 343.2 L345.6 343.2 L347.8 343.3 L350.0 343.4 L352.1 343.5 L354.3 343.5 L356.5 343.6 L358.7 343.6 L360.9 343.7 L363.0 343.7 L365.2 343.8 L367.4 343.9 L369.6 343.9 L371.8 343.9 L373.9 344.0 L376.1 344.0 L378.3 344.1 L380.5 344.1 L382.7 344.1 L384.8 344.2 L387.0 344.2 L389.2 344.2 L391.4 344.3 L393.6 344.3 L395.7 344.3 L397.9 344.3 L400.1 344.3 L402.3 344.4 L404.5 344.4 L406.6 344.4 L408.8 344.4 L411.0 344.4 L413.2 344.4 L415.4 344.4 L417.5 344.4 L419.7 344.4 L421.9 344.4 L424.1 344.5 L426.3 344.5 L428.4 344.5 L430.6 344.5 L432.8 344.4 L435.0 344.4 L437.2 344.4 L439.3 344.4 L441.5 344.4 L443.7 344.4 L445.9 344.4 L448.1 344.4 L450.2 344.4 L452.4 344.3 L454.6 344.3 L456.8 344.3 L459.0 344.3 L461.1 344.3 L463.3 344.2 L465.5 344.2 L467.7 344.2 L469.9 344.1 L472.0 344.1 L474.2 344.0 L476.4 344.0 L478.6 343.9 L480.8 343.9 L482.9 343.8 L485.1 343.8 L487.3 343.7 L489.5 343.6 L491.7 343.6 L493.8 343.5 L496.0 343.4 L498.2 343.3 L500.4 343.3 L502.6 343.2 L504.7 343.1 L506.9 343.0 L509.1 342.9 L511.3 342.8 L513.5 342.7 L515.6 342.6 L517.8 342.5 L520.0 342.3"/>
+<path class="series series-3" d="M84.0 280.4 L86.2 273.4 L88.4 265.4 L90.5 256.5 L92.7 246.5 L94.9 235.1 L97.1 222.4 L99.3 208.2 L101.4 192.4 L103.6 175.2 L105.8 156.5 L108.0 136.9 L110.2 116.9 L112.3 97.3 L114.5 79.3 L116.7 64.3 L118.9 53.6 L121.1 48.1 L123.2 48.5 L125.4 54.5 L127.6 65.5 L129.8 80.3 L132.0 97.5 L134.1 116.0 L136.3 134.7 L138.5 153.0 L140.7 170.2 L142.9 186.2 L145.0 200.8 L147.2 214.1 L149.4 225.9 L151.6 236.6 L153.8 246.1 L155.9 254.6 L158.1 262.2 L160.3 269.0 L162.5 275.0 L164.7 280.5 L166.8 285.4 L169.0 289.8 L171.2 293.7 L173.4 297.3 L175.6 300.6 L177.7 303.6 L179.9 306.3 L182.1 308.7 L184.3 311.0 L186.5 313.0 L188.6 315.0 L190.8 316.7 L193.0 318.3 L195.2 319.8 L197.4 321.2 L199.5 322.5 L201.7 323.7 L203.9 324.8 L206.1 325.9 L208.3 326.8 L210.4 327.8 L212.6 328.6 L214.8 329.4 L217.0 330.2 L219.2 330.9 L221.3 331.6 L223.5 332.2 L225.7 332.8 L227.9 333.3 L230.1 333.9 L232.2 334.4 L234.4 334.9 L236.6 335.3 L238.8 335.7 L241.0 336.1 L243.1 336.5 L245.3 336.9 L247.5 337.2 L249.7 337.6 L251.9 337.9 L254.0 338.2 L256.2 338.5 L258.4 338.8 L260.6 339.0 L262.8 339.3 L264.9 339.5 L267.1 339.8 L269.3 340.0 L271.5 340.2 L273.7 340.4 L275.8 340.6 L278.0 340.8 L280.2 341.0 L282.4 341.1 L284.6 341.3 L286.7 341.5 L288.9 341.6 L291.1 341.8 L293.3 341.9 L295.5 342.0 L297.6 342.2 L299.8 342.3 L302.0 342.4 L304.2 342.5 L306.4 342.6 L308.5 342.7 L310.7 342.9 L312.9 343.0 L315.1 343.1 L317.3 343.1 L319.4 343.2 L321.6 343.3 L323.8 343.4 L326.0 343.5 L328.2 343.6 L330.3 343.6 L332.5 343.7 L334.7 343.8 L336.9 343.8 L339.1 343.9 L341.2 344.0 L343.4 344.0 L345.6 344.1 L347.8 344.1 L350.0 344.2 L352.1 344.2 L354.3 344.3 L356.5 344.3 L358.7 344.4 L360.9 344.4 L363.0 344.5 L365.2 344.5 L367.4 344.5 L369.6 344.6 L371.8 344.6 L373.9 344.6 L376.1 344.7 L378.3 344.7 L380.5 344.7 L382.7 344.7 L384.8 344.8 L387.0 344.8 L389.2 344.8 L391.4 344.8 L393.6 344.9 L395.7 344.9 L397.9 344.9 L400.1 344.9 L402.3 344.9 L404.5 344.9 L406.6 344.9 L408.8 344.9 L411.0 344.9 L413.2 345.0 L415.4 345.0 L417.5 345.0 L419.7 345.0 L421.9 345.0 L424.1 345.0 L426.3 344.9 L428.4 344.9 L430.6 344.9 L432.8 344.9 L435.0 344.9 L437.2 344.9 L439.3 344.9 L441.5 344.9 L443.7 344.9 L445.9 344.8 L448.1 344.8 L450.2 344.8 L452.4 344.8 L454.6 344.7 L456.8 344.7 L459.0 344.7 L461.1 344.6 L463.3 344.6 L465.5 344.6 L467.7 344.5 L469.9 344.5 L472.0 344.4 L474.2 344.4 L476.4 344.3 L478.6 344.3 L480.8 344.2 L482.9 344.2 L485.1 344.1 L487.3 344.0 L489.5 344.0 L491.7 343.9 L493.8 343.8 L496.0 343.8 L498.2 343.7 L500.4 343.6 L502.6 343.5 L504.7 343.4 L506.9 343.3 L509.1 343.2 L511.3 343.1 L513.5 343.0 L515.6 342.9 L517.8 342.8 L520.0 342.7"/>
+<line class="series series-1" x1="538" x2="564" y1="50" y2="50"/>
+<text class="legend-text" x="574" y="55">3D FEM</text>
+<line class="series series-2" x1="538" x2="564" y1="80" y2="80"/>
+<text class="legend-text" x="574" y="85">openEMS, edge rule</text>
+<line class="series series-3" x1="538" x2="564" y1="110" y2="110"/>
+<text class="legend-text" x="574" y="115">openEMS, on edges</text>
+</svg>
+<svg class="plot plot-narrow" viewBox="0 0 420 460" role="img" aria-labelledby="patch-resistance-title-narrow">
+<title id="patch-resistance-title-narrow">Input resistance of the edge-fed patch from 4.5 to 6.5 GHz, port as wide as the feed. 3D FEM: peak 540 Ω at 4.675 GHz; openEMS, edge rule: peak 587 Ω at 4.730 GHz; openEMS, on edges: peak 566 Ω at 4.670 GHz.</title>
+<line class="grid" x1="66" x2="400" y1="284.0" y2="284.0"/>
+<text class="tick" x="56" y="289.0" text-anchor="end">0</text>
+<line class="grid" x1="66" x2="400" y1="199.3" y2="199.3"/>
+<text class="tick" x="56" y="204.3" text-anchor="end">200</text>
+<line class="grid" x1="66" x2="400" y1="114.7" y2="114.7"/>
+<text class="tick" x="56" y="119.7" text-anchor="end">400</text>
+<line class="grid" x1="66" x2="400" y1="30.0" y2="30.0"/>
+<text class="tick" x="56" y="35.0" text-anchor="end">600</text>
+<line class="axis" x1="66.0" x2="66.0" y1="284" y2="290"/>
+<text class="tick" x="66.0" y="310" text-anchor="middle">4.5</text>
+<line class="axis" x1="233.0" x2="233.0" y1="284" y2="290"/>
+<text class="tick" x="233.0" y="310" text-anchor="middle">5.5</text>
+<line class="axis" x1="400.0" x2="400.0" y1="284" y2="290"/>
+<text class="tick" x="400.0" y="310" text-anchor="middle">6.5</text>
+<line class="axis" x1="66" x2="400" y1="284" y2="284"/>
+<text class="axis-label" x="233.0" y="338" text-anchor="middle">Frequency (GHz)</text>
+<text class="axis-label" x="66" y="18" text-anchor="start">Input resistance, Re Zin (Ω)</text>
+<path class="series series-1" d="M66.0 236.2 L70.2 223.4 L74.3 206.0 L78.5 182.5 L82.7 151.6 L86.9 114.5 L91.1 77.7 L95.2 55.2 L99.4 59.0 L103.6 85.6 L107.8 120.9 L111.9 154.1 L116.1 181.1 L120.3 201.8 L124.4 217.4 L128.6 229.3 L132.8 238.3 L137.0 245.3 L141.2 250.8 L145.3 255.2 L149.5 258.8 L153.7 261.7 L157.8 264.1 L162.0 266.2 L166.2 267.9 L170.4 269.3 L174.6 270.6 L178.7 271.7 L182.9 272.6 L187.1 273.4 L191.2 274.2 L195.4 274.8 L199.6 275.4 L203.8 275.9 L207.9 276.4 L212.1 276.8 L216.3 277.1 L220.5 277.5 L224.7 277.8 L228.8 278.0 L233.0 278.3 L237.2 278.5 L241.3 278.7 L245.5 278.9 L249.7 279.1 L253.9 279.3 L258.1 279.4 L262.2 279.5 L266.4 279.7 L270.6 279.8 L274.8 279.9 L278.9 280.0 L283.1 280.1 L287.3 280.1 L291.4 280.2 L295.6 280.3 L299.8 280.3 L304.0 280.4 L308.2 280.4 L312.3 280.5 L316.5 280.5 L320.7 280.5 L324.8 280.5 L329.0 280.6 L333.2 280.6 L337.4 280.6 L341.6 280.6 L345.7 280.5 L349.9 280.5 L354.1 280.5 L358.2 280.5 L362.4 280.4 L366.6 280.4 L370.8 280.3 L374.9 280.3 L379.1 280.2 L383.3 280.1 L387.5 280.0 L391.7 279.9 L395.8 279.8 L400.0 279.6"/>
+<path class="series series-2" d="M66.0 245.6 L67.7 242.3 L69.3 238.6 L71.0 234.5 L72.7 229.9 L74.3 224.8 L76.0 219.0 L77.7 212.5 L79.4 205.2 L81.0 197.0 L82.7 187.9 L84.4 177.6 L86.0 166.2 L87.7 153.5 L89.4 139.7 L91.1 124.8 L92.7 109.1 L94.4 93.0 L96.1 77.2 L97.7 62.6 L99.4 50.2 L101.1 41.1 L102.7 36.0 L104.4 35.6 L106.1 39.7 L107.8 47.9 L109.4 59.3 L111.1 72.9 L112.8 87.7 L114.4 102.9 L116.1 117.8 L117.8 132.0 L119.4 145.3 L121.1 157.4 L122.8 168.4 L124.4 178.4 L126.1 187.3 L127.8 195.3 L129.5 202.5 L131.1 208.9 L132.8 214.6 L134.5 219.7 L136.1 224.3 L137.8 228.5 L139.5 232.2 L141.2 235.6 L142.8 238.7 L144.5 241.5 L146.2 244.0 L147.8 246.3 L149.5 248.4 L151.2 250.3 L152.8 252.1 L154.5 253.8 L156.2 255.3 L157.8 256.7 L159.5 258.0 L161.2 259.2 L162.9 260.3 L164.5 261.3 L166.2 262.3 L167.9 263.2 L169.5 264.0 L171.2 264.8 L172.9 265.6 L174.6 266.3 L176.2 266.9 L177.9 267.5 L179.6 268.1 L181.2 268.7 L182.9 269.2 L184.6 269.7 L186.2 270.1 L187.9 270.6 L189.6 271.0 L191.2 271.4 L192.9 271.7 L194.6 272.1 L196.3 272.4 L197.9 272.7 L199.6 273.0 L201.3 273.3 L202.9 273.6 L204.6 273.9 L206.3 274.1 L207.9 274.3 L209.6 274.6 L211.3 274.8 L213.0 275.0 L214.6 275.2 L216.3 275.4 L218.0 275.6 L219.6 275.7 L221.3 275.9 L223.0 276.1 L224.7 276.2 L226.3 276.4 L228.0 276.5 L229.7 276.6 L231.3 276.8 L233.0 276.9 L234.7 277.0 L236.3 277.1 L238.0 277.2 L239.7 277.4 L241.3 277.5 L243.0 277.6 L244.7 277.7 L246.4 277.7 L248.0 277.8 L249.7 277.9 L251.4 278.0 L253.0 278.1 L254.7 278.2 L256.4 278.2 L258.1 278.3 L259.7 278.4 L261.4 278.5 L263.1 278.5 L264.7 278.6 L266.4 278.6 L268.1 278.7 L269.7 278.8 L271.4 278.8 L273.1 278.9 L274.8 278.9 L276.4 279.0 L278.1 279.0 L279.8 279.0 L281.4 279.1 L283.1 279.1 L284.8 279.2 L286.4 279.2 L288.1 279.2 L289.8 279.3 L291.4 279.3 L293.1 279.3 L294.8 279.3 L296.5 279.4 L298.1 279.4 L299.8 279.4 L301.5 279.4 L303.1 279.5 L304.8 279.5 L306.5 279.5 L308.2 279.5 L309.8 279.5 L311.5 279.5 L313.2 279.5 L314.8 279.6 L316.5 279.6 L318.2 279.6 L319.8 279.6 L321.5 279.6 L323.2 279.6 L324.8 279.6 L326.5 279.6 L328.2 279.6 L329.9 279.6 L331.5 279.6 L333.2 279.6 L334.9 279.6 L336.5 279.6 L338.2 279.6 L339.9 279.6 L341.6 279.6 L343.2 279.6 L344.9 279.5 L346.6 279.5 L348.2 279.5 L349.9 279.5 L351.6 279.5 L353.2 279.5 L354.9 279.4 L356.6 279.4 L358.2 279.4 L359.9 279.4 L361.6 279.3 L363.3 279.3 L364.9 279.3 L366.6 279.2 L368.3 279.2 L369.9 279.1 L371.6 279.1 L373.3 279.1 L374.9 279.0 L376.6 279.0 L378.3 278.9 L380.0 278.8 L381.6 278.8 L383.3 278.7 L385.0 278.7 L386.6 278.6 L388.3 278.5 L390.0 278.4 L391.7 278.4 L393.3 278.3 L395.0 278.2 L396.7 278.1 L398.3 278.0 L400.0 277.9"/>
+<path class="series series-3" d="M66.0 228.7 L67.7 223.2 L69.3 216.9 L71.0 209.8 L72.7 201.8 L74.3 192.8 L76.0 182.7 L77.7 171.4 L79.4 158.9 L81.0 145.2 L82.7 130.4 L84.4 114.9 L86.0 99.0 L87.7 83.4 L89.4 69.2 L91.1 57.3 L92.7 48.7 L94.4 44.4 L96.1 44.7 L97.7 49.5 L99.4 58.2 L101.1 69.9 L102.7 83.6 L104.4 98.3 L106.1 113.1 L107.8 127.6 L109.4 141.3 L111.1 154.0 L112.8 165.6 L114.4 176.1 L116.1 185.5 L117.8 194.0 L119.4 201.5 L121.1 208.3 L122.8 214.3 L124.4 219.7 L126.1 224.5 L127.8 228.8 L129.5 232.7 L131.1 236.2 L132.8 239.3 L134.5 242.2 L136.1 244.8 L137.8 247.1 L139.5 249.3 L141.2 251.2 L142.8 253.0 L144.5 254.7 L146.2 256.2 L147.8 257.6 L149.5 258.9 L151.2 260.1 L152.8 261.2 L154.5 262.2 L156.2 263.1 L157.8 264.0 L159.5 264.8 L161.2 265.6 L162.9 266.3 L164.5 267.0 L166.2 267.7 L167.9 268.3 L169.5 268.8 L171.2 269.4 L172.9 269.9 L174.6 270.3 L176.2 270.8 L177.9 271.2 L179.6 271.6 L181.2 272.0 L182.9 272.3 L184.6 272.7 L186.2 273.0 L187.9 273.3 L189.6 273.6 L191.2 273.9 L192.9 274.1 L194.6 274.4 L196.3 274.6 L197.9 274.9 L199.6 275.1 L201.3 275.3 L202.9 275.5 L204.6 275.7 L206.3 275.9 L207.9 276.0 L209.6 276.2 L211.3 276.4 L213.0 276.5 L214.6 276.7 L216.3 276.8 L218.0 277.0 L219.6 277.1 L221.3 277.2 L223.0 277.3 L224.7 277.5 L226.3 277.6 L228.0 277.7 L229.7 277.8 L231.3 277.9 L233.0 278.0 L234.7 278.1 L236.3 278.2 L238.0 278.2 L239.7 278.3 L241.3 278.4 L243.0 278.5 L244.7 278.6 L246.4 278.6 L248.0 278.7 L249.7 278.8 L251.4 278.8 L253.0 278.9 L254.7 279.0 L256.4 279.0 L258.1 279.1 L259.7 279.1 L261.4 279.2 L263.1 279.2 L264.7 279.3 L266.4 279.3 L268.1 279.3 L269.7 279.4 L271.4 279.4 L273.1 279.5 L274.8 279.5 L276.4 279.5 L278.1 279.6 L279.8 279.6 L281.4 279.6 L283.1 279.7 L284.8 279.7 L286.4 279.7 L288.1 279.7 L289.8 279.8 L291.4 279.8 L293.1 279.8 L294.8 279.8 L296.5 279.9 L298.1 279.9 L299.8 279.9 L301.5 279.9 L303.1 279.9 L304.8 279.9 L306.5 279.9 L308.2 280.0 L309.8 280.0 L311.5 280.0 L313.2 280.0 L314.8 280.0 L316.5 280.0 L318.2 280.0 L319.8 280.0 L321.5 280.0 L323.2 280.0 L324.8 280.0 L326.5 280.0 L328.2 280.0 L329.9 280.0 L331.5 280.0 L333.2 280.0 L334.9 280.0 L336.5 280.0 L338.2 279.9 L339.9 279.9 L341.6 279.9 L343.2 279.9 L344.9 279.9 L346.6 279.9 L348.2 279.8 L349.9 279.8 L351.6 279.8 L353.2 279.8 L354.9 279.7 L356.6 279.7 L358.2 279.7 L359.9 279.6 L361.6 279.6 L363.3 279.6 L364.9 279.5 L366.6 279.5 L368.3 279.5 L369.9 279.4 L371.6 279.4 L373.3 279.3 L374.9 279.3 L376.6 279.2 L378.3 279.2 L380.0 279.1 L381.6 279.0 L383.3 279.0 L385.0 278.9 L386.6 278.8 L388.3 278.8 L390.0 278.7 L391.7 278.6 L393.3 278.5 L395.0 278.5 L396.7 278.4 L398.3 278.3 L400.0 278.2"/>
+<line class="series series-1" x1="66" x2="92" y1="362" y2="362"/>
+<text class="legend-text" x="102" y="367">3D FEM</text>
+<line class="series series-2" x1="66" x2="92" y1="386" y2="386"/>
+<text class="legend-text" x="102" y="391">openEMS, edge rule</text>
+<line class="series series-3" x1="66" x2="92" y1="410" y2="410"/>
+<text class="legend-text" x="102" y="415">openEMS, on edges</text>
+</svg>
+<!-- /figure:patch-resistance -->
+      <figcaption>
+        Figure 1. Input resistance at the port. Its peak is the patch's resonance seen through the feed line, which
+        pulls it well below the patch's own resonance near 5.3&nbsp;GHz. That makes it a sharp feature to compare
+        solvers on: 4.675&nbsp;GHz from the FEM, 4.73&nbsp;GHz from openEMS with its edge rule.
+      </figcaption>
+    </figure>
+    <figure class="plot-figure">
+<!-- figure:patch-s11 -->
+<svg class="plot plot-wide" viewBox="0 0 720 420" role="img" aria-labelledby="patch-s11-title-wide">
+<title id="patch-s11-title-wide">|S11| of the edge-fed patch from 4.5 to 6.5 GHz, port as wide as the feed. 3D FEM: dip −5.4 dB at 5.350 GHz; openEMS, edge rule: dip −5.6 dB at 5.480 GHz; openEMS, on edges: dip −5.2 dB at 5.410 GHz.</title>
+<line class="grid" x1="84" x2="520" y1="350.0" y2="350.0"/>
+<text class="tick" x="74" y="355.0" text-anchor="end">−6</text>
+<line class="grid" x1="84" x2="520" y1="243.3" y2="243.3"/>
+<text class="tick" x="74" y="248.3" text-anchor="end">−4</text>
+<line class="grid" x1="84" x2="520" y1="136.7" y2="136.7"/>
+<text class="tick" x="74" y="141.7" text-anchor="end">−2</text>
+<line class="grid" x1="84" x2="520" y1="30.0" y2="30.0"/>
+<text class="tick" x="74" y="35.0" text-anchor="end">0</text>
+<line class="axis" x1="84.0" x2="84.0" y1="350" y2="356"/>
+<text class="tick" x="84.0" y="376" text-anchor="middle">4.5</text>
+<line class="axis" x1="193.0" x2="193.0" y1="350" y2="356"/>
+<text class="tick" x="193.0" y="376" text-anchor="middle">5</text>
+<line class="axis" x1="302.0" x2="302.0" y1="350" y2="356"/>
+<text class="tick" x="302.0" y="376" text-anchor="middle">5.5</text>
+<line class="axis" x1="411.0" x2="411.0" y1="350" y2="356"/>
+<text class="tick" x="411.0" y="376" text-anchor="middle">6</text>
+<line class="axis" x1="520.0" x2="520.0" y1="350" y2="356"/>
+<text class="tick" x="520.0" y="376" text-anchor="middle">6.5</text>
+<line class="axis" x1="84" x2="520" y1="350" y2="350"/>
+<text class="axis-label" x="302.0" y="404" text-anchor="middle">Frequency (GHz)</text>
+<text class="axis-label" x="84" y="18" text-anchor="start">|S11| (dB)</text>
+<path class="series series-1" d="M84.0 88.2 L89.5 91.2 L94.9 94.3 L100.4 97.6 L105.8 101.0 L111.2 104.7 L116.7 108.6 L122.1 112.8 L127.6 117.2 L133.0 121.9 L138.5 126.9 L144.0 132.2 L149.4 137.9 L154.9 143.9 L160.3 150.3 L165.8 157.1 L171.2 164.4 L176.6 172.1 L182.1 180.3 L187.5 188.9 L193.0 198.1 L198.5 207.7 L203.9 217.7 L209.4 228.1 L214.8 238.8 L220.2 249.8 L225.7 260.7 L231.1 271.6 L236.6 282.1 L242.0 291.9 L247.5 300.8 L253.0 308.3 L258.4 314.3 L263.9 318.2 L269.3 320.0 L274.8 319.5 L280.2 316.7 L285.6 311.6 L291.1 304.5 L296.5 295.8 L302.0 285.7 L307.5 274.5 L312.9 262.8 L318.4 250.7 L323.8 238.5 L329.2 226.4 L334.7 214.7 L340.1 203.3 L345.6 192.5 L351.0 182.2 L356.5 172.5 L362.0 163.3 L367.4 154.8 L372.9 146.8 L378.3 139.4 L383.8 132.5 L389.2 126.1 L394.6 120.1 L400.1 114.6 L405.5 109.5 L411.0 104.8 L416.5 100.4 L421.9 96.4 L427.4 92.6 L432.8 89.1 L438.2 85.9 L443.7 82.9 L449.1 80.1 L454.6 77.5 L460.0 75.1 L465.5 72.8 L471.0 70.8 L476.4 68.8 L481.9 67.0 L487.3 65.3 L492.8 63.8 L498.2 62.3 L503.6 61.0 L509.1 59.7 L514.5 58.5 L520.0 57.4"/>
+<path class="series series-2" d="M84.0 82.0 L86.2 83.0 L88.4 84.0 L90.5 85.0 L92.7 86.0 L94.9 87.0 L97.1 88.1 L99.3 89.2 L101.4 90.2 L103.6 91.3 L105.8 92.4 L108.0 93.6 L110.2 94.7 L112.3 95.9 L114.5 97.1 L116.7 98.3 L118.9 99.5 L121.1 100.7 L123.2 102.0 L125.4 103.3 L127.6 104.7 L129.8 106.0 L132.0 107.4 L134.1 108.9 L136.3 110.4 L138.5 111.9 L140.7 113.4 L142.9 115.0 L145.0 116.7 L147.2 118.4 L149.4 120.1 L151.6 121.9 L153.8 123.8 L155.9 125.7 L158.1 127.6 L160.3 129.6 L162.5 131.7 L164.7 133.8 L166.8 136.0 L169.0 138.2 L171.2 140.5 L173.4 142.9 L175.6 145.3 L177.7 147.8 L179.9 150.3 L182.1 152.9 L184.3 155.6 L186.5 158.3 L188.6 161.1 L190.8 163.9 L193.0 166.9 L195.2 169.9 L197.4 172.9 L199.5 176.0 L201.7 179.2 L203.9 182.5 L206.1 185.9 L208.3 189.3 L210.4 192.7 L212.6 196.3 L214.8 199.9 L217.0 203.6 L219.2 207.4 L221.3 211.2 L223.5 215.1 L225.7 219.1 L227.9 223.2 L230.1 227.3 L232.2 231.5 L234.4 235.7 L236.6 240.0 L238.8 244.3 L241.0 248.7 L243.1 253.2 L245.3 257.6 L247.5 262.1 L249.7 266.5 L251.9 271.0 L254.0 275.5 L256.2 279.9 L258.4 284.2 L260.6 288.5 L262.8 292.8 L264.9 296.9 L267.1 300.9 L269.3 304.7 L271.5 308.4 L273.7 311.8 L275.8 315.1 L278.0 318.1 L280.2 320.9 L282.4 323.4 L284.6 325.5 L286.7 327.4 L288.9 328.9 L291.1 330.0 L293.3 330.8 L295.5 331.2 L297.6 331.3 L299.8 330.9 L302.0 330.1 L304.2 329.0 L306.4 327.5 L308.5 325.6 L310.7 323.4 L312.9 320.8 L315.1 317.9 L317.3 314.8 L319.4 311.3 L321.6 307.6 L323.8 303.6 L326.0 299.5 L328.2 295.2 L330.3 290.7 L332.5 286.0 L334.7 281.3 L336.9 276.5 L339.1 271.6 L341.2 266.6 L343.4 261.6 L345.6 256.6 L347.8 251.7 L350.0 246.7 L352.1 241.7 L354.3 236.8 L356.5 232.0 L358.7 227.2 L360.9 222.4 L363.0 217.8 L365.2 213.2 L367.4 208.7 L369.6 204.3 L371.8 200.0 L373.9 195.8 L376.1 191.7 L378.3 187.7 L380.5 183.7 L382.7 179.9 L384.8 176.2 L387.0 172.6 L389.2 169.1 L391.4 165.6 L393.6 162.3 L395.7 159.1 L397.9 155.9 L400.1 152.8 L402.3 149.9 L404.5 147.0 L406.6 144.2 L408.8 141.4 L411.0 138.8 L413.2 136.2 L415.4 133.7 L417.5 131.3 L419.7 128.9 L421.9 126.6 L424.1 124.4 L426.3 122.2 L428.4 120.1 L430.6 118.0 L432.8 116.1 L435.0 114.1 L437.2 112.2 L439.3 110.4 L441.5 108.6 L443.7 106.9 L445.9 105.3 L448.1 103.6 L450.2 102.1 L452.4 100.5 L454.6 99.1 L456.8 97.6 L459.0 96.3 L461.1 94.9 L463.3 93.6 L465.5 92.4 L467.7 91.1 L469.9 90.0 L472.0 88.8 L474.2 87.7 L476.4 86.7 L478.6 85.6 L480.8 84.6 L482.9 83.7 L485.1 82.7 L487.3 81.8 L489.5 81.0 L491.7 80.1 L493.8 79.3 L496.0 78.5 L498.2 77.7 L500.4 77.0 L502.6 76.3 L504.7 75.6 L506.9 74.9 L509.1 74.2 L511.3 73.6 L513.5 72.9 L515.6 72.3 L517.8 71.7 L520.0 71.1"/>
+<path class="series series-3" d="M84.0 88.4 L86.2 89.5 L88.4 90.7 L90.5 91.8 L92.7 93.0 L94.9 94.2 L97.1 95.5 L99.3 96.7 L101.4 98.0 L103.6 99.3 L105.8 100.6 L108.0 101.9 L110.2 103.3 L112.3 104.7 L114.5 106.1 L116.7 107.5 L118.9 109.0 L121.1 110.5 L123.2 112.0 L125.4 113.6 L127.6 115.2 L129.8 116.8 L132.0 118.5 L134.1 120.2 L136.3 121.9 L138.5 123.7 L140.7 125.5 L142.9 127.4 L145.0 129.3 L147.2 131.3 L149.4 133.3 L151.6 135.4 L153.8 137.5 L155.9 139.7 L158.1 142.0 L160.3 144.3 L162.5 146.6 L164.7 149.0 L166.8 151.5 L169.0 154.0 L171.2 156.6 L173.4 159.3 L175.6 162.0 L177.7 164.8 L179.9 167.6 L182.1 170.5 L184.3 173.5 L186.5 176.5 L188.6 179.6 L190.8 182.8 L193.0 186.0 L195.2 189.3 L197.4 192.6 L199.5 196.0 L201.7 199.5 L203.9 203.0 L206.1 206.5 L208.3 210.2 L210.4 213.8 L212.6 217.5 L214.8 221.3 L217.0 225.1 L219.2 228.9 L221.3 232.8 L223.5 236.6 L225.7 240.5 L227.9 244.4 L230.1 248.3 L232.2 252.2 L234.4 256.1 L236.6 259.9 L238.8 263.8 L241.0 267.5 L243.1 271.2 L245.3 274.8 L247.5 278.4 L249.7 281.8 L251.9 285.1 L254.0 288.3 L256.2 291.3 L258.4 294.1 L260.6 296.8 L262.8 299.2 L264.9 301.4 L267.1 303.4 L269.3 305.1 L271.5 306.6 L273.7 307.8 L275.8 308.7 L278.0 309.4 L280.2 309.7 L282.4 309.7 L284.6 309.4 L286.7 308.8 L288.9 307.9 L291.1 306.8 L293.3 305.3 L295.5 303.5 L297.6 301.5 L299.8 299.2 L302.0 296.6 L304.2 293.8 L306.4 290.8 L308.5 287.7 L310.7 284.3 L312.9 280.7 L315.1 277.1 L317.3 273.2 L319.4 269.3 L321.6 265.3 L323.8 261.2 L326.0 257.0 L328.2 252.8 L330.3 248.6 L332.5 244.3 L334.7 240.0 L336.9 235.7 L339.1 231.5 L341.2 227.2 L343.4 223.0 L345.6 218.8 L347.8 214.7 L350.0 210.6 L352.1 206.5 L354.3 202.6 L356.5 198.7 L358.7 194.8 L360.9 191.0 L363.0 187.3 L365.2 183.7 L367.4 180.2 L369.6 176.7 L371.8 173.3 L373.9 169.9 L376.1 166.7 L378.3 163.5 L380.5 160.4 L382.7 157.4 L384.8 154.4 L387.0 151.5 L389.2 148.7 L391.4 146.0 L393.6 143.3 L395.7 140.7 L397.9 138.2 L400.1 135.7 L402.3 133.3 L404.5 131.0 L406.6 128.7 L408.8 126.5 L411.0 124.4 L413.2 122.3 L415.4 120.3 L417.5 118.3 L419.7 116.4 L421.9 114.5 L424.1 112.7 L426.3 111.0 L428.4 109.3 L430.6 107.6 L432.8 106.0 L435.0 104.4 L437.2 102.9 L439.3 101.5 L441.5 100.1 L443.7 98.7 L445.9 97.3 L448.1 96.1 L450.2 94.8 L452.4 93.6 L454.6 92.4 L456.8 91.3 L459.0 90.2 L461.1 89.1 L463.3 88.0 L465.5 87.0 L467.7 86.0 L469.9 85.1 L472.0 84.1 L474.2 83.2 L476.4 82.3 L478.6 81.5 L480.8 80.6 L482.9 79.8 L485.1 79.0 L487.3 78.2 L489.5 77.5 L491.7 76.7 L493.8 76.0 L496.0 75.3 L498.2 74.6 L500.4 73.9 L502.6 73.2 L504.7 72.6 L506.9 71.9 L509.1 71.3 L511.3 70.7 L513.5 70.1 L515.6 69.5 L517.8 69.0 L520.0 68.4"/>
+<line class="series series-1" x1="538" x2="564" y1="50" y2="50"/>
+<text class="legend-text" x="574" y="55">3D FEM</text>
+<line class="series series-2" x1="538" x2="564" y1="80" y2="80"/>
+<text class="legend-text" x="574" y="85">openEMS, edge rule</text>
+<line class="series series-3" x1="538" x2="564" y1="110" y2="110"/>
+<text class="legend-text" x="574" y="115">openEMS, on edges</text>
+</svg>
+<svg class="plot plot-narrow" viewBox="0 0 420 460" role="img" aria-labelledby="patch-s11-title-narrow">
+<title id="patch-s11-title-narrow">|S11| of the edge-fed patch from 4.5 to 6.5 GHz, port as wide as the feed. 3D FEM: dip −5.4 dB at 5.350 GHz; openEMS, edge rule: dip −5.6 dB at 5.480 GHz; openEMS, on edges: dip −5.2 dB at 5.410 GHz.</title>
+<line class="grid" x1="66" x2="400" y1="284.0" y2="284.0"/>
+<text class="tick" x="56" y="289.0" text-anchor="end">−6</text>
+<line class="grid" x1="66" x2="400" y1="199.3" y2="199.3"/>
+<text class="tick" x="56" y="204.3" text-anchor="end">−4</text>
+<line class="grid" x1="66" x2="400" y1="114.7" y2="114.7"/>
+<text class="tick" x="56" y="119.7" text-anchor="end">−2</text>
+<line class="grid" x1="66" x2="400" y1="30.0" y2="30.0"/>
+<text class="tick" x="56" y="35.0" text-anchor="end">0</text>
+<line class="axis" x1="66.0" x2="66.0" y1="284" y2="290"/>
+<text class="tick" x="66.0" y="310" text-anchor="middle">4.5</text>
+<line class="axis" x1="233.0" x2="233.0" y1="284" y2="290"/>
+<text class="tick" x="233.0" y="310" text-anchor="middle">5.5</text>
+<line class="axis" x1="400.0" x2="400.0" y1="284" y2="290"/>
+<text class="tick" x="400.0" y="310" text-anchor="middle">6.5</text>
+<line class="axis" x1="66" x2="400" y1="284" y2="284"/>
+<text class="axis-label" x="233.0" y="338" text-anchor="middle">Frequency (GHz)</text>
+<text class="axis-label" x="66" y="18" text-anchor="start">|S11| (dB)</text>
+<path class="series series-1" d="M66.0 76.2 L70.2 78.6 L74.3 81.0 L78.5 83.6 L82.7 86.4 L86.9 89.3 L91.1 92.4 L95.2 95.7 L99.4 99.2 L103.6 102.9 L107.8 106.9 L111.9 111.1 L116.1 115.6 L120.3 120.4 L124.4 125.5 L128.6 130.9 L132.8 136.7 L137.0 142.8 L141.2 149.3 L145.3 156.2 L149.5 163.4 L153.7 171.0 L157.8 179.0 L162.0 187.3 L166.2 195.8 L170.4 204.4 L174.6 213.2 L178.7 221.8 L182.9 230.1 L187.1 237.9 L191.2 244.9 L195.4 250.9 L199.6 255.6 L203.8 258.8 L207.9 260.2 L212.1 259.8 L216.3 257.5 L220.5 253.5 L224.7 247.9 L228.8 241.0 L233.0 232.9 L237.2 224.1 L241.3 214.8 L245.5 205.2 L249.7 195.5 L253.9 185.9 L258.1 176.6 L262.2 167.6 L266.4 159.0 L270.6 150.8 L274.8 143.1 L278.9 135.8 L283.1 129.1 L287.3 122.7 L291.4 116.8 L295.6 111.4 L299.8 106.3 L304.0 101.6 L308.2 97.2 L312.3 93.1 L316.5 89.4 L320.7 85.9 L324.8 82.7 L329.0 79.7 L333.2 76.9 L337.4 74.4 L341.6 72.0 L345.7 69.8 L349.9 67.7 L354.1 65.8 L358.2 64.0 L362.4 62.4 L366.6 60.8 L370.8 59.4 L374.9 58.1 L379.1 56.8 L383.3 55.6 L387.5 54.6 L391.7 53.6 L395.8 52.6 L400.0 51.7"/>
+<path class="series series-2" d="M66.0 71.3 L67.7 72.1 L69.3 72.8 L71.0 73.6 L72.7 74.5 L74.3 75.3 L76.0 76.1 L77.7 77.0 L79.4 77.8 L81.0 78.7 L82.7 79.6 L84.4 80.4 L86.0 81.4 L87.7 82.3 L89.4 83.2 L91.1 84.2 L92.7 85.2 L94.4 86.1 L96.1 87.2 L97.7 88.2 L99.4 89.3 L101.1 90.4 L102.7 91.5 L104.4 92.6 L106.1 93.8 L107.8 95.0 L109.4 96.2 L111.1 97.5 L112.8 98.8 L114.4 100.2 L116.1 101.5 L117.8 103.0 L119.4 104.4 L121.1 105.9 L122.8 107.5 L124.4 109.1 L126.1 110.7 L127.8 112.4 L129.5 114.1 L131.1 115.9 L132.8 117.7 L134.5 119.6 L136.1 121.5 L137.8 123.5 L139.5 125.5 L141.2 127.5 L142.8 129.7 L144.5 131.8 L146.2 134.0 L147.8 136.3 L149.5 138.6 L151.2 141.0 L152.8 143.4 L154.5 145.9 L156.2 148.5 L157.8 151.1 L159.5 153.7 L161.2 156.4 L162.9 159.2 L164.5 162.0 L166.2 164.9 L167.9 167.8 L169.5 170.8 L171.2 173.9 L172.9 177.0 L174.6 180.1 L176.2 183.3 L177.9 186.6 L179.6 189.9 L181.2 193.3 L182.9 196.7 L184.6 200.1 L186.2 203.6 L187.9 207.1 L189.6 210.7 L191.2 214.2 L192.9 217.8 L194.6 221.3 L196.3 224.8 L197.9 228.3 L199.6 231.8 L201.3 235.2 L202.9 238.6 L204.6 241.8 L206.3 245.0 L207.9 248.0 L209.6 251.0 L211.3 253.7 L213.0 256.3 L214.6 258.7 L216.3 260.9 L218.0 262.9 L219.6 264.6 L221.3 266.1 L223.0 267.2 L224.7 268.2 L226.3 268.8 L228.0 269.1 L229.7 269.1 L231.3 268.8 L233.0 268.2 L234.7 267.3 L236.3 266.1 L238.0 264.6 L239.7 262.9 L241.3 260.8 L243.0 258.6 L244.7 256.0 L246.4 253.3 L248.0 250.3 L249.7 247.2 L251.4 243.9 L253.0 240.5 L254.7 236.9 L256.4 233.2 L258.1 229.5 L259.7 225.6 L261.4 221.7 L263.1 217.8 L264.7 213.9 L266.4 209.9 L268.1 205.9 L269.7 202.0 L271.4 198.1 L273.1 194.2 L274.8 190.3 L276.4 186.5 L278.1 182.7 L279.8 179.0 L281.4 175.4 L283.1 171.9 L284.8 168.4 L286.4 164.9 L288.1 161.6 L289.8 158.3 L291.4 155.1 L293.1 152.0 L294.8 149.0 L296.5 146.0 L298.1 143.2 L299.8 140.4 L301.5 137.7 L303.1 135.0 L304.8 132.4 L306.5 129.9 L308.2 127.5 L309.8 125.1 L311.5 122.8 L313.2 120.6 L314.8 118.5 L316.5 116.3 L318.2 114.3 L319.8 112.3 L321.5 110.4 L323.2 108.5 L324.8 106.7 L326.5 104.9 L328.2 103.2 L329.9 101.5 L331.5 99.9 L333.2 98.3 L334.9 96.8 L336.5 95.3 L338.2 93.8 L339.9 92.4 L341.6 91.1 L343.2 89.7 L344.9 88.4 L346.6 87.2 L348.2 86.0 L349.9 84.8 L351.6 83.7 L353.2 82.6 L354.9 81.5 L356.6 80.5 L358.2 79.5 L359.9 78.5 L361.6 77.6 L363.3 76.7 L364.9 75.8 L366.6 75.0 L368.3 74.2 L369.9 73.4 L371.6 72.6 L373.3 71.9 L374.9 71.1 L376.6 70.5 L378.3 69.8 L380.0 69.1 L381.6 68.5 L383.3 67.9 L385.0 67.3 L386.6 66.7 L388.3 66.2 L390.0 65.6 L391.7 65.1 L393.3 64.6 L395.0 64.1 L396.7 63.6 L398.3 63.1 L400.0 62.6"/>
+<path class="series series-3" d="M66.0 76.3 L67.7 77.2 L69.3 78.2 L71.0 79.1 L72.7 80.0 L74.3 81.0 L76.0 82.0 L77.7 83.0 L79.4 84.0 L81.0 85.0 L82.7 86.0 L84.4 87.1 L86.0 88.2 L87.7 89.3 L89.4 90.4 L91.1 91.5 L92.7 92.7 L94.4 93.9 L96.1 95.1 L97.7 96.3 L99.4 97.6 L101.1 98.9 L102.7 100.2 L104.4 101.6 L106.1 103.0 L107.8 104.4 L109.4 105.8 L111.1 107.3 L112.8 108.8 L114.4 110.4 L116.1 112.0 L117.8 113.7 L119.4 115.4 L121.1 117.1 L122.8 118.9 L124.4 120.7 L126.1 122.6 L127.8 124.5 L129.5 126.4 L131.1 128.5 L132.8 130.5 L134.5 132.6 L136.1 134.8 L137.8 137.0 L139.5 139.2 L141.2 141.6 L142.8 143.9 L144.5 146.3 L146.2 148.8 L147.8 151.3 L149.5 153.8 L151.2 156.4 L152.8 159.1 L154.5 161.8 L156.2 164.5 L157.8 167.3 L159.5 170.1 L161.2 173.0 L162.9 175.9 L164.5 178.9 L166.2 181.8 L167.9 184.8 L169.5 187.9 L171.2 190.9 L172.9 194.0 L174.6 197.1 L176.2 200.2 L177.9 203.3 L179.6 206.4 L181.2 209.5 L182.9 212.5 L184.6 215.5 L186.2 218.5 L187.9 221.5 L189.6 224.3 L191.2 227.1 L192.9 229.9 L194.6 232.5 L196.3 235.0 L197.9 237.4 L199.6 239.6 L201.3 241.7 L202.9 243.7 L204.6 245.4 L206.3 247.0 L207.9 248.4 L209.6 249.6 L211.3 250.5 L213.0 251.3 L214.6 251.7 L216.3 252.0 L218.0 252.0 L219.6 251.8 L221.3 251.3 L223.0 250.6 L224.7 249.7 L226.3 248.5 L228.0 247.1 L229.7 245.5 L231.3 243.6 L233.0 241.6 L234.7 239.4 L236.3 237.0 L238.0 234.5 L239.7 231.8 L241.3 229.0 L243.0 226.1 L244.7 223.1 L246.4 220.0 L248.0 216.8 L249.7 213.5 L251.4 210.2 L253.0 206.9 L254.7 203.5 L256.4 200.1 L258.1 196.7 L259.7 193.3 L261.4 189.9 L263.1 186.5 L264.7 183.2 L266.4 179.9 L268.1 176.6 L269.7 173.3 L271.4 170.1 L273.1 167.0 L274.8 163.9 L276.4 160.8 L278.1 157.8 L279.8 154.9 L281.4 152.0 L283.1 149.2 L284.8 146.4 L286.4 143.7 L288.1 141.1 L289.8 138.5 L291.4 136.0 L293.1 133.5 L294.8 131.1 L296.5 128.8 L298.1 126.5 L299.8 124.2 L301.5 122.1 L303.1 120.0 L304.8 117.9 L306.5 115.9 L308.2 113.9 L309.8 112.0 L311.5 110.2 L313.2 108.4 L314.8 106.6 L316.5 104.9 L318.2 103.3 L319.8 101.6 L321.5 100.1 L323.2 98.6 L324.8 97.1 L326.5 95.7 L328.2 94.3 L329.9 92.9 L331.5 91.6 L333.2 90.3 L334.9 89.1 L336.5 87.9 L338.2 86.7 L339.9 85.6 L341.6 84.5 L343.2 83.5 L344.9 82.4 L346.6 81.4 L348.2 80.5 L349.9 79.5 L351.6 78.6 L353.2 77.7 L354.9 76.9 L356.6 76.1 L358.2 75.3 L359.9 74.5 L361.6 73.7 L363.3 73.0 L364.9 72.2 L366.6 71.5 L368.3 70.9 L369.9 70.2 L371.6 69.5 L373.3 68.9 L374.9 68.3 L376.6 67.7 L378.3 67.1 L380.0 66.5 L381.6 65.9 L383.3 65.4 L385.0 64.8 L386.6 64.3 L388.3 63.8 L390.0 63.3 L391.7 62.8 L393.3 62.3 L395.0 61.8 L396.7 61.4 L398.3 60.9 L400.0 60.5"/>
+<line class="series series-1" x1="66" x2="92" y1="362" y2="362"/>
+<text class="legend-text" x="102" y="367">3D FEM</text>
+<line class="series series-2" x1="66" x2="92" y1="386" y2="386"/>
+<text class="legend-text" x="102" y="391">openEMS, edge rule</text>
+<line class="series series-3" x1="66" x2="92" y1="410" y2="410"/>
+<text class="legend-text" x="102" y="415">openEMS, on edges</text>
+</svg>
+<!-- /figure:patch-s11 -->
+      <figcaption>
+        Figure 2. |S11| of the same runs. The dip is where the input impedance passes closest to 50&nbsp;Ω, so it
+        moves with any change in the impedance curve.
+      </figcaption>
+    </figure>
+    <div class="table-scroll" role="region" aria-labelledby="patch-caption" tabindex="0">
+      <table>
+        <caption id="patch-caption">Each solver with each port model. A line port is a single line of zero width. The FEM's frequency step is 25&nbsp;MHz.</caption>
+        <thead>
+          <tr><th scope="col">Run</th><th scope="col">Re Z<sub>in</sub> peak</th><th scope="col">|S11| dip</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">FEM, 2.5&nbsp;mm port, 428k unknowns</th><td>4.675&nbsp;GHz</td><td>5.35&nbsp;GHz, −5.4&nbsp;dB</td></tr>
+          <tr><th scope="row">FEM, 2.5&nbsp;mm port, 806k unknowns, refined at the peak</th><td>4.730&nbsp;GHz</td><td>outside its band</td></tr>
+          <tr><th scope="row">openEMS, 2.5&nbsp;mm port, 0.25&nbsp;mm mesh, edge rule</th><td>4.73&nbsp;GHz</td><td>5.48&nbsp;GHz, −5.6&nbsp;dB</td></tr>
+          <tr><th scope="row">openEMS, 2.5&nbsp;mm port, 0.5&nbsp;mm mesh, edge rule</th><td>4.74&nbsp;GHz</td><td>5.46&nbsp;GHz, −5.6&nbsp;dB</td></tr>
+          <tr><th scope="row">openEMS, 2.5&nbsp;mm port, 0.25&nbsp;mm mesh, lines on edges</th><td>4.67&nbsp;GHz</td><td>5.41&nbsp;GHz, −5.2&nbsp;dB</td></tr>
+          <tr><th scope="row">openEMS, 2.5&nbsp;mm port, 0.5&nbsp;mm mesh, lines on edges</th><td>4.64&nbsp;GHz</td><td>5.32&nbsp;GHz, −4.9&nbsp;dB</td></tr>
+          <tr><th scope="row">FEM, line port, 571k unknowns, not converged</th><td>4.700&nbsp;GHz</td><td>5.22&nbsp;GHz, −9.3&nbsp;dB</td></tr>
+          <tr><th scope="row">openEMS, line port, 0.25&nbsp;mm mesh, edge rule</th><td>4.74&nbsp;GHz</td><td>5.34&nbsp;GHz, −8.2&nbsp;dB</td></tr>
+          <tr><th scope="row">openEMS, line port, 0.25&nbsp;mm mesh, lines on edges</th><td>4.68&nbsp;GHz</td><td>5.27&nbsp;GHz, −7.5&nbsp;dB</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      With its edge rule, openEMS's two meshes agree within 10&nbsp;MHz on the Re&nbsp;Z<sub>in</sub> peak and
+      20&nbsp;MHz on the dip, so its answer is settled. The FEM reads 1.2&nbsp;% below it on the peak and 2.4&nbsp;%
+      below on the dip, with the same dip depth within 0.2&nbsp;dB. It lands instead on openEMS's older runs with
+      lines on the edges, which read low.
+    </p>
+    <p>
+      The FEM run above isn't as converged as it looked. It refined its mesh at 6&nbsp;GHz, the middle of its
+      4.5 to 7.5&nbsp;GHz band, where S changes little from one mesh to the next, so it stopped early. Refined at
+      5.05&nbsp;GHz instead, in a 4.5 to 5.6&nbsp;GHz band, S still changes by 0.10 between the last two passes,
+      and at 468k unknowns the peak has moved up to 4.700&nbsp;GHz.
+    </p>
+    <p>
+      With its factorization stored in single precision, which halves the memory, a run refined at the peak
+      (4.55 to 4.95&nbsp;GHz) reached 806k unknowns in 74 minutes on a 4-core cloud machine. The peak went from
+      4.683&nbsp;GHz at 474k unknowns to 4.730&nbsp;GHz, where openEMS has it. S still changed by 0.07 on that pass,
+      so the FEM hasn't settled, and the next pass, 1.6M unknowns, needs more memory than that machine has. On meshes
+      under 500k unknowns, read the FEM's patch frequencies as up to 1 to 2.5&nbsp;% low, and set the band close to
+      the frequencies you care about, since the mesh adapts at its middle.
+    </p>
+  </section>
+
+  <section id="port-width" aria-labelledby="port-width-heading">
+    <h2 id="port-width-heading">Why the port needs a width</h2>
+    <p>
+      In the FDTD, a line port takes the width of one grid cell, so its inductance changes only as much as the grid
+      does. In the FEM, a line of current has no width at all, and the inductance around it grows each time the mesh
+      next to it gets finer. The adaptive passes
+      see the largest error there, refine there, and S11 moves again on every pass.
+    </p>
+    <div class="table-scroll" role="region" aria-labelledby="port-caption" tabindex="0">
+      <table>
+        <caption id="port-caption">The patch's adaptive passes with each port model, refined at 6&nbsp;GHz, stopping rule ΔS&nbsp;&lt;&nbsp;0.02.</caption>
+        <thead>
+          <tr><th scope="col">Port</th><th scope="col">Passes</th><th scope="col">Final unknowns</th><th scope="col">ΔS between the last two passes</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Line, zero width</th><td>3</td><td>571k</td><td>0.055, then 0.092: growing</td></tr>
+          <tr><th scope="row">2.5&nbsp;mm, the feed's width</th><td>2</td><td>428k</td><td>0.010: converged</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      A port with a width becomes a sheet of current across the end of the trace. Its inductance is finite, so the
+      passes settle. Give each FEM port the width of the trace it feeds.
+    </p>
+  </section>
+
+  <section id="exact" aria-labelledby="exact-heading">
+    <h2 id="exact-heading">Against exact answers</h2>
+    <p>
+      These cases come from a validation set frozen before the FEM produced any result, and graded blind: the code
+      that runs each case sees the geometry, never the answer. Each case runs on its default mesh and on two
+      refinements, and the grader extrapolates the three to zero cell size where they converge steadily.
+    </p>
+    <div class="table-scroll" role="region" aria-labelledby="exact-caption" tabindex="0">
+      <table>
+        <caption id="exact-caption">Worst |S| error from 8 to 12&nbsp;GHz, second-order elements. Source: <code>docs/validation/data/fem_driven_scorecard.json</code>.</caption>
+        <thead>
+          <tr><th scope="col">Case</th><th scope="col">Default mesh</th><th scope="col">Extrapolated</th><th scope="col">Verdict</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">WR-90 waveguide, straight</th><td>0.0003</td><td>0.0000002</td><td>Pass</td></tr>
+          <tr><th scope="row">WR-90 with a dielectric slab</th><td>0.0009</td><td>0.0000004</td><td>Pass</td></tr>
+          <tr><th scope="row">WR-90 with a lossy slab</th><td>0.0008</td><td>0.0000004</td><td>Fails two rows</td></tr>
+          <tr><th scope="row">Coax with a dielectric bead</th><td>0.007</td><td>0.00005</td><td>Fails its convergence order</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Every S-parameter of the four cases is within the set's band of 0.01 on the default mesh. The verdicts that
+      fail are about how fast the error falls:
+    </p>
+    <ul>
+      <li>
+        On the lossy slab, |S21| and |S12| at 12&nbsp;GHz (equal, by reciprocity) are within 0.00007 of the answer on
+        the default mesh and 0.00000004 on the finest, but the error stops falling steadily at that level, so the
+        observed order is 1. Every other row converges at order 4, as second-order elements should.
+      </li>
+      <li>
+        The coax's round conductors are polygons in the mesh, so the shape itself carries an error that falls at
+        order 2, and the result converges at about order 3 instead of 4. On the default mesh its S-matrix is also
+        1.7&nbsp;% away from lossless, where the set allows 0.2&nbsp;%. Curved elements should fix both.
+      </li>
+    </ul>
+    <p>
+      The set's expected order was written for first-order elements. A second window, 3.6 to 4.6 around the
+      theoretical 4, was added after the first second-order runs; under the first-order window every second-order
+      row would fail its order check. The references and error bands are unchanged. With first-order elements the
+      straight guide's values pass but its |S21| rows fail their order, because |S21| of a matched guide converges
+      twice as fast as the window expects.
+    </p>
+  </section>
+
+  <section id="sizes" aria-labelledby="sizes-heading">
+    <h2 id="sizes-heading">Sizes and times</h2>
+    <div class="table-scroll" role="region" aria-labelledby="sizes-caption" tabindex="0">
+      <table>
+        <caption id="sizes-caption">The patch, second-order elements, in a 4-core cloud machine.</caption>
+        <thead>
+          <tr><th scope="col">Mesh</th><th scope="col">Unknowns</th><th scope="col">One pass</th><th scope="col">Whole run</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">First pass</th><td>244k</td><td>2&nbsp;min</td><td></td></tr>
+          <tr><th scope="row">2.5&nbsp;mm port, adapted at 6&nbsp;GHz</th><td>428k</td><td>6&nbsp;min</td><td>59&nbsp;min, 12 frequencies</td></tr>
+          <tr><th scope="row">Line port, third pass</th><td>571k</td><td>10&nbsp;min</td><td>96&nbsp;min, 12 frequencies</td></tr>
+          <tr><th scope="row">2.5&nbsp;mm port, fourth pass, single-precision factorization</th><td>806k</td><td>23&nbsp;min</td><td>74&nbsp;min, 8 frequencies</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Each pass meshes, assembles and factorizes once, and the factorization takes most of that time. With <code>--gpu</code>, its large dense blocks run on
+      WebGPU in single precision and an iterative step restores double precision; on a laptop GTX 1660 Ti that cut one
+      factorization from 203 to 84 seconds. Without a GPU adapter it uses the CPU and says so.
+    </p>
+  </section>
+
+  <section id="run" aria-labelledby="run-heading">
+    <h2 id="run-heading">Run it on a patch</h2>
+    <ol>
+      <li>
+        <p>
+          The example ships with a line port. Edit its port in <code>examples/patch-5g8-graded.json</code> to give it
+          the width of its trace, and the axis that width runs along:
+        </p>
+<pre><code>{ "id": "feed", "x": "0 mm", "y": "port_y", "between": ["gnd", "top"],
+  "reference_impedance_ohm": 50, "width": "feed_w", "across": "x" }</code></pre>
+        <p>The port must sit on copper of both layers across its whole width. The FDTD doesn't take a port width yet.</p>
+      </li>
+      <li>
+        <p>Solve:</p>
+<pre><code>npm run -s noburf -- fem examples/patch-5g8-graded.json --max-unknowns 700000 --memory-gb 12</code></pre>
+      </li>
+      <li>
+        <p>
+          Read <code>s11.s1p</code> (or <code>sparams.s<var>N</var>p</code>) and <code>fem_result.json</code> in
+          <code>examples/patch-5g8-graded.results/</code>, next to the FDTD's results. The JSON lists each pass with its
+          unknowns, ΔS and time, and the frequencies the sweep solved.
+        </p>
+      </li>
+    </ol>
+    <div class="table-scroll" role="region" aria-labelledby="options-caption" tabindex="0">
+      <table>
+        <caption id="options-caption">Options</caption>
+        <thead>
+          <tr><th scope="col">Option</th><th scope="col">Default</th><th scope="col">What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><code>--delta-s</code></th><td>0.02</td><td>Stop refining when S changes by less than this between passes</td></tr>
+          <tr><th scope="row"><code>--max-unknowns</code></th><td>250k</td><td>Stop before a pass that would be larger</td></tr>
+          <tr><th scope="row"><code>--memory-gb</code></th><td>2</td><td>Stop before a pass whose factorization wouldn't fit; the last mesh that fit is the result</td></tr>
+          <tr><th scope="row"><code>--order</code></th><td>2</td><td>Element order, 1 or 2</td></tr>
+          <tr><th scope="row"><code>--threads</code></th><td>all</td><td>CPU threads for the factorization</td></tr>
+          <tr><th scope="row"><code>--gpu</code></th><td>off</td><td>Run the factorization's large blocks on the GPU</td></tr>
+          <tr><th scope="row"><code>--float32-factor</code></th><td>off</td><td>Store the factorization in single precision: half the memory, so larger meshes fit under <code>--memory-gb</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="limits" aria-labelledby="limits-heading">
+    <h2 id="limits-heading">Limits</h2>
+    <ul>
+      <li>Ports are lumped, as a line or with a width. SMA and coax-probe feeds are FDTD only.</li>
+      <li>Copper is a zero-thickness sheet. Solid copper is FDTD only.</li>
+      <li>No far field yet, and no view in the workbench yet: results come from the command line.</li>
+      <li>The Mie sphere and the manufactured-solution cases in the validation set haven't run yet.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <p>It is an independent project, not affiliated with or endorsed by any commercial solver vendor.</p>
+    <p>NobuRF is free software under the <a href="https://github.com/Llompi/NobuRF-Public/blob/main/LICENSE">GNU AGPL-3.0</a>. The designs and results you make with it are yours. To build it into closed software, see <a href="https://github.com/Llompi/NobuRF-Public/blob/main/COMMERCIAL.md">commercial licenses</a>.</p>
+    <p>Privacy: NobuRF's solver runs in your browser, on your GPU or CPU, and this site never uploads your designs. The app keeps your latest design in this browser's storage. NobuRF has no ads, sets no cookies of its own, and doesn't track you across sites. The site is hosted on Cloudflare, which uses its cookie-free Web Analytics to count visits and measure page load times. If Cloudflare's bot protection flags a visit, it may set a security cookie. Fonts load from Google Fonts. Cloudflare and Google receive standard request details, such as your IP address. The AI design features aren't part of this site. They run from your own computer with your own API key, and they send your prompts to the AI provider you choose.</p>
+  </div>
+</footer>
+</body>
+</html>

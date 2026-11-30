@@ -1,0 +1,10 @@
+{
+ "case": "baseline",
+ "port": "strip",
+ "edges": "thirds",
+ "res_mm": 0.5,
+ "cells": 171912,
+ "wall_s": 135,
+ "f0_ghz": 5.46,
+ "s11_min_db": -5.6
+}
