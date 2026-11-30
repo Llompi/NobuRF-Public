@@ -1,0 +1,54 @@
+{
+  "solver": "fem-driven",
+  "element_order": 2,
+  "threads": 4,
+  "factor_device": "4 CPU threads",
+  "project": "patch-5g8-graded",
+  "seconds": 3565.598574547,
+  "converged": true,
+  "passes": [
+    {
+      "pass": 0,
+      "unknowns": 243730,
+      "tets": 39730,
+      "delta_s": null,
+      "seconds": 122.551593465
+    },
+    {
+      "pass": 1,
+      "unknowns": 427918,
+      "tets": 69168,
+      "delta_s": 0.01011593418141448,
+      "seconds": 336.020390816
+    }
+  ],
+  "sweep": {
+    "solves": 12,
+    "solved_ghz": [
+      4.5,
+      4.75,
+      4.825,
+      4.875,
+      5.25,
+      5.65,
+      6,
+      6.425,
+      6.75,
+      6.9,
+      7,
+      7.5
+    ],
+    "last_change": 0.00000909610258522132,
+    "converged": true
+  },
+  "mesh": {
+    "nodes": 12211,
+    "tets": 69168,
+    "unknowns": 427918,
+    "minDihedralDeg": 5.501227333898706
+  },
+  "ports": [
+    "feed"
+  ],
+  "notes": []
+}
