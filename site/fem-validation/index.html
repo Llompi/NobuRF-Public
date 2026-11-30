@@ -477,12 +477,13 @@
   </section>
 
   <section id="three-d" aria-labelledby="three-d-heading">
-    <h2 id="three-d-heading">Coming in 3D</h2>
+    <h2 id="three-d-heading">In 3D</h2>
     <p>
-      Two 3D finite-element solvers are in progress, each for its own job: an eigenmode solver for the resonant
-      frequencies and Q of a cavity or antenna, and a driven solver for S-parameters of small, high-Q structures. Each
-      gets its checks on this page once it passes them. The cross-section's modes will also drive the FDTD as a wave
-      port, so a line is fed by its own exact mode instead of a lumped source.
+      A driven 3D finite-element solver gives S-parameters for a whole structure on a mesh of tetrahedra that refines
+      itself. See <a href="../fem-3d/">how accurate the 3D finite-element solver is</a>, against exact waveguide
+      answers and against openEMS on a patch antenna. A 3D eigenmode solver, for the resonant frequencies and Q of a
+      cavity or antenna, is in progress. The cross-section's modes will also drive the FDTD as a wave port, so a line
+      is fed by its own exact mode instead of a lumped source.
     </p>
   </section>
 

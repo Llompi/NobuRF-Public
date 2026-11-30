@@ -1,0 +1,3134 @@
+[
+ {
+  "case_id": "D01-wr90-straight",
+  "solver": "noburf-fem-driven3d",
+  "verdict": "pass",
+  "rows": [
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S11|",
+    "expected": 0,
+    "got": 0.00006300265292769114,
+    "error": 0.00006300265292769114,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": -7.981664610039796e-9,
+     "error": 7.981664610039796e-9,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.8071400603509766,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S21|",
+    "expected": 1,
+    "got": 0.9998582234048161,
+    "error": 0.00014177659518388452,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9999999351972569,
+     "error": 6.480274306053246e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.1102466760117,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S22|",
+    "expected": 0,
+    "got": 0.0000630026529292138,
+    "error": 0.0000630026529292138,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": -7.981673052040516e-9,
+     "error": 7.981673052040516e-9,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.8071400878149944,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S12|",
+    "expected": 1,
+    "got": 0.9998582234048157,
+    "error": 0.0001417765951843286,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.999999935197254,
+     "error": 6.480274594711233e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.110246667198576,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 0.24158610233712352,
+    "error": 0.24158610233712352,
+    "band": 1.65102301692487,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.0000373794705485226,
+     "error": 0.0000373794705485226,
+     "band": 0.2,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.9910114216634573,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S11| dB (matched)",
+    "expected": -40,
+    "got": -84.01282325613494,
+    "error": -84.01282325613494,
+    "band": -40,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S11|",
+    "expected": 0,
+    "got": 0.0003163947927314434,
+    "error": 0.0003163947927314434,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.3184138550398772e-7,
+     "error": 1.3184138550398772e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.124135904884305,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S21|",
+    "expected": 1,
+    "got": 0.9998344898682158,
+    "error": 0.00016551013178423002,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9999999124395005,
+     "error": 8.7560499517636e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.167718378566597,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S22|",
+    "expected": 0,
+    "got": 0.0003163947927320575,
+    "error": 0.0003163947927320575,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.318413972988729e-7,
+     "error": 1.318413972988729e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.12413588806713,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S12|",
+    "expected": 1,
+    "got": 0.9998344898682219,
+    "error": 0.0001655101317781238,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9999999124394889,
+     "error": 8.756051106395546e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.167718342611536,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 0.4034997274559373,
+    "error": 0.4034997274559373,
+    "band": 2.2208396037452363,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.00007957834943068845,
+     "error": 0.00007957834943068845,
+     "band": 0.22208396037452363,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.990712066243817,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S11| dB (matched)",
+    "expected": -40,
+    "got": -69.99541345586458,
+    "error": -69.99541345586458,
+    "band": -40,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S11|",
+    "expected": 0,
+    "got": 0.00023830867723231332,
+    "error": 0.00023830867723231332,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 6.154307209011555e-8,
+     "error": 6.154307209011555e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.373821777164261,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S21|",
+    "expected": 1,
+    "got": 0.9998004615377577,
+    "error": 0.0001995384622422991,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9999998917298196,
+     "error": 1.0827018037673497e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.246603917491866,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S22|",
+    "expected": 0,
+    "got": 0.00023830867723185887,
+    "error": 0.00023830867723185887,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 6.154307662446614e-8,
+     "error": 6.154307662446614e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.373821764742106,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S12|",
+    "expected": 1,
+    "got": 0.9998004615377488,
+    "error": 0.00019953846225118088,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9999998917298178,
+     "error": 1.0827018215309181e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.246603913345628,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 0.6146957230939734,
+    "error": 0.6146957230939734,
+    "band": 2.719915273273615,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.00015435206580281498,
+     "error": 0.00015435206580281498,
+     "band": 0.2719915273273615,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.9885662634360766,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S11| dB (matched)",
+    "expected": -40,
+    "got": -72.45720287900434,
+    "error": -72.45720287900434,
+    "band": -40,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S11|",
+    "expected": 0,
+    "got": 0.0003352517346150207,
+    "error": 0.0003352517346150207,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.9099302660891066e-7,
+     "error": 1.9099302660891066e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.21169802352643,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S21|",
+    "expected": 1,
+    "got": 0.9997542394533201,
+    "error": 0.0002457605466799073,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9999998748951243,
+     "error": 1.2510487568118123e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.344385201572259,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S22|",
+    "expected": 0,
+    "got": 0.00033525173461690356,
+    "error": 0.00033525173461690356,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.9099304202747978e-7,
+     "error": 1.9099304202747978e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.2116979969280175,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S12|",
+    "expected": 1,
+    "got": 0.9997542394533193,
+    "error": 0.0002457605466806845,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9999998748951738,
+     "error": 1.2510482616523433e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.344385352769322,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 0.8835485298152435,
+    "error": 0.8835485298152435,
+    "band": 3.181714733769679,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.000280007390450498,
+     "error": 0.000280007390450498,
+     "band": 0.31817147337696794,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.985225872115204,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S11| dB (matched)",
+    "expected": -40,
+    "got": -69.49257932803388,
+    "error": -69.49257932803388,
+    "band": -40,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S11|",
+    "expected": 0,
+    "got": 0.0003110900805285532,
+    "error": 0.0003110900805285532,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 4.059545875529279e-8,
+     "error": 4.059545875529279e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.5780849236012875,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S21|",
+    "expected": 0.9999999999999999,
+    "got": 0.9996939173929453,
+    "error": 0.0003060826070545586,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9999998633575912,
+     "error": 1.3664240872124367e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.457681452598063,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S22|",
+    "expected": 0,
+    "got": 0.00031109008053245373,
+    "error": 0.00031109008053245373,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 4.059540315771243e-8,
+     "error": 4.059540315771243e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.578085071496788,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S12|",
+    "expected": 0.9999999999999999,
+    "got": 0.9996939173929423,
+    "error": 0.0003060826070575562,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9999998633575667,
+     "error": 1.366424331461502e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.4576813809908815,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 1.2180566060446836,
+    "error": 1.2180566060446836,
+    "band": 3.620529961961815,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.00048398099803598736,
+     "error": 0.00048398099803598736,
+     "band": 0.3620529961961815,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.980911469815224,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S11| dB (matched)",
+    "expected": -40,
+    "got": -70.14227673317112,
+    "error": -70.14227673317112,
+    "band": -40,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "passivity",
+    "label": "sigma_max(S) - 1",
+    "expected": 0,
+    "got": -0.00009321882691892824,
+    "error": 0,
+    "band": 0.000001,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "reciprocity",
+    "label": "max |S12 - S21|",
+    "expected": 0,
+    "got": 8.884388610873294e-15,
+    "error": 8.884388610873294e-15,
+    "band": 0.00001,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "unitarity",
+    "label": "max |S^H S - I|",
+    "expected": 0,
+    "got": 0.0006119747505151096,
+    "error": 0.0006119747505151096,
+    "band": 0.002,
+    "verdict": "pass"
+   }
+  ]
+ },
+ {
+  "case_id": "D02-wr90-dielectric-slab",
+  "solver": "noburf-fem-driven3d",
+  "verdict": "pass",
+  "rows": [
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S11|",
+    "expected": 0.5929061242893183,
+    "got": 0.5930741181997823,
+    "error": 0.0001679939104639594,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.5929060986563788,
+     "error": 2.5632939548714262e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.996940795241466,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S21|",
+    "expected": 0.8052715863484937,
+    "got": 0.8051251239381783,
+    "error": 0.00014646241031546214,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.8052715902143573,
+     "error": 3.8658636292154824e-9,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.011405989070434,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S22|",
+    "expected": 0.5929061242893183,
+    "got": 0.5930741181997893,
+    "error": 0.0001679939104709538,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.5929060986560782,
+     "error": 2.5633240086087028e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.9969413533193503,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S12|",
+    "expected": 0.8052715863484937,
+    "got": 0.8051251239381803,
+    "error": 0.00014646241031346374,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.805271590214359,
+     "error": 3.865865294550019e-9,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.011405992335993,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 0.06103590795953551,
+    "error": 0.06103590795953551,
+    "band": 2.0358832906554043,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.000003685366774706678,
+     "error": 0.000003685366774706678,
+     "band": 0.20358832906554042,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.004754281548654,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S11|",
+    "expected": 0.33122072528657126,
+    "got": 0.331758051000093,
+    "error": 0.0005373257135217191,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.33122070213108645,
+     "error": 2.315548480735785e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.025785658370657,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S21|",
+    "expected": 0.9435533006357606,
+    "got": 0.9433424780846635,
+    "error": 0.00021082255109705628,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.943553297405474,
+     "error": 3.230286593769449e-9,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.0271342116072235,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S22|",
+    "expected": 0.33122072528657126,
+    "got": 0.3317580510000884,
+    "error": 0.0005373257135171672,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.3312207021310481,
+     "error": 2.3155523165563352e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.025785682228921,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S12|",
+    "expected": 0.9435533006357606,
+    "got": 0.9433424780846681,
+    "error": 0.00021082255109250436,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9435532974054399,
+     "error": 3.230320677616305e-9,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.027134158889696,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 0.10398051985157508,
+    "error": 0.10398051985157508,
+    "band": 2.6204591287219814,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.000008213854663729624,
+     "error": 0.000008213854663729624,
+     "band": 0.26204591287219814,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.006924657585457,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S11|",
+    "expected": 0.058429532670008465,
+    "got": 0.059280777853572206,
+    "error": 0.0008512451835637411,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.0584294572688065,
+     "error": 7.540120196269928e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.019327122397043,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S21|",
+    "expected": 0.9982915354303893,
+    "got": 0.998213264039903,
+    "error": 0.00007827139048632858,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.99829152304093,
+     "error": 1.238945923631718e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.039438121280631,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S22|",
+    "expected": 0.058429532670008465,
+    "got": 0.059280777853582434,
+    "error": 0.000851245183573969,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.05842945726881832,
+     "error": 7.540119014576296e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.019327117520889,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S12|",
+    "expected": 0.9982915354303893,
+    "got": 0.9982132640398877,
+    "error": 0.00007827139050153864,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9982915230409004,
+     "error": 1.2389488879271937e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.03943798191903,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 0.153446099009102,
+    "error": 0.153446099009102,
+    "band": 3.1428814897274244,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.000016956108687330015,
+     "error": 0.000016956108687330015,
+     "band": 0.31428814897274243,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.007009287255704,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S11|",
+    "expected": 0.17884408870804458,
+    "got": 0.1782898501108342,
+    "error": 0.0005542385972103769,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.17884448055211913,
+     "error": 3.918440745487306e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.991086980834867,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S21|",
+    "expected": 0.9838774272917279,
+    "got": 0.9839479302058919,
+    "error": 0.00007050291416399457,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9838773067897656,
+     "error": 1.205019622974035e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.963152504385489,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S22|",
+    "expected": 0.17884408870804458,
+    "got": 0.17828985011084716,
+    "error": 0.0005542385971974151,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.17884448055216218,
+     "error": 3.918441175976284e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.9910870015686957,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S12|",
+    "expected": 0.9838774272917279,
+    "got": 0.983947930205892,
+    "error": 0.00007050291416410559,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9838773067899675,
+     "error": 1.2050176034783533e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.9631518487641957,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 0.19422571873167271,
+    "error": 0.19422571873167271,
+    "band": 3.63208189545679,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.000035505766717292215,
+     "error": 0.000035505766717292215,
+     "band": 0.36320818954567896,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.004128591040958,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S11|",
+    "expected": 0.34708976468968517,
+    "got": 0.3471515506763884,
+    "error": 0.00006178598670325552,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.3470894182848874,
+     "error": 3.4640479779080025e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "note": "no Richardson extrapolation (finest three levels not monotone or not at a constant ratio): finest level graded as converged",
+    "order": {
+     "observed": 3.7820717281185097,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S21|",
+    "expected": 0.9378319120437622,
+    "got": 0.9377664640457094,
+    "error": 0.00006544799805274781,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.93783192539489,
+     "error": 1.3351127869931645e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.473369381900405,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S22|",
+    "expected": 0.34708976468968517,
+    "got": 0.34715155067638853,
+    "error": 0.00006178598670336655,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.3470894182848337,
+     "error": 3.464048514700835e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "note": "no Richardson extrapolation (finest three levels not monotone or not at a constant ratio): finest level graded as converged",
+    "order": {
+     "observed": 3.782071507144916,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S12|",
+    "expected": 0.9378319120437622,
+    "got": 0.9377664640457226,
+    "error": 0.00006544799803953616,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.937831925394796,
+     "error": 1.3351033834041459e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.473380855930112,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 0.23553333913332608,
+    "error": 0.23553333913332608,
+    "band": 4.1005942480086155,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.00006293656716841573,
+     "error": 0.00006293656716841573,
+     "band": 0.4100594248008615,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.000657471642794,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "passivity",
+    "label": "sigma_max(S) - 1",
+    "expected": 0,
+    "got": -0.0000046922702916507575,
+    "error": 0,
+    "band": 0.000001,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "reciprocity",
+    "label": "max |S12 - S21|",
+    "expected": 0,
+    "got": 1.7053040114265245e-14,
+    "error": 1.7053040114265245e-14,
+    "band": 0.00001,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "unitarity",
+    "label": "max |S^H S - I|",
+    "expected": 0,
+    "got": 0.00007985977418611956,
+    "error": 0.00007985977418611956,
+    "band": 0.002,
+    "verdict": "pass"
+   }
+  ]
+ },
+ {
+  "case_id": "D02b-wr90-lossy-slab",
+  "solver": "noburf-fem-driven3d",
+  "verdict": "fail",
+  "rows": [
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S11|",
+    "expected": 0.5858827999400652,
+    "got": 0.5860559956732041,
+    "error": 0.0001731957331388978,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.5858827738963164,
+     "error": 2.6043748824200463e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.997744131269798,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S21|",
+    "expected": 0.7955243114097085,
+    "got": 0.7953897041160214,
+    "error": 0.00013460729368708346,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.7955243142995225,
+     "error": 2.8898140547184425e-9,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.010769662754909,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S22|",
+    "expected": 0.5858827999400652,
+    "got": 0.5860559956732218,
+    "error": 0.00017319573315655035,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.5858827738962782,
+     "error": 2.604378701587251e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.9977442003571677,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S12|",
+    "expected": 0.7955243114097085,
+    "got": 0.7953897041160183,
+    "error": 0.0001346072936901921,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.7955243142995228,
+     "error": 2.8898142767630475e-9,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.0107696635253,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 0.061514162625599056,
+    "error": 0.061514162625599056,
+    "band": 2.035898455556928,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.0000037006386161429674,
+     "error": 0.0000037006386161429674,
+     "band": 0.20358984555569282,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.004877295629439,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S11|",
+    "expected": 0.3256903560065356,
+    "got": 0.32622591593230515,
+    "error": 0.0005355599257695354,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.32569033216124377,
+     "error": 2.3845291852175876e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.025682871961733,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S21|",
+    "expected": 0.9271217986669583,
+    "got": 0.9269369153253278,
+    "error": 0.0001848833416304707,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9271217924114397,
+     "error": 6.255518658626613e-9,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.027842211900746,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S22|",
+    "expected": 0.3256903560065356,
+    "got": 0.326225915932302,
+    "error": 0.0005355599257663712,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.3256903321612409,
+     "error": 2.384529473875574e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.025682874177836,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S12|",
+    "expected": 0.9271217986669583,
+    "got": 0.9269369153253272,
+    "error": 0.00018488334163113684,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9271217924114883,
+     "error": 6.2554700308581346e-9,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.027842299606764,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 0.10414112054365887,
+    "error": 0.10414112054365887,
+    "band": 2.6204744424344186,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.000008240155679340745,
+     "error": 0.000008240155679340745,
+     "band": 0.2620474442434419,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.006942449888441,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S11|",
+    "expected": 0.05852067664335639,
+    "got": 0.059335934830101106,
+    "error": 0.0008152581867447162,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.05852060849704028,
+     "error": 6.814631611090638e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.020084349680524,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S21|",
+    "expected": 0.9765438412981977,
+    "got": 0.9764886764320414,
+    "error": 0.00005516486615630978,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.976543822286528,
+     "error": 1.9011669682988952e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.052077584349371,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S22|",
+    "expected": 0.05852067664335639,
+    "got": 0.05933593483009861,
+    "error": 0.0008152581867422182,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.05852060849708029,
+     "error": 6.814627610124413e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.020084332994437,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S12|",
+    "expected": 0.9765438412981977,
+    "got": 0.9764886764320291,
+    "error": 0.00005516486616863325,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9765438222865317,
+     "error": 1.901166601925297e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.052077598748404,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 0.15289468093840242,
+    "error": 0.15289468093840242,
+    "band": 3.1428973109769256,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.000016910528724651923,
+     "error": 0.000016910528724651923,
+     "band": 0.31428973109769254,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.006972152044578,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S11|",
+    "expected": 0.1751242931362346,
+    "got": 0.1745851265239852,
+    "error": 0.0005391666122493977,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.17512467276233726,
+     "error": 3.796261026645098e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.990791344755993,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S21|",
+    "expected": 0.960670228905257,
+    "got": 0.9607448844413794,
+    "error": 0.00007465553612240328,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9606700776922591,
+     "error": 1.5121299790088472e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.965054541748806,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S22|",
+    "expected": 0.1751242931362346,
+    "got": 0.17458512652397407,
+    "error": 0.0005391666122605276,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.17512467276234864,
+     "error": 3.796261140442958e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.99079135063193,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S12|",
+    "expected": 0.960670228905257,
+    "got": 0.9607448844413728,
+    "error": 0.00007465553611585296,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9606700776922235,
+     "error": 1.512130335390438e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.965054646635622,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 0.19395965400224213,
+    "error": 0.19395965400224213,
+    "band": 3.6320984228201953,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.000034958608139474406,
+     "error": 0.000034958608139474406,
+     "band": 0.3632098422820195,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.004191137756183,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S11|",
+    "expected": 0.33928801716634116,
+    "got": 0.3393476299172888,
+    "error": 0.00005961275094762408,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.3392876877504183,
+     "error": 3.294159228728333e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "note": "no Richardson extrapolation (finest three levels not monotone or not at a constant ratio): finest level graded as converged",
+    "order": {
+     "observed": 3.781011731537168,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S21|",
+    "expected": 0.9159956183983995,
+    "got": 0.9159285767569639,
+    "error": 0.00006704164143556124,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9159956533998916,
+     "error": 3.500149214907822e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "note": "no Richardson extrapolation (finest three levels not monotone or not at a constant ratio): finest level graded as converged",
+    "order": {
+     "observed": 1.016173567158464,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S22|",
+    "expected": 0.33928801716634116,
+    "got": 0.33934762991731,
+    "error": 0.00005961275096882934,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.33928768775041673,
+     "error": 3.294159244271455e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "note": "no Richardson extrapolation (finest three levels not monotone or not at a constant ratio): finest level graded as converged",
+    "order": {
+     "observed": 3.7810117446082403,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S12|",
+    "expected": 0.9159956183983995,
+    "got": 0.9159285767569576,
+    "error": 0.00006704164144188951,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9159956533999375,
+     "error": 3.5001538001289134e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "note": "no Richardson extrapolation (finest three levels not monotone or not at a constant ratio): finest level graded as converged",
+    "order": {
+     "observed": 1.0161723514603982,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 0.2366003299177919,
+    "error": 0.2366003299177919,
+    "band": 4.100611603419402,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.00006166119887971149,
+     "error": 0.00006166119887971149,
+     "band": 0.41006116034194023,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 4.000879166765409,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "passivity",
+    "label": "sigma_max(S) - 1",
+    "expected": 0,
+    "got": -0.009741089714258577,
+    "error": 0,
+    "band": 0.000001,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "reciprocity",
+    "label": "max |S12 - S21|",
+    "expected": 0,
+    "got": 1.3121263064717694e-14,
+    "error": 1.3121263064717694e-14,
+    "band": 0.00001,
+    "verdict": "pass"
+   }
+  ]
+ },
+ {
+  "case_id": "D03-coax-bead",
+  "solver": "noburf-fem-driven3d",
+  "verdict": "fail",
+  "rows": [
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S11|",
+    "expected": 0.2406431290790903,
+    "got": 0.2337569081046062,
+    "error": 0.006886220974484103,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.24064103530777264,
+     "error": 0.0000020937713176572004,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.917212555441017,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S21|",
+    "expected": 0.9706136638369687,
+    "got": 0.9634632170235999,
+    "error": 0.007150446813368738,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9706061947587665,
+     "error": 0.000007469078202149149,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.9896385371404532,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S22|",
+    "expected": 0.2406431290790903,
+    "got": 0.23391883846782613,
+    "error": 0.006724290611264172,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.2406438363421642,
+     "error": 7.072630739124453e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.913119376057539,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S12|",
+    "expected": 0.9706136638369687,
+    "got": 0.9634632170235976,
+    "error": 0.00715044681337107,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.970606194758763,
+     "error": 0.000007469078205701862,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.9896385370984757,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": -0.5088880232376596,
+    "error": 0.5088880232376596,
+    "band": 3.097729113469319,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.0015287603853157763,
+     "error": 0.0015287603853157763,
+     "band": 0.3097729113469319,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.288609102054352,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S11|",
+    "expected": 0.14895881047954404,
+    "got": 0.1456400442584228,
+    "error": 0.003318766221121233,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.14896670288272562,
+     "error": 0.000007892403181580798,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.9338362350186564,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S21|",
+    "expected": 0.9888434015457247,
+    "got": 0.9818807684467653,
+    "error": 0.006962633098959392,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.988836015239759,
+     "error": 0.00000738630596575085,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.978249861331874,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S22|",
+    "expected": 0.14895881047954404,
+    "got": 0.14546673714185418,
+    "error": 0.0034920733376898605,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.14896353377424687,
+     "error": 0.000004723294702829728,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.9451523480682127,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S12|",
+    "expected": 0.9888434015457247,
+    "got": 0.9818807684458738,
+    "error": 0.006962633099850901,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9888360152411071,
+     "error": 0.000007386304617607031,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.978249881998196,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": -0.5169271743880017,
+    "error": 0.5169271743880017,
+    "band": 3.4849452526529836,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.0020201422339210396,
+     "error": 0.0020201422339210396,
+     "band": 0.3484945252652984,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.2658967544489186,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S11|",
+    "expected": 0.0395300165283606,
+    "got": 0.04173596662857989,
+    "error": 0.0022059501002192894,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.0395358769174623,
+     "error": 0.000005860389101698671,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.6672319914702,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S21|",
+    "expected": 0.999218383434406,
+    "got": 0.9923328442643984,
+    "error": 0.006885539170007671,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9992112636967927,
+     "error": 0.000007119737613359156,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.9713928683084423,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S22|",
+    "expected": 0.0395300165283606,
+    "got": 0.04171547912639888,
+    "error": 0.0021854625980382777,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.03953626244348883,
+     "error": 0.000006245915128232082,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.6567516188139972,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S12|",
+    "expected": 0.999218383434406,
+    "got": 0.992332844266355,
+    "error": 0.006885539168051014,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9992112636966312,
+     "error": 0.000007119737774896606,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.9713928587722163,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": -0.5527738421076265,
+    "error": 0.5527738421076265,
+    "band": 3.8721613918366486,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.0025271306502647126,
+     "error": 0.0025271306502647126,
+     "band": 0.3872161391836648,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.2451619362639956,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S11|",
+    "expected": 0.0749276301654893,
+    "got": 0.07277130062436978,
+    "error": 0.0021563295411195227,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.07493377227747144,
+     "error": 0.000006142111982146425,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.691604835227098,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S21|",
+    "expected": 0.9971889741858279,
+    "got": 0.9899036816600708,
+    "error": 0.007285292525757048,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9971814043748514,
+     "error": 0.00000756981097649323,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.9875382861788666,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S22|",
+    "expected": 0.0749276301654893,
+    "got": 0.07256240787282375,
+    "error": 0.0023652222926655447,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.07492813772406808,
+     "error": 5.075585787772674e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.708734945745848,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S12|",
+    "expected": 0.9971889741858279,
+    "got": 0.9899036816597674,
+    "error": 0.007285292526060472,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.99718140437442,
+     "error": 0.000007569811407814875,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.9875382821556467,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": -0.5356344646527305,
+    "error": 0.5356344646527305,
+    "band": 4.259377531020314,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.0033959378069364134,
+     "error": 0.0033959378069364134,
+     "band": 0.42593775310203136,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.2095113035836835,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S11|",
+    "expected": 0.17997317903106846,
+    "got": 0.18104159937093778,
+    "error": 0.0010684203398693137,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.17996073897794762,
+     "error": 0.000012440053120843508,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.6887524026466973,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S21|",
+    "expected": 0.9836715177484052,
+    "got": 0.9769491334095082,
+    "error": 0.006722384338897047,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9836651078296141,
+     "error": 0.0000064099187910837685,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.9645514194183638,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S22|",
+    "expected": 0.17997317903106846,
+    "got": 0.18065183553975442,
+    "error": 0.0006786565086859542,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.17991881272628607,
+     "error": 0.000054366304782393904,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.6260313884339874,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S12|",
+    "expected": 0.9836715177484052,
+    "got": 0.9769491334032666,
+    "error": 0.00672238434513861,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.9836651078365714,
+     "error": 0.000006409911833871185,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.964551492305696,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": -0.4657525714596886,
+    "error": 0.4657525714596886,
+    "band": 4.646593670203978,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.005038963459158044,
+     "error": 0.005038963459158044,
+     "band": 0.4646593670203978,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.153007041471193,
+     "window": [
+      3.6,
+      4.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "passivity",
+    "label": "sigma_max(S) - 1",
+    "expected": 0,
+    "got": -0.0006060911916302425,
+    "error": 0,
+    "band": 0.000001,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "reciprocity",
+    "label": "max |S12 - S21|",
+    "expected": 0,
+    "got": 1.021208252584311e-11,
+    "error": 1.021208252584311e-11,
+    "band": 0.00001,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "unitarity",
+    "label": "max |S^H S - I|",
+    "expected": 0,
+    "got": 0.017096337355910318,
+    "error": 0.017096337355910318,
+    "band": 0.002,
+    "verdict": "fail"
+   }
+  ]
+ },
+ {
+  "case_id": "D01-wr90-straight",
+  "solver": "noburf-fem-driven3d-order1",
+  "verdict": "fail",
+  "rows": [
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S11|",
+    "expected": 0,
+    "got": 0.0008270525156836466,
+    "error": 0.0008270525156836466,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.000002600372342423382,
+     "error": 0.000002600372342423382,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.039112485557413,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S21|",
+    "expected": 1,
+    "got": 0.9999310613488955,
+    "error": 0.00006893865110446651,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.0000000213888607,
+     "error": 2.1388860682591826e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.9402930905966573,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S22|",
+    "expected": 0,
+    "got": 0.0008270525156866441,
+    "error": 0.0008270525156866441,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.000002600372324444979,
+     "error": 0.000002600372324444979,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.039112485922877,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S12|",
+    "expected": 1,
+    "got": 0.9999310613488943,
+    "error": 0.00006893865110568775,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.0000000213888531,
+     "error": 2.138885313307526e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.940293060529728,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 0.03489550336462344,
+    "error": 0.03489550336462344,
+    "band": 1.65102301692487,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.00011715974560039689,
+     "error": 0.00011715974560039689,
+     "band": 0.2,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.7957608683871484,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "close"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "8 GHz |S11| dB (matched)",
+    "expected": -40,
+    "got": -61.649338260037226,
+    "error": -61.649338260037226,
+    "band": -40,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S11|",
+    "expected": 0,
+    "got": 0.001995305584992774,
+    "error": 0.001995305584992774,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.0000034969303860352987,
+     "error": 0.0000034969303860352987,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9761408880396747,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S21|",
+    "expected": 1,
+    "got": 0.9999181476338451,
+    "error": 0.00008185236615487756,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.0000000244474576,
+     "error": 2.4447457613874235e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.9434256593996753,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S22|",
+    "expected": 0,
+    "got": 0.0019953055849891814,
+    "error": 0.0019953055849891814,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.0000034969303512072825,
+     "error": 0.0000034969303512072825,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9761408878097095,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S12|",
+    "expected": 1,
+    "got": 0.9999181476338358,
+    "error": 0.00008185236616420344,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.0000000244473577,
+     "error": 2.444735769380202e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.9434253247898603,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 0.28442562823386197,
+    "error": 0.28442562823386197,
+    "band": 2.2208396037452363,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.000021641500319136142,
+     "error": 0.000021641500319136142,
+     "band": 0.22208396037452363,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.061124789758924,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "9 GHz |S11| dB (matched)",
+    "expected": -40,
+    "got": -53.99981163650808,
+    "error": -53.99981163650808,
+    "band": -40,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S11|",
+    "expected": 0,
+    "got": 0.0003702869349972215,
+    "error": 0.0003702869349972215,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": -4.718907456836465e-7,
+     "error": 4.718907456836465e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.985168176707744,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S21|",
+    "expected": 1,
+    "got": 0.9999049671227549,
+    "error": 0.00009503287724510479,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.0000000286099584,
+     "error": 2.860995840237024e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.9461191462217227,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S22|",
+    "expected": 0,
+    "got": 0.0003702869350017363,
+    "error": 0.0003702869350017363,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": -4.7189063007208905e-7,
+     "error": 4.7189063007208905e-7,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9851681728303519,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S12|",
+    "expected": 1,
+    "got": 0.9999049671227375,
+    "error": 0.00009503287726253529,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.0000000286098445,
+     "error": 2.8609844493487913e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.946118798915419,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 0.31869697824799914,
+    "error": 0.31869697824799914,
+    "band": 2.719915273273615,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.0005989601533371233,
+     "error": 0.0005989601533371233,
+     "band": 0.2719915273273615,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.0553092341803514,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "10 GHz |S11| dB (matched)",
+    "expected": -40,
+    "got": -68.62923222180952,
+    "error": -68.62923222180952,
+    "band": -40,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S11|",
+    "expected": 0,
+    "got": 0.009047152341984013,
+    "error": 0.009047152341984013,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.0000057933131110130594,
+     "error": 0.0000057933131110130594,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9987511929702975,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S21|",
+    "expected": 1,
+    "got": 0.9998437591808483,
+    "error": 0.0001562408191516651,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.0000000284840933,
+     "error": 2.8484093306246905e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.961941388294334,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S22|",
+    "expected": 0,
+    "got": 0.009047152341998946,
+    "error": 0.009047152341998946,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.000005793313100059148,
+     "error": 0.000005793313100059148,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9987511929975394,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S12|",
+    "expected": 1,
+    "got": 0.9998437591808467,
+    "error": 0.00015624081915333043,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.000000028484129,
+     "error": 2.8484129055428298e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.961941466597132,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": 0.19466885505221398,
+    "error": 0.19466885505221398,
+    "band": 3.181714733769679,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.0018624572390909325,
+     "error": 0.0018624572390909325,
+     "band": 0.31817147337696794,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.077326195258492,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "11 GHz |S11| dB (matched)",
+    "expected": -40,
+    "got": -40.86976193363292,
+    "error": -40.86976193363292,
+    "band": -40,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S11|",
+    "expected": 0,
+    "got": 0.0009807684819495976,
+    "error": 0.0009807684819495976,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.00000392632531133572,
+     "error": 0.00000392632531133572,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.0140108374205066,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S21|",
+    "expected": 0.9999999999999999,
+    "got": 0.9998599765771271,
+    "error": 0.00014002342287278147,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.000000039790878,
+     "error": 3.9790878036960464e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.95246398514081,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S22|",
+    "expected": 0,
+    "got": 0.0009807684819674396,
+    "error": 0.0009807684819674396,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.000003926325661228401,
+     "error": 0.000003926325661228401,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.0140108321426555,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S12|",
+    "expected": 0.9999999999999999,
+    "got": 0.9998599765771372,
+    "error": 0.00014002342286267844,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.0000000397906572,
+     "error": 3.979065732462317e-8,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 3.9524635427997783,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz arg S21 (deg)",
+    "expected": 0,
+    "got": -0.07754205126275338,
+    "error": 0.07754205126275338,
+    "band": 3.620529961961815,
+    "verdict": "pass",
+    "converged": {
+     "value": -0.0021069332245810886,
+     "error": 0.0021069332245810886,
+     "band": 0.3620529961961815,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.8203129948672867,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "s_parameters",
+    "label": "12 GHz |S11| dB (matched)",
+    "expected": -40,
+    "got": -60.16866998243712,
+    "error": -60.16866998243712,
+    "band": -40,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "passivity",
+    "label": "sigma_max(S) - 1",
+    "expected": 0,
+    "got": -0.000023765309163814585,
+    "error": 0,
+    "band": 0.000001,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "reciprocity",
+    "label": "max |S12 - S21|",
+    "expected": 0,
+    "got": 4.1208431205579797e-14,
+    "error": 4.1208431205579797e-14,
+    "band": 0.00001,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "unitarity",
+    "label": "max |S^H S - I|",
+    "expected": 0,
+    "got": 0.00027906533237143094,
+    "error": 0.00027906533237143094,
+    "band": 0.002,
+    "verdict": "pass"
+   }
+  ]
+ }
+]
