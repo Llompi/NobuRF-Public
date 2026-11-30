@@ -5,8 +5,9 @@
 /assets/og.png /assets/og.jpg 301
 
 # Short links for the launch posts. Each one serves the landing page under its own path
-# (200 = served in place, not redirected), so Web Analytics, which ignores query strings,
-# counts visits per post. The page's canonical link stays https://noburf.com/.
+# (200 = served in place, not redirected). They were made for Cloudflare Web Analytics, which is
+# off since 2026-11-30 (site/privacy/); the links stay because the posts use them.
+# The page's canonical link stays https://noburf.com/.
 /hn / 200
 /r-rf / 200
 /r-ham / 200
