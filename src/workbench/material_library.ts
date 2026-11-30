@@ -59,7 +59,7 @@ export const MATERIAL_LIBRARY: readonly LibraryMaterial[] = [
   typical('Fused silica', 3.82, 0.0001, 'quartz substrate'),
   metal('silver', 6.3e7),
   metal('gold', 4.1e7),
-  metal('aluminium', 3.8e7),
+  metal('aluminum', 3.8e7),
   metal('brass', 1.5e7),
   metal('tin', 8.67e6),
   metal('stainless steel', 1.1e6, 'The value EM tools commonly use; bulk 304 is about 1.4e6 S/m'),

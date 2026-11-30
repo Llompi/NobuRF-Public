@@ -26,7 +26,7 @@ it begins with no design: your first call turns the request into one.
 
 | Tool | What it does |
 | --- | --- |
-| `start_design` | the request as a goal and a board: target GHz, board width and length, substrate (FR-4 or RO4003C), thickness, S11 limit, and bandwidth or circular polarisation only when asked. Builds an edge-fed patch sized from textbook formulas and returns the brief, with a note when the textbook patch does not fit the board |
+| `start_design` | the request as a goal and a board: target GHz, board width and length, substrate (FR-4 or RO4003C), thickness, S11 limit, and bandwidth or circular polarization only when asked. Builds an edge-fed patch sized from textbook formulas and returns the brief, with a note when the textbook patch does not fit the board |
 | `brief` | the goal, switchable features (inset, slot, stub, chamfer), every variable with its range, the solve budget |
 | `try_design` | switch features, set values, one solve on the coarse search mesh |
 | `sweep` | 2 to 8 values of one variable, solved in parallel |
@@ -64,7 +64,7 @@ the result.
   meets it.
 - **Mesh error bar:** `noburf solve --mesh-check check` solves on finer grids
   and reports how far the resonance and S11 could still move. It measures
-  discretisation only, not port or material model error.
+  discretization only, not port or material model error.
   See [docs/self-check.md](docs/self-check.md).
 - **Validated range:** `noburf solve` also says whether the design's features
   (substrate, port, copper model, band) match benchmarks that agree with

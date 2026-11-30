@@ -9,7 +9,7 @@ evidence:
    one mesh. Verification and validation practice calls this *solution
    verification*.
 2. **The equations leave out something real**, such as surface roughness, a
-   material whose ε changes with frequency, or a feed modelled more simply
+   material whose ε changes with frequency, or a feed modeled more simply
    than the hardware. This can only be found by comparing against
    measurements, and it is only known where measurements exist. That is
    *validation*.
@@ -83,8 +83,8 @@ solved is the result, with a warning.
 `mesh.cell`, and `mesh.graded.edge_cell` on a graded mesh. Counts measured in
 cells (cells across a dielectric, the air margin) are divided by it so the
 physical sizes stay the same, rounded to whole cells. The PML keeps its cell
-count, because its reflection depends on cells, not millimetres. Each level
-is rasterised from scratch, so the check measures every discretisation error
+count, because its reflection depends on cells, not millimeters. Each level
+is rasterized from scratch, so the check measures every discretization error
 at once: numerical dispersion, how edges and layers land on the grid, the
 port, and the boundary distance in cells. This is the systematic refinement
 that Roache's method assumes. Every level gets twice the step cap, and 1/scale
@@ -128,7 +128,7 @@ the procedure in Celik et al. [2], which ASME V&V 20 [3] also adopts:
   to S at each frequency. Near a sharp dip S at a fixed frequency does not
   converge smoothly, so a per-frequency GCI means little there.
 
-**Behaviour.** With three levels, the ratio R = ε₂₁/ε₃₂ of successive changes
+**Behavior.** With three levels, the ratio R = ε₂₁/ε₃₂ of successive changes
 classifies them, following Stern et al. [7]:
 
 - 0 < R < 1: monotone convergence. The GCI applies.
@@ -246,7 +246,7 @@ with them can read "inside" without those parts being proven.
 
 ## What this does not cover yet
 
-- **Edges that merge on one mesh and not the next.** The rasteriser merges
+- **Edges that merge on one mesh and not the next.** The rasterizer merges
   mesh lines closer than a quarter edge cell, and that radius shrinks with
   the mesh, so two copper edges that merge on the project's mesh can split
   on a finer one. The levels are then not quite the same board. The band

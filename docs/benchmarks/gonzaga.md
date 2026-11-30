@@ -4,7 +4,7 @@
 Circularly Polarized Omnidirectional Open-Helical Element Optimization",
 IEEE AP-S 2019, pp. 307–308. A Gonzaga University senior-design antenna: two
 dipoles wrapped round a cylinder, so the element radiates circular
-polarisation equally in every azimuth direction. The authors optimised it in
+polarization equally in every azimuth direction. The authors optimized it in
 a commercial finite-element solver by parametric sweeps, then built and measured it at 915 MHz.
 
 This is NobuRF's first non-planar benchmark. The point is to see the solver
@@ -33,7 +33,7 @@ paper's Table I optimum), helix radius 23.6 mm (reconstructed), at 915 MHz:
 | Mean axial ratio, azimuth | 3.1 dB | ≈ 0 dB (the design goal) | — | Same |
 
 Simulated and measured numbers come from the paper's text; the S11 curves and the
-simulated bandwidth were read off its Fig. 3 by pixel colour
+simulated bandwidth were read off its Fig. 3 by pixel color
 ([data/gonzaga/fig3_digitised.json](data/gonzaga/fig3_digitised.json)). The
 Simulated azimuth gain is inferred from "the measured gain was 1.08 dB lower".
 
@@ -48,14 +48,14 @@ Two things stand out:
   ±45° beamwidth is also above what a short dipole gives (about 1.8 to 2 dBi
   total at that beamwidth), so the simulated gain figure may include something we
   can't see from the paper.
-- **The pitch angle for circular polarisation comes out lower than the
+- **The pitch angle for circular polarization comes out lower than the
   paper's.** See the next section.
 
-## Pitch sweep: where circular polarisation peaks
+## Pitch sweep: where circular polarization peaks
 
 ![Axial ratio and S11 against pitch angle](img/gonzaga_pitch_sweep.png)
 
-The paper's main optimisation swept the pitch angle α from 9.5° to 14° in
+The paper's main optimization swept the pitch angle α from 9.5° to 14° in
 0.25° steps, looking for an axial ratio of 0 dB, and chose 10.5°. NobuRF
 over that range and down to 6° (0.5° steps, 1° below 9°), radius fixed at
 23.6 mm:
@@ -87,11 +87,11 @@ Why the optimum differs, and what would settle it:
    guesses.
 2. **Wheeler's rule and NobuRF disagree in direction.** At C = 148 mm
    Wheeler's rule asks for α ≈ 12.7°, while NobuRF's axial ratio is still
-   falling at 6°, the lowest angle run. Wheeler assumes a uniform travelling current on a thin wire. These
+   falling at 6°, the lowest angle run. Wheeler assumes a uniform traveling current on a thin wire. These
    arms are wide strips (14.6 mm) carrying a dipole's standing-wave current,
    largest at the feed, so the rule is only a guide. An independent solver on
    the same reconstructed geometry (openEMS) would tell a NobuRF error apart
-   from a geometry or physics difference. The circular-polarisation
+   from a geometry or physics difference. The circular-polarization
    arithmetic is unit-tested (`tests/open_helix.test.ts`), but it has not been
    checked against another code on this antenna.
 
@@ -110,7 +110,7 @@ best match in NobuRF sits between 4 and 5 mm. The disk's thickness and
 material are not in the paper (we assumed 1.6 mm FR-4), and they set this
 line's impedance directly, so this agreement is only qualitative. Trace width
 has almost no effect on the pattern (AR 2.8 to 3.1 dB, gain within 0.02 dB),
-matching the paper's split of roles: pitch for polarisation, trace width for
+matching the paper's split of roles: pitch for polarization, trace width for
 the match.
 
 ## Mesh convergence
@@ -132,7 +132,7 @@ Dip depth is not converged (−22 to −18 dB). The same was true on the patch
 validation (docs/validation.md), so compare impedance and bandwidth, not the
 depth of the dip.
 
-## How the antenna is modelled
+## How the antenna is modeled
 
 ![Model geometry](img/gonzaga_geometry.png)
 
@@ -146,7 +146,7 @@ solves it on the CPU reference engine with the same port, CPML, Huygens box
 and near-to-far transform the CLI uses.
 
 - **Arms.** Copper on the cylinder r = R. A cell face between a cell whose
-  center is inside the cylinder and its outside neighbour is copper when its
+  center is inside the cylinder and its outside neighbor is copper when its
   center lies on an arm, so the curved sheet is a closed staircase in x and y
   with no gaps. Each arm is a strip 14.6 mm wide (measured across the strip)
   climbing at α while wrapping 170° round the axis, with ends cut along the
@@ -157,7 +157,7 @@ and near-to-far transform the CLI uses.
   are joined to the arm starts.
 - **Feed.** A 50 Ω lumped port on the axis between the two traces, where the
   prototype's coax inner and shield are soldered. The coax itself is not
-  modelled. The paper's simulation used a port too.
+  modeled. The paper's simulation used a port too.
 - **Loss.** Copper as a 5.8e7 S/m surface resistance on each face; FR-4 loss
   as a conductivity exact at 915 MHz.
 - **Mesh and boundaries.** 1 mm cells over the antenna, 0.8 mm through the
@@ -207,5 +207,5 @@ not run on a GPU here.
   only show staircase noise, so it was not run. With the arms as thin conformal sheets instead (docs/conformal.md, "Thin curved sheets"), f0 reads 941 MHz at 1 mm and 944 MHz at 0.7 mm against the staircase's 925 and 930 MHz (PEC, Courant 1/3), with the same bandwidth and gain; the axial ratio at 915 MHz is 3.5 dB against 3.1 dB, mostly from the shift in f0, and stays near 3 dB either way.
 - Only one fixed geometry family. Wrap angle and radius both move the axial
   ratio optimum; they were not swept.
-- Far field, axial ratio and circular-polarisation gain are computed in the
+- Far field, axial ratio and circular-polarization gain are computed in the
   benchmark script, not yet reported by `noburf solve`.

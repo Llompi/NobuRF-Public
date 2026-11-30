@@ -70,7 +70,7 @@ changes, New asks before it replaces them.
 ## Build a board
 
 Lengths take units and may use variables: `12.4 mm`, `62 mil`, `patch_w / 2`. A plain number where a
-length is expected is refused, so a missing unit never slips through as metres or millimetres.
+length is expected is refused, so a missing unit never slips through as meters or millimeters.
 
 "Add material" opens a library of laminates (Rogers and AGC, formerly Taconic, among them), ceramics and
 metals. Type to search, or add a custom dielectric or metal. Laminate values are the maker's design
@@ -212,16 +212,16 @@ After a solve the result tabs open.
 - Smith chart: the input impedance at each excited port, with a dashed circle at |S11| = −10 dB.
 - Impedance: the real and imaginary parts of Z_in, and their values at the frequencies listed under
   "Report Z at".
-- Far field: E-plane and H-plane cuts, peak directivity and gain, realised gain, radiation
+- Far field: E-plane and H-plane cuts, peak directivity and gain, realized gain, radiation
   efficiency, beamwidth, front-to-back ratio and cross-polar level.
 - Emissions: a near-field scan and the field at a distance, as a first look at where a design radiates. The map shows
   |H|, |E| or one component on a plane at each height listed under "Near-field scan at" (above the
-  top copper), in dBµA/m or dBµV/m RMS with 40 dB of colour range, the top copper outlined and the
+  top copper), in dBµA/m or dBµV/m RMS with 40 dB of color range, the top copper outlined and the
   peak ringed. With a far field, it also lists E at 3 m and 10 m in the direction of peak gain,
   with the FCC Part 15.109 Class B (3 m) and Class A (10 m) limits as reference values only (no
   CISPR limits), and the EIRP. Every figure scales with the drive power set in the tab, so changing
   it needs no new solve. The source is the port drive, not a board's unintentional emission, and
-  cables, enclosures and real noise sources are not modelled, so none of this is a compliance
+  cables, enclosures and real noise sources are not modeled, so none of this is a compliance
   verdict.
 - Line: for two ports at the ends of one straight strip. When both ports sit on the top copper and
   nothing there joins them (neither copper nor a lumped part placed on the layer), as on two
@@ -290,8 +290,8 @@ On a Mac, use Cmd instead of Ctrl.
 ## Limits today
 
 - Planar boards only: copper on a stackup (sheets, or solid on the top and bottom layers) and vias; no 3D bodies yet.
-- Lumped ports only. The modelled SMA connector is validated in the solver
-  ([validation.md](validation.md#32-a-modelled-sma-connector-instead-of-a-lumped-port)) but cannot be
+- Lumped ports only. The modeled SMA connector is validated in the solver
+  ([validation.md](validation.md#32-a-modeled-sma-connector-instead-of-a-lumped-port)) but cannot be
   placed in the workbench yet.
 - See [validation.md](validation.md) for how the results compare with openEMS and published
   measurements, and what still disagrees.

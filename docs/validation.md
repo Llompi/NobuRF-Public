@@ -54,7 +54,7 @@ across the substrate. Checks fall into three tiers:
 
 | Tier | Question | Reference |
 | --- | --- | --- |
-| Kernel | Is the discretisation exactly the Yee scheme, with no slips? | Closed-form discrete eigenfrequencies and dispersion |
+| Kernel | Is the discretization exactly the Yee scheme, with no slips? | Closed-form discrete eigenfrequencies and dispersion |
 | Physics | Does it converge to the right continuous answer? | Analytic cavity modes, plane wave, PEC short |
 | Antenna | Is the patch S11 right? | openEMS on the same geometry; textbook patch models |
 
@@ -138,13 +138,13 @@ Lorentz or Debye permeability); see project-file.md. Checks, all in
   Lorentz εr, a lossy constant μr and a constant εr, all within 6e-3. What is
   left is the grid's own dispersion: it grows with the refractive index.
 - **The same slab, built through a project file.** A 10 mm Debye-εr,
-  Lorentz-μr slab between 1 mm air layers, rasterised as a board on 0.25 mm
+  Lorentz-μr slab between 1 mm air layers, rasterized as a board on 0.25 mm
   cells. Its center column, laid along the line, keeps the E and H edges
-  rasterise lists and their interface mix, for both in-plane polarisations
+  `rasterise` lists and their interface mix, for both in-plane polarizations
   (Ex with Hy, Ey with Hx). Measured within **1.3e-3** of the closed form,
   2-10 GHz (test bound 3e-3). Giving the face edges the whole slab instead of
   the mix reads 2e-2, so the test fails on it. Not on this path: Hz on a
-  magnetic interface (rasterise warns about it instead).
+  magnetic interface (`rasterise` warns about it instead).
 - **Magnetic and electric sides agree.** A slab with ε(ω) = μ(ω) (Lorentz,
   lossy) is matched to free space at every frequency: |Γ| < 2e-3.
 - **Djordjevic-Sarkar model.** Its real part is the Kramers-Kronig transform
@@ -373,7 +373,7 @@ graded meshes ([project-file.md](project-file.md#graded-mesh)):
   band, from 11.2 Ω with both on the edges). The edge-fed mean |ΔZ| is
   8.1 Ω, from 10.6 Ω.
 
-### 3.2 A modelled SMA connector instead of a lumped port
+### 3.2 A modeled SMA connector instead of a lumped port
 
 Every run above feeds the patch with a lumped port: a 50 Ω source in one
 vertical column of the grid. A real board is fed through a connector. Here the
@@ -434,7 +434,7 @@ What this shows:
 
 - **The resonance moves a little.** The connector moves the dip down by
   0.05 GHz (0.9 %) in both codes at their finest meshes.
-- **The match moves more.** With the connector modelled, Z_in at the board
+- **The match moves more.** With the connector modeled, Z_in at the board
   edge is about 30 Ω more capacitive across the band, and the real part
   barely changes. NobuRF reads −30.7 Ω on average on both meshes; openEMS
   reads −24.7 Ω at 0.25 mm and −32.0 Ω at 0.125 mm, so this is its least
@@ -666,7 +666,7 @@ accuracy and capability gap, roughly in order of impact:
 | 4 | ~~Conductor loss~~ as a surface resistance on each face of the copper sheet, checked on a cavity (section 7.2) and a microstrip resonator (section 7.3.1), not yet on patches; copper thickness enters through the edge loss (section 7.3.1); Rs grows as √f across the band, with foil roughness (section 2.5) | Realistic Q, bandwidth, efficiency | Small |
 | 5 | ~~Near-to-far-field transform~~ | Done in the CLI (section 4.4); axial ratio for CP still to add | |
 | 6 | ~~Energy-based stop~~ | Done in the CLI (`analysis.stop.energy_decay_db`); harmonic inversion would shorten runs further | |
-| 7 | Geometry import: Gerber, DXF and STEP implemented (`noburf import`, the workbench), no validation case yet; vias done ([vias.md](vias.md)), thin-wire feeds to add; a modelled SMA feed exists on the CPU solver (section 3.2) | Real boards, not one parametric patch | Large |
+| 7 | Geometry import: Gerber, DXF and STEP implemented (`noburf import`, the workbench), no validation case yet; vias done ([vias.md](vias.md)), thin-wire feeds to add; a modeled SMA feed exists on the CPU solver (section 3.2) | Real boards, not one parametric patch | Large |
 | 8 | ~~Dispersive materials~~ (Debye, Lorentz, Djordjevic-Sarkar) and magnetic materials | Done, checked against closed forms (section 2.4); no measured magnetic part yet | |
 | 9 | **Scale**: f16/mixed precision, multi-GPU or tiled domains | 2.4 GHz and arrays need 10–100× the cells | Large |
 | 10 | **Measured validation**: a fabricated board on a VNA; published measured benchmarks in section 7: Chang 1986 within 4.0 % up to h/λd 0.11 (1.8 % with the coax probe), within 8.1 % to 0.166 with the coax probe, −11.3 % on the thickest board; Sheen 1990 patch −0.3 %, filter roll-off within 1.0 %, coupler −0.8 to −3.2 % with SMA ports (unmatched with lumped ports) | The gold standard. Nothing above replaces it | Medium; needs hardware |
@@ -714,7 +714,7 @@ one-off run, not in the repository) climbs from 10.08 to 10.585 GHz as its z cel
 24 across the substrate with uniform air above; NobuRF now reads 10.590 and
 10.599 GHz, and on NobuRF's own graded grid the two codes agree to 0.2 %.
 The earlier, lower value most likely came from too few z cells, whose
-error partly cancelled the feed's. Why only this patch moved that much (the
+error partly canceled the feed's. Why only this patch moved that much (the
 9 × 6 patch moved 0.3 points) is open. Two runs in
 sections 7.4 and 7.5 do not have the offset (the PEC-pin diagnostic and the
 SMA coupler); each says so.
@@ -800,7 +800,7 @@ data: [`pozar_cavity.json`](validation/data/pozar_cavity.json).
 The frequency is 0.06 % below 5 GHz on about 1 mm cells, the direction Yee
 grid dispersion predicts. The first four rows use a fixed Rs at 5 GHz, the
 model before the skin-effect impedance (section 2.5); the last row is the
-current one, (1 + j) Rs(f) fitted on 4-6 GHz, as rasterise gives every copper
+current one, (1 + j) Rs(f) fitted on 4-6 GHz, as `rasterise` gives every copper
 layer. Its Q is the same within 0.15 %, and its surface reactance lowers f0
 by 0.152 MHz, where perturbation theory says f0 / (2 Q_c) = 0.149 MHz. Q is read from the
 decay of the ring-down. Copper is the solver's own surface-resistance sheet,
@@ -1051,7 +1051,7 @@ The correction is on for every lossy copper layer. On narrow traces, where
 copper loss matters most, it turns a 46 to 48 % under-read into a 14 to 18 %
 over-read that shrinks with the mesh. On a wide strip at 0.1 mm cells the
 uncorrected figure happened to sit closer (2 to 11 % low), because its
-coarse-mesh deficit cancelled the high-frequency excess; it does not
+coarse-mesh deficit canceled the high-frequency excess; it does not
 converge either.
 
 The Z0 rows were not rerun at 70 dB; they stopped at 40 to 42 dB. Uniform,

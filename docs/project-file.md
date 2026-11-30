@@ -28,12 +28,12 @@ and a third when the project asks for a far field:
   PML, excitation, run control, solver and device, git commit, whether tracked
   files differed from it, and any warnings), and a `self_check` record: the
   mesh levels with f_res, dip depth and ΔS on each, the error bars with the
-  order and behaviour behind them and a `scope` note (mesh error only), the
+  order and behavior behind them and a `scope` note (mesh error only), the
   physics checks with `passed` and `marginal`, and the validated-envelope
   findings, each with `parameter`, `value` and `validated` as text, `inside`
   and `evidence` ([self-check.md](self-check.md)).
 - `far_field.json`, only with `outputs.far_field_ghz`: per frequency, the peak
-  directivity and its direction, peak gain and realised gain, radiated and
+  directivity and its direction, peak gain and realized gain, radiated and
   accepted power, radiation efficiency, and the pattern on a 5 degree
   theta/phi grid (directivity in dBi and the complex far-field components
   r·E_theta, r·E_phi). With it, per frequency, `pattern_<f>ghz.svg` (the
@@ -190,7 +190,7 @@ on the coax line itself, so they have no such term:
 - Waves are referred to the flange (the board edge, or the underside of the
   ground plane), as a VNA calibrated at the connector reads them. Any number
   of coax feeds can share a board with each other and with lumped ports; the
-  S-matrix is formed on each coax line's own impedance and renormalised to
+  S-matrix is formed on each coax line's own impedance and renormalized to
   `reference_impedance_ohm`, so with more than one port every port must be
   excited. `s11.s1p`, `sparams.sNp` and `result.json` are written as for
   lumped ports.
@@ -273,7 +273,7 @@ ground.)
   2000 vias each.
 
 On the grid, every mesh node inside the drill is a column of metal edges
-between the two layers, joined to its neighbours. A graded mesh puts lines
+between the two layers, joined to its neighbors. A graded mesh puts lines
 on the via's center, on its rim when the drill is at least one
 `edge_cell` wide (so the barrel's width is exact along x and y), and on its
 antipad's rim; a fence's vias get center lines only. A drill
@@ -321,7 +321,7 @@ The two pattern files per frequency:
   and negative theta for the half plane at phi + 180°. It follows the
   viewer's light or dark setting.
 - `pattern_<f>ghz.glb`: the directivity lobe as a glTF 2.0 mesh, 30 dB of
-  pattern with the peak at 0.1 m, coloured blue (−30 dB) to red (peak). It
+  pattern with the peak at 0.1 m, colored blue (−30 dB) to red (peak). It
   opens in Blender, Windows 3D Viewer and three.js.
 
 Powers and fields are for a 1 V peak sinusoidal source behind the port's
@@ -429,7 +429,7 @@ height above the top copper layer, like an EMC probe over the board, at the
 field-plot frequencies (the far-field and Z_in frequencies, up to four). Each
 height snaps to the nearest plane of mesh nodes, and the Emissions view
 shows the snapped height. On a graded mesh the snap can be a fraction of a
-millimetre (2 mm can become 1.75 mm), which near a source falling as 1/r³
+millimeter (2 mm can become 1.75 mm), which near a source falling as 1/r³
 moves the field by about 1 dB, so read the snapped height, not the one asked
 for. The plane has to lie in the free air between the copper and the PML
 on top, so raise `mesh.air_margin_cells.above` to scan higher.
@@ -686,7 +686,7 @@ TDR level reads as a leak ([differential-pairs.md](differential-pairs.md#the-sub
 Use it to compare with a tool or a closed form that assumes a constant εr. A
 loss too high for the wideband model (its high-frequency εr would fall
 below 1, for example tan δ 0.2 on εr 1.2) keeps the constant conductivity,
-and rasterise says so. The wideband model costs about 9 to 16 Debye poles (two per decade of the band plus three guard decades) on every
+and `rasterise` says so. The wideband model costs about 9 to 16 Debye poles (two per decade of the band plus three guard decades) on every
 substrate edge, about 110 bytes of pole state per edge against 16 bytes of
 field arrays: Pozar's stepped filter on its refined mesh (5.8 M cells) holds
 337 MB of pole state beside 279 MB of fields, and an FR-4 patch solve took
@@ -736,7 +736,7 @@ optional keys go further:
   in εr′ and 1e-4 in εr″, rows and between them. A table that no causal
   material passes through (εr′ flat while the loss is not, or noise), or a
   single sharp relaxation the fixed frequencies cannot place (up to 7 %; use
-  `poles` for it), is fitted as near as it can be, and rasterise warns when
+  `poles` for it), is fitted as near as it can be, and `rasterise` warns when
   that is worse than 2 % or when the analysis band runs past the table.
   Given `eps_r` and `tan_delta` are not checked against the table.
 - **`dispersion: { model: "conductivity" }`**: constant `eps_r`, the loss a
@@ -762,7 +762,7 @@ The energy stop counts the energy stored in the poles and weights H by μ
 on magnetic edges. A coax probe's pin through a magnetic board sees the board's
 μ, as a real one would. Its PTFE bore runs below the ground plane, and is
 painted for E only, so a magnetic layer under the ground keeps its μ inside
-the bore. Rasterise warns about each of these when it applies, and when a
+the bore. `rasterise` warns about each of these when it applies, and when a
 layer has fewer than about 10 cells per wavelength inside the material
 anywhere in the band (λ0 / Re √(εr μr), which for εr 12 and μr 4 is a
 seventh of the vacuum wavelength, and shorter still near a resonance).
@@ -836,7 +836,7 @@ unsupported construct is an error naming the file and line, never skipped.
   Bodies with holes are painted first, largest first, so a pour's
   clearances do not erase the pads inside them. Face edges may be lines and
   circular arcs; ellipses, splines and anything not flat are errors naming
-  the body and line. Boards modelled with another axis up (SolidWorks uses
+  the body and line. Boards modeled with another axis up (SolidWorks uses
   y) need `--step-up y` (also `x`, `-x`, `-y`, `-z`); each is a rotation,
   never a mirror. Units come from the file (mm, inch, m, ...). The heights
   in the file are not used by the solve: the template's stackup is, and

@@ -19,7 +19,7 @@
       "id": "workbench",
       "name": "Workbench",
       "description": "Someone opens the workbench, starts an antenna (from a template, a blank board they draw on, or an imported Gerber, DXF or STEP file), solves it and reads the results.",
-      "provenance": "Screens captured on Nov 21, 2026 from main at ac0d27d plus the fixes in this branch, in headless Chromium with SwiftShader WebGPU at 1440×900. SwiftShader is a software GPU, so the solve on screen takes 4 minutes; a laptop GPU solves the same example in a few seconds.",
+      "provenance": "Screens 1, 2, 4, 5, 5a, 5b, 7, 7a, 7b, 7c and 8 recaptured on Nov 30, 2026 from the branch of PR #165 with `npm run workbench` (headless Chromium, SwiftShader WebGPU, 1440×900); the rest are from the Nov 21 walkthrough of main at ac0d27d. SwiftShader is a software GPU, so the solves on screen take 2 to 17 minutes; a laptop GPU solves the same examples in seconds.",
       "nodes": [
         {
           "id": "1",
@@ -55,7 +55,8 @@
           "status": "captured",
           "screen": "screens/wb-new-dialog.webp",
           "summary": "Four starting points: patch, microstrip line, differential pair, or a blank board. Frequency, laminate and thickness size the template; the board size can be left to the template.",
-          "code_ref": "src/workbench/new_project_dialog.ts"
+          "code_ref": "src/workbench/new_project_dialog.ts",
+          "finding": "Open (Nov 30): at 1440×900 the dialog is taller than the window and the Create button is cut off at the bottom edge."
         },
         {
           "id": "2a",
@@ -126,6 +127,15 @@
           "status": "not_captured",
           "summary": "New, Open, an example or a dropped file over an edited project asks first: \"Open … ? Your unsaved changes to … will be lost.\" Cancel keeps everything.",
           "code_ref": "src/workbench/main.ts · mayReplaceProject()"
+        },
+        {
+          "id": "2h",
+          "title": "Cut around picked traces",
+          "state_type": "happy",
+          "status": "not_captured",
+          "summary": "On an imported board, the Traces tool keeps the clicked nets whole and cuts the planes a margin beyond them (Margin, or five times the height to the nearest plane), so a large board solves as a small section.",
+          "code_ref": "src/workbench/draw_tool.ts · traces",
+          "place": "above"
         },
         {
           "id": "3",
@@ -303,6 +313,26 @@
           "screen": "screens/wb-emissions.webp",
           "summary": "Near-field scan above the board and the field at 3 m and 10 m against reference limits.",
           "code_ref": "src/workbench/emissions_view.ts"
+        },
+        {
+          "id": "7b",
+          "title": "Line",
+          "state_type": "happy",
+          "place": "above",
+          "status": "captured",
+          "summary": "For two ports at the ends of a straight strip: Z0 and effective permittivity fitted from the field along the middle of the line, away from the ports, with the fit residual and a TDR from both ends. Loss shows only when the line is long enough to fit it.",
+          "code_ref": "src/workbench/line_view.ts · line_analysis.ts",
+          "screen": "screens/wb-line.webp"
+        },
+        {
+          "id": "7c",
+          "title": "Differential",
+          "state_type": "happy",
+          "place": "above",
+          "status": "captured",
+          "screen": "screens/wb-pair.webp",
+          "summary": "Four ports paired into D1 and D2: Sdd21, Sdd11 and Scd21 over the band, differential impedance along the line from the TDR, delay, skew and mode conversion, with JSON and image export.",
+          "code_ref": "src/workbench/pair_view.ts"
         },
         {
           "id": "8",
@@ -505,6 +535,27 @@
           "to": "8",
           "label": "Sensitivity",
           "trigger_kind": "user_action"
+        },
+        {
+          "from": "7",
+          "to": "7b",
+          "label": "Line",
+          "trigger_kind": "user_action",
+          "condition": "two ports at the ends of a strip"
+        },
+        {
+          "from": "7",
+          "to": "7c",
+          "label": "Differential",
+          "trigger_kind": "user_action",
+          "condition": "four ports, paired"
+        },
+        {
+          "from": "2c",
+          "to": "2h",
+          "label": "Traces",
+          "trigger_kind": "user_action",
+          "condition": "click nets, then Enter"
         }
       ]
     },

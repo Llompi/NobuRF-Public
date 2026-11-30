@@ -1,14 +1,14 @@
 # Live AI co-design: findings (Nov 20, 2026)
 
 A test of whether a fast model (Cerebras) can earn its keep by reviewing every
-solve of an antenna search as it happens, and steering a classical optimiser.
+solve of an antenna search as it happens, and steering a classical optimizer.
 The work is parked: the project moved to a different Cerebras demo. This note
 records what was measured, what is kept, and what is experimental.
 
 ## Question
 
 Can a model that answers in well under a second change the outcome of a
-design search, compared with the same optimiser running alone or with a slow
+design search, compared with the same optimizer running alone or with a slow
 model? If not, the Cerebras speed is not the thing that matters here.
 
 ## Measurements
@@ -19,7 +19,7 @@ not statistics.
 
 | Setup | Fine-mesh result | Notes |
 |---|---|---|
-| Optimiser alone (scripted strategist) | −5.7 dB, missed | |
+| Optimizer alone (scripted strategist) | −5.7 dB, missed | |
 | Rules watcher, instant | −8.2 dB, missed | |
 | Rules watcher, slowed to 8 s per answer | −7.4 dB, missed | stands in for a slow GPU-hosted model |
 | gpt-oss-120b watcher on Cerebras | −7.7 dB, missed | |
@@ -47,7 +47,7 @@ Offline check on the run logs (not code in the repo):
 
 ## Verdict
 
-Per-solve review beats the optimiser alone, but at 2 s solves a 0.4 s model and
+Per-solve review beats the optimizer alone, but at 2 s solves a 0.4 s model and
 a 1.2 s model reach the same answers: the model is not the bottleneck, so
 Cerebras speed does not show. Where speed would show is inside a running solve
 (decide before it finishes) and in keeping pace with a person giving

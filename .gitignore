@@ -18,3 +18,5 @@ dist-site/
 
 # sentence races (npm run design -- agent / agent-race)
 /runs/
+# Local CI summaries (scripts/ci_local.sh)
+ci-local-*.md

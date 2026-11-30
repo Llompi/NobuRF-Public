@@ -157,6 +157,6 @@ Data: [`docs/validation/data/vias.json`](validation/data/vias.json) (`short`, `s
   accepted as long as both ends touch copper.
 - **No SMA connector or coax probe** in a project with vias yet: the
   connector repaints the copper around it.
-- **Back-drilling and stubs inside the board** are not modelled: a via runs
+- **Back-drilling and stubs inside the board** are not modeled: a via runs
   from one named layer to the other. A via that stops at an inner layer is
   a via `between` that layer and an outer one.
