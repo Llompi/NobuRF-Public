@@ -106,27 +106,28 @@
           <tr><td></td><th scope="col">3D FDTD</th><th scope="col">3D FEM</th></tr>
         </thead>
         <tbody>
-          <tr><th scope="row">Use it for</th><td>Wideband runs, antennas with their far field, SMA and coax feeds, solid copper</td><td>Narrow bands and high-Q structures such as filters and cavities, or a second opinion on an FDTD result</td></tr>
-          <tr><th scope="row">Strengths</th><td>One run covers a wide band. Fast on a GPU</td><td>Tetrahedra follow the copper outline. Second-order elements. The mesh refines where its error estimate is largest and stops when S stops moving. A high Q costs no extra time</td></tr>
+          <tr><th scope="row">Use it for</th><td>Wideband runs, antennas with their far field, SMA and coax feeds, solid copper</td><td>A second opinion on an FDTD result from an independent method, or a narrow band where an FDTD run would take long to ring down</td></tr>
+          <tr><th scope="row">Strengths</th><td>One run covers a wide band. Fast on a GPU</td><td>Tetrahedra follow the copper outline. Second-order elements. The mesh refines where its error estimate is largest and stops when S stops moving. A high Q needs no longer run, only more sweep points near the peak</td></tr>
           <tr><th scope="row">Limits</th><td>A grid of boxes: thin features need fine cells everywhere along them</td><td>Lumped ports only, copper as zero-thickness sheets, no far field yet. Memory grows fast: 5.4&nbsp;GB at 320k unknowns</td></tr>
           <tr><th scope="row">Time on the patch</th><td>Seconds to minutes on a GPU</td><td>About an hour on 4 CPU cores, adaptive passes included</td></tr>
-          <tr><th scope="row">Runs on</th><td>The GPU in your browser, or the CPU</td><td>The command line, on all CPU threads, with an optional GPU for the factorization</td></tr>
+          <tr><th scope="row">Runs on</th><td>The GPU in your browser, or the CPU</td><td>The command line (not released yet), on all CPU threads, with an optional GPU for the factorization</td></tr>
         </tbody>
       </table>
     </div>
     <p>
-      For a wideband patch, the FDTD is the faster tool. The FEM earns its time on structures where the FDTD would need
-      a very long run to ring down, and as an independent check: the two methods share no mesh, no time stepping and no
-      port code.
+      For a wideband patch, the FDTD is the faster tool. The FEM's value today is as an independent check: the two
+      methods share no mesh, no time stepping and no port code. High-Q filters and cavities are where it should pay
+      off, but none has been validated yet.
     </p>
   </section>
 
   <section id="patch" aria-labelledby="patch-heading">
     <h2 id="patch-heading">A patch antenna, against openEMS</h2>
     <p>
-      The project is the edge-fed patch for the 5.8&nbsp;GHz band in <code>examples/patch-5g8-graded.json</code>,
-      on 1.6&nbsp;mm FR-4. openEMS, a separate open-source FDTD code, solved it before the FEM existed, with a port
-      as wide as the 2.5&nbsp;mm feed line. The FEM run below uses a port of the same width.
+      The project is the edge-fed patch in <code>examples/patch-5g8-graded.json</code>: zero-thickness copper on
+      1.5&nbsp;mm of lossless FR-4 (εr&nbsp;4.4), fed by 3.8&nbsp;mm of 2.5&nbsp;mm line from a port at its end.
+      openEMS, a separate open-source FDTD code, solved it before the FEM existed, with a port as wide as the feed
+      line. The FEM run below uses a port of the same width.
     </p>
     <figure class="plot-figure">
 <!-- figure:patch-resistance -->
@@ -194,14 +195,15 @@
 </svg>
 <!-- /figure:patch-resistance -->
       <figcaption>
-        Figure 1. Input resistance of the patch. The peak is the patch's resonance: 4.675&nbsp;GHz from the FEM,
-        4.670&nbsp;GHz from openEMS on its 0.25&nbsp;mm mesh.
+        Figure 1. Input resistance at the port. Its peak is the patch's resonance seen through the feed line, which
+        pulls it well below the patch's own resonance near 5.3&nbsp;GHz. That makes it a sharp feature to compare
+        solvers on: 4.675&nbsp;GHz from the FEM, 4.670&nbsp;GHz from openEMS on its 0.25&nbsp;mm mesh.
       </figcaption>
     </figure>
     <figure class="plot-figure">
 <!-- figure:patch-s11 -->
 <svg class="plot plot-wide" viewBox="0 0 720 420" role="img" aria-labelledby="patch-s11-title-wide">
-<title id="patch-s11-title-wide">|S11| of the edge-fed patch from 4.5 to 6.5 GHz, port as wide as the feed. 3D FEM: dip -5.4 dB at 5.350 GHz; openEMS, 0.25 mm: dip -5.2 dB at 5.410 GHz; openEMS, 0.5 mm: dip -4.9 dB at 5.320 GHz.</title>
+<title id="patch-s11-title-wide">|S11| of the edge-fed patch from 4.5 to 6.5 GHz, port as wide as the feed. 3D FEM: dip −5.4 dB at 5.350 GHz; openEMS, 0.25 mm: dip −5.2 dB at 5.410 GHz; openEMS, 0.5 mm: dip −4.9 dB at 5.320 GHz.</title>
 <line class="grid" x1="84" x2="520" y1="350.0" y2="350.0"/>
 <text class="tick" x="74" y="355.0" text-anchor="end">−6</text>
 <line class="grid" x1="84" x2="520" y1="243.3" y2="243.3"/>
@@ -234,7 +236,7 @@
 <text class="legend-text" x="574" y="115">openEMS, 0.5 mm</text>
 </svg>
 <svg class="plot plot-narrow" viewBox="0 0 420 460" role="img" aria-labelledby="patch-s11-title-narrow">
-<title id="patch-s11-title-narrow">|S11| of the edge-fed patch from 4.5 to 6.5 GHz, port as wide as the feed. 3D FEM: dip -5.4 dB at 5.350 GHz; openEMS, 0.25 mm: dip -5.2 dB at 5.410 GHz; openEMS, 0.5 mm: dip -4.9 dB at 5.320 GHz.</title>
+<title id="patch-s11-title-narrow">|S11| of the edge-fed patch from 4.5 to 6.5 GHz, port as wide as the feed. 3D FEM: dip −5.4 dB at 5.350 GHz; openEMS, 0.25 mm: dip −5.2 dB at 5.410 GHz; openEMS, 0.5 mm: dip −4.9 dB at 5.320 GHz.</title>
 <line class="grid" x1="66" x2="400" y1="284.0" y2="284.0"/>
 <text class="tick" x="56" y="289.0" text-anchor="end">−6</text>
 <line class="grid" x1="66" x2="400" y1="199.3" y2="199.3"/>
@@ -264,38 +266,46 @@
 </svg>
 <!-- /figure:patch-s11 -->
       <figcaption>
-        Figure 2. |S11| of the same runs. The dip lies above the resonance, where the input impedance passes closest
-        to 50&nbsp;Ω on its way down, and it moves 90&nbsp;MHz between openEMS's two meshes.
+        Figure 2. |S11| of the same runs. The dip is where the input impedance passes closest to 50&nbsp;Ω, and it
+        moves 90&nbsp;MHz between openEMS's two meshes.
       </figcaption>
     </figure>
     <div class="table-scroll" role="region" aria-labelledby="patch-caption" tabindex="0">
       <table>
-        <caption id="patch-caption">Each solver with each port model. A line port is a single line of zero width.</caption>
+        <caption id="patch-caption">Each solver with each port model. A line port is a single line of zero width. The FEM's frequency step is 25&nbsp;MHz.</caption>
         <thead>
-          <tr><th scope="col">Run</th><th scope="col">Resonance (Re Z<sub>in</sub> peak)</th><th scope="col">|S11| dip</th></tr>
+          <tr><th scope="col">Run</th><th scope="col">Re Z<sub>in</sub> peak</th><th scope="col">|S11| dip</th></tr>
         </thead>
         <tbody>
           <tr><th scope="row">FEM, 2.5&nbsp;mm port, 428k unknowns</th><td>4.675&nbsp;GHz</td><td>5.35&nbsp;GHz, −5.4&nbsp;dB</td></tr>
-          <tr><th scope="row">openEMS, 2.5&nbsp;mm port, 0.25&nbsp;mm mesh</th><td>4.670&nbsp;GHz</td><td>5.41&nbsp;GHz, −5.2&nbsp;dB</td></tr>
-          <tr><th scope="row">openEMS, 2.5&nbsp;mm port, 0.5&nbsp;mm mesh</th><td>4.640&nbsp;GHz</td><td>5.32&nbsp;GHz, −4.9&nbsp;dB</td></tr>
-          <tr><th scope="row">FEM, line port, 571k unknowns</th><td>4.700&nbsp;GHz</td><td>5.22&nbsp;GHz, −9.3&nbsp;dB</td></tr>
-          <tr><th scope="row">NobuRF FDTD, line port, 0.25&nbsp;mm mesh</th><td>4.720&nbsp;GHz</td><td>5.32&nbsp;GHz, −8.0&nbsp;dB</td></tr>
-          <tr><th scope="row">openEMS, line port, 0.25&nbsp;mm mesh</th><td>4.680&nbsp;GHz</td><td>5.27&nbsp;GHz, −7.5&nbsp;dB</td></tr>
+          <tr><th scope="row">openEMS, 2.5&nbsp;mm port, 0.25&nbsp;mm mesh, lines on edges</th><td>4.670&nbsp;GHz</td><td>5.41&nbsp;GHz, −5.2&nbsp;dB</td></tr>
+          <tr><th scope="row">openEMS, 2.5&nbsp;mm port, 0.5&nbsp;mm mesh, lines on edges</th><td>4.640&nbsp;GHz</td><td>5.32&nbsp;GHz, −4.9&nbsp;dB</td></tr>
+          <tr><th scope="row">FEM, line port, 571k unknowns, not converged</th><td>4.700&nbsp;GHz</td><td>5.22&nbsp;GHz, −9.3&nbsp;dB</td></tr>
+          <tr><th scope="row">openEMS, line port, 0.25&nbsp;mm mesh, lines on edges</th><td>4.680&nbsp;GHz</td><td>5.27&nbsp;GHz, −7.5&nbsp;dB</td></tr>
+          <tr><th scope="row">openEMS, line port, 0.25&nbsp;mm mesh, its own edge rule</th><td>4.740&nbsp;GHz</td><td>5.34&nbsp;GHz, −8.2&nbsp;dB</td></tr>
         </tbody>
       </table>
     </div>
     <p>
-      With the same port, the FEM and openEMS's finer mesh agree on the resonance within 0.1&nbsp;% and on the dip
-      within 60&nbsp;MHz and 0.2&nbsp;dB. Across all six runs the resonance spans 80&nbsp;MHz, under 2&nbsp;%. The
-      dip's depth depends far more on the port model than on the solver.
+      With the same port, the FEM and openEMS agree on the Re&nbsp;Z<sub>in</sub> peak within 0.2&nbsp;%, one FEM
+      frequency step, and on the dip within 60&nbsp;MHz and 0.2&nbsp;dB. The dip's depth depends far more on the port
+      model than on the solver.
+    </p>
+    <p>
+      Read that agreement with one caveat. These openEMS runs put mesh lines on the drawn copper edges, which the
+      <a href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/validation.md">validation report</a> shows reads
+      about 1&nbsp;% low. With openEMS's own rule for sheet edges, its line-port run moves up 1.3&nbsp;%, and the FEM's line-port run
+      then sits 0.8&nbsp;% below it. No wide-port openEMS run with that rule exists yet, so the fair summary is that the
+      FEM and openEMS agree to about 1&nbsp;%, the size of openEMS's own change between its two edge rules.
     </p>
   </section>
 
   <section id="port-width" aria-labelledby="port-width-heading">
     <h2 id="port-width-heading">Why the port needs a width</h2>
     <p>
-      In the FDTD, a line port is one grid cell wide, so it has a fixed size. In the FEM, a line of current has no
-      width at all, and the inductance around it grows each time the mesh next to it gets finer. The adaptive passes
+      In the FDTD, a line port takes the width of one grid cell, so its inductance changes only as much as the grid
+      does. In the FEM, a line of current has no width at all, and the inductance around it grows each time the mesh
+      next to it gets finer. The adaptive passes
       see the largest error there, refine there, and S11 moves again on every pass.
     </p>
     <div class="table-scroll" role="region" aria-labelledby="port-caption" tabindex="0">
@@ -321,7 +331,7 @@
     <p>
       These cases come from a validation set frozen before the FEM produced any result, and graded blind: the code
       that runs each case sees the geometry, never the answer. Each case runs on its default mesh and on two
-      refinements, and the grader extrapolates the three to zero cell size.
+      refinements, and the grader extrapolates the three to zero cell size where they converge steadily.
     </p>
     <div class="table-scroll" role="region" aria-labelledby="exact-caption" tabindex="0">
       <table>
@@ -332,7 +342,7 @@
         <tbody>
           <tr><th scope="row">WR-90 waveguide, straight</th><td>0.0003</td><td>0.0000002</td><td>Pass</td></tr>
           <tr><th scope="row">WR-90 with a dielectric slab</th><td>0.0009</td><td>0.0000004</td><td>Pass</td></tr>
-          <tr><th scope="row">WR-90 with a lossy slab</th><td>0.0008</td><td>0.0000004</td><td>Fails one row</td></tr>
+          <tr><th scope="row">WR-90 with a lossy slab</th><td>0.0008</td><td>0.0000004</td><td>Fails two rows</td></tr>
           <tr><th scope="row">Coax with a dielectric bead</th><td>0.007</td><td>0.00005</td><td>Fails its convergence order</td></tr>
         </tbody>
       </table>
@@ -343,18 +353,22 @@
     </p>
     <ul>
       <li>
-        On the lossy slab, |S21| at 12&nbsp;GHz is already within 0.00000004 of the answer on the default mesh, and
-        the error stops falling there. Every other row converges at order 4, as second-order elements should.
+        On the lossy slab, |S21| and |S12| at 12&nbsp;GHz (equal, by reciprocity) are within 0.00007 of the answer on
+        the default mesh and 0.00000004 on the finest, but the error stops falling steadily at that level, so the
+        observed order is 1. Every other row converges at order 4, as second-order elements should.
       </li>
       <li>
         The coax's round conductors are polygons in the mesh, so the shape itself carries an error that falls at
         order 2, and the result converges at about order 3 instead of 4. On the default mesh its S-matrix is also
-        1.7&nbsp;% away from lossless, where the set allows 0.2&nbsp;%. Curved elements would fix both.
+        1.7&nbsp;% away from lossless, where the set allows 0.2&nbsp;%. Curved elements should fix both.
       </li>
     </ul>
     <p>
       The set's expected order was written for first-order elements. A second window, 3.6 to 4.6 around the
-      theoretical 4, was added after the first second-order runs. The references and bands are unchanged.
+      theoretical 4, was added after the first second-order runs; under the first-order window every second-order
+      row would fail its order check. The references and error bands are unchanged. With first-order elements the
+      straight guide's values pass but its |S21| rows fail their order, because |S21| of a matched guide converges
+      twice as fast as the window expects.
     </p>
   </section>
 
@@ -364,7 +378,7 @@
       <table>
         <caption id="sizes-caption">The patch, second-order elements, in a 4-core cloud machine.</caption>
         <thead>
-          <tr><th scope="col">Mesh</th><th scope="col">Unknowns</th><th scope="col">One factorization</th><th scope="col">Whole run</th></tr>
+          <tr><th scope="col">Mesh</th><th scope="col">Unknowns</th><th scope="col">One pass</th><th scope="col">Whole run</th></tr>
         </thead>
         <tbody>
           <tr><th scope="row">First pass</th><td>244k</td><td>2&nbsp;min</td><td></td></tr>
@@ -374,7 +388,7 @@
       </table>
     </div>
     <p>
-      Most of the time goes into factorizing the sparse matrix. With <code>--gpu</code>, its large dense blocks run on
+      Each pass meshes, assembles and factorizes once, and the factorization takes most of that time. With <code>--gpu</code>, its large dense blocks run on
       WebGPU in single precision and an iterative step restores double precision; on a laptop GTX 1660 Ti that cut one
       factorization from 203 to 84 seconds. Without a GPU adapter it uses the CPU and says so.
     </p>
@@ -384,7 +398,10 @@
     <h2 id="run-heading">Run it on a patch</h2>
     <ol>
       <li>
-        <p>Give each port the width of its trace, and the axis that width runs along:</p>
+        <p>
+          The example ships with a line port. Edit its port in <code>examples/patch-5g8-graded.json</code> to give it
+          the width of its trace, and the axis that width runs along:
+        </p>
 <pre><code>{ "id": "feed", "x": "0 mm", "y": "port_y", "between": ["gnd", "top"],
   "reference_impedance_ohm": 50, "width": "feed_w", "across": "x" }</code></pre>
         <p>The port must sit on copper of both layers across its whole width. The FDTD doesn't take a port width yet.</p>
@@ -417,10 +434,6 @@
         </tbody>
       </table>
     </div>
-    <p>
-      At the same accuracy, second order needs far fewer unknowns: on this patch, second order at 244k put the dip within
-      2&nbsp;% of the FDTD, where first order at 172k was 7&nbsp;% low.
-    </p>
   </section>
 
   <section id="limits" aria-labelledby="limits-heading">
