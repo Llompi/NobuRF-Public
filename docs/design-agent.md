@@ -3,7 +3,7 @@
 `npm run design` lets a language model design an antenna on the headless
 solver. The model chooses the strategy: which features to switch on, which
 variables to free, what to aim for, when to check on the fine mesh and when
-to stop. A Nelder-Mead optimiser and the FDTD solver find the numbers. The
+to stop. A Nelder-Mead optimizer and the FDTD solver find the numbers. The
 model never draws copper and never writes geometry; it works through five
 tools on a parametric design file whose ranges the user sets.
 
@@ -22,7 +22,7 @@ node scripts/design-mcp.mjs mcp my.design.json --gpu
 
 `new` options: `--s11 <dB>` (default −10), `--bandwidth <MHz>` (the −10 dB
 band around the target must be at least this wide), `--axial-ratio <dB>`
-(circular polarisation: boresight axial ratio at the target at most this),
+(circular polarization: boresight axial ratio at the target at most this),
 `--substrate name:eps_r:h_mm` (default `FR-4:4.4:1.6`).
 
 `run` options: `--solves N` search-mesh solves for the session (default 60),
@@ -41,7 +41,7 @@ and axial-ratio limits when given. One score, 0 exactly when the goal is met:
           + 10 × bandwidth shortfall / required bandwidth   (when asked)
           + max(0, axial ratio − limit)                     dB (when asked)
 
-The frequency term gives the optimiser a slope when the dip is far from the
+The frequency term gives the optimizer a slope when the dip is far from the
 target and S11 there is flat. f0 is the deepest point of the band that holds
 the target when S11 there meets the limit (so a deeper second mode elsewhere
 does not count), otherwise the deepest dip in the band, never a band edge. It
@@ -60,7 +60,7 @@ the board), the switchable features, and a coarser search mesh.
 | `inset` | two notches beside the feed | `inset_d` (0.5 mm), `inset_gap` (0.5 mm) | match |
 | `slot` | transverse slot across the patch | `slot_l` (2 mm), `slot_w` (0.5 mm), `slot_y` | lower the resonance of a patch that cannot grow |
 | `stub` | open shunt stub on the feed line | `stub_l` (1 mm), `stub_w` (0.5 mm), `stub_d` | match without cutting the patch |
-| `chamfer` | two opposite corners cut at 45° | `chamfer` (0.5 mm) | circular polarisation |
+| `chamfer` | two opposite corners cut at 45° | `chamfer` (0.5 mm) | circular polarization |
 
 Base variables: `patch_w`, `patch_l`, `feed_w`. The board size is locked.
 Every range is an ordinary project range (`min`, `max`, which may name other
@@ -83,7 +83,7 @@ refuses what it would otherwise guess or tune by accident: a variable that is
 unlocked but lacks a `min` or a `max` (set both, or lock it), one computed
 from other variables (lock it so it follows them), one that sets the mesh, the
 stackup or the board outline, one nothing uses, a project with nothing to
-tune, more than one port, a target outside the analysed band, and an
+tune, more than one port, a target outside the analyzed band, and an
 axial-ratio goal without `outputs.far_field_ghz`. The search runs on the
 project's own mesh with a 30 dB energy stop (or the project's, if lower): a
 coarser mesh would round each dielectric to a different number of cells and
@@ -126,7 +126,7 @@ part carried into the inset is the inset's own shape.
 
 ## Two meshes
 
-The optimiser searches on a coarse graded mesh (about λ0/26 in the open,
+The optimizer searches on a coarse graded mesh (about λ0/26 in the open,
 λ0/100 at copper edges, three substrate cells, −30 dB energy stop); `confirm`
 solves on the project's own mesh (twice as fine, six substrate cells, −50 dB).
 A coarse graded mesh reads a percent or two low (docs/validation.md, 3.1). The
@@ -144,7 +144,7 @@ With `--gpu` they run one at a time on the WebGPU kernels.
 | `brief` | goal, features, variables with resolved ranges, budget (also the opening message) |
 | `try_design` | switch features, set values, one search solve |
 | `sweep` | 2 to 8 values of one variable, in parallel; does not move the design |
-| `optimise` | Nelder-Mead over 1 to 4 free variables from the current design; the best point becomes the current design. `aim_ghz` (inside the analysed band) / `aim_s11_db` replace the goal for this search only: S11, bandwidth and the dip are all measured at the aim. Reports variables that ended at a bound. |
+| `optimise` | Nelder-Mead over 1 to 4 free variables from the current design; the best point becomes the current design. `aim_ghz` (inside the analyzed band) / `aim_s11_db` replace the goal for this search only: S11, bandwidth and the dip are all measured at the aim. Reports variables that ended at a bound. |
 | `sensitivity` | ranks the live variables by how far each one's range moves the resonance, S11 and \|Z_in\| at the target and the dip depth: two extra search solves per variable, central differences, each slope with its spread ([sensitivity.md](sensitivity.md)); does not move the design |
 | `confirm` | the current design on the fine mesh |
 | `finish` | the model's summary; ends the session |
@@ -191,7 +191,7 @@ A lane counts as having met the goal only when a fine-mesh confirm meets all of
 it (frequency, S11, and bandwidth or axial ratio when asked), and the task line
 names every part. Tokens per second leave out rate-limit waits; the lane's
 clock keeps them, since that is time the lane really lost, and each log
-records the total (`rate_limit_wait_s`). An OpenRouter lane is labelled by the
+records the total (`rate_limit_wait_s`). An OpenRouter lane is labeled by the
 hosts that answered its calls, never assumed to be a GPU host; without
 `OPENROUTER_PROVIDERS` OpenRouter picks the fastest host per call. Both lanes'
 keys are checked before either runs.
@@ -245,7 +245,7 @@ newer) when it is not on the PATH. `--upstream` points a lane at a local
 stand-in provider (loopback only), for offline runs. When OpenClaw has exited
 without a confirmed design that meets the goal, the runner confirms the best
 unconfirmed search design, as `design run` does (it cannot know an aimed
-optimise result, so it takes the best search score). That solve is on the
+`optimise` result, so it takes the best search score). That solve is on the
 lane's clock. The runner also stops OpenClaw, and the solver it started, a
 minute after `--timeout`, counted from the lane's first model request; a lane
 held for the other lane's run is not charged for the wait. In `agent-race`,
@@ -413,7 +413,7 @@ The outputs are still written, including every confirmed design so far.
 
 ## Live co-design (experimental)
 
-`design codesign` runs the optimiser while a model reviews each solve, and with
+`design codesign` runs the optimizer while a model reviews each solve, and with
 `--gpu` each running solve, and can stop or redirect it. It is experimental;
 what it showed and which parts are reusable is in
 [codesign-findings.md](codesign-findings.md).

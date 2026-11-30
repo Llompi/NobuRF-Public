@@ -33,7 +33,7 @@ reads the feed from the project and works out the rest:
 It refuses, and says why, when the feed is not a plain strip: a taper or a
 bend within the length, copper on the same layer within three substrate
 heights (at least one strip width) of the strip or behind the port (a
-coplanar ground, a neighbouring trace, a port in the middle of a line),
+coplanar ground, a neighboring trace, a port in the middle of a line),
 another port or a component on the feed, or a reference layer that is not
 solid under the feed and the board behind the port. On a uniform mesh the
 length must be a whole number of half cells, so the kit's thru is whole

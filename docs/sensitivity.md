@@ -183,7 +183,7 @@ resonance (at 925 MHz here), each over value ± 10 %:
 | arm width 14.6 mm | −2.3 MHz/mm (−7 MHz) | +0.18 dB/mm (+0.5 dB) | −1.5 dB/mm | −0.01 dB/mm |
 
 The radius and the wrap (circumference and arm length) set the frequency;
-the pitch sets the polarisation and the match, with little effect on the
+the pitch sets the polarization and the match, with little effect on the
 frequency; the arm width trims the match. That is the split of roles the
 paper's optimization assumed. Gain barely moves with any of them.
 

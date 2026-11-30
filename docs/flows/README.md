@@ -23,12 +23,19 @@ Drag or scroll to move. Hold Control or Command and scroll (or pinch) to zoom. K
 
 - Numbers are the main path (`1`, `2`, `3`). Letters are branches off that screen (`3a`, `3b`), nearest first.
 - Branches above the main path are alternate routes that still work. Branches below are slow, rejected or failed states.
-- Line style says the kind of branch: solid for the main path and alternates, long dashes for slow, short dashes for errors and rejections. Colour repeats it but is never the only cue; every line also has a label.
+- Line style says the kind of branch: solid for the main path and alternates, long dashes for slow, short dashes for errors and rejections. Color repeats it but is never the only cue; every line also has a label.
 - A dashed empty frame is a state that exists in the code but has no screenshot yet ("Not captured yet"), or one that does not exist at all ("Not built yet").
 - A dark text frame is a state with no screen of its own, such as a terminal or a worker: it shows the line the terminal or page prints.
 - **Finding** marks a problem the map turned up. The details panel says what is wrong and what to change.
 
 ## What the maps turned up
+
+Nov 30 refresh with `npm run workbench` (open):
+
+| Screen | Finding |
+| --- | --- |
+| Workbench 2 | At 1440×900 the New project dialog is taller than the window, and its Create button is cut off at the bottom. |
+| Workbench 7 | Still open from Nov 19: the polar plots fill a third of the panel and their labels are small. |
 
 Nov 21 walkthrough of the workbench (all fixed in the same change unless marked open):
 
@@ -42,7 +49,7 @@ Nov 21 walkthrough of the workbench (all fixed in the same change unless marked 
 | Workbench 6c | Recording a video held the Stop button, and a solve landing mid-recording swapped the field. |
 | Workbench 7 | Open: the polar plots and their labels are small at 1440×900. |
 | Solve 1b | Open: the small-cell warning does not say which two edges are close. |
-| Solve 3d | "neighbours" (UK spelling) in the divergence message. |
+| Solve 3d | `neighbours` (UK spelling) in the divergence message. |
 
 Nov 19 maps of the bridge page and the first race:
 
@@ -73,7 +80,8 @@ The page checks the file before drawing: unknown states, missing screens, dangli
 
 ## Updating
 
-1. Capture the screen at 1440×900 and save it as WebP in `screens/`.
+1. Capture the screen with `npm run workbench -- <folder> --example <file> [--solve] --tabs all` (1440×900),
+   and save the shot as WebP in `screens/`. If the tool can't reach the state, extend it.
 2. Add or edit the node and its edge in `flows.json`.
 3. Re-render the PNGs: `node docs/flows/export.mjs` (uses the repo's Playwright dev dependency).
 

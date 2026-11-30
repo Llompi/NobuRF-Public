@@ -13,7 +13,7 @@
 - [Differential pairs](differential-pairs.md): mixed-mode S-parameters, differential impedance and skew of
   paired ports, in the workbench, from a solve and from any Touchstone file (`noburf pair`).
 - [AI-directed design](design-agent.md): `npm run design`, where a language model picks the design
-  strategy and the solver and an optimiser find the numbers. Covers spend caps and the Cerebras race.
+  strategy and the solver and an optimizer find the numbers. Covers spend caps and the Cerebras race.
 - [Which variables matter](sensitivity.md): `npm run design -- sensitivity`, the workbench's
   Sensitivity tab and the agent tool that rank a design's variables by their effect, with the method's limits.
 - [Published benchmarks](../examples/benchmarks/README.md): project files for solved problems from

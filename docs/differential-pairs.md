@@ -42,7 +42,7 @@ also works on a Touchstone file from another solver or a VNA.
 a_d = (a_P − a_N)/√2 and a_c = (a_P + a_N)/√2 (Bockelman and Eisenstadt, IEEE Trans. MTT 43(7),
 1995), so S_mm = M S Mᵀ. These are the power waves of V_d = V_P − V_N, I_d = (I_P − I_N)/2 on 2 Z0 and
 of V_c = (V_P + V_N)/2, I_c = I_P + I_N on Z0/2, so moving to other mode references (90 Ω for USB 2.0)
-is an ordinary renormalisation of the mixed-mode ports through the impedance matrix, with the routine
+is an ordinary renormalization of the mixed-mode ports through the impedance matrix, with the routine
 the coax feed already uses. Sdd is differential in and out, Scc common, Scd differential in and
 common out (mode conversion), Sdc the reverse. Sdd21 reads "differential out at end 2, in at end 1".
 

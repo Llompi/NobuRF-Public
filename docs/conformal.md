@@ -51,7 +51,7 @@ on copper that only partly covers an edge across their gap or column.
 Coverage is exact, not sampled. Along an edge the painted copper (shapes in
 order, add and cut, clipped to the board) can change only where a polygon
 segment crosses it, so the edge is cut at every crossing and the midpoint of
-each piece is tested with the staircase rasteriser's own point test. A face's
+each piece is tested with the staircase rasterizer's own point test. A face's
 covered area is the integral of the covered length of vertical lines across
 it; cut at every vertex, every crossing with its top and bottom, and every
 crossing of two segments, that length is linear on each piece and the midpoint
@@ -77,7 +77,7 @@ Courant number, 15.7 at 0.5).
 
 Conformal copper scales `M_eps` by `1/lambda` on partly covered edges and
 `M_mu` by `a_eff` on cut faces. In symmetric form, with `y = Lambda^(1/2) x`
-and B the uncut normalised curl,
+and B the uncut normalized curl,
 
     x^T A x = y^T B^T B y + sum_f Delta_f (B y)_f^2,             Delta_f = 1/a_eff - 1,
     L x^T x = 12 |y|^2 + (L - 12) |y|^2 + L sum_e y_e^2 (1/lambda_e - 1).
