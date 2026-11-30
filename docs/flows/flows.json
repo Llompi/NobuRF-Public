@@ -56,7 +56,7 @@
           "screen": "screens/wb-new-dialog.webp",
           "summary": "Four starting points: patch, microstrip line, differential pair, or a blank board. Frequency, laminate and thickness size the template; the board size can be left to the template.",
           "code_ref": "src/workbench/new_project_dialog.ts",
-          "finding": "Open (Nov 30): at 1440×900 the dialog is taller than the window and the Create button is cut off at the bottom edge."
+          "finding": "Fixed Nov 30: at 1440×900 the dialog was taller than the window and cut off the Create button. The dialog now scrolls with Cancel and Create pinned to its bottom edge, and `npm run workbench -- --dialogs` stops when a dialog's buttons are cut off."
         },
         {
           "id": "2a",
