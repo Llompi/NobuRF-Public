@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · NobuRF</title>
+<meta name="description" content="NobuRF collects no data. The solver runs in your browser.">
+<link rel="canonical" href="https://noburf.com/privacy/">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/ibm-plex-sans-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/source-serif-4-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jost-800-latin.woff2" as="font" type="font/woff2" crossorigin media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+  /* One statement, set as large as the screen allows, then the plain facts behind it. */
+  .statement { padding-block: var(--space-5); }
+  .statement h1 { font-size: clamp(3.5rem, 1rem + 11vw, 10rem); line-height: 0.95; letter-spacing: -0.02em; margin: 0 0 var(--space-4); }
+  .statement p { max-width: 52ch; color: var(--ink-muted); }
+  .statement .actions { margin-bottom: 0; }
+  /* Jost capitals run wider than the serif, so they start smaller to fit a 320 px screen. */
+  @media (prefers-color-scheme: dark) {
+    .statement h1 { font-size: clamp(2.75rem, 0.5rem + 11vw, 10rem); letter-spacing: 0; }
+  }
+</style>
+</head>
+<body>
+<main id="main" class="page statement">
+  <h1>No data collected.</h1>
+  <p>NobuRF runs in your browser. This site never uploads your designs, and there are no accounts, ads, analytics or cookies of our own. The app keeps your latest design in this browser's storage, and clearing the site's data removes it.</p>
+  <p>Cloudflare hosts the site. It sees standard request details such as your IP address, may set a security cookie to block bots, and handles both under <a href="https://www.cloudflare.com/privacypolicy/">its own privacy policy</a>.</p>
+  <p>The AI design features aren't part of this site. They run on your own computer with your own API key, and send your prompts and design results to the AI service you choose.</p>
+  <div class="actions">
+    <a class="button primary" href="../">Back to NobuRF</a>
+  </div>
+</main>
+</body>
+</html>

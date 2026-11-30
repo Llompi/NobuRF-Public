@@ -53,8 +53,10 @@ They only fire on proxied traffic, so keep the DNS records for `www.noburf.com` 
 - `site/llms.txt` is a plain-text map of the site for AI tools ([llmstxt.org](https://llmstxt.org)).
   Keep its accuracy line in step with the validation report.
 - `site/_redirects` serves the landing page at `/hn`, `/r-rf`, `/r-ham` and `/eevblog`, one short link
-  per launch post. Cloudflare Web Analytics drops query strings, so a UTM tag would not show which post
-  a visit came from; a path does. The page's canonical link stays `https://noburf.com/`.
+  per launch post, kept because the posts link to them. The page's canonical link stays `https://noburf.com/`.
+- No analytics: Cloudflare Web Analytics is off (Web Analytics, Manage site, Disable) since 2026-11-30, so
+  `site/privacy/` can say "No data collected." Don't turn it back on, or add any tracker or third-party
+  font, without changing that page.
 - `/examples/...` redirects to the repository. AI tools have asked this site for example files,
   resolving the repository's relative `examples/` links against noburf.com.
 
