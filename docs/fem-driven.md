@@ -86,7 +86,7 @@ between its two meshes and 140 MHz between its two port models.
 The openEMS runs here put mesh lines on the drawn copper edges, which
 docs/validation.md shows reads about 1 % low. With openEMS's own edge rule
 (lines a third of a cell inside), its line-port peak moves to 4.74 GHz,
-and the FEM sits 0.8 % below it. No feed-wide openEMS run with that rule
+and the FEM line-port run sits 0.8 % below it. No feed-wide openEMS run with that rule
 exists yet, so FEM and openEMS agree to about 1 %.
 
 The blind-graded validation set (`validation/fem`, frozen before any FEM
