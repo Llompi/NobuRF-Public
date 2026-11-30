@@ -95,7 +95,7 @@ def resistance_figure(layout_name):
 
 
 def return_loss_figure(layout_name):
-    summary = [(label, f"dip {dip(points)[2]:.1f} dB at {dip(points)[0]:.3f} GHz") for label, points in SERIES]
+    summary = [(label, f"dip {dip(points)[2]:.1f} dB".replace("-", "−") + f" at {dip(points)[0]:.3f} GHz") for label, points in SERIES]
     title = f"|S11| of the edge-fed patch from 4.5 to 6.5 GHz, port as wide as the feed. {describe(summary)}."
     return figure("patch-s11", layout_name, title, (-6, 0),
                   [(value, f"{value}".replace("-", "−")) for value in (-6, -4, -2, 0)],
