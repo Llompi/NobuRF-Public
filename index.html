@@ -14,7 +14,10 @@
     <main id="app">
       <section id="viewport" aria-label="3D view of the antenna and its field">
         <div class="overlay top-left">
-          <h1 class="wordmark">NobuRF</h1>
+          <div class="brand-row">
+            <h1 class="wordmark">NobuRF</h1>
+            <button type="button" class="alpha-badge" popovertarget="alpha-note" title="NobuRF is in alpha"><img src="/src/ui/assets/alpha-stamp.webp" width="50" height="24" alt="Alpha" /></button>
+          </div>
           <p class="subtitle">Patch antenna, full-wave FDTD on your GPU</p>
         </div>
         <div class="overlay top-right" role="group" aria-label="Field view">
@@ -83,5 +86,11 @@
       </aside>
     </main>
     <script type="module" src="/src/main.ts"></script>
+    <div id="alpha-note" class="alpha-note" popover>
+      <img src="/src/ui/assets/alpha-seal.webp" width="176" height="176" alt="" loading="lazy" />
+      <h2>NobuRF is in alpha</h2>
+      <p>It's early and improving fast. The core results are checked against an independent solver and textbook designs.</p>
+      <p><a href="https://noburf.com/noburf-vs-openems/" target="_blank" rel="noopener">See the side-by-side results<span aria-hidden="true"> ↗</span><span class="visually-hidden"> (opens in a new tab)</span></a></p>
+    </div>
   </body>
 </html>

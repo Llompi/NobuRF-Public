@@ -1055,8 +1055,11 @@ function wireDrawing(): void {
     if (e.key === 'Enter') onDrawn({ kind: 'traces' });
     else if (modelView.draw.key(e) && !modelView.draw.active) setDrawTool('select');
   });
+  // While the alpha note is open, keys belong to it: Esc closes the note, not the tool, and letters don't switch tools behind it.
+  let alphaNoteOpen = false;
+  byId('alpha-note').addEventListener('beforetoggle', (e) => { alphaNoteOpen = (e as ToggleEvent).newState === 'open'; });
   document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || alphaNoteOpen) return;
     const target = e.target as HTMLElement;
     if (target.closest('input, select, textarea, dialog')) return;
     // Enter and Backspace belong to a focused button or tree item; Esc always reaches the tool.

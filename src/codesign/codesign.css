@@ -1,6 +1,5 @@
 /* Co-design live view. Same tokens as the app (src/ui/style.css): graphite surfaces, hairline rules,
    the cool accent for interface, data traces in their own colours. */
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 body.codesign { min-height: 100vh; }
 
