@@ -6,7 +6,8 @@ Draws the two figures of site/fem-3d/index.html as inline SVG and writes them be
 
 Both figures show the edge-fed 5.8 GHz patch (examples/patch-5g8-graded.json) with a port as wide as
 its feed line: the 3D FEM result (docs/validation/data/fem_driven_patch_sheet_port.s1p, written by
-`noburf fem`) against openEMS on two meshes (docs/validation/data/openems_baseline_strip_r*.csv).
+`noburf fem`) against openEMS at 0.25 mm with its own edge rule and with mesh lines on the copper
+edges (docs/validation/data/openems_baseline_strip_r0.25_thirds.csv and _r0.25.csv).
 Figure 1 is Re Z_in around the patch's resonance, Figure 2 is |S11| in dB. The plot helpers and
 layouts are the ones of build_fem_figures.py.
 """
@@ -43,8 +44,8 @@ def read_openems(path):
 
 SERIES = [
     ("3D FEM", read_touchstone_one_port(DATA / "fem_driven_patch_sheet_port.s1p")),
-    ("openEMS, 0.25 mm", read_openems(DATA / "openems_baseline_strip_r0.25.csv")),
-    ("openEMS, 0.5 mm", read_openems(DATA / "openems_baseline_strip_r0.5.csv")),
+    ("openEMS, edge rule", read_openems(DATA / "openems_baseline_strip_r0.25_thirds.csv")),
+    ("openEMS, on edges", read_openems(DATA / "openems_baseline_strip_r0.25.csv")),
 ]
 
 
