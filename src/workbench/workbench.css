@@ -226,7 +226,7 @@ button, select, input { font: inherit; color: inherit; }
 }
 
 /* Dialogs: new project, material library, import */
-.app-dialog { background: var(--surface-raised); color: var(--text); border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--space-5); width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
+.app-dialog { background: var(--surface-raised); color: var(--text); border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--space-5); width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; overscroll-behavior: contain; scroll-padding-bottom: 80px; }
 .app-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
 .app-dialog h2 { margin: 0 0 var(--space-4); font-size: 1.0625rem; font-weight: 600; }
 .app-dialog .field { display: grid; gap: var(--space-1); margin-bottom: var(--space-3); color: var(--text-muted); font-size: 0.8125rem; }
@@ -243,7 +243,11 @@ button, select, input { font: inherit; color: inherit; }
 .step-bodies { white-space: pre-wrap; font: 0.75rem/1.5 var(--font-code); max-height: 12em; overflow: auto; margin-top: calc(-1 * var(--space-2)); }
 .step-bodies:empty { display: none; }
 .dialog-error { color: var(--bad); font-size: 0.8125rem; margin: var(--space-2) 0; }
-.dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-4); }
+/* The actions stay pinned to the dialog's bottom edge when a short window makes the dialog scroll, so
+   Create and Cancel are always reachable. The bar covers the dialog's bottom padding. Its 8 px padding
+   plus the 8 px margin of the note above keep the 16 px gap the actions had before, and the dialog's
+   80 px scroll padding (taller than the bar) keeps a field that gets focus from scrolling under it. */
+.dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin: 0 0 calc(-1 * var(--space-5)); padding: var(--space-2) 0 var(--space-5); position: sticky; bottom: calc(-1 * var(--space-5)); background: var(--surface-raised); }
 .dialog-actions .spacer { flex: 1; }
 .material-dialog { width: min(560px, calc(100vw - 32px)); }
 .material-list { max-height: min(52vh, 460px); overflow-y: auto; margin-top: var(--space-3); }

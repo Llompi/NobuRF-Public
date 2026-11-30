@@ -133,6 +133,20 @@ async function drive(browser, server, args) {
     await page.screenshot({ path: join(args.out, file) });
     shots.push(file);
   };
+  // A dialog whose buttons are cut off can't be finished with confidence, so the run stops there. The
+  // middle of each edge of each button (2 px in, clear of the rounded corners) must be on screen with the
+  // button topmost there, so a button clipped by the dialog's edge, scrolled away or covered fails too.
+  // A button hidden on purpose (no box at all) is skipped.
+  const checkDialogButtons = async (dialog) => {
+    const hidden = await page.$$eval(`${dialog} .dialog-actions button`, (buttons) => buttons.filter((b) => {
+      if (b.getClientRects().length === 0) return false;
+      const r = b.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const edges = [[x, r.top + 2], [x, r.bottom - 2], [r.left + 2, y], [r.right - 2, y]];
+      return edges.some(([px, py]) => !b.contains(document.elementFromPoint(px, py)));
+    }).map((b) => b.textContent.trim()));
+    if (hidden.length) throw new Error(`${dialog}: ${hidden.join(', ')} not visible in the ${VIEW.width}x${VIEW.height} window`);
+  };
   const messages = () => page.$$eval('#messages li', (items) => items.slice(0, 4).map((li) => li.innerText.replace(/\s+/g, ' ').trim()));
 
   let failure = null;
@@ -153,6 +167,7 @@ async function drive(browser, server, args) {
         await page.click(button);
         await page.waitForSelector(`${dialog}[open]`);
         await shot(name);
+        await checkDialogButtons(dialog);
         await page.keyboard.press('Escape');
         await page.waitForSelector(`${dialog}:not([open])`, { state: 'attached' });
       }
@@ -177,6 +192,7 @@ async function drive(browser, server, args) {
       await page.fill('#material-search', args.materials);
       await sleep(400);
       await shot('materials');
+      await checkDialogButtons('#material-dialog');
       await page.click('#material-cancel'); // Escape would only clear the search field
       await page.waitForSelector('#material-dialog:not([open])', { state: 'attached' });
     }

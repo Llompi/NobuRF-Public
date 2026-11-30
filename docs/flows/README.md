@@ -30,11 +30,11 @@ Drag or scroll to move. Hold Control or Command and scroll (or pinch) to zoom. K
 
 ## What the maps turned up
 
-Nov 30 refresh with `npm run workbench` (open):
+Nov 30 refresh with `npm run workbench` (open unless marked fixed):
 
 | Screen | Finding |
 | --- | --- |
-| Workbench 2 | At 1440×900 the New project dialog is taller than the window, and its Create button is cut off at the bottom. |
+| Workbench 2 | Fixed Nov 30: at 1440×900 the New project dialog was taller than the window and cut off its Create button. The buttons are now pinned to the dialog's bottom edge, and the run tool fails when a dialog's buttons are cut off. |
 | Workbench 7 | Still open from Nov 19: the polar plots fill a third of the panel and their labels are small. |
 
 Nov 21 walkthrough of the workbench (all fixed in the same change unless marked open):
