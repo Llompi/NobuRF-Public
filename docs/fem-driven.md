@@ -70,24 +70,33 @@ model:
 | | Re Z_in peak at the port | S11 dip |
 | --- | --- | --- |
 | FEM, 2.5 mm port (428k unknowns, 59 min on 4 cores) | 4.675 GHz | 5.35 GHz, −5.4 dB |
-| openEMS, feed-wide port, 0.25 mm mesh, lines on edges | 4.670 GHz | 5.41 GHz, −5.2 dB |
-| openEMS, feed-wide port, 0.5 mm mesh, lines on edges | 4.640 GHz | 5.32 GHz, −4.9 dB |
+| openEMS, feed-wide port, 0.25 mm mesh, edge rule | 4.73 GHz | 5.48 GHz, −5.6 dB |
+| openEMS, feed-wide port, 0.5 mm mesh, edge rule | 4.74 GHz | 5.46 GHz, −5.6 dB |
+| openEMS, feed-wide port, 0.25 mm mesh, lines on edges | 4.67 GHz | 5.41 GHz, −5.2 dB |
+| openEMS, feed-wide port, 0.5 mm mesh, lines on edges | 4.64 GHz | 5.32 GHz, −4.9 dB |
 | FEM, line port (571k unknowns, not converged) | 4.700 GHz | 5.22 GHz, −9.3 dB |
-| openEMS, line port, 0.25 mm, lines on edges | 4.680 GHz | 5.27 GHz, −7.5 dB |
-| openEMS, line port, 0.25 mm, its own edge rule | 4.740 GHz | 5.34 GHz, −8.2 dB |
+| openEMS, line port, 0.25 mm, edge rule | 4.74 GHz | 5.34 GHz, −8.2 dB |
+| openEMS, line port, 0.25 mm, lines on edges | 4.68 GHz | 5.27 GHz, −7.5 dB |
 
-Compare the peak of Re Z_in rather than the S11 dip. The peak is the
-patch's resonance seen through 3.8 mm of feed line, which pulls it well
-below the patch's own resonance near 5.3 GHz, but it is a sharp feature
-that each solver must reproduce. The dip is where Z_in passes closest to
-50 Ω, and the port model moves it: openEMS's own dip shifts 90 MHz
-between its two meshes and 140 MHz between its two port models.
+"Edge rule" is openEMS's own advice for zero-thickness copper: mesh lines a
+third of a cell inside each edge (`patch_openems.py --edges thirds`). The
+older runs put lines on the drawn edges, which docs/validation.md shows reads
+about 1 % low.
 
-The openEMS runs here put mesh lines on the drawn copper edges, which
-docs/validation.md shows reads about 1 % low. With openEMS's own edge rule
-(lines a third of a cell inside), its line-port peak moves to 4.74 GHz,
-and the FEM line-port run sits 0.8 % below it. No feed-wide openEMS run with that rule
-exists yet, so FEM and openEMS agree to about 1 %.
+Compare the peak of Re Z_in, and the dip second. The peak is the patch's
+resonance seen through 3.8 mm of feed line, which pulls it well below the
+patch's own resonance near 5.3 GHz, but it is a sharp feature that each
+solver must reproduce. The dip is where Z_in passes closest to 50 Ω, so the
+port model moves it.
+
+With its edge rule, openEMS's two meshes agree within 10 MHz on the peak
+and 20 MHz on the dip. The FEM reads 1.2 % below that on the peak and 2.4 %
+below on the dip, with the same dip depth within 0.2 dB. It lands on the
+older lines-on-edges runs instead. The cause is not known yet. The likeliest
+place is the copper edges, where the field of a zero-thickness sheet is
+singular; the adaptive run stopped after two passes at ΔS 0.01. A run that
+refines further at the patch edges would show whether the gap closes.
+Until then, read the FEM's patch frequencies as 1 to 2.5 % low.
 
 The blind-graded validation set (`validation/fem`, frozen before any FEM
 result) checks the solver against exact answers. The straight WR-90 guide
