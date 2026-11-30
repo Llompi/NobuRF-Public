@@ -92,11 +92,15 @@ port model moves it.
 With its edge rule, openEMS's two meshes agree within 10 MHz on the peak
 and 20 MHz on the dip. The FEM reads 1.2 % below that on the peak and 2.4 %
 below on the dip, with the same dip depth within 0.2 dB. It lands on the
-older lines-on-edges runs instead. The cause is not known yet. The likeliest
-place is the copper edges, where the field of a zero-thickness sheet is
-singular; the adaptive run stopped after two passes at ΔS 0.01. A run that
-refines further at the patch edges would show whether the gap closes.
-Until then, read the FEM's patch frequencies as 1 to 2.5 % low.
+older lines-on-edges runs instead.
+
+That FEM run was less converged than it looked. The mesh adapts at the
+middle of the band, here 6 GHz, where S changes little between meshes, so
+it stopped after two passes. With the band set to 4.5-5.6 GHz (adapting at
+5.05 GHz), S still changed by 0.10 between the last two passes, and at
+468k unknowns the peak moved up to 4.700 GHz, 0.6 % below openEMS. A larger
+run is next. Until then, read the FEM's patch frequencies as up to 1 to
+2.5 % low, and set the band close to the frequencies you care about.
 
 The blind-graded validation set (`validation/fem`, frozen before any FEM
 result) checks the solver against exact answers. The straight WR-90 guide

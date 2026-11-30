@@ -106,7 +106,7 @@
           <tr><td></td><th scope="col">3D FDTD</th><th scope="col">3D FEM</th></tr>
         </thead>
         <tbody>
-          <tr><th scope="row">Use it for</th><td>Wideband runs, antennas with their far field, SMA and coax feeds, solid copper</td><td>A second opinion on an FDTD result from an independent method, or a narrow band where an FDTD run would take long to ring down</td></tr>
+          <tr><th scope="row">Use it for</th><td>Wideband runs, antennas with their far field, SMA and coax feeds, solid copper</td><td>S-parameters at chosen frequencies on a mesh that follows the copper outline, and narrow bands where an FDTD run would take long to ring down</td></tr>
           <tr><th scope="row">Strengths</th><td>One run covers a wide band. Fast on a GPU</td><td>Tetrahedra follow the copper outline. Second-order elements. The mesh refines where its error estimate is largest and stops when S stops moving. A high Q needs no longer run, only more sweep points near the peak</td></tr>
           <tr><th scope="row">Limits</th><td>A grid of boxes: thin features need fine cells everywhere along them</td><td>Lumped ports only, copper as zero-thickness sheets, no far field yet. Memory grows fast: 5.4&nbsp;GB at 320k unknowns</td></tr>
           <tr><th scope="row">Time on the patch</th><td>Seconds to minutes on a GPU</td><td>About an hour on 4 CPU cores, adaptive passes included</td></tr>
@@ -115,9 +115,9 @@
       </table>
     </div>
     <p>
-      For a wideband patch, the FDTD is the faster tool. The FEM's value today is as an independent check: the two
-      methods share no mesh, no time stepping and no port code. High-Q filters and cavities are where it should pay
-      off, but none has been validated yet.
+      For a wideband patch, the FDTD is the faster tool. The FEM's tetrahedra fit curved and angled outlines without
+      a staircase, and its cost doesn't grow with how long a structure rings, so high-Q filters and cavities are
+      where it should pay off. None has been validated yet.
     </p>
   </section>
 
@@ -298,10 +298,12 @@
       lines on the edges, which read low.
     </p>
     <p>
-      The cause isn't known yet. The likeliest place is the copper edges: the field is singular at the edge of
-      a zero-thickness sheet, and the adaptive run stopped after two passes, when S changed by 0.01. A run that
-      refines further at the patch's edges would show whether the gap closes. Until then, read the FEM's patch
-      frequencies as 1 to 2.5&nbsp;% low.
+      The FEM run above isn't as converged as it looked. It refined its mesh at 6&nbsp;GHz, the middle of its
+      4.5 to 7.5&nbsp;GHz band, where S changes little from one mesh to the next, so it stopped early. Refined at
+      5.05&nbsp;GHz instead, in a 4.5 to 5.6&nbsp;GHz band, S still changes by 0.10 between the last two passes,
+      and at 468k unknowns the peak has moved up to 4.700&nbsp;GHz, 0.6&nbsp;% below openEMS. A larger run to see
+      where it settles is next. Until then, read the FEM's patch frequencies as up to 1 to 2.5&nbsp;% low, and set the
+      band close to the frequencies you care about, since the mesh adapts at its middle.
     </p>
   </section>
 
@@ -315,7 +317,7 @@
     </p>
     <div class="table-scroll" role="region" aria-labelledby="port-caption" tabindex="0">
       <table>
-        <caption id="port-caption">The patch's adaptive passes with each port model, stopping rule ΔS&nbsp;&lt;&nbsp;0.02.</caption>
+        <caption id="port-caption">The patch's adaptive passes with each port model, refined at 6&nbsp;GHz, stopping rule ΔS&nbsp;&lt;&nbsp;0.02.</caption>
         <thead>
           <tr><th scope="col">Port</th><th scope="col">Passes</th><th scope="col">Final unknowns</th><th scope="col">ΔS between the last two passes</th></tr>
         </thead>
