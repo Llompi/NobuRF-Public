@@ -126,15 +126,15 @@
   /* The work comes first. Figure 1 fills the top of the page on its own dark plate, and the headline,
      lede and buttons sit on the plate to its left. Below 1100 px the recording stacks above them. */
   .hero { display: grid; background: var(--plate); overflow: hidden; }
-  @media not (prefers-color-scheme: dark) {
-    .hero { --ink: #eceef2; --ink-muted: #b4bac5; --accent: #62cde8; --page: var(--plate); color: var(--ink); }
-  }
+  /* Light text on the plate in both themes (in dark mode these match the page's own colors). */
+  .hero { --ink: #eceef2; --ink-muted: #b4bac5; --accent: #62cde8; --page: var(--plate); color: var(--ink); }
   .hero-media { position: relative; }
   .hero-media video { width: 100%; height: 100%; object-fit: cover; }
   .hero-copy { position: relative; z-index: 1; padding-block: var(--space-3) var(--space-5); }
   .hero-copy h1 { margin-top: 0; }
   .hero-copy .lede { color: var(--ink-muted); }
-  .hero-caption { max-width: var(--measure); margin: var(--space-2) 0 var(--space-4); font-size: 0.9375rem; color: var(--ink-muted); }
+  /* p.hero-caption outranks the dark theme's serif reading text for paragraphs: it stays a caption. */
+  .page p.hero-caption { max-width: var(--measure); margin: var(--space-2) 0 var(--space-4); font: 0.9375rem/1.6 var(--font-body); color: var(--ink-muted); }
   .hero-caption b { color: var(--ink); font-weight: 600; }
   @media (max-width: 1099px) {
     .hero-media { order: -1; aspect-ratio: 16 / 9; }
@@ -148,16 +148,17 @@
   @media (min-width: 1100px) {
     /* The recording takes the right three quarters of the plate and is nudged right, so the copper
        clears the text column; its left side fades into the plate under the headline. */
-    .hero { --recording-nudge: 9%; }
+    .hero { --recording-nudge: 6.75%; } /* 9 % of the recording's width, which is 75 % of the plate */
     .hero > * { grid-area: 1 / 1; }
     .hero-media {
-      justify-self: end; align-self: center; width: 75%; aspect-ratio: 16 / 9; transform: translateX(var(--recording-nudge));
+      /* A negative margin, not a transform: a transform would isolate the video from the page it blends with. */
+      justify-self: end; align-self: center; width: 75%; aspect-ratio: 16 / 9; margin-right: calc(-1 * var(--recording-nudge));
     }
     .hero-media video {
       --fade-edges: linear-gradient(to right, transparent, #000 24%), var(--fade-y, linear-gradient(#000, #000));
       -webkit-mask-image: var(--fade-edges); -webkit-mask-composite: source-in; mask-image: var(--fade-edges); mask-composite: intersect;
     }
-    .hero-media .motion-toggle { right: calc(var(--recording-nudge) + var(--space-1)); }
+    .hero-media .motion-toggle { right: calc(9% + var(--space-1)); }
     .hero-copy { align-self: center; width: 100%; padding-block: var(--space-5); pointer-events: none; }
     .hero-copy > * { pointer-events: auto; }
     .hero-copy :is(h1, .lede) { max-width: 29rem; }
@@ -196,10 +197,10 @@
   <div class="page">
     <a class="wordmark" href="#main"><img class="wordmark-mark" src="assets/helix-mark.webp" width="19" height="28" alt="">NobuRF</a>
     <nav class="site-nav" aria-label="Site">
-      <a href="#accuracy"><span class="nav-index">1</span>Accuracy</a>
-      <a href="#agent"><span class="nav-index">2</span>AI design</a>
-      <a href="#guides"><span class="nav-index">3</span>Guides</a>
-      <a href="#roadmap"><span class="nav-index">4</span>Roadmap</a>
+      <a href="#accuracy"><span class="nav-index" aria-hidden="true">1</span>Accuracy</a>
+      <a href="#agent"><span class="nav-index" aria-hidden="true">2</span>AI design</a>
+      <a href="#guides"><span class="nav-index" aria-hidden="true">3</span>Guides</a>
+      <a href="#roadmap"><span class="nav-index" aria-hidden="true">4</span>Roadmap</a>
       <a class="nav-aside" href="videos/">Videos</a>
       <a href="https://github.com/Llompi/NobuRF-Public">GitHub<span class="nav-external" aria-hidden="true">↗</span></a>
     </nav>
@@ -224,7 +225,7 @@
   </div>
   <div class="hero-media">
     <video id="field-recording" muted loop playsinline preload="auto" poster="assets/wave-poster.jpg" width="1280" height="720"
-           aria-describedby="field-recording-caption">
+           aria-label="Figure 1, a recording of the field in a patch antenna" aria-describedby="field-recording-caption">
       <source src="assets/wave-crop.mp4" type="video/mp4">
     </video>
     <button class="motion-toggle" type="button" id="field-recording-toggle" hidden>Pause</button>
@@ -239,7 +240,7 @@
   </p>
 
   <section id="accuracy" aria-labelledby="accuracy-heading">
-    <h2 id="accuracy-heading"><span class="section-index">1</span>How close is it to a reference solver?</h2>
+    <h2 id="accuracy-heading"><span class="section-index" aria-hidden="true">1</span>How close is it to a reference solver?</h2>
     <p>
       I ran the same patch in <a href="https://github.com/thliebig/openEMS">openEMS</a>, an independent open-source FDTD code,
       with the same 50&nbsp;Ω port at the end of the feed line, both on graded meshes with 0.25&nbsp;mm cells at the copper, and
@@ -381,7 +382,7 @@
   </section>
 
   <section id="agent" aria-labelledby="agent-heading">
-    <h2 id="agent-heading"><span class="section-index">2</span>From one sentence to an antenna</h2>
+    <h2 id="agent-heading"><span class="section-index" aria-hidden="true">2</span>From one sentence to an antenna</h2>
     <p>
       The solver is also a tool for an AI agent. You type one line, such as "a 5.8&nbsp;GHz patch on a 24&nbsp;mm FR-4
       board". The agent reads it, sets up the design, runs NobuRF solves, changes the geometry between them, and stops when
@@ -484,7 +485,7 @@
   </section>
 
   <section id="guides" aria-labelledby="guides-heading">
-    <h2 id="guides-heading"><span class="section-index">3</span>Guides</h2>
+    <h2 id="guides-heading"><span class="section-index" aria-hidden="true">3</span>Guides</h2>
     <ul class="guide-list">
       <li><a href="2-4-ghz-pcb-antenna/">Simulate a 2.4&nbsp;GHz PCB antenna</a></li>
       <li><a href="pcb-simulation/">Simulate PCB traces and boards</a></li>
@@ -508,7 +509,7 @@
   </section>
 
   <section id="roadmap" aria-labelledby="roadmap-heading">
-    <h2 id="roadmap-heading"><span class="section-index">4</span>What's missing</h2>
+    <h2 id="roadmap-heading"><span class="section-index" aria-hidden="true">4</span>What's missing</h2>
     <p>
       Multi-port S-parameters have one check so far: a two-port low-pass filter from Sheen et al. (1990) rolls off within
       1.0&nbsp;% of the measured curve, while their four-port branch-line coupler doesn't match yet. Conductor loss is
@@ -524,7 +525,7 @@
   </section>
 
   <section id="run" aria-labelledby="run-heading">
-    <h2 id="run-heading"><span class="section-index">5</span>Run it</h2>
+    <h2 id="run-heading"><span class="section-index" aria-hidden="true">5</span>Run it</h2>
     <p>
       The <a href="app/">workbench</a> keeps your project on your machine, in this browser's storage.
       Without WebGPU it solves on the CPU, which is much slower.
@@ -588,12 +589,14 @@ npm run dev</code></pre>
 
   // The header tab for the section being read is marked current: the last numbered section whose
   // top has scrolled past the upper third of the window. Above section 1, or in section 5 (no tab), none is.
-  const sectionTabs = [...document.querySelectorAll('main section:has(.section-index)')]
+  const sectionTabs = [...document.querySelectorAll('main section')]
+    .filter((section) => section.querySelector('.section-index'))
     .map((section) => ({ section, tab: document.querySelector(`.site-nav a[href="#${section.id}"]`) }));
 
   function markTabForSectionInView() {
     const readingLine = innerHeight / 3;
-    const sectionInView = sectionTabs.findLast(({ section }) => section.getBoundingClientRect().top <= readingLine);
+    let sectionInView = null;
+    for (const entry of sectionTabs) if (entry.section.getBoundingClientRect().top <= readingLine) sectionInView = entry;
     for (const { tab } of sectionTabs) tab?.removeAttribute('aria-current');
     sectionInView?.tab?.setAttribute('aria-current', 'location');
   }
