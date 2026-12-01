@@ -78,7 +78,8 @@ a:hover { text-decoration-thickness: 2px; }
   display: inline-flex; align-items: center; gap: 0.5rem; padding-block: var(--space-2);
   font-family: var(--font-heading); font-weight: 600; font-size: 1.25rem; color: var(--ink); text-decoration: none;
 }
-.wordmark-patch { flex: none; color: var(--accent); }
+/* The mark is the open helix from the Gonzaga benchmark, drawn in Substrata and colored by the patch's solved Ez. */
+.wordmark-mark { flex: none; }
 .site-nav { display: flex; gap: var(--space-3); margin-left: auto; font-size: 0.9375rem; }
 .site-nav a { position: relative; display: flex; align-items: center; color: var(--ink-muted); text-decoration: none; white-space: nowrap; }
 .site-nav a:hover { color: var(--ink); }
