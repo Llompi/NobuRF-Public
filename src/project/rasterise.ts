@@ -69,6 +69,19 @@ export interface RasteriseOptions {
   localRefineCostCap?: number;
 }
 
+/**
+ * The grid rasterise would build, before any of its per-cell arrays: the mesh
+ * lines, the grid that sets the time step, and the warnings rasterise gives up
+ * to then (the mesh's, layer thickness snapping, copper outside the board, and
+ * the tiny-cell warning). Warnings about copper loss, materials, ports,
+ * components and vias come only with the model.
+ */
+export interface GridPlan {
+  grid: GridConfig;
+  mesh: MeshLines;
+  warnings: string[];
+}
+
 export interface Rasterised {
   model: VoxelModel;
   /** Things the user should know, e.g. a layer thickness snapped to the grid. */
@@ -781,6 +794,21 @@ function gradedBoardAxis(
 }
 
 export function rasterise(project: Project, options: RasteriseOptions = {}): Rasterised {
+  return rasteriseUpTo('model', project, options);
+}
+
+/**
+ * The grid and mesh warnings of rasterise (GridPlan), without the per-cell
+ * arrays, which take most of its time on a fine mesh. It fails on the same mesh
+ * mistakes rasterise does up to that point.
+ */
+export function planGrid(project: Project, options: RasteriseOptions = {}): GridPlan {
+  return rasteriseUpTo('grid', project, options);
+}
+
+function rasteriseUpTo(until: 'grid', project: Project, options: RasteriseOptions): GridPlan;
+function rasteriseUpTo(until: 'model', project: Project, options: RasteriseOptions): Rasterised;
+function rasteriseUpTo(until: 'grid' | 'model', project: Project, options: RasteriseOptions): GridPlan | Rasterised {
   const r = resolveProject(project);
   const extra = { x: [...options.refinements?.x ?? []], y: [...options.refinements?.y ?? []], z: [...options.refinements?.z ?? []] };
   if (!r.graded && extra.x.length + extra.y.length + extra.z.length > 0) {
@@ -1132,6 +1160,7 @@ export function rasterise(project: Project, options: RasteriseOptions = {}): Ras
     warnings.push(`mesh: smallest cell ${grid.dxMm.toPrecision(3)} mm is under 1/${MAX_WAVELENGTH_OVER_CELL} of the wavelength at f_max ` +
       `(${wavelengthMm.toPrecision(3)} mm); one period at f_min takes ${stepsPerPeriod.toPrecision(3)} steps. Check the cell sizes for a typo`);
   }
+  if (until === 'grid') return { grid, mesh, warnings };
   const Sc = grid.courant;
   const N = nx * ny * nz;
   const cpml = buildCpml(grid, faces, DEFAULT_CPML_GRADING, mesh);
