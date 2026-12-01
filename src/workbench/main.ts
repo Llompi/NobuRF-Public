@@ -965,6 +965,7 @@ function sectionAroundPicks(doc: Project): void {
 
 function setDrawTool(kind: DrawToolKind): void {
   const layer = byId<HTMLSelectElement>('draw-layer').value;
+  if (kind !== 'select' && !modelView.rendering) return message('warning', 'Drawing needs the 3D view, which needs WebGL. Edit shapes in the inspector instead.');
   if (kind !== 'select' && !layer) return message('warning', 'Add a copper layer first: drawing needs one to draw on.');
   if (kind !== 'select' && !modelView.draw.active) {
     showTab('model');

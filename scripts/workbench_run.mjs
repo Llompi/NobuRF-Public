@@ -4,12 +4,14 @@
 // thread reuses it instead of writing its own Playwright script.
 //
 // usage: npm run workbench -- <out dir> [--url <app url>] [--example <file>] [--project <file.json>]
-//          [--solve] [--tabs all|model,sparams,...] [--dialogs] [--materials <search>] [--trace] [--gpu] [--channel msedge]
+//          [--solve] [--tabs all|model,sparams,...] [--dialogs] [--materials <search>] [--trace] [--gpu] [--no-webgl] [--channel msedge]
 //          [--light] [--solve-timeout <s>] [--keep-going]
 //
 // Without --url it starts Vite on a free port and opens workbench.html from this checkout. Without --gpu
 // WebGPU runs on SwiftShader, which is slow: keep solves small (a 3000-step solve takes about a minute).
-// It exits 1 when the page throws an uncaught error, unless --keep-going.
+// --no-webgl turns WebGL off, like a cloud browser without a GPU: the 3D view shows its note. Playwright's
+// Chromium has no WebGPU adapter without the SwiftShader flags, so solves run on the CPU (with --channel, check
+// the solver line in the log). It exits 1 when the page throws an uncaught error, unless --keep-going.
 import { spawn, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -21,7 +23,8 @@ import { chromium } from 'playwright';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TABS = ['model', 'sparams', 'smith', 'impedance', 'farfield', 'emissions', 'line', 'pair', 'sensitivity'];
 const VALUE_OPTIONS = ['url', 'example', 'project', 'tabs', 'channel', 'solve-timeout', 'materials'];
-const FLAG_OPTIONS = ['solve', 'dialogs', 'trace', 'gpu', 'light', 'keep-going'];
+const FLAG_OPTIONS = ['solve', 'dialogs', 'trace', 'gpu', 'no-webgl', 'light', 'keep-going'];
+const NO_WEBGL = ['--disable-webgl', '--disable-webgl2'];
 const SWIFTSHADER = ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-webgpu-adapter=swiftshader'];
 const VIEW = { width: 1440, height: 900 }; // the flow map's screens are this size
 
@@ -43,6 +46,7 @@ function parseArgs(argv) {
   const unknownTab = tabs.find((t) => !TABS.includes(t));
   if (unknownTab) throw new Error(`no tab "${unknownTab}"; tabs: ${TABS.join(', ')}`);
   if (options.example && options.project) throw new Error('pick one of --example and --project');
+  if (options.gpu && options['no-webgl']) throw new Error('pick one of --gpu and --no-webgl');
   const solveTimeoutS = Number(options['solve-timeout'] ?? 600);
   if (!Number.isFinite(solveTimeoutS) || solveTimeoutS <= 0) throw new Error(`--solve-timeout wants seconds, a positive number; got ${options['solve-timeout']}`);
   return { ...options, out: resolve(positional[0]), tabs, solveTimeoutMs: solveTimeoutS * 1000 };
@@ -104,7 +108,7 @@ async function run(args) {
 }
 
 async function runIn(server, args) {
-  const browser = await chromium.launch({ ...(args.channel ? { channel: args.channel } : {}), args: args.gpu ? ['--enable-unsafe-webgpu'] : SWIFTSHADER });
+  const browser = await chromium.launch({ ...(args.channel ? { channel: args.channel } : {}), args: args.gpu ? ['--enable-unsafe-webgpu'] : args['no-webgl'] ? NO_WEBGL : SWIFTSHADER });
   try {
     await drive(browser, server, args);
   } finally {
@@ -237,7 +241,7 @@ async function drive(browser, server, args) {
     '# Workbench run',
     '',
     `- Checkout: ${checkout}, ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`,
-    `- Page: ${server.url}, ${args.light ? 'light' : 'dark'} scheme, ${VIEW.width}x${VIEW.height}`,
+    `- Page: ${server.url}, ${args.light ? 'light' : 'dark'} scheme, ${VIEW.width}x${VIEW.height}${args['no-webgl'] ? ', WebGL off' : ''}`,
     `- Command: npm run workbench -- ${process.argv.slice(2).join(' ')}`,
     ...notes.map((n) => `- ${n}`),
     `- Console: ${consoleLines.length} error(s) or warning(s), ${pageErrors.length} uncaught (console.txt)`,
