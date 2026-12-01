@@ -28,6 +28,11 @@ camera, microphone, location, payment and USB APIs), the Markdown content type, 
 for the hashed app files. A full script CSP is left out on purpose: the landing page uses inline
 scripts. Preview branch deployments are off in the Pages project, so only `main` is published.
 
+The zone's Browser Cache TTL (four hours) raises `max-age` on every cached asset, so a `_headers`
+rule can't make a stylesheet revalidate. Instead `build_site.sh` adds `?v=<content hash>` to each
+`assets/*.css` link, and a deploy reaches returning visitors on their next page load. Other
+`/assets/` files can be up to four hours stale: give a replaced image or video a new name.
+
 ## Domains
 
 `https://noburf.com` is the site's address. Every link in the repo, the share tags and the agent setup prompt
