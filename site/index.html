@@ -122,24 +122,58 @@
     .intro .actions .button { flex: 1 1 100%; justify-content: center; }
   }
 
+  /* The work comes first. Figure 1 fills the top of the page on its own dark plate, and the headline,
+     lede and buttons sit on the plate to its left. Below 1100 px the recording stacks above them. */
+  .hero { display: grid; background: var(--plate); overflow: hidden; }
+  @media not (prefers-color-scheme: dark) {
+    .hero { --ink: #eceef2; --ink-muted: #b4bac5; --accent: #62cde8; --page: var(--plate); color: var(--ink); }
+  }
+  .hero-media { position: relative; }
+  .hero-media video { width: 100%; height: 100%; object-fit: cover; }
+  .hero-copy { position: relative; z-index: 1; padding-block: var(--space-3) var(--space-5); }
+  .hero-copy h1 { margin-top: 0; }
+  .hero-copy .lede { color: var(--ink-muted); }
+  .hero-caption { max-width: var(--measure); margin: var(--space-2) 0 var(--space-4); font-size: 0.9375rem; color: var(--ink-muted); }
+  .hero-caption b { color: var(--ink); font-weight: 600; }
+  @media (max-width: 1099px) {
+    .hero-media { order: -1; aspect-ratio: 16 / 9; }
+    .hero-media video {
+      --fade-edges: linear-gradient(to bottom, #000 80%, transparent), var(--fade-y, linear-gradient(#000, #000));
+      -webkit-mask-image: var(--fade-edges); -webkit-mask-composite: source-in; mask-image: var(--fade-edges); mask-composite: intersect;
+    }
+  }
+  /* On a phone the recording is cropped to 5:4 so the patch reads at a useful size. */
+  @media (max-width: 640px) { .hero-media { aspect-ratio: 5 / 4; } }
+  @media (min-width: 1100px) {
+    /* The recording takes the right three quarters of the plate and is nudged right, so the copper
+       clears the text column; its left side fades into the plate under the headline. */
+    .hero { --recording-nudge: 9%; }
+    .hero > * { grid-area: 1 / 1; }
+    .hero-media {
+      justify-self: end; align-self: center; width: 75%; aspect-ratio: 16 / 9; transform: translateX(var(--recording-nudge));
+    }
+    .hero-media video {
+      --fade-edges: linear-gradient(to right, transparent, #000 24%), var(--fade-y, linear-gradient(#000, #000));
+      -webkit-mask-image: var(--fade-edges); -webkit-mask-composite: source-in; mask-image: var(--fade-edges); mask-composite: intersect;
+    }
+    .hero-media .motion-toggle { right: calc(var(--recording-nudge) + var(--space-1)); }
+    .hero-copy { align-self: center; width: 100%; padding-block: var(--space-5); pointer-events: none; }
+    .hero-copy > * { pointer-events: auto; }
+    .hero-copy :is(h1, .lede) { max-width: 29rem; }
+    .page.hero-copy h1 { font-size: clamp(2.6rem, 1.2rem + 2.2vw, 3.4rem); }
+  }
+  @media (min-width: 1100px) and (prefers-color-scheme: dark) {
+    .page.hero-copy h1 { max-width: 36rem; font-size: clamp(3rem, 1.4rem + 2.6vw, 4.1rem); }
+  }
+
   /* Dark mode rules, after the base rules so they win. */
   @media (prefers-color-scheme: dark) {
-    .page h1 { font-size: clamp(2.4rem, 1rem + 4.8vw, 5rem); line-height: 0.95; text-align: center; max-width: none; transform: scaleX(0.9); transform-origin: center; }
-    .intro .lede { font-size: 1.3125rem; color: var(--ink); }
-    /* Under the centered headline, the lede is a left-aligned column centered on the page. */
-    @media (min-width: 900px) {
-      .page .intro .lede { max-width: 40rem; margin-inline: auto; }
-      .intro .actions { justify-content: center; }
-    }
-    /* Figures sit on the page itself, as on the posters: no card, and the recording fades out at its edges. */
-    .plate video {
-      /* The recording's navy background lightens to the page color, and its edges fade out. */
-      mix-blend-mode: lighten;
-      --fade-edges: linear-gradient(to bottom, transparent, #000 6%, #000 92%, transparent),
-                    linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
-      -webkit-mask-image: var(--fade-edges); -webkit-mask-composite: source-in;
-      mask-image: var(--fade-edges); mask-composite: intersect;
-    }
+    .page h1 { font-size: clamp(2.4rem, 1rem + 4.8vw, 5rem); line-height: 0.95; transform: scaleX(0.9); transform-origin: left; }
+    .intro .lede { font-size: 1.3125rem; }
+    /* On the posters the recording sits on the page itself: its navy background lightens to the page color. */
+    .hero { background: none; }
+    .hero-media video { --fade-y: linear-gradient(to bottom, transparent, #000 12%, #000 85%, transparent); }
+    .hero-media video { mix-blend-mode: lighten; }
     .figure-svg .grid { stroke: #2f2f2b; }
     .figure-svg :is(.tick, .muted) { fill: #8f96a3; }
     .figure-svg :is(.point-earlier, .point-final) { stroke: var(--page); }
@@ -151,7 +185,6 @@
   @media (prefers-color-scheme: dark) and (max-width: 560px) {
     .intro .lede { font-size: 1.1875rem; }
     .page h1 { line-height: 1; }
-    .plate video { --fade-edges: linear-gradient(to bottom, transparent, #000 6%, #000 92%, transparent); }
   }
 </style>
 </head>
@@ -160,20 +193,21 @@
 
 <header class="site-header">
   <div class="page">
-    <a class="wordmark" href="#main">NobuRF</a>
+    <a class="wordmark" href="#main"><svg class="wordmark-patch" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 3h14v11h-5V9h-1v10H9V9H8v5H3Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>NobuRF</a>
     <nav class="site-nav" aria-label="Site">
-      <a href="#accuracy">Accuracy</a>
-      <a href="#agent">AI design</a>
-      <a href="#guides">Guides</a>
-      <a href="videos/">Videos</a>
-      <a href="#roadmap">Roadmap</a>
-      <a href="https://github.com/Llompi/NobuRF-Public">GitHub</a>
+      <a href="#accuracy"><span class="nav-index">1</span>Accuracy</a>
+      <a href="#agent"><span class="nav-index">2</span>AI design</a>
+      <a href="#guides"><span class="nav-index">3</span>Guides</a>
+      <a href="#roadmap"><span class="nav-index">4</span>Roadmap</a>
+      <a class="nav-aside" href="videos/">Videos</a>
+      <a href="https://github.com/Llompi/NobuRF-Public">GitHub<span class="nav-external" aria-hidden="true">↗</span></a>
     </nav>
   </div>
 </header>
 
-<main id="main" class="page">
-  <div class="intro">
+<main id="main">
+<div class="hero">
+  <div class="page intro hero-copy">
     <h1>Maxwell's equations, solved in a browser tab</h1>
     <p class="lede">
       NobuRF is a free 3D field solver for antennas and circuit boards. It runs on your GPU through WebGPU, in Chrome
@@ -187,24 +221,24 @@
       <a class="button" href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/validation.md">Read the validation report</a>
     </div>
   </div>
+  <div class="hero-media">
+    <video id="field-recording" muted loop playsinline preload="auto" poster="assets/wave-poster.jpg" width="1280" height="720"
+           aria-describedby="field-recording-caption">
+      <source src="assets/wave-crop.mp4" type="video/mp4">
+    </video>
+    <button class="motion-toggle" type="button" id="field-recording-toggle" hidden>Pause</button>
+  </div>
+</div>
 
-  <figure>
-    <div class="plate">
-      <video id="field-recording" muted loop playsinline preload="auto" poster="assets/wave-poster.jpg" width="1280" height="720"
-             aria-describedby="field-recording-caption">
-        <source src="assets/wave-crop.mp4" type="video/mp4">
-      </video>
-      <button class="motion-toggle" type="button" id="field-recording-toggle" hidden>Pause</button>
-    </div>
-    <figcaption id="field-recording-caption">
-      <b>Figure 1.</b> The vertical electric field inside the substrate of a 5.8&nbsp;GHz inset-fed patch, over the
-      2.85&nbsp;ns the solver simulates after the feed is driven. 64&nbsp;×&nbsp;64&nbsp;×&nbsp;48 cells at 0.5&nbsp;mm,
-      3,000 time steps. Screen recording from the browser.
-    </figcaption>
-  </figure>
+<div class="page">
+  <p class="hero-caption" id="field-recording-caption">
+    <b>Figure 1.</b> The vertical electric field inside the substrate of a 5.8&nbsp;GHz inset-fed patch, over the
+    2.85&nbsp;ns the solver simulates after the feed is driven. 64&nbsp;×&nbsp;64&nbsp;×&nbsp;48 cells at 0.5&nbsp;mm,
+    3,000 time steps. Screen recording from the browser.
+  </p>
 
   <section id="accuracy" aria-labelledby="accuracy-heading">
-    <h2 id="accuracy-heading">How close is it to a reference solver?</h2>
+    <h2 id="accuracy-heading"><span class="section-index">1</span>How close is it to a reference solver?</h2>
     <p>
       I ran the same patch in <a href="https://github.com/thliebig/openEMS">openEMS</a>, an independent open-source FDTD code,
       with the same 50&nbsp;Ω port at the end of the feed line, both on graded meshes with 0.25&nbsp;mm cells at the copper, and
@@ -346,7 +380,7 @@
   </section>
 
   <section id="agent" aria-labelledby="agent-heading">
-    <h2 id="agent-heading">From one sentence to an antenna</h2>
+    <h2 id="agent-heading"><span class="section-index">2</span>From one sentence to an antenna</h2>
     <p>
       The solver is also a tool for an AI agent. You type one line, such as "a 5.8&nbsp;GHz patch on a 24&nbsp;mm FR-4
       board". The agent reads it, sets up the design, runs NobuRF solves, changes the geometry between them, and stops when
@@ -449,7 +483,7 @@
   </section>
 
   <section id="guides" aria-labelledby="guides-heading">
-    <h2 id="guides-heading">Guides</h2>
+    <h2 id="guides-heading"><span class="section-index">3</span>Guides</h2>
     <ul class="guide-list">
       <li><a href="2-4-ghz-pcb-antenna/">Simulate a 2.4&nbsp;GHz PCB antenna</a></li>
       <li><a href="pcb-simulation/">Simulate PCB traces and boards</a></li>
@@ -473,7 +507,7 @@
   </section>
 
   <section id="roadmap" aria-labelledby="roadmap-heading">
-    <h2 id="roadmap-heading">What's missing</h2>
+    <h2 id="roadmap-heading"><span class="section-index">4</span>What's missing</h2>
     <p>
       Multi-port S-parameters have one check so far: a two-port low-pass filter from Sheen et al. (1990) rolls off within
       1.0&nbsp;% of the measured curve, while their four-port branch-line coupler doesn't match yet. Conductor loss is
@@ -489,7 +523,7 @@
   </section>
 
   <section id="run" aria-labelledby="run-heading">
-    <h2 id="run-heading">Run it</h2>
+    <h2 id="run-heading"><span class="section-index">5</span>Run it</h2>
     <p>
       The <a href="app/">workbench</a> keeps your project on your machine, in this browser's storage.
       Without WebGPU it solves on the CPU, which is much slower.
@@ -515,6 +549,7 @@ npm run dev</code></pre>
     </div>
     <p>Found a wrong answer? <a href="https://github.com/Llompi/NobuRF-Public/issues">Open an issue</a> with the geometry.</p>
   </section>
+</div>
 </main>
 
 <footer class="site-footer">
@@ -549,6 +584,22 @@ npm run dev</code></pre>
     fieldRecording.play().catch((playError) => console.error('Figure 1 autoplay was blocked:', playError));
   }
   showToggleLabel();
+
+  // The header tab for the section being read is marked current: the last numbered section whose
+  // top has scrolled past the upper third of the window. Above section 1, or in section 5 (no tab), none is.
+  const sectionTabs = [...document.querySelectorAll('main section:has(.section-index)')]
+    .map((section) => ({ section, tab: document.querySelector(`.site-nav a[href="#${section.id}"]`) }));
+
+  function markTabForSectionInView() {
+    const readingLine = innerHeight / 3;
+    const sectionInView = sectionTabs.findLast(({ section }) => section.getBoundingClientRect().top <= readingLine);
+    for (const { tab } of sectionTabs) tab?.removeAttribute('aria-current');
+    sectionInView?.tab?.setAttribute('aria-current', 'location');
+  }
+
+  addEventListener('scroll', markTabForSectionInView, { passive: true });
+  addEventListener('resize', markTabForSectionInView);
+  markTabForSectionInView();
 
   // The setup prompt points an AI agent at agent-setup.md on whichever address served this page.
   const SITE_ORIGIN = 'https://noburf.com';

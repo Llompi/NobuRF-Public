@@ -12,6 +12,8 @@
   --font-body: "IBM Plex Sans", system-ui, sans-serif;
   --font-data: "IBM Plex Mono", ui-monospace, monospace;
 
+  /* The sticky header's height, so anchors and sticky guide steps land below it. */
+  --header-height: 4.1rem;
   --measure: 68ch;
   --figure-width: 1120px;
   --radius: 6px;
@@ -38,7 +40,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-height) + var(--space-2)); }
 body {
   margin: 0;
   background: var(--page);
@@ -51,19 +53,43 @@ a { color: var(--accent); text-underline-offset: 0.18em; }
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 
-.skip-link { position: absolute; left: var(--space-2); top: -3rem; padding: var(--space-1) var(--space-2); background: var(--ink); color: var(--page); z-index: 1; }
+.skip-link { position: absolute; left: var(--space-2); top: -3rem; padding: var(--space-1) var(--space-2); background: var(--ink); color: var(--page); z-index: 2; }
 .skip-link:focus { top: var(--space-2); }
 
 .page { max-width: calc(var(--figure-width) + 2 * var(--space-2)); margin-inline: auto; padding-inline: var(--space-2); }
 .page :is(h1, h2, p, ol, pre) { max-width: var(--measure); }
 
-.site-header { border-bottom: 1px solid var(--rule); }
-.site-header .page { display: flex; align-items: baseline; gap: var(--space-3); padding-block: var(--space-2); }
-.wordmark { font-family: var(--font-heading); font-weight: 600; font-size: 1.25rem; color: var(--ink); text-decoration: none; }
+/* The header's bottom edge is a scale: a tick every 8 px and a longer one every 40 px, like the
+   graticule on an instrument. The tab for the section being read gets a bar that sits on it.
+   The header stays on screen so that tab can be seen while reading. */
+.site-header {
+  position: sticky; top: 0; z-index: 1;
+  backdrop-filter: blur(10px);
+  --tick: var(--rule);
+  --tick-major: color-mix(in srgb, var(--rule) 55%, var(--ink-muted));
+  border-bottom: 1px solid var(--rule);
+  background:
+    repeating-linear-gradient(to right, var(--tick-major) 0 1px, transparent 1px 40px) left bottom / 100% 7px no-repeat,
+    repeating-linear-gradient(to right, var(--tick) 0 1px, transparent 1px 8px) left bottom / 100% 4px no-repeat
+    color-mix(in srgb, var(--page) 92%, transparent);
+}
+.site-header .page { display: flex; align-items: stretch; gap: var(--space-3); }
+.wordmark {
+  display: inline-flex; align-items: center; gap: 0.5rem; padding-block: var(--space-2);
+  font-family: var(--font-heading); font-weight: 600; font-size: 1.25rem; color: var(--ink); text-decoration: none;
+}
+.wordmark-patch { flex: none; color: var(--accent); }
 .site-nav { display: flex; gap: var(--space-3); margin-left: auto; font-size: 0.9375rem; }
-.site-nav a { color: var(--ink-muted); text-decoration: none; padding-block: 0.6rem; }
-.site-nav a:hover { color: var(--ink); text-decoration: underline; }
-.site-nav a[aria-current="page"] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; }
+.site-nav a { position: relative; display: flex; align-items: center; color: var(--ink-muted); text-decoration: none; white-space: nowrap; }
+.site-nav a:hover { color: var(--ink); }
+.site-nav .nav-aside { margin-left: var(--space-2); }
+.nav-index { margin-right: 0.4em; font-family: var(--font-data); font-size: 0.8em; color: var(--accent); }
+.nav-external { margin-left: 0.15em; font-size: 0.85em; }
+.site-nav a[aria-current] { color: var(--ink); }
+.site-nav a[aria-current]::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--accent); }
+
+/* Landing sections are numbered like a paper, and the header's numbered tabs are its contents. */
+.section-index { margin-right: 0.5em; font-family: var(--font-data); font-weight: 500; font-size: 0.6em; color: var(--accent); vertical-align: 0.2em; }
 
 h1, h2 { font-family: var(--font-heading); font-weight: 600; line-height: 1.15; text-wrap: balance; }
 h1 { font-size: clamp(2.1rem, 1.4rem + 3vw, 3.4rem); margin: var(--space-5) 0 var(--space-3); letter-spacing: -0.01em; }
@@ -108,11 +134,19 @@ section { padding-block: var(--space-5) var(--space-3); border-top: 1px solid va
 .site-footer p { margin-bottom: var(--space-1); }
 
 @media (max-width: 560px) {
-  .site-header .page { flex-wrap: wrap; row-gap: 0; }
-  /* Five links don't fit on one line at 320 px, so they wrap whole. */
-  .site-nav { margin-left: 0; flex-wrap: wrap; column-gap: var(--space-2); row-gap: 0; }
-  .site-nav a { white-space: nowrap; }
+  .site-header .page { flex-direction: column; gap: 0; }
+  .wordmark { padding-block: var(--space-2) var(--space-1); }
+  /* The tabs stay on one row and scroll sideways; the faded right edge says there is more. */
+  .site-nav {
+    margin: 0 calc(-1 * var(--space-2)); padding-inline: var(--space-2); column-gap: var(--space-3);
+    overflow-x: auto; scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  }
+  .site-nav::-webkit-scrollbar { display: none; }
+  .site-nav a { padding-block: 0.6rem 0.9rem; }
+  .site-nav .nav-aside { margin-left: 0; }
   .lede { font-size: 1.125rem; }
+  :root { --header-height: 6.75rem; }
 }
 /* Dark mode rules, after the base rules so they win. */
 @media (prefers-color-scheme: dark) {
@@ -151,7 +185,7 @@ section { padding-block: var(--space-5) var(--space-3); border-top: 1px solid va
 .shot img { border: 1px solid var(--rule); border-radius: var(--radius); }
 @media (min-width: 900px) {
   .step { grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr); align-items: start; }
-  .step-text { position: sticky; top: var(--space-3); }
+  .step-text { position: sticky; top: calc(var(--header-height) + var(--space-3)); }
 }
 /* The callout list beside a screenshot: each number sits in a cyan disc, like the badges drawn on the picture. */
 .callouts { list-style: none; margin: var(--space-2) 0 0; padding: 0; counter-reset: callout; font-size: 0.9375rem; }
