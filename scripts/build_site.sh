@@ -12,6 +12,14 @@ rm -rf "$OUT"
 cp -R site "$OUT"
 rm -rf "$OUT/figures" "$OUT/app" # figure sources are inlined into index.html; app/ is rebuilt below
 
+# The stylesheets keep their names, and the zone's browser cache holds them for hours, so a
+# returning visitor would pair new HTML with old CSS. A content hash in each link fixes that.
+for stylesheet in "$OUT"/assets/*.css; do
+  name=$(basename "$stylesheet")
+  content_hash=$(sha256sum "$stylesheet" | cut -c1-10)
+  find "$OUT" -name '*.html' -exec sed -i "s|assets/$name\"|assets/$name?v=$content_hash\"|g" {} +
+done
+
 # Relative base so the app also works from a preview address.
 # Only the workbench is published: the main page and race view need the local bridge.
 npx vite build --base ./ --outDir "$OUT/app" --emptyOutDir
