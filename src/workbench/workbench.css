@@ -24,8 +24,9 @@ button, select, input { font: inherit; color: inherit; }
 /* ------------------------------------------------------------- top bar */
 /* The bar needs about 1440 px on one row. Narrower, the solver group wraps to
    a second row on the right instead of pushing Solve off screen. */
-.bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--rule); }
-.bar .wordmark { font-size: 1.0625rem; }
+/* 10 px between items and 12 px at the ends leave room for the helix mark, so the bar stays one row at 1440 px. */
+.bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) 10px; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--rule); }
+.bar .wordmark { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 1.0625rem; }
 .bar .source-link { font-size: 0.8125rem; margin-left: calc(-1 * var(--space-2)); color: var(--text-muted); text-decoration: none; }
 .bar .source-link:hover, .bar .source-link:focus-visible { color: var(--text); text-decoration: underline; }
 .workbench .alpha-badge { border: 0; background: none; padding: 0; min-height: 0; margin-left: calc(-1 * var(--space-2)); }
