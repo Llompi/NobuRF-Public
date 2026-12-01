@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find a line's impedance from its cross-section · NobuRF</title>
+<meta name="description" content="Read a PCB line's Z0, effective permittivity and loss from a 2D finite-element solve of its cross-section, in the browser or from the command line, with a mesh error bar.">
+<meta property="og:title" content="Find a line's impedance from its cross-section">
+<meta property="og:description" content="Z0, εeff and loss of a microstrip or differential pair from a 2D FEM solve of its cross-section, next to the 3D FDTD result.">
+<meta property="og:image" content="https://noburf.com/assets/guides/line-fem-hero.webp">
+<meta property="og:url" content="https://noburf.com/line-impedance/">
+<link rel="canonical" href="https://noburf.com/line-impedance/">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "HowTo",
+ "name": "Find a line's impedance from its cross-section",
+ "description": "Read a microstrip's Z0, effective permittivity and dielectric loss from NobuRF's 2D finite-element cross-section solver, and compare it with the 3D FDTD solve.",
+ "image": "https://noburf.com/assets/guides/line-fem-hero.webp",
+ "tool": [
+  {
+   "@type": "HowToTool",
+   "name": "NobuRF in a current browser, or Node.js for the command line"
+  }
+ ],
+ "step": [
+  {
+   "@type": "HowToStep",
+   "position": 1,
+   "name": "Start a microstrip line",
+   "text": "Choose New, then Microstrip line, with a design frequency of 2.45 GHz, 1.6 mm thickness and FR-4, and choose Create.",
+   "url": "https://noburf.com/line-impedance/#new"
+  },
+  {
+   "@type": "HowToStep",
+   "position": 2,
+   "name": "Open the Line tab",
+   "text": "The cross-section solve starts by itself and fills in Z0, effective permittivity and dielectric loss at three frequencies.",
+   "url": "https://noburf.com/line-impedance/#line-tab",
+   "image": "https://noburf.com/assets/guides/line-fem-table.webp"
+  },
+  {
+   "@type": "HowToStep",
+   "position": 3,
+   "name": "Read the error bar and the notes",
+   "text": "The mesh error bar is twice what halving every cell moves each figure. The notes say what the cut left out.",
+   "url": "https://noburf.com/line-impedance/#error-bar",
+   "image": "https://noburf.com/assets/guides/line-fem-notes.webp"
+  },
+  {
+   "@type": "HowToStep",
+   "position": 4,
+   "name": "Compare with the 3D solve",
+   "text": "Press Solve. The FDTD line fit appears next to each row, with its difference from the cross-section.",
+   "url": "https://noburf.com/line-impedance/#compare",
+   "image": "https://noburf.com/assets/guides/line-fem-compare.webp"
+  }
+ ]
+}
+</script>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/ibm-plex-sans-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/source-serif-4-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jost-800-latin.woff2" as="font" type="font/woff2" crossorigin media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+  .page pre { overflow-x: auto; max-width: min(100%, 52rem); padding: var(--space-2); border: 1px solid var(--rule); border-radius: var(--radius); font: 0.8125rem/1.5 var(--font-data); }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="page">
+    <a class="wordmark" href="../">NobuRF</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="../#accuracy">Accuracy</a>
+      <a href="../#agent">AI design</a>
+      <a href="../#guides">Guides</a>
+      <a href="../videos/">Videos</a>
+      <a href="../#roadmap">Roadmap</a>
+      <a href="https://github.com/Llompi/NobuRF-Public">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="page">
+  <div class="intro">
+    <h1>Find a line's impedance from its cross-section</h1>
+    <p class="lede">
+      For a straight line, the cut across it holds most of what you want to know: Z0, the effective permittivity and
+      the dielectric loss. The Line tab's cross-section solver, a 2D finite-element (FEM) mode solver, works these
+      out in a couple of minutes on the CPU, without solving the whole board. After a 3D solve, the FDTD line fit
+      sits beside it.
+    </p>
+    <div class="actions">
+      <a class="button primary" href="../app/">Open the workbench</a>
+      <a class="button" href="../fem-validation/">How accurate it is</a>
+    </div>
+  </div>
+
+  <figure class="guide-result">
+    <img src="../assets/guides/line-fem-hero.webp" width="1100" height="1006" alt="The Line tab after a solve: the FDTD time-domain reflectometry plot and line fit on the right, and under it the 2D FEM cross-section table with εeff, Z0 and dielectric loss at 1.225, 2.45 and 3.675 GHz, each row with the FDTD values and their difference.">
+    <figcaption><b>Figure 1.</b> A 50&nbsp;Ω microstrip on 1.6&nbsp;mm FR-4. The cross-section gives Z0 50.8&nbsp;Ω and εeff 3.389 at 2.45&nbsp;GHz; the 3D FDTD fit reads 0.4 and 0.8&nbsp;% higher.</figcaption>
+  </figure>
+
+  <section id="steps" aria-labelledby="steps-heading">
+    <h2 id="steps-heading">Step by step</h2>
+    <p>Open <a href="../app/">the workbench</a>. The line comes from a template.</p>
+    <ol class="steps" role="list">
+      <li class="step" id="new">
+        <div class="step-text">
+          <h3>Start a microstrip line</h3>
+          <p>Choose New, then Microstrip line. Set the design frequency to 2.45&nbsp;GHz, keep 1.6&nbsp;mm and FR-4, and choose Create. The template sizes a 50&nbsp;Ω strip, 3.06&nbsp;mm wide, on a 23 by 38&nbsp;mm board, with a port at each end. The <a href="../pcb-simulation/#new">microstrip guide</a> shows the dialog.</p>
+        </div>
+      </li>
+
+      <li class="step" id="line-tab">
+        <div class="step-text">
+          <h3>Open the Line tab</h3>
+          <p>You don't need to press Solve first. The cross-section solve starts when you open the tab, in the background, and the page stays usable. It cuts the line halfway between the ports and solves the cut at three frequencies across the band. Here it took about two minutes, most of it the finer check mesh.</p>
+          <p>Z0 is V/I, the voltage from the strip straight down to the ground over the current on the strip. That is how the FDTD line fit and openEMS's microstrip port read it. The picture is the electric field of the mode: strongest at the strip's edges and in the substrate under it.</p>
+        </div>
+        <figure class="shot">
+          <a href="../assets/guides/line-fem-table.webp"><img src="../assets/guides/line-fem-table.webp" width="620" height="615" alt="The 2D FEM cross-section panel: a table of εeff 3.388, 3.389 and 3.409, Z0 50.1, 50.8 and 51.7 Ω, and dielectric loss at 1.225, 2.45 and 3.675 GHz, and below it a color map of the field magnitude around the strip over the ground plane." loading="lazy"></a>
+        </figure>
+      </li>
+
+      <li class="step" id="error-bar">
+        <div class="step-text">
+          <h3>Read the error bar and the notes</h3>
+          <p>The solver solves the cut again with every cell halved, and the error bar is twice what that moves each figure: here ±0.02&nbsp;% on εeff and ±0.19&nbsp;Ω on Z0. On lines with an exact answer, that bar covers the real error with room to spare.</p>
+          <p>The bar covers the mesh only. The notes under it say what else the cut assumes: the copper is drawn at zero thickness, so the solver leaves out conductor loss, and the board ends inside the cut with air beyond it, as on the real board.</p>
+        </div>
+        <figure class="shot">
+          <a href="../assets/guides/line-fem-notes.webp"><img src="../assets/guides/line-fem-notes.webp" width="620" height="557" alt="Below the field picture: the mesh error bar, εeff ±0.0008 and Z0 ±0.19 Ω, a note that conductor loss is not shown for zero-thickness copper, the mesh size, and the two impedance definitions." loading="lazy"></a>
+        </figure>
+      </li>
+
+      <li class="step" id="compare">
+        <div class="step-text">
+          <h3>Compare with the 3D solve</h3>
+          <p>Press Solve. When the FDTD run ends, its line fit appears beside each row with its difference from the cross-section. Here the FDTD reads εeff 0.8 to 1.0&nbsp;% and Z0 0.4 to 0.5&nbsp;% higher. Most of that is the FDTD mesh: it shrinks as the FDTD cells shrink, as the <a href="../fem-validation/#fdtd">validation page</a> shows.</p>
+          <p>If the two disagree by much more on your own line, look for what the cut can't see: a port, a via or a bend near the middle of the line.</p>
+        </div>
+        <figure class="shot">
+          <a href="../assets/guides/line-fem-compare.webp"><img src="../assets/guides/line-fem-compare.webp" width="620" height="294" alt="The cross-section table after an FDTD solve: at 2.45 GHz the FEM gives εeff 3.389 and Z0 50.8 Ω, and the FDTD line fit 3.418, +0.8 %, and 51.1 Ω, +0.4 %." loading="lazy"></a>
+        </figure>
+      </li>
+    </ol>
+  </section>
+
+  <section id="pair" aria-labelledby="pair-heading">
+    <h2 id="pair-heading">A differential pair</h2>
+    <ol class="steps" role="list">
+      <li class="step" id="pair-read">
+        <div class="step-text">
+          <h3>Read Zdiff and Zcomm</h3>
+          <p>Start a Differential pair from New the same way, and open the Line tab. The cut finds the pair's two modes: odd, which carries the differential signal, and even. Zdiff is twice the odd mode's impedance and Zcomm half the even one's. Each row gives both modes' εeff and loss.</p>
+          <p>This pair reads Zdiff 97.0&nbsp;Ω at 2.45&nbsp;GHz. For the FDTD side of a pair, solve the project and open the Differential tab, as in the <a href="../pcb-simulation/#pair-example">pair guide</a>.</p>
+        </div>
+        <figure class="shot">
+          <a href="../assets/guides/line-fem-pair.webp"><img src="../assets/guides/line-fem-pair.webp" width="620" height="615" alt="The cross-section panel for a pair: Zdiff 96.8, 97.0 and 97.3 Ω, Zcomm 25.6 to 26.0 Ω, εeff odd and even, and a field picture of the odd mode around two strips." loading="lazy"></a>
+        </figure>
+      </li>
+    </ol>
+  </section>
+
+  <section id="command-line" aria-labelledby="command-line-heading">
+    <h2 id="command-line-heading">From the command line</h2>
+    <p>
+      Save the project, and <code>noburf modes</code> cuts it at a point you name, across a line that runs along x or
+      y. Here, the line above, cut at its middle:
+    </p>
+<pre><code>npm run noburf -- modes line-2g45.json \
+    --at 0,0 --along y --ghz 1.225,2.45,3.675
+
+   f GHz  mode  eps_eff  loss dB/mm  Z_PI ohm  Z_PV ohm  Z_VI ohm
+   1.225     1   3.3876    0.003686     49.90     50.32     50.11
+   2.450     1   3.3895    0.007511     50.19     51.51     50.85
+   3.675     1   3.4089    0.011489     50.46     52.93     51.68
+mesh error bar (...): eps_eff 0.0008 (0.02 %), Z_PI 0.18 ohm (0.36 %),
+  Z_PV 0.19 ohm (0.36 %), Z_VI 0.19 ohm (0.36 %) at most, twice what
+  refine 0 to 1 moves them, checked at 3.675 GHz</code></pre>
+    <p>
+      It prints Z0 in three definitions, because on a microstrip they differ: by power and current, by power and
+      voltage, and by voltage over current. Use the one the tool you compare with uses. <code>--refine 1</code>
+      halves every cell, <code>--thickness real</code> cuts the copper at its real thickness and adds conductor loss,
+      and <code>--json</code> writes it all as data. The <a href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/fem.md">FEM report</a>
+      has the rest.
+    </p>
+  </section>
+
+  <section id="limits" aria-labelledby="limits-heading">
+    <h2 id="limits-heading">What the cut leaves out</h2>
+    <ul>
+      <li>Anything that changes along the line: ports, vias, bends, tapers. That is what the 3D solve is for.</li>
+      <li>Surface roughness, and any part placed on the line.</li>
+      <li>Conductor loss on zero-thickness copper, as above.</li>
+      <li>Shapes other than rectangles, such as a trapezoidal etch profile, which it approximates in steps.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <p>It is an independent project, not affiliated with or endorsed by any commercial solver vendor.</p>
+    <p>NobuRF is free software under the <a href="https://github.com/Llompi/NobuRF-Public/blob/main/LICENSE">GNU AGPL-3.0</a>. The designs and results you make with it are yours. To build it into closed software, see <a href="https://github.com/Llompi/NobuRF-Public/blob/main/COMMERCIAL.md">commercial licenses</a>.</p>
+    <p>Privacy: NobuRF's solver runs in your browser, on your GPU or CPU, and this site never uploads your designs. The app keeps your latest design in this browser's storage. NobuRF has no ads, sets no cookies of its own, and doesn't track you across sites. The site is hosted on Cloudflare, which uses its cookie-free Web Analytics to count visits and measure page load times. If Cloudflare's bot protection flags a visit, it may set a security cookie. Fonts load from Google Fonts. Cloudflare and Google receive standard request details, such as your IP address. The AI design features aren't part of this site. They run from your own computer with your own API key, and they send your prompts to the AI provider you choose.</p>
+  </div>
+</footer>
+</body>
+</html>

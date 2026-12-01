@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How accurate the cross-section solver is · NobuRF</title>
+<meta name="description" content="When to use NobuRF's cross-section solver, a 2D finite-element mode solver for line impedance, and how close it lands to exact answers, openEMS and the 3D FDTD.">
+<meta property="og:title" content="How accurate the cross-section solver is">
+<meta property="og:description" content="Z0, εeff and loss of a line from a 2D finite-element solve of its cross-section, checked against exact answers, openEMS and the 3D FDTD.">
+<meta property="og:image" content="https://noburf.com/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Current on the copper of a patch antenna for the 5.8 GHz band, and the line: Maxwell's equations, solved in a browser tab.">
+<meta property="og:url" content="https://noburf.com/fem-validation/">
+<link rel="canonical" href="https://noburf.com/fem-validation/">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "How accurate the cross-section solver is",
+ "description": "When to use NobuRF's 2D finite-element cross-section solver, and how it compares with exact answers, openEMS and the 3D FDTD.",
+ "url": "https://noburf.com/fem-validation/",
+ "about": {
+  "@type": "SoftwareApplication",
+  "name": "NobuRF",
+  "url": "https://noburf.com/"
+ },
+ "isPartOf": {
+  "@type": "WebSite",
+  "name": "NobuRF",
+  "url": "https://noburf.com/"
+ }
+}
+</script>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/ibm-plex-sans-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/source-serif-4-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jost-800-latin.woff2" as="font" type="font/woff2" crossorigin media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+  /* Plots drawn by site/figures/build_fem_figures.py. Series colors are validated for color vision
+     deficiency in both modes; the tables under each figure carry the same numbers. */
+  .plot-figure { --series-1: #00b894; --series-2: #257de0; --series-3: #f2a600; }
+  .plot { display: block; width: 100%; height: auto; max-width: 760px; color: var(--ink); }
+  .plot-narrow { display: none; }
+  @media (max-width: 640px) {
+    .plot-wide { display: none; }
+    .plot-narrow { display: block; }
+  }
+  .plot text { font: 14px var(--font-body); fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .plot .tick, .plot .axis-label { fill: var(--ink-muted); }
+  .plot .grid { stroke: var(--rule); stroke-width: 1; }
+  .plot .axis { stroke: var(--ink-muted); stroke-width: 1; }
+  .plot path, .plot line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .plot .series { stroke-width: 2; }
+  .plot .series-1 { stroke: var(--series-1); }
+  .plot .series-2 { stroke: var(--series-2); }
+  .plot .series-3 { stroke: var(--series-3); }
+  .plot .marker { stroke: var(--page); stroke-width: 2; }
+  .plot .marker-1 { fill: var(--series-1); }
+  .plot .marker-2 { fill: var(--series-2); }
+  .plot .marker-3 { fill: var(--series-3); }
+  .plot .guide { stroke: var(--ink-muted); stroke-width: 1.5; stroke-dasharray: 2 5; }
+  .plot .guide-text { fill: var(--ink-muted); }
+  .plot .reference { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 8 5; }
+  .page pre { overflow-x: auto; max-width: min(100%, 52rem); padding: var(--space-2); border: 1px solid var(--rule); border-radius: var(--radius); font: 0.875rem/1.5 var(--font-data); }
+  @media (prefers-color-scheme: dark) {
+    .plot-figure { --series-1: #00a888; --series-2: #338ced; --series-3: #d28e05; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="page">
+    <a class="wordmark" href="../">NobuRF</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="../#accuracy">Accuracy</a>
+      <a href="../#agent">AI design</a>
+      <a href="../#guides">Guides</a>
+      <a href="../videos/">Videos</a>
+      <a href="../#roadmap">Roadmap</a>
+      <a href="https://github.com/Llompi/NobuRF-Public">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="page">
+  <div class="intro">
+    <h1>How accurate the cross-section solver is</h1>
+    <p class="lede">
+      NobuRF has two solvers for two jobs. The FDTD solver simulates a whole board in 3D. The cross-section solver, a
+      2D finite-element (FEM) mode solver, solves only the cut across a straight line, which is all it takes to get the
+      line's Z0, εeff and loss. This page covers when to use which, and how close the cross-section solver lands to
+      exact answers, to openEMS and to the FDTD.
+    </p>
+    <div class="actions">
+      <a class="button primary" href="../line-impedance/">Find a line's impedance with it</a>
+      <a class="button" href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/fem.md">Read the full FEM report</a>
+    </div>
+  </div>
+
+  <section id="solvers" aria-labelledby="solvers-heading">
+    <h2 id="solvers-heading">Which to use</h2>
+    <div class="table-scroll" role="region" aria-labelledby="solvers-heading" tabindex="0">
+      <table>
+        <thead>
+          <tr><td></td><th scope="col">3D FDTD</th><th scope="col">Cross-section (2D FEM)</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Use it for</th><td>Antennas, transitions, vias, connectors: anything that changes along its length. S-parameters, fields and far field</td><td>Stackup and trace-width choices: Z0, εeff and loss of a straight line, or Zdiff and Zcomm of a pair</td></tr>
+          <tr><th scope="row">Strengths</th><td>Sees the whole structure, ports, bends, radiation and coupling included. One run covers a wide band</td><td>Triangles follow the copper edges, so the mesh error is small, and every answer comes with an error bar. Needs no ports</td></tr>
+          <tr><th scope="row">Limits</th><td>A grid of boxes: thin features need fine cells, and on the default line mesh εeff reads about 1&nbsp;% high</td><td>A uniform line only. Shapes are rectangles, and the metal box around the cut must stand clear of the field</td></tr>
+          <tr><th scope="row">Time</th><td>Seconds to minutes on a GPU</td><td>About two minutes on one CPU core for a microstrip, check mesh included</td></tr>
+          <tr><th scope="row">Runs on</th><td>The GPU in your browser, or the CPU</td><td>The CPU, in your browser or from the command line</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      The solver uses edge elements for the field across the line and nodal elements for the field along it, after Lee,
+      Sun and Cendes (1991). For the sparse solver, the eigensolver and the checks each mode passes, see the
+      <a href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/fem.md#numerics-for-the-reviewer">numerics notes</a>
+      in the report.
+    </p>
+  </section>
+
+  <section id="exact" aria-labelledby="exact-heading">
+    <h2 id="exact-heading">Against exact answers</h2>
+    <p>
+      Each reference is an exact formula or a separate numerical solve converged well past the solver's own error,
+      fixed before the solver ran.
+    </p>
+    <div class="table-scroll" role="region" aria-labelledby="exact-caption" tabindex="0">
+      <table>
+        <caption id="exact-caption">Default mesh refined once. Source: the FEM report, sections 4.1 to 4.3.</caption>
+        <thead>
+          <tr><th scope="col">Case</th><th scope="col">Reference</th><th scope="col">Error</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">WR-90 waveguide, TE10 from 8 to 15&nbsp;GHz</th><td>Exact</td><td>0.000 to 0.003&nbsp;%</td></tr>
+          <tr><th scope="row">WR-90 with a dielectric slab, LSE10 at 10&nbsp;GHz</th><td>Exact (transcendental)</td><td>−0.001 to −0.003&nbsp;%</td></tr>
+          <tr><th scope="row">Stripline εeff and dielectric loss</th><td>Exact</td><td>under 0.000001&nbsp;%</td></tr>
+          <tr><th scope="row">Stripline Z0, three widths</th><td>Cohn's exact formula</td><td>−0.12 to −0.14&nbsp;%</td></tr>
+          <tr><th scope="row">FR-4 microstrip and a coupled pair, εeff and Z0</th><td>A separate Laplace solve</td><td>within 0.05&nbsp;%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      A second set of 26 references, frozen before the solver produced any result, is graded blind: the code that
+      runs each case sees the geometry, never the answer. Of the 8 cases with rectangular shapes, 6 pass, 1 is close
+      (its default mesh is coarse; the converged value passes) and 1 fails on its convergence order, where the error
+      stalls at 0.0014&nbsp;%, inside the reference's own spread.
+    </p>
+    <p>
+      The waveguide errors fall fourfold each time the mesh is halved, as smooth fields should. Z0 on a strip converges
+      more slowly, because the field is singular at a strip's edge. Figure&nbsp;1 shows how it falls.
+    </p>
+    <figure class="plot-figure">
+<!-- figure:z0-convergence -->
+<svg class="plot plot-wide" viewBox="0 0 720 420" role="img" aria-labelledby="z0-convergence-title-wide">
+<title id="z0-convergence-title-wide">Stripline Z0 error against Cohn's exact value, falling as the mesh is refined. W/b 0.5: 0.345 % at 37,604 unknowns, 0.128 % at 147,440 unknowns, 0.051 % at 591,412 unknowns; W/b 1: 0.336 % at 32,100 unknowns, 0.136 % at 125,244 unknowns, 0.059 % at 494,700 unknowns; W/b 2: 0.199 % at 35,060 unknowns, 0.080 % at 136,924 unknowns, 0.035 % at 541,100 unknowns.</title>
+<line class="grid" x1="84" x2="520" y1="295.4" y2="295.4"/>
+<text class="tick" x="74" y="300.4" text-anchor="end">0.05 %</text>
+<line class="grid" x1="84" x2="520" y1="221.4" y2="221.4"/>
+<text class="tick" x="74" y="226.4" text-anchor="end">0.1 %</text>
+<line class="grid" x1="84" x2="520" y1="147.4" y2="147.4"/>
+<text class="tick" x="74" y="152.4" text-anchor="end">0.2 %</text>
+<line class="grid" x1="84" x2="520" y1="49.5" y2="49.5"/>
+<text class="tick" x="74" y="54.5" text-anchor="end">0.5 %</text>
+<line class="axis" x1="84.0" x2="84.0" y1="350" y2="356"/>
+<text class="tick" x="84.0" y="376" text-anchor="middle">20k</text>
+<line class="axis" x1="186.1" x2="186.1" y1="350" y2="356"/>
+<text class="tick" x="186.1" y="376" text-anchor="middle">50k</text>
+<line class="axis" x1="263.4" x2="263.4" y1="350" y2="356"/>
+<text class="tick" x="263.4" y="376" text-anchor="middle">100k</text>
+<line class="axis" x1="340.6" x2="340.6" y1="350" y2="356"/>
+<text class="tick" x="340.6" y="376" text-anchor="middle">200k</text>
+<line class="axis" x1="442.7" x2="442.7" y1="350" y2="356"/>
+<text class="tick" x="442.7" y="376" text-anchor="middle">500k</text>
+<line class="axis" x1="520.0" x2="520.0" y1="350" y2="356"/>
+<text class="tick" x="520.0" y="376" text-anchor="middle">1M</text>
+<line class="axis" x1="84" x2="520" y1="350" y2="350"/>
+<text class="axis-label" x="302.0" y="404" text-anchor="middle">Unknowns in the mesh</text>
+<text class="axis-label" x="84" y="18" text-anchor="start">Z0 error against Cohn's formula (reads low)</text>
+<path class="series series-1" d="M154.4 89.3 L306.6 195.2 L461.5 292.4"/>
+<circle class="marker marker-1" cx="154.4" cy="89.3" r="5"/>
+<circle class="marker marker-1" cx="306.6" cy="195.2" r="5"/>
+<circle class="marker marker-1" cx="461.5" cy="292.4" r="5"/>
+<path class="series series-2" d="M136.7 91.8 L288.5 188.5 L441.6 277.4"/>
+<circle class="marker marker-2" cx="136.7" cy="91.8" r="5"/>
+<circle class="marker marker-2" cx="288.5" cy="188.5" r="5"/>
+<circle class="marker marker-2" cx="441.6" cy="277.4" r="5"/>
+<path class="series series-3" d="M146.6 147.9 L298.4 244.7 L451.6 333.8"/>
+<circle class="marker marker-3" cx="146.6" cy="147.9" r="5"/>
+<circle class="marker marker-3" cx="298.4" cy="244.7" r="5"/>
+<circle class="marker marker-3" cx="451.6" cy="333.8" r="5"/>
+<path class="guide" d="M351.2 60.7 L505.8 171.8"/>
+<text class="guide-text" x="436.5" y="110.3">order 1.5</text>
+<line class="series series-1" x1="538" x2="564" y1="50" y2="50"/>
+<circle class="marker marker-1" cx="551" cy="50" r="5"/>
+<text class="legend-text" x="574" y="55">W/b 0.5</text>
+<line class="series series-2" x1="538" x2="564" y1="80" y2="80"/>
+<circle class="marker marker-2" cx="551" cy="80" r="5"/>
+<text class="legend-text" x="574" y="85">W/b 1</text>
+<line class="series series-3" x1="538" x2="564" y1="110" y2="110"/>
+<circle class="marker marker-3" cx="551" cy="110" r="5"/>
+<text class="legend-text" x="574" y="115">W/b 2</text>
+</svg>
+<svg class="plot plot-narrow" viewBox="0 0 420 460" role="img" aria-labelledby="z0-convergence-title-narrow">
+<title id="z0-convergence-title-narrow">Stripline Z0 error against Cohn's exact value, falling as the mesh is refined. W/b 0.5: 0.345 % at 37,604 unknowns, 0.128 % at 147,440 unknowns, 0.051 % at 591,412 unknowns; W/b 1: 0.336 % at 32,100 unknowns, 0.136 % at 125,244 unknowns, 0.059 % at 494,700 unknowns; W/b 2: 0.199 % at 35,060 unknowns, 0.080 % at 136,924 unknowns, 0.035 % at 541,100 unknowns.</title>
+<line class="grid" x1="66" x2="400" y1="240.7" y2="240.7"/>
+<text class="tick" x="56" y="245.7" text-anchor="end">0.05 %</text>
+<line class="grid" x1="66" x2="400" y1="181.9" y2="181.9"/>
+<text class="tick" x="56" y="186.9" text-anchor="end">0.1 %</text>
+<line class="grid" x1="66" x2="400" y1="123.1" y2="123.1"/>
+<text class="tick" x="56" y="128.1" text-anchor="end">0.2 %</text>
+<line class="grid" x1="66" x2="400" y1="45.5" y2="45.5"/>
+<text class="tick" x="56" y="50.5" text-anchor="end">0.5 %</text>
+<line class="axis" x1="66.0" x2="66.0" y1="284" y2="290"/>
+<text class="tick" x="66.0" y="310" text-anchor="middle">20k</text>
+<line class="axis" x1="203.4" x2="203.4" y1="284" y2="290"/>
+<text class="tick" x="203.4" y="310" text-anchor="middle">100k</text>
+<line class="axis" x1="400.0" x2="400.0" y1="284" y2="290"/>
+<text class="tick" x="400.0" y="310" text-anchor="middle">1M</text>
+<line class="axis" x1="66" x2="400" y1="284" y2="284"/>
+<text class="axis-label" x="233.0" y="338" text-anchor="middle">Unknowns in the mesh</text>
+<text class="axis-label" x="66" y="18" text-anchor="start">Z0 error against Cohn's formula (reads low)</text>
+<path class="series series-1" d="M119.9 77.0 L236.6 161.2 L355.2 238.3"/>
+<circle class="marker marker-1" cx="119.9" cy="77.0" r="5"/>
+<circle class="marker marker-1" cx="236.6" cy="161.2" r="5"/>
+<circle class="marker marker-1" cx="355.2" cy="238.3" r="5"/>
+<path class="series series-2" d="M106.4 79.1 L222.6 155.8 L339.9 226.4"/>
+<circle class="marker marker-2" cx="106.4" cy="79.1" r="5"/>
+<circle class="marker marker-2" cx="222.6" cy="155.8" r="5"/>
+<circle class="marker marker-2" cx="339.9" cy="226.4" r="5"/>
+<path class="series series-3" d="M113.9 123.5 L230.2 200.4 L347.6 271.1"/>
+<circle class="marker marker-3" cx="113.9" cy="123.5" r="5"/>
+<circle class="marker marker-3" cx="230.2" cy="200.4" r="5"/>
+<circle class="marker marker-3" cx="347.6" cy="271.1" r="5"/>
+<path class="guide" d="M270.7 54.4 L389.1 142.5"/>
+<text class="guide-text" x="337.9" y="92.5">order 1.5</text>
+<line class="series series-1" x1="66" x2="92" y1="362" y2="362"/>
+<circle class="marker marker-1" cx="79" cy="362" r="5"/>
+<text class="legend-text" x="102" y="367">W/b 0.5</text>
+<line class="series series-2" x1="66" x2="92" y1="386" y2="386"/>
+<circle class="marker marker-2" cx="79" cy="386" r="5"/>
+<text class="legend-text" x="102" y="391">W/b 1</text>
+<line class="series series-3" x1="66" x2="92" y1="410" y2="410"/>
+<circle class="marker marker-3" cx="79" cy="410" r="5"/>
+<text class="legend-text" x="102" y="415">W/b 2</text>
+</svg>
+<!-- /figure:z0-convergence -->
+      <figcaption>
+        Figure 1. Stripline Z0 error against Cohn's formula as the mesh is refined, for strips 0.5, 1 and 2 times the
+        ground spacing. Each step halves every cell. The error falls at order 1.4 to 1.5, so each step cuts it by
+        about 2.7.
+      </figcaption>
+    </figure>
+    <div class="table-scroll" role="region" aria-labelledby="convergence-caption" tabindex="0">
+      <table>
+        <caption id="convergence-caption">The numbers in Figure 1: stripline, ground spacing 2&nbsp;mm, εr&nbsp;2.2, at 1&nbsp;GHz.</caption>
+        <thead>
+          <tr><th scope="col">W/b</th><th scope="col">Default mesh</th><th scope="col">Refined once</th><th scope="col">Refined twice</th><th scope="col">Order</th></tr>
+        </thead>
+        <tbody id="convergence-rows">
+          <!-- table:z0-convergence -->
+<tr><th scope="row">0.5</th><td>−0.345&nbsp;%</td><td>−0.128&nbsp;%</td><td>−0.051&nbsp;%</td><td>1.5</td></tr>
+<tr><th scope="row">1</th><td>−0.336&nbsp;%</td><td>−0.136&nbsp;%</td><td>−0.059&nbsp;%</td><td>1.4</td></tr>
+<tr><th scope="row">2</th><td>−0.199&nbsp;%</td><td>−0.080&nbsp;%</td><td>−0.035&nbsp;%</td><td>1.4</td></tr>
+<!-- /table:z0-convergence -->
+        </tbody>
+      </table>
+    </div>
+    <p>
+      <code>noburf modes</code> and the workbench print an error bar with every answer: twice what one refinement
+      moves it. Because the error falls at least as fast as the cell size, the bar covers the true error. On these
+      striplines it does, with room to spare.
+    </p>
+  </section>
+
+  <section id="openems" aria-labelledby="openems-heading">
+    <h2 id="openems-heading">Against openEMS</h2>
+    <p>
+      openEMS is a separate open-source FDTD code. Both lines were solved in openEMS before the cross-section solver
+      existed, so neither comparison was tuned to it.
+    </p>
+    <div class="table-scroll" role="region" aria-labelledby="openems-caption" tabindex="0">
+      <table>
+        <caption id="openems-caption">Source: the FEM report, section 4.4. openEMS on its finer mesh where two meshes were run.</caption>
+        <thead>
+          <tr><th scope="col">Line</th><th scope="col">Cross-section</th><th scope="col">openEMS</th><th scope="col">NobuRF FDTD</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Differential pair on 0.5&nbsp;mm FR-4, Zdiff</th><td>97.27&nbsp;Ω</td><td>97.25&nbsp;Ω</td><td>97.1&nbsp;Ω</td></tr>
+          <tr><th scope="row">Same pair, Zcomm</th><td>25.64&nbsp;Ω</td><td>25.64&nbsp;Ω</td><td>25.6&nbsp;Ω</td></tr>
+          <tr><th scope="row">Microstrip on alumina, εeff</th><td>6.873</td><td>6.876</td><td>6.93</td></tr>
+          <tr><th scope="row">Same line, Z0</th><td>49.36&nbsp;+&nbsp;6.45j&nbsp;Ω</td><td>48.82&nbsp;+&nbsp;6.43j&nbsp;Ω</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      On the pair, the three agree within 0.2&nbsp;%. On alumina, the cross-section and openEMS agree on εeff within
+      0.05&nbsp;%, and NobuRF's FDTD reads 0.8&nbsp;% above both, a known FDTD excess that the validation report covers.
+      openEMS's Z0 reads 1.1&nbsp;% below the cross-section, and 2.0&nbsp;% below on its coarser mesh, so it moves toward
+      it as its mesh is refined. It hasn't been run finer.
+    </p>
+  </section>
+
+  <section id="fdtd" aria-labelledby="fdtd-heading">
+    <h2 id="fdtd-heading">Both solvers on the same line</h2>
+    <p>
+      The workbench's Line tab shows both for the same line. For the two to be comparable, the cut has to match the 3D
+      model, and by default it does:
+    </p>
+    <ul>
+      <li>
+        The cut's metal walls stand 20 substrate thicknesses out and its lid 20 stack heights up. Doubling that moves
+        εeff by 0.04&nbsp;% at most. A box only 6 to 10&nbsp;mm across would read εeff 1 to 2&nbsp;% low on this line,
+        and the mesh error bar can't show that, because it measures the mesh only.
+      </li>
+      <li>
+        Z0 is V/I, the voltage under the strip over the current on it, as the FDTD line fit reads it. Defined by power
+        and current instead, Z0 reads 0.8 to 3.8&nbsp;% lower on this line.
+      </li>
+      <li>
+        The cut keeps the board's real width, with air beyond it, and the same frequency-dependent FR-4 model as the 3D
+        solve.
+      </li>
+    </ul>
+    <p>
+      On the line template, a 50&nbsp;Ω microstrip on 1.6&nbsp;mm FR-4, the FDTD at its default mesh reads Z0 0.2 to
+      0.5&nbsp;% and εeff 0.8 to 1.0&nbsp;% above the cross-section. Refining the FDTD mesh closes the εeff gap, as
+      Figure&nbsp;2 shows.
+    </p>
+    <figure class="plot-figure">
+<!-- figure:fdtd-onto-fem -->
+<svg class="plot plot-wide" viewBox="0 0 720 420" role="img" aria-labelledby="fdtd-onto-fem-title-wide">
+<title id="fdtd-onto-fem-title-wide">Effective permittivity of the workbench line at 2.45 GHz against FDTD cell size. FDTD with the workbench's fit: 3.4183 at 1, 3.4197 at 0.707, 3.4102 at 0.5, 3.4049 at 0.354. FDTD with the fit 4 mm further from the ports: 3.4165 at 1, 3.4100 at 0.707, 3.4014 at 0.5, 3.3967 at 0.354. A straight line through the second set reaches 3.3862 at zero cell size. Cross-section solver: 3.390.</title>
+<line class="grid" x1="84" x2="520" y1="350.0" y2="350.0"/>
+<text class="tick" x="74" y="355.0" text-anchor="end">3.380</text>
+<line class="grid" x1="84" x2="520" y1="278.9" y2="278.9"/>
+<text class="tick" x="74" y="283.9" text-anchor="end">3.390</text>
+<line class="grid" x1="84" x2="520" y1="207.8" y2="207.8"/>
+<text class="tick" x="74" y="212.8" text-anchor="end">3.400</text>
+<line class="grid" x1="84" x2="520" y1="136.7" y2="136.7"/>
+<text class="tick" x="74" y="141.7" text-anchor="end">3.410</text>
+<line class="grid" x1="84" x2="520" y1="65.6" y2="65.6"/>
+<text class="tick" x="74" y="70.6" text-anchor="end">3.420</text>
+<line class="axis" x1="84.0" x2="84.0" y1="350" y2="356"/>
+<text class="tick" x="84.0" y="376" text-anchor="middle">0</text>
+<line class="axis" x1="231.0" x2="231.0" y1="350" y2="356"/>
+<text class="tick" x="231.0" y="376" text-anchor="middle">0.35</text>
+<line class="axis" x1="291.6" x2="291.6" y1="350" y2="356"/>
+<text class="tick" x="291.6" y="376" text-anchor="middle">0.5</text>
+<line class="axis" x1="377.6" x2="377.6" y1="350" y2="356"/>
+<text class="tick" x="377.6" y="376" text-anchor="middle">0.71</text>
+<line class="axis" x1="499.2" x2="499.2" y1="350" y2="356"/>
+<text class="tick" x="499.2" y="376" text-anchor="middle">1</text>
+<line class="axis" x1="84" x2="520" y1="350" y2="350"/>
+<text class="axis-label" x="302.0" y="404" text-anchor="middle">FDTD cell size, relative to the template's mesh</text>
+<text class="axis-label" x="84" y="18" text-anchor="start">εeff at 2.45 GHz</text>
+<line class="reference" x1="84" x2="520" y1="278.9" y2="278.9"/>
+<text class="reference-text" x="312.4" y="300.9">cross-section, 3.390</text>
+<path class="guide" d="M84.0 305.7 L231.0 227.3"/>
+<path class="series series-1" d="M499.2 77.8 L377.6 67.4 L291.6 135.2 L231.0 172.9"/>
+<circle class="marker marker-1" cx="499.2" cy="77.8" r="5"/>
+<circle class="marker marker-1" cx="377.6" cy="67.4" r="5"/>
+<circle class="marker marker-1" cx="291.6" cy="135.2" r="5"/>
+<circle class="marker marker-1" cx="231.0" cy="172.9" r="5"/>
+<path class="series series-2" d="M499.2 90.5 L377.6 136.4 L291.6 197.6 L231.0 231.0"/>
+<circle class="marker marker-2" cx="499.2" cy="90.5" r="5"/>
+<circle class="marker marker-2" cx="377.6" cy="136.4" r="5"/>
+<circle class="marker marker-2" cx="291.6" cy="197.6" r="5"/>
+<circle class="marker marker-2" cx="231.0" cy="231.0" r="5"/>
+<line class="series series-1" x1="538" x2="564" y1="50" y2="50"/>
+<circle class="marker marker-1" cx="551" cy="50" r="5"/>
+<text class="legend-text" x="574" y="55">FDTD, workbench fit</text>
+<line class="series series-2" x1="538" x2="564" y1="80" y2="80"/>
+<circle class="marker marker-2" cx="551" cy="80" r="5"/>
+<text class="legend-text" x="574" y="85">FDTD, fit 4 mm in</text>
+<line class="guide" x1="538" x2="564" y1="110" y2="110"/>
+<text class="legend-text" x="574" y="115">straight-line fit</text>
+<line class="reference" x1="538" x2="564" y1="140" y2="140"/>
+<text class="legend-text" x="574" y="145">cross-section</text>
+</svg>
+<svg class="plot plot-narrow" viewBox="0 0 420 460" role="img" aria-labelledby="fdtd-onto-fem-title-narrow">
+<title id="fdtd-onto-fem-title-narrow">Effective permittivity of the workbench line at 2.45 GHz against FDTD cell size. FDTD with the workbench's fit: 3.4183 at 1, 3.4197 at 0.707, 3.4102 at 0.5, 3.4049 at 0.354. FDTD with the fit 4 mm further from the ports: 3.4165 at 1, 3.4100 at 0.707, 3.4014 at 0.5, 3.3967 at 0.354. A straight line through the second set reaches 3.3862 at zero cell size. Cross-section solver: 3.390.</title>
+<line class="grid" x1="66" x2="400" y1="284.0" y2="284.0"/>
+<text class="tick" x="56" y="289.0" text-anchor="end">3.380</text>
+<line class="grid" x1="66" x2="400" y1="227.6" y2="227.6"/>
+<text class="tick" x="56" y="232.6" text-anchor="end">3.390</text>
+<line class="grid" x1="66" x2="400" y1="171.1" y2="171.1"/>
+<text class="tick" x="56" y="176.1" text-anchor="end">3.400</text>
+<line class="grid" x1="66" x2="400" y1="114.7" y2="114.7"/>
+<text class="tick" x="56" y="119.7" text-anchor="end">3.410</text>
+<line class="grid" x1="66" x2="400" y1="58.2" y2="58.2"/>
+<text class="tick" x="56" y="63.2" text-anchor="end">3.420</text>
+<line class="axis" x1="66.0" x2="66.0" y1="284" y2="290"/>
+<text class="tick" x="66.0" y="310" text-anchor="middle">0</text>
+<line class="axis" x1="178.6" x2="178.6" y1="284" y2="290"/>
+<text class="tick" x="178.6" y="310" text-anchor="middle">0.35</text>
+<line class="axis" x1="225.0" x2="225.0" y1="284" y2="290"/>
+<text class="tick" x="225.0" y="310" text-anchor="middle">0.5</text>
+<line class="axis" x1="290.9" x2="290.9" y1="284" y2="290"/>
+<text class="tick" x="290.9" y="310" text-anchor="middle">0.71</text>
+<line class="axis" x1="384.1" x2="384.1" y1="284" y2="290"/>
+<text class="tick" x="384.1" y="310" text-anchor="middle">1</text>
+<line class="axis" x1="66" x2="400" y1="284" y2="284"/>
+<text class="axis-label" x="233.0" y="338" text-anchor="middle">FDTD cell size, relative to the template's mesh</text>
+<text class="axis-label" x="66" y="18" text-anchor="start">εeff at 2.45 GHz</text>
+<line class="reference" x1="66" x2="400" y1="227.6" y2="227.6"/>
+<text class="reference-text" x="241.0" y="249.6">cross-section, 3.390</text>
+<path class="guide" d="M66.0 248.9 L178.6 186.6"/>
+<path class="series series-1" d="M384.1 67.9 L290.9 59.7 L225.0 113.5 L178.6 143.4"/>
+<circle class="marker marker-1" cx="384.1" cy="67.9" r="5"/>
+<circle class="marker marker-1" cx="290.9" cy="59.7" r="5"/>
+<circle class="marker marker-1" cx="225.0" cy="113.5" r="5"/>
+<circle class="marker marker-1" cx="178.6" cy="143.4" r="5"/>
+<path class="series series-2" d="M384.1 78.0 L290.9 114.5 L225.0 163.0 L178.6 189.5"/>
+<circle class="marker marker-2" cx="384.1" cy="78.0" r="5"/>
+<circle class="marker marker-2" cx="290.9" cy="114.5" r="5"/>
+<circle class="marker marker-2" cx="225.0" cy="163.0" r="5"/>
+<circle class="marker marker-2" cx="178.6" cy="189.5" r="5"/>
+<line class="series series-1" x1="66" x2="92" y1="362" y2="362"/>
+<circle class="marker marker-1" cx="79" cy="362" r="5"/>
+<text class="legend-text" x="102" y="367">FDTD, workbench fit</text>
+<line class="series series-2" x1="66" x2="92" y1="386" y2="386"/>
+<circle class="marker marker-2" cx="79" cy="386" r="5"/>
+<text class="legend-text" x="102" y="391">FDTD, fit 4 mm in</text>
+<line class="guide" x1="66" x2="92" y1="410" y2="410"/>
+<text class="legend-text" x="102" y="415">straight-line fit</text>
+<line class="reference" x1="66" x2="92" y1="434" y2="434"/>
+<text class="legend-text" x="102" y="439">cross-section</text>
+</svg>
+<!-- /figure:fdtd-onto-fem -->
+      <figcaption>
+        Figure 2. The FDTD's εeff on the line template at 2.45&nbsp;GHz as every cell shrinks, read with the
+        workbench's line fit and with the fit window kept 4&nbsp;mm further from the ports. The dashed line is the
+        cross-section solver. A straight line through the second set reaches 3.386 at zero cell size, 0.1&nbsp;% below
+        it. At the finest mesh, 1.6 million cells, the FDTD is within 0.2&nbsp;% of it at every frequency.
+      </figcaption>
+    </figure>
+    <div class="table-scroll" role="region" aria-labelledby="fdtd-caption" tabindex="0">
+      <table>
+        <caption id="fdtd-caption">The numbers in Figure 2. Source: <code>scripts/lab/fdtd_fem_gap_data/</code>.</caption>
+        <thead>
+          <tr><th scope="col">Cell size</th><th scope="col">Cells</th><th scope="col">Workbench fit</th><th scope="col">Fit 4&nbsp;mm in</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">1 (template)</th><td>215k</td><td>3.4183</td><td>3.4165</td></tr>
+          <tr><th scope="row">0.71</th><td>394k</td><td>3.4197</td><td>3.4100</td></tr>
+          <tr><th scope="row">0.5</th><td>758k</td><td>3.4102</td><td>3.4014</td></tr>
+          <tr><th scope="row">0.35</th><td>1.60M</td><td>3.4049</td><td>3.3967</td></tr>
+          <tr><th scope="row">Cross-section</th><td></td><td colspan="2">3.390</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      The remaining FDTD excess shrinks roughly in proportion to the cell size. The fit window also matters: kept
+      closer to the ports, it picks up some of their near field, and reads εeff higher on finer meshes.
+    </p>
+  </section>
+
+  <section id="limits" aria-labelledby="limits-heading">
+    <h2 id="limits-heading">Limits</h2>
+    <ul>
+      <li>The box has metal walls, so it has to stand where the field has died away. A cut from a project does this for you; a section you draw by hand needs the same room.</li>
+      <li>Conductor loss needs real copper thickness. On a zero-thickness strip the edge current is singular, so the solver doesn't report it.</li>
+      <li>Shapes are rectangles. A trapezoidal etch profile or a round wire is approximated in steps.</li>
+      <li>Strips stacked one above the other (broadside-coupled) aren't supported yet.</li>
+    </ul>
+  </section>
+
+  <section id="three-d" aria-labelledby="three-d-heading">
+    <h2 id="three-d-heading">Coming in 3D</h2>
+    <p>
+      Two 3D finite-element solvers are in progress, each for its own job: an eigenmode solver for the resonant
+      frequencies and Q of a cavity or antenna, and a driven solver for S-parameters of small, high-Q structures. Each
+      gets its checks on this page once it passes them. The cross-section's modes will also drive the FDTD as a wave
+      port, so a line is fed by its own exact mode instead of a lumped source.
+    </p>
+  </section>
+
+  <section id="reproduce" aria-labelledby="reproduce-heading">
+    <h2 id="reproduce-heading">Run the checks yourself</h2>
+    <p>Every number on this page comes from a script in the repository, on one CPU core:</p>
+<pre><code>npx tsx scripts/validate/fem_modes.ts         # exact references (~15 min)
+npx tsx scripts/validate/fem_convergence.ts   # Figure 1 (~8 min)
+npx tsx scripts/validate/fem_vs_openems.ts    # the openEMS lines (~10 min)
+npx vitest run tests/fem_                     # unit tests (~1 min)</code></pre>
+    <p>
+      The FDTD study behind Figure&nbsp;2 is in <code>scripts/lab/fdtd_fem_gap_fdtd.ts</code>; its finest run took
+      30 minutes. The <a href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/fem.md">FEM report</a> has the
+      full tables, and the openEMS runs are described in the
+      <a href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/validation.md">validation report</a>.
+    </p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <p>It is an independent project, not affiliated with or endorsed by any commercial solver vendor.</p>
+    <p>NobuRF is free software under the <a href="https://github.com/Llompi/NobuRF-Public/blob/main/LICENSE">GNU AGPL-3.0</a>. The designs and results you make with it are yours. To build it into closed software, see <a href="https://github.com/Llompi/NobuRF-Public/blob/main/COMMERCIAL.md">commercial licenses</a>.</p>
+    <p>Privacy: NobuRF's solver runs in your browser, on your GPU or CPU, and this site never uploads your designs. The app keeps your latest design in this browser's storage. NobuRF has no ads, sets no cookies of its own, and doesn't track you across sites. The site is hosted on Cloudflare, which uses its cookie-free Web Analytics to count visits and measure page load times. If Cloudflare's bot protection flags a visit, it may set a security cookie. Fonts load from Google Fonts. Cloudflare and Google receive standard request details, such as your IP address. The AI design features aren't part of this site. They run from your own computer with your own API key, and they send your prompts to the AI provider you choose.</p>
+  </div>
+</footer>
+</body>
+</html>

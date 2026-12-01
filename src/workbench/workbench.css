@@ -312,3 +312,29 @@ button, select, input { font: inherit; color: inherit; }
 .help-pop { max-width: min(46ch, calc(100vw - 32px)); padding: var(--space-3) var(--space-4); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface-raised); color: var(--text); font-size: 0.875rem; line-height: 1.5; }
 .help-pop p { margin: 0 0 var(--space-2); }
 .help-pop p:last-child { margin-bottom: 0; }
+
+/* Line view: the TDR over the 2D FEM cross-section, the FDTD line fit at the side. */
+.line-main { display: grid; gap: var(--space-5); align-content: start; min-width: 0; }
+.side-title, .fem-panel h2 { font-size: 15px; font-weight: 600; color: var(--text); margin: 0; }
+.fem-panel { display: grid; gap: var(--space-3); border-top: 1px solid var(--rule); padding-top: var(--space-4); min-width: 0; }
+.fem-panel .fem-lead { margin: 0; max-width: 72ch; }
+.fem-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); align-items: start; }
+.fem-figure { margin: 0; display: grid; gap: var(--space-1); max-width: 360px; }
+.fem-figure canvas { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 4px; display: block; }
+.fem-figure figcaption { margin: 0; font-size: 12px; }
+.fem-body .result-facts dt:first-child { margin-top: 0; }
+/* Block-level so a narrow stage scrolls the table instead of spilling it into the side column. */
+.fem-table { border-collapse: collapse; font-size: 13px; display: block; overflow-x: auto; max-width: 100%; }
+.fem-table th, .fem-table td { padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+.fem-table thead th { color: var(--text-muted); font-weight: 500; font-size: 12px; white-space: normal; vertical-align: bottom; }
+.fem-table thead th[scope='colgroup'] { text-align: center; color: var(--text); border-bottom-color: #3a414c; }
+.fem-table tbody th { font-weight: 400; color: var(--text-muted); }
+.fem-table td { font-family: var(--font-number); font-variant-numeric: tabular-nums; }
+.fem-table td.fdtd { color: var(--text-muted); }
+.fem-table .delta { display: block; font-size: 12px; }
+.fem-running { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
+.fem-spinner { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--rule); border-top-color: var(--accent); animation: fem-spin 900ms linear infinite; }
+@keyframes fem-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .fem-spinner { animation: none; } }
+/* Before the first solve there is no TDR above the cross-section to rule it off from. */
+.line-main > .chart-area[hidden] + .fem-panel { border-top: 0; padding-top: 0; }

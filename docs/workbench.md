@@ -230,7 +230,8 @@ After a solve the result tabs open.
   also shows a step TDR from each port. The TDR comes from S11 and S22, so the steps at either end are
   the port connections. A trace that reaches 19 times the reference impedance stops there, marked
   open. If the field does not look like a single uniform line, the tab says so rather than showing a
-  fit.
+  fit. The tab also opens before any solve, for a line or a pair, to show the 2D FEM cross-section
+  (below).
 - Differential: for four or more ports that form pairs of lines. It shows the differential
   insertion loss Sdd21, return loss Sdd11 and mode conversion Scd21, the differential TDR from each
   end, the line's differential and common-mode impedance, the delay and the intra-pair skew. If the
@@ -239,6 +240,30 @@ After a solve the result tabs open.
   flips polarity at every end, and the reference fields set the differential and common-mode
   reference impedances (empty means twice and half the ports' own). The pairing is post-processing,
   so changing it does not make the results stale. See [differential-pairs.md](differential-pairs.md).
+
+### 2D FEM cross-section
+
+The Line tab gives a line's Z0, εeff and loss from a 2D finite-element mode solve of the
+board cut across the line halfway between its ports (for a pair, halfway between the two ends'
+pairs), the same solver as `noburf modes` ([fem.md](fem.md)). It needs no FDTD solve and no WebGPU:
+it starts when you open the tab, runs in a background worker for a few minutes (most of it the
+finer check mesh), and stops and starts again when you edit the project. Once there is a 3D solve,
+the table puts the FDTD line fit beside it, row by row, with the difference in percent.
+
+- For a line: εeff, Z0 (Z_VI, the voltage under the strip over its current, as the FDTD line fit reads it) and the dielectric loss in dB/mm at the
+  frequencies listed under "Report Z at" (the FDTD fit's frequencies), else the band's ends and
+  middle. For a pair: Zdiff = 2 Z_odd, Zcomm = Z_even / 2, and εeff and the loss of the odd and even
+  modes.
+- The conductor loss shows only where it is finite. Copper drawn as a zero-thickness sheet, as the
+  FDTD solve draws it, has a singular edge current, so its loss grows without limit as the mesh
+  refines; the tab says so instead.
+- The mesh error bar is twice what halving every cell moves εeff and Z0 (or Zdiff and Zcomm),
+  checked at the highest frequency. It covers the mesh only, not the material models: each layer
+  keeps its plain εr and tan δ at every frequency, which the notes under the table name.
+- If the band starts below the lowest frequency the 2D mesh can solve, the cross-section starts
+  there and says so.
+- The picture is |E| of the mode over the section (the odd, differential mode for a pair), with
+  the copper in white and the dielectric edges dashed.
 
 Each tab also lists the solver, the mesh, how many steps ran and how far the energy fell. With a
 mesh check, the S-parameters tab lists its results above those.

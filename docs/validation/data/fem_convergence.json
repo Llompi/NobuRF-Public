@@ -1,0 +1,93 @@
+{
+  "generated": "2026-11-29T09:02:29.131Z",
+  "case": "stripline, b 2 mm, eps_r 2.2, 1 GHz, box 16 mm wider than the strip",
+  "lines": [
+    {
+      "widthOverSpacing": 0.5,
+      "exactOhm": 67.71154450612927,
+      "runs": [
+        {
+          "refine": 0,
+          "unknowns": 37604,
+          "seconds": 2.927622383,
+          "z0Ohm": 67.4782449914005,
+          "errorPct": -0.3445490963622233
+        },
+        {
+          "refine": 1,
+          "unknowns": 147440,
+          "seconds": 15.298973857,
+          "z0Ohm": 67.6250497372845,
+          "errorPct": -0.12774006186927478
+        },
+        {
+          "refine": 2,
+          "unknowns": 591412,
+          "seconds": 104.554965606,
+          "z0Ohm": 67.67671494925672,
+          "errorPct": -0.0514381367706096
+        }
+      ],
+      "observedOrder": 1.506633513600794,
+      "extrapolatedErrorPct": -0.010002626504523882
+    },
+    {
+      "widthOverSpacing": 1,
+      "exactOhm": 44.06140508475308,
+      "runs": [
+        {
+          "refine": 0,
+          "unknowns": 32100,
+          "seconds": 2.4750850970000027,
+          "z0Ohm": 43.913229494782335,
+          "errorPct": -0.3362933834854531
+        },
+        {
+          "refine": 1,
+          "unknowns": 125244,
+          "seconds": 12.240206829999995,
+          "z0Ohm": 44.00143841656159,
+          "errorPct": -0.1360979480253599
+        },
+        {
+          "refine": 2,
+          "unknowns": 494700,
+          "seconds": 73.65876906,
+          "z0Ohm": 44.03533450127392,
+          "errorPct": -0.05916875194745819
+        }
+      ],
+      "observedOrder": 1.3798059433486538,
+      "extrapolatedErrorPct": -0.011158029475066833
+    },
+    {
+      "widthOverSpacing": 2,
+      "exactOhm": 26.010173972243866,
+      "runs": [
+        {
+          "refine": 0,
+          "unknowns": 35060,
+          "seconds": 2.2219704410000123,
+          "z0Ohm": 25.958397633344454,
+          "errorPct": -0.19906187076896842
+        },
+        {
+          "refine": 1,
+          "unknowns": 136924,
+          "seconds": 12.631722358,
+          "z0Ohm": 25.98926018590574,
+          "errorPct": -0.08040617629256896
+        },
+        {
+          "refine": 2,
+          "unknowns": 541100,
+          "seconds": 79.51555028399997,
+          "z0Ohm": 26.001089988019466,
+          "errorPct": -0.03492473458306389
+        }
+      ],
+      "observedOrder": 1.3834314475890999,
+      "extrapolatedErrorPct": -0.006655753872530923
+    }
+  ]
+}

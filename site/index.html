@@ -378,7 +378,7 @@
       results. What doesn't pass yet: the coarser uniform 0.5&nbsp;mm grid the live demo uses reads 0.4 to 1.3&nbsp;% high in
       frequency against openEMS meshed by its own rule, and 1.7 to 2.4&nbsp;% against openEMS with lines on the copper edges. Not checked yet: the boundary at oblique angles, and a real board on a VNA.
     </p>
-    <p>The <a href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/validation.md">validation report</a> has the method, the scripts, every check and its figure. For the openEMS numbers on one page, and how the two tools differ, see <a href="noburf-vs-openems/">NobuRF and openEMS compared</a>.</p>
+    <p>The <a href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/validation.md">validation report</a> has the method, the scripts, every check and its figure. For the openEMS numbers on one page, and how the two tools differ, see <a href="noburf-vs-openems/">NobuRF and openEMS compared</a>. For the line cross-section solver against exact answers, openEMS and the FDTD, see <a href="fem-validation/">how accurate the cross-section solver is</a>.</p>
   </section>
 
   <section id="agent" aria-labelledby="agent-heading">
@@ -491,8 +491,10 @@
       <li><a href="pcb-simulation/">Simulate PCB traces and boards</a></li>
       <li><a href="crop-pcb-section/">Import Gerber files and simulate a PCB section</a></li>
       <li><a href="trace-section/">Cut a PCB section along its traces</a></li>
+      <li><a href="line-impedance/">Find a line's impedance from its cross-section</a></li>
       <li><a href="pcb-emissions/">Near-field scans and emissions from a PCB</a></li>
       <li><a href="noburf-vs-openems/">NobuRF and openEMS compared</a></li>
+      <li><a href="fem-validation/">How accurate the cross-section solver is</a></li>
     </ul>
   </section>
 

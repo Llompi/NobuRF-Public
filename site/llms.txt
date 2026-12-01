@@ -23,6 +23,8 @@ Accuracy: on the same patch antenna, with both on graded meshes with 0.25 mm cel
 - [Cut a PCB section along its traces](https://noburf.com/trace-section/): the Traces tool picks whole nets and cuts the board around them, with the planes under them
 - [Near-field scans and emissions from a PCB](https://noburf.com/pcb-emissions/): field maps over a board and the field at 3 m and 10 m, and why it is not a compliance test
 - [NobuRF and openEMS compared](https://noburf.com/noburf-vs-openems/): how the two free FDTD solvers differ and how closely they agree
+- [Find a line's impedance from its cross-section](https://noburf.com/line-impedance/): Z0, εeff and loss from the 2D FEM mode solver, in the workbench or with `noburf modes`
+- [How accurate the cross-section solver is](https://noburf.com/fem-validation/): when to use the 2D FEM cross-section solver or the 3D FDTD, and how the cross-section compares with exact answers, openEMS and the FDTD
 
 ## Source
 
