@@ -15,10 +15,8 @@
   /* The sticky header's height, so anchors and sticky guide steps land below it. */
   --header-height: 4.1rem;
   --measure: 68ch;
-  /* The frame the content sits in, and a side margin that widens with the window. The header and
-     the landing page use the wide frame; a guide stays narrower, as its screenshots are drawn at
-     their own size. */
-  --page-width-wide: 112rem;
+  /* The frame the content sits in, and a side margin that widens with the window. The landing
+     page widens the frame; the other pages keep it, since their screenshots are drawn at their own size. */
   --page-width: 70rem;
   --gutter: clamp(1rem, 4vw, 5rem);
   --radius: 6px;
@@ -45,8 +43,9 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-/* Type grows from 16 px at a 1440 px window to 18 px at 2560 px, so a wide screen keeps reading
-   distance. Percentages keep the reader's own browser font size as the base. */
+/* With a 16 px default font, type grows from 16 px at a 1440 px window to 18 px at 2560 px, so text
+   on a large screen isn't small for the distance it is read from. The percentages follow the reader's
+   own default font size. */
 html { font-size: clamp(100%, 83.93% + 0.1786vw, 112.5%); }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-height) + var(--space-2)); }
 body {
@@ -75,7 +74,6 @@ a:hover { text-decoration-thickness: 2px; }
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   --tick: var(--rule);
   --tick-major: color-mix(in srgb, var(--rule) 55%, var(--ink-muted));
-  --page-width: var(--page-width-wide);
   border-bottom: 1px solid var(--rule);
   background:
     repeating-linear-gradient(to right, var(--tick-major) 0 1px, transparent 1px 40px) left bottom / 100% 7px no-repeat,

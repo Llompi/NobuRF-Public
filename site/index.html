@@ -42,8 +42,8 @@
 <link rel="preload" as="image" href="assets/wave-poster.jpg">
 <link rel="stylesheet" href="assets/site.css">
 <style>
-  /* A wide window gets a wide frame, so a figure can sit beside the text it belongs to. */
-  :root { --page-width: var(--page-width-wide); }
+  /* The landing page's frame, header included, is wider than a guide's, so its figures can grow. */
+  :root { --page-width: 112rem; }
 
   .motion-toggle {
     position: absolute; right: var(--space-1); bottom: var(--space-1); min-height: 44px; padding: 0 0.9rem;
@@ -165,20 +165,26 @@
     .hero-copy { align-self: center; width: 100%; padding-block: var(--space-5); pointer-events: none; }
     .hero-copy > * { pointer-events: auto; }
     .hero-copy .lede { max-width: 29rem; }
-    /* In em, so the headline keeps its three lines as it grows. */
+    /* In em, so the light theme's headline keeps its three lines as it grows. */
     .page.hero-copy h1 { max-width: 9.2em; font-size: clamp(2.6rem, 1.2rem + 2.2vw, 3.8rem); }
   }
-  /* On a wide window each figure sits beside the text it belongs to, and stays in view while that
-     text is read; Why and What's missing sit side by side. Below 1800 px the frame is too narrow for a
-     figure beside a full line of text, so the figure follows its paragraphs. */
-  @media (min-width: 1800px) {
+  /* Figures 2 and 3 grow with the frame, up to where their labels match the body text, and no wider
+     than lets the whole chart and its caption fit under the header. */
+  @media (min-width: 1100px) {
+    .with-figure > figure { max-width: min(96rem, (100svh - var(--header-height) - 12rem) * 2); }
+  }
+  /* Why and What's missing sit side by side once each column can hold a full line of text. The rule
+     above them stays one line. Media queries in em follow the reader's default font size. */
+  @media (min-width: 112.5em) { /* 1800 px at a 16 px default font */
+    .section-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); border-top: 1px solid var(--rule); }
+    .section-pair > section { border-top: 0; }
+  }
+  /* Once a full line of text and a figure at least as wide as the old 1120 px column both fit,
+     each figure sits beside the text it belongs to. */
+  @media (min-width: 137.5em) { /* 2200 px at a 16 px default font */
     .with-figure { display: grid; grid-template-columns: var(--measure) minmax(0, 1fr); column-gap: var(--space-5); align-items: start; }
     .with-figure > .section-text { grid-column: 1; }
-    .with-figure > figure {
-      grid-column: 2; grid-row: 1 / span 2; margin: 0;
-      position: sticky; top: calc(var(--header-height) + var(--space-3));
-    }
-    .section-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); }
+    .with-figure > figure { grid-column: 2; grid-row: 1 / span 2; max-width: none; margin: 0; }
   }
   @media (min-width: 1100px) and (prefers-color-scheme: dark) {
     .page.hero-copy h1 { max-width: 36rem; font-size: clamp(3rem, 1.4rem + 2.6vw, 4.6rem); }
