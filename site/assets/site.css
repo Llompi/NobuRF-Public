@@ -16,7 +16,8 @@
   --header-height: 4.1rem;
   --measure: 68ch;
   /* The frame the content sits in, and a side margin that widens with the window. The landing
-     page widens the frame; the other pages keep it, since their screenshots are drawn at their own size. */
+     page widens the frame for its figures; the other pages keep it, and a guide's screenshots are drawn
+     at their own size. */
   --page-width: 70rem;
   --gutter: clamp(1rem, 4vw, 5rem);
   --radius: 6px;

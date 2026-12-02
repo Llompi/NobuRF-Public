@@ -168,10 +168,11 @@
     /* In em, so the light theme's headline keeps its three lines as it grows. */
     .page.hero-copy h1 { max-width: 9.2em; font-size: clamp(2.6rem, 1.2rem + 2.2vw, 3.8rem); }
   }
-  /* Figures 2 and 3 grow with the frame, up to where their labels match the body text, and no wider
-     than lets the whole chart and its caption fit under the header. */
+  /* Figures 2 and 3 grow past the old 1120 px column with the frame: up to where their labels match
+     the body text, and while the whole chart and its caption still fit under the header. A short
+     window keeps the old column and scrolls. */
   @media (min-width: 1100px) {
-    .with-figure > figure { max-width: min(96rem, (100svh - var(--header-height) - 12rem) * 2); }
+    .with-figure > figure { max-width: max(min(100%, 70rem), min(80rem, (100svh - var(--header-height) - 12rem) * 2)); }
   }
   /* Why and What's missing sit side by side once each column can hold a full line of text. The rule
      above them stays one line. Media queries in em follow the reader's default font size. */
