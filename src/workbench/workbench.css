@@ -282,6 +282,7 @@ button, select, input { font: inherit; color: inherit; }
 .sens-name { display: grid; gap: 2px; min-width: 0; }
 .sens-name strong { font-family: var(--font-number); font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
 .sens-name span, .sens-detail { color: var(--text-muted); font-size: 0.75rem; }
+.sens-name span, #nf-height, #nf-frequency, #field-frequency { font-family: var(--font-number); font-variant-numeric: tabular-nums; }
 .sens-bar-track { position: relative; height: 14px; }
 .sens-bar-track::before { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--rule); }
 .sens-bar { position: absolute; top: 0; bottom: 0; background: var(--accent); border-radius: 2px; min-width: 1px; }
