@@ -84,6 +84,10 @@ button, select, input { font: inherit; color: inherit; }
 
 .model-view { background: radial-gradient(ellipse at 50% 40%, #1d2026 0%, #121418 55%, #0b0c0e 100%); overflow: hidden; }
 .model-canvas, .model-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Without WebGL the view shows a note instead of the board, and hides the tools that only act on the 3D scene. */
+.model-unavailable { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); max-width: min(52ch, calc(100% - 2 * var(--space-3)));
+  margin: 0; padding: var(--space-3); background: var(--surface-raised); border: 1px solid var(--rule); border-radius: var(--radius); color: var(--text); font-size: 13px; line-height: 1.5; }
+.model-view:has(.model-unavailable) :is(.view-tools, .model-bottom) { display: none; }
 .view-tools { position: absolute; top: var(--space-3); left: var(--space-3); right: var(--space-3); display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; pointer-events: none; }
 .view-tools > * { pointer-events: auto; }
 .view-tools .segmented button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 0; background: none; }
@@ -278,6 +282,7 @@ button, select, input { font: inherit; color: inherit; }
 .sens-name { display: grid; gap: 2px; min-width: 0; }
 .sens-name strong { font-family: var(--font-number); font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
 .sens-name span, .sens-detail { color: var(--text-muted); font-size: 0.75rem; }
+.sens-name span, #nf-height, #nf-frequency, #field-frequency { font-family: var(--font-number); font-variant-numeric: tabular-nums; }
 .sens-bar-track { position: relative; height: 14px; }
 .sens-bar-track::before { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--rule); }
 .sens-bar { position: absolute; top: 0; bottom: 0; background: var(--accent); border-radius: 2px; min-width: 1px; }

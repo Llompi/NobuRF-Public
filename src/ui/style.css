@@ -20,7 +20,7 @@
   --trace-2: #8eaaf5;
   --trace-3: #c7a3f0;
   --trace-4: #7fd1a8;
-  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-ui: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-number: 'Inter', system-ui, sans-serif;
   --font-code: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;

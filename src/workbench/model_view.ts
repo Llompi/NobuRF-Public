@@ -77,7 +77,10 @@ function laminateColour(epsR: number): number {
 }
 
 export class ModelView {
-  private readonly renderer: THREE.WebGLRenderer;
+  /** Null where the browser gives no WebGL context (WebGL turned off, or a cloud browser without a GPU): the rest of the app still runs. */
+  private readonly renderer: THREE.WebGLRenderer | null;
+  /** The renderer's canvas, or a blank one in its place without WebGL, so input and capture keep a target. */
+  private readonly surface: HTMLCanvasElement;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(30, 1, 0.1, 5000);
   private readonly controls: OrbitControls;
@@ -132,20 +135,21 @@ export class ModelView {
     /** A shape or port drawn with a draw tool, and the snapped board point under the pointer while one is active. */
     drawing: { onDrawn: (drawn: Drawn) => boolean; onCursor: (at: Vec2 | null) => void },
   ) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-    this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
-    this.renderer.toneMapping = THREE.AgXToneMapping;
-    this.renderer.toneMappingExposure = 0.95;
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.setClearColor(0x000000, 0);
-    host.appendChild(this.renderer.domElement);
-
+    this.renderer = createRenderer();
+    this.surface = this.renderer?.domElement ?? document.createElement('canvas');
+    host.appendChild(this.surface);
     this.scene.environmentIntensity = 0.3;
+    if (!this.renderer) {
+      const note = document.createElement('p');
+      note.className = 'model-unavailable';
+      note.textContent = 'The 3D view needs WebGL, which this browser has turned off or does not support. You can still edit the project in the inspector, solve it, and read the results in the other tabs. Drawing on the board and the field views need the 3D view.';
+      host.appendChild(note);
+    }
 
     this.camera.up.set(0, 0, 1);
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls = new OrbitControls(this.camera, this.surface);
     this.controls.enableDamping = true;
+    this.controls.enabled = this.renderer !== null;
     this.controls.addEventListener('change', () => (this.dirty = true));
 
     // Warm key from the front left, cool rim from behind: the bench look of the launch renders.
@@ -161,8 +165,11 @@ export class ModelView {
     this.mat.receiveShadow = true;
     this.scene.add(this.mat, this.board, this.overlay);
 
-    this.renderer.domElement.addEventListener('pointerdown', (e) => (this.pointerDown = [e.clientX, e.clientY]));
-    this.renderer.domElement.addEventListener('pointerup', (e) => this.onPointerUp(e));
+    // Without WebGL there is nothing on screen to click: a click must not pick what the user cannot see.
+    if (this.renderer) {
+      this.surface.addEventListener('pointerdown', (e) => (this.pointerDown = [e.clientX, e.clientY]));
+      this.surface.addEventListener('pointerup', (e) => this.onPointerUp(e));
+    }
 
     this.draw = new DrawTool({
       element: host, camera: this.camera, overlay: this.overlay,
@@ -177,10 +184,7 @@ export class ModelView {
     const loop = (nowMs: number) => {
       this.advance(nowMs);
       if (this.controls.update()) this.dirty = true;
-      if (this.dirty && this.warm) {
-        this.renderer.render(this.scene, this.camera);
-        this.dirty = false;
-      }
+      if (this.dirty && this.warm) this.renderNow();
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
@@ -200,6 +204,7 @@ export class ModelView {
    * Whatever happens, the view starts drawing: a failure here only costs the speed-up.
    */
   private async warmUp(): Promise<void> {
+    if (!this.renderer) return;
     const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
     try {
       await new Promise((painted) => requestAnimationFrame(() => setTimeout(painted, 0)));
@@ -225,7 +230,7 @@ export class ModelView {
     const { clientWidth: w, clientHeight: h } = this.host;
     if (w === 0 || h === 0) return;
     this.viewVersion++;
-    this.renderer.setSize(w, h, false);
+    this.renderer?.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.dirty = true;
@@ -494,7 +499,7 @@ export class ModelView {
 
   private onPointerUp(e: PointerEvent): void {
     if (Math.hypot(e.clientX - this.pointerDown[0], e.clientY - this.pointerDown[1]) > 4) return; // a drag, not a click
-    const rect = this.renderer.domElement.getBoundingClientRect();
+    const rect = this.surface.getBoundingClientRect();
     const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     const ray = new THREE.Raycaster();
     ray.setFromCamera(ndc, this.camera);
@@ -909,18 +914,43 @@ export class ModelView {
 
   /** Turns orbiting with the mouse on or off (off while a clip records, so the camera holds still). */
   setOrbitEnabled(on: boolean): void {
-    this.controls.enabled = on;
+    this.controls.enabled = on && this.renderer !== null;
   }
 
   /** Draws the scene now, so the canvas holds the current frame before the next animation frame. */
   renderNow(): void {
-    this.renderer.render(this.scene, this.camera);
+    this.renderer?.render(this.scene, this.camera);
     this.dirty = false;
+  }
+
+  /** False without WebGL: the scene is kept up to date but never drawn, so drawing and capture are off. */
+  get rendering(): boolean {
+    return this.renderer !== null;
   }
 
   /** The canvas, for screenshots. */
   get canvas(): HTMLCanvasElement {
-    return this.renderer.domElement;
+    return this.surface;
+  }
+}
+
+/** The WebGL renderer, or null when the browser gives no WebGL 2 context. */
+function createRenderer(): THREE.WebGLRenderer | null {
+  // Probe first: three.js logs console errors before it throws, which would read as a fault.
+  const probe = document.createElement('canvas').getContext('webgl2');
+  if (!probe) return null;
+  probe.getExtension('WEBGL_lose_context')?.loseContext(); // browsers cap live contexts; free this one now
+  try {
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+    renderer.toneMapping = THREE.AgXToneMapping;
+    renderer.toneMappingExposure = 0.95;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.setClearColor(0x000000, 0);
+    return renderer;
+  } catch {
+    return null;
   }
 }
 
