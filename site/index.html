@@ -42,6 +42,9 @@
 <link rel="preload" as="image" href="assets/wave-poster.jpg">
 <link rel="stylesheet" href="assets/site.css">
 <style>
+  /* The landing page's frame, header included, is wider than a guide's, so its figures can grow. */
+  :root { --page-width: 112rem; }
+
   .motion-toggle {
     position: absolute; right: var(--space-1); bottom: var(--space-1); min-height: 44px; padding: 0 0.9rem;
     font: 500 0.875rem var(--font-body); color: #e7e8eb; background: rgba(7, 11, 20, 0.72);
@@ -161,11 +164,31 @@
     .hero-media .motion-toggle { right: calc(9% + var(--space-1)); }
     .hero-copy { align-self: center; width: 100%; padding-block: var(--space-5); pointer-events: none; }
     .hero-copy > * { pointer-events: auto; }
-    .hero-copy :is(h1, .lede) { max-width: 29rem; }
-    .page.hero-copy h1 { font-size: clamp(2.6rem, 1.2rem + 2.2vw, 3.4rem); }
+    .hero-copy .lede { max-width: 29rem; }
+    /* In em, so the light theme's headline keeps its three lines as it grows. */
+    .page.hero-copy h1 { max-width: 9.2em; font-size: clamp(2.6rem, 1.2rem + 2.2vw, 3.8rem); }
+  }
+  /* Figures 2 and 3 grow past the old 1120 px column with the frame: up to where their labels match
+     the body text, and while the whole chart and its caption still fit under the header. A short
+     window keeps the old column and scrolls. */
+  @media (min-width: 1100px) {
+    .with-figure > figure { max-width: max(min(100%, 70rem), min(80rem, (100svh - var(--header-height) - 12rem) * 2)); }
+  }
+  /* Why and What's missing sit side by side once each column can hold a full line of text. The rule
+     above them stays one line. Media queries in em follow the reader's default font size. */
+  @media (min-width: 112.5em) { /* 1800 px at a 16 px default font */
+    .section-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); border-top: 1px solid var(--rule); }
+    .section-pair > section { border-top: 0; }
+  }
+  /* Once a full line of text and a figure at least as wide as the old 1120 px column both fit,
+     each figure sits beside the text it belongs to. */
+  @media (min-width: 137.5em) { /* 2200 px at a 16 px default font */
+    .with-figure { display: grid; grid-template-columns: var(--measure) minmax(0, 1fr); column-gap: var(--space-5); align-items: start; }
+    .with-figure > .section-text { grid-column: 1; }
+    .with-figure > figure { grid-column: 2; grid-row: 1 / span 2; max-width: none; margin: 0; }
   }
   @media (min-width: 1100px) and (prefers-color-scheme: dark) {
-    .page.hero-copy h1 { max-width: 36rem; font-size: clamp(3rem, 1.4rem + 2.6vw, 4.1rem); }
+    .page.hero-copy h1 { max-width: 36rem; font-size: clamp(3rem, 1.4rem + 2.6vw, 4.6rem); }
   }
 
   /* Dark mode rules, after the base rules so they win. */
@@ -239,7 +262,8 @@
     3,000 time steps. Screen recording from the browser.
   </p>
 
-  <section id="accuracy" aria-labelledby="accuracy-heading">
+  <section class="with-figure" id="accuracy" aria-labelledby="accuracy-heading">
+    <div class="section-text">
     <h2 id="accuracy-heading"><span class="section-index" aria-hidden="true">1</span>How close is it to a reference solver?</h2>
     <p>
       I ran the same patch in <a href="https://github.com/thliebig/openEMS">openEMS</a>, an independent open-source FDTD code,
@@ -254,7 +278,7 @@
       Comparisons with lines on the drawn copper edges read both codes about 1&nbsp;% low and hide that shared error; the
       validation report has the full set.
     </p>
-
+    </div>
   <figure>
     <div class="plate">
 <!-- figure:openems-comparison -->
@@ -370,7 +394,7 @@
     </div>
     <figcaption><b>Figure 2.</b> S11 of the same patch in NobuRF and openEMS v0.37, both on graded meshes with 0.25&nbsp;mm cells at the copper (openEMS with its advised lines a third of a cell inside each copper edge) and the same 50&nbsp;Ω port at the feed end. Note the different vertical scales.</figcaption>
   </figure>
-
+    <div class="section-text">
     <p>
       Most of the other checks in the validation report pass. A closed metal cavity resonates within 0.23&nbsp;% of
       theory even on a coarse 1&nbsp;mm grid, a plane wave crosses the grid at the speed it should, and a metal short reflects everything at the right
@@ -379,9 +403,11 @@
       frequency against openEMS meshed by its own rule, and 1.7 to 2.4&nbsp;% against openEMS with lines on the copper edges. Not checked yet: the boundary at oblique angles, and a real board on a VNA.
     </p>
     <p>The <a href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/validation.md">validation report</a> has the method, the scripts, every check and its figure. For the openEMS numbers on one page, and how the two tools differ, see <a href="noburf-vs-openems/">NobuRF and openEMS compared</a>.</p>
+    </div>
   </section>
 
-  <section id="agent" aria-labelledby="agent-heading">
+  <section class="with-figure" id="agent" aria-labelledby="agent-heading">
+    <div class="section-text">
     <h2 id="agent-heading"><span class="section-index" aria-hidden="true">2</span>From one sentence to an antenna</h2>
     <p>
       The solver is also a tool for an AI agent. You type one line, such as "a 5.8&nbsp;GHz patch on a 24&nbsp;mm FR-4
@@ -399,7 +425,7 @@
       The agent started as my entry for the Kimi K3.1 Pro hackathon on November&nbsp;21 and&nbsp;22, 2026. The
       <a href="videos/">video</a> shows that run, and the logs compare it with the same model through OpenRouter.
     </p>
-
+    </div>
   <figure>
     <div class="plate">
 <!-- figure:tuning-run -->
@@ -496,6 +522,7 @@
     </ul>
   </section>
 
+  <div class="section-pair">
   <section id="why" aria-labelledby="why-heading">
     <h2 id="why-heading">Why I built it</h2>
     <p>
@@ -523,6 +550,7 @@
       <li>A fabricated board measured on a VNA.</li>
     </ol>
   </section>
+  </div>
 
   <section id="run" aria-labelledby="run-heading">
     <h2 id="run-heading"><span class="section-index" aria-hidden="true">5</span>Run it</h2>
