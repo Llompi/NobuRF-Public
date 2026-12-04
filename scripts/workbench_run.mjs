@@ -1,17 +1,8 @@
 // Runs the workbench in a real browser the way a person would, and writes what happened to a folder a
 // reviewer can judge: one screenshot per state, the console's errors and warnings, and a summary. It is
 // the shared tool for hands-on checks and for the flow map's screens (docs/flows), so a
-// thread reuses it instead of writing its own Playwright script.
-//
-// usage: npm run workbench -- <out dir> [--url <app url>] [--example <file>] [--project <file.json>]
-//          [--solve] [--tabs all|model,sparams,...] [--dialogs] [--materials <search>] [--trace] [--gpu] [--no-webgl] [--channel msedge]
-//          [--light] [--solve-timeout <s>] [--keep-going]
-//
-// Without --url it starts Vite on a free port and opens workbench.html from this checkout. Without --gpu
-// WebGPU runs on SwiftShader, which is slow: keep solves small (a 3000-step solve takes about a minute).
-// --no-webgl turns WebGL off, like a cloud browser without a GPU: the 3D view shows its note. Playwright's
-// Chromium has no WebGPU adapter without the SwiftShader flags, so solves run on the CPU (with --channel, check
-// the solver line in the log). It exits 1 when the page throws an uncaught error, unless --keep-going.
+// thread reuses it instead of writing its own Playwright script. `npm run workbench -- --help` lists the
+// options from OPTIONS below, the one place they are described.
 import { spawn, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -22,8 +13,27 @@ import { chromium } from 'playwright';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TABS = ['model', 'sparams', 'smith', 'impedance', 'farfield', 'emissions', 'line', 'pair', 'sensitivity'];
-const VALUE_OPTIONS = ['url', 'example', 'project', 'tabs', 'channel', 'solve-timeout', 'materials'];
-const FLAG_OPTIONS = ['solve', 'dialogs', 'trace', 'gpu', 'no-webgl', 'light', 'keep-going'];
+/** Every option: its value's name (null for a flag) and what it adds. parseArgs and --help both read this. */
+const OPTIONS = {
+  example: ['file', 'opens an example from the Examples menu'],
+  project: ['file.json', 'opens a project file instead'],
+  solve: [null, 'solves, with a shot partway through'],
+  'solve-timeout': ['s', 'how long a solve may take (default 600)'],
+  tabs: ['all|model,sparams,...', 'a shot of each result tab; tabs with no result yet are listed, not captured'],
+  dialogs: [null, 'the New project and Import dialogs; the run stops if a dialog\'s buttons are cut off or covered'],
+  materials: ['search', 'the Add material dialog, filtered by the search text, with the same button check'],
+  trace: [null, 'a Chrome performance trace (trace.json), with the count of main-thread tasks over 50 ms'],
+  url: ['url', 'a running app, such as https://noburf.com/app/; without it the tool starts Vite on this checkout'],
+  gpu: [null, 'the real GPU; without it WebGPU runs on SwiftShader, about a minute for a 3000-step solve, so keep solves small'],
+  'no-webgl': [null, 'WebGL off, like a cloud browser without a GPU: the 3D view shows its note and solves run on the CPU; not with --gpu'],
+  channel: ['msedge', 'another installed browser (check the solver line in the log)'],
+  light: [null, 'the light color scheme'],
+  'keep-going': [null, 'exit 0 even when the page throws an uncaught error'],
+};
+const VALUE_OPTIONS = Object.keys(OPTIONS).filter((o) => OPTIONS[o][0] !== null);
+const FLAG_OPTIONS = Object.keys(OPTIONS).filter((o) => OPTIONS[o][0] === null);
+const USAGE = ['usage: npm run workbench -- <out dir> [options]', '',
+  ...Object.entries(OPTIONS).map(([name, [value, what]]) => `  --${name}${value ? ` <${value}>` : ''}`.padEnd(34) + what)].join('\n');
 const NO_WEBGL = ['--disable-webgl', '--disable-webgl2'];
 const SWIFTSHADER = ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-webgpu-adapter=swiftshader'];
 const VIEW = { width: 1440, height: 900 }; // the flow map's screens are this size
@@ -31,6 +41,7 @@ const VIEW = { width: 1440, height: 900 }; // the flow map's screens are this si
 function parseArgs(argv) {
   const options = {};
   const positional = [];
+  if (argv[0] === '--help') return null;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith('--')) { positional.push(a); continue; }
@@ -41,7 +52,7 @@ function parseArgs(argv) {
       options[name] = argv[++i];
     } else throw new Error(`unknown option --${name}; options: ${[...VALUE_OPTIONS, ...FLAG_OPTIONS].map((o) => `--${o}`).join(' ')}`);
   }
-  if (positional.length !== 1) throw new Error('usage: npm run workbench -- <out dir> [options] (see the top of scripts/workbench_run.mjs)');
+  if (positional.length !== 1) throw new Error(USAGE);
   const tabs = options.tabs === 'all' ? TABS : (options.tabs?.split(',') ?? []);
   const unknownTab = tabs.find((t) => !TABS.includes(t));
   if (unknownTab) throw new Error(`no tab "${unknownTab}"; tabs: ${TABS.join(', ')}`);
@@ -261,5 +272,7 @@ async function drive(browser, server, args) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  Promise.resolve().then(() => run(parseArgs(process.argv.slice(2)))).catch((e) => { console.error(e.message ?? e); process.exitCode = 1; });
+  const args = (() => { try { return parseArgs(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(1); } })();
+  if (args === null) console.log(USAGE);
+  else run(args).catch((e) => { console.error(e.message ?? e); process.exitCode = 1; });
 }

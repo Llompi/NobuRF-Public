@@ -5,7 +5,9 @@
 #
 #   scripts/ci_local.sh <head-ref> [base-ref]     base-ref defaults to origin/main
 #
-# Without a GPU, set VK_ICD_FILENAMES to a software Vulkan driver (lavapipe), as CI does.
+# Without a GPU, set VK_ICD_FILENAMES to a software Vulkan driver (lavapipe), as CI does; where lavapipe
+# sits at /opt/lavapipe (the cloud sandbox), there is no NVIDIA driver and the variable is unset, the script sets it.
+# One run at a time per machine: two at once time out the solver tests, so a second run waits for the first.
 # Writes a Markdown summary to ci-local-<head-sha>.md in the current directory.
 #
 # CI_SELFVERIFY=1 also runs the self-verification suite (docs/self-verify.md) as a
@@ -15,6 +17,14 @@ set -euo pipefail
 
 head_ref=${1:?usage: scripts/ci_local.sh <head-ref> [base-ref]}
 base_ref=${2:-origin/main}
+
+if [[ -z ${VK_ICD_FILENAMES:-} && -f /opt/lavapipe/lvp_icd.json ]] && ! command -v nvidia-smi >/dev/null; then
+  export VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json
+fi
+if command -v flock >/dev/null; then
+  exec 9>/tmp/noburf-ci-local.lock
+  flock -n 9 || { echo "another local CI is running on this machine; waiting for it (up to 2 hours)" >&2; flock -w 7200 9; }
+fi
 
 repo_root=$(git rev-parse --show-toplevel)
 git -C "$repo_root" fetch --quiet origin
@@ -51,7 +61,7 @@ for step in "${steps[@]}"; do
   fi
   log_path=$(mktemp)
   started=$(date +%s)
-  if bash -c "$step" >"$log_path" 2>&1; then outcome=pass; else outcome=FAIL; failed=1; fi
+  if bash -c "$step" >"$log_path" 2>&1 9>&-; then outcome=pass; else outcome=FAIL; failed=1; fi
   seconds=$(( $(date +%s) - started ))
   echo "- \`$step\`: $outcome (${seconds} s)" | tee -a "$summary_path"
   if [ "$outcome" = FAIL ]; then
