@@ -8,7 +8,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { appendToInbox, InboxReader } from '../src/design/inbox';
 import { laneFor } from '../src/design/llm';
 import { startModelProxy, type ProxyCall } from '../src/design/model_proxy';
-import { laneJournal, openClawConfig, scrubbedEnv } from '../src/design/openclaw_lane';
+import { recordMet } from '../src/design/goal';
+import { laneBest, laneJournal, openClawConfig, scrubbedEnv, type McpEntry } from '../src/design/openclaw_lane';
 import { describeCall, replayFromJournal } from '../src/design/replay';
 import { SpendGuard } from '../src/design/spend';
 import { designFromRequest, parseDesignRequest, sizingNote } from '../src/design/start_design';
@@ -421,5 +422,32 @@ describe('OpenClaw lane', () => {
     expect(log.events.find((e) => e.type === 'edit')?.edit).toBe('start the design');
     // The confirm's own result keeps the lane on Solving; the tool's end hands the turn back to the model.
     expect(log.events.filter((e) => e.type === 'solve_done' && e.time_ms === 8900).map((e) => e.model_thinking)).toEqual([undefined, true]);
+  });
+});
+
+describe('the OpenClaw lane\'s best result', () => {
+  const solve = (fidelity: 'search' | 'confirm', score: number, id: string, flags: object = {}): McpEntry =>
+    ({ t: 0, type: 'solve', record: { fidelity, point: { enabled: [], values: { id: Number(id) } }, metrics: {}, score, ...flags } as any });
+
+  it('never takes a cut-off or stopped-early solve over one that met the goal', () => {
+    const { best, bestSearch } = laneBest([
+      solve('confirm', 0, '1', { truncated: true }), solve('confirm', 0, '2'),
+      solve('search', 0, '3', { stopped_early: { reason: 'x' } }), solve('search', 0.4, '4'),
+    ], 0);
+    expect(best!.point.values.id).toBe(2);
+    expect(bestSearch!.point.values.id).toBe(4);
+  });
+
+  it('reports a confirm that scored 0 on a cut-off run as best but not met', () => {
+    const { best } = laneBest([solve('confirm', 0, '1', { truncated: true }), solve('confirm', 0.3, '2')], 0);
+    expect(best!.point.values.id).toBe(1);
+    expect(recordMet(best!)).toBe(false);
+  });
+
+  it('counts only the solves after the last start, where a restart may have changed the board', () => {
+    const entries = [solve('confirm', 0, '1'), solve('search', 0, '2'), { t: 1, type: 'tool', name: 'start_design' } as McpEntry, solve('search', 0.5, '3')];
+    const { best, bestSearch } = laneBest(entries, 2);
+    expect(best).toBeNull();
+    expect(bestSearch!.point.values.id).toBe(3);
   });
 });
