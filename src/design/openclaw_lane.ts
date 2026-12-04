@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { designAt, parseDesignFile, projectFor, startPoint } from './design_file';
-import type { DesignGoal } from './goal';
+import { metFirstThenScore, recordMet, type DesignGoal } from './goal';
 import type { Lane } from './llm';
 import { appendToInbox } from './inbox';
 import { startModelProxy, type ProxyCall } from './model_proxy';
@@ -127,7 +127,7 @@ const HELD_HARNESS_TIMEOUT_S = 6 * 3600;
 /** Seconds a lane's harness may take to start and send its first model request (measured 240 to 514 s on a Windows laptop). */
 const HARNESS_STARTUP_S = 900;
 
-interface McpEntry {
+export interface McpEntry {
   t: number;
   type: 'solve' | 'tool' | 'say';
   record?: SolveRecord;
@@ -287,9 +287,7 @@ export async function runOpenClawLane(o: OpenClawLaneOptions): Promise<{ outDir:
   writeFileSync(join(outDir, 'journal.jsonl'), journal.map((e) => JSON.stringify(e)).join('\n') + (journal.length ? '\n' : ''));
 
   const solves = mcpEntries.filter((e) => e.type === 'solve' && e.record?.metrics).map((e) => e.record!);
-  const confirmed = mcpEntries.slice(lastStartAt)
-    .filter((e) => e.type === 'solve' && e.record?.metrics && e.record.fidelity === 'confirm').map((e) => e.record!).sort((a, b) => a.score - b.score);
-  const best = confirmed[0] ?? null;
+  const { best, bestSearch } = laneBest(mcpEntries, lastStartAt);
   const answered = proxy.calls.filter((c) => c.http_status === 200);
   const modelMs = answered.reduce((s, c) => s + c.ended_at - c.started_at, 0);
   // Model time split at each call's first streamed token (reasoning included): before it, the provider's queue and
@@ -318,7 +316,7 @@ export async function runOpenClawLane(o: OpenClawLaneOptions): Promise<{ outDir:
     solver: o.gpu ? 'WGSL (GPU)' : 'CPU reference',
     ended: finished ? 'finished' : refused ? 'spend_cap' : cleanExit ? 'no_finish' : 'harness_error',
     openclaw_exit: exitCode,
-    best_confirmed: best ? { met: best.score === 0, score: best.score, point: best.point, metrics: best.metrics } : null,
+    best_confirmed: best ? { met: recordMet(best), score: best.score, point: best.point, metrics: best.metrics } : null,
     timing: {
       wall_s: round1(wallMs / 1000),
       model_s: round1(modelMs / 1000),
@@ -349,12 +347,24 @@ export async function runOpenClawLane(o: OpenClawLaneOptions): Promise<{ outDir:
   };
   writeFileSync(join(outDir, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
   if (design) {
-    const bestSearch = solves.filter((r) => r.fidelity === 'search').sort((a, b) => a.score - b.score)[0];
     const point = best?.point ?? bestSearch?.point ?? startPoint(design);
     writeFileSync(join(outDir, 'best.project.json'), JSON.stringify(projectFor(design, point, 'confirm'), null, 2) + '\n');
     writeFileSync(join(outDir, 'design.json'), JSON.stringify(designAt(design, point), null, 2) + '\n');
   }
   return { outDir, summary };
+}
+
+/**
+ * The lane's best results among the solves from entry `lastStartAt` on (the last start; a restart may change the
+ * board): the best confirmed solve and the best search solve that ran to its end, met solves first (recordMet),
+ * then by score.
+ */
+export function laneBest(mcp: McpEntry[], lastStartAt: number): { best: SolveRecord | null; bestSearch: SolveRecord | null } {
+  const solved = mcp.slice(lastStartAt).flatMap((e) => (e.type === 'solve' && e.record?.metrics ? [e.record] : []));
+  return {
+    best: solved.filter((r) => r.fidelity === 'confirm').sort(metFirstThenScore)[0] ?? null,
+    bestSearch: solved.filter((r) => r.fidelity === 'search' && !r.stopped_early).sort(metFirstThenScore)[0] ?? null,
+  };
 }
 
 /**

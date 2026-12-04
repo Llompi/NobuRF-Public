@@ -54,7 +54,7 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
 }
 
 const fmt = (x: number, digits: number) => x.toFixed(digits).replace('-', '−');
-const bestSearch = () => state.solves.filter((s) => s.record.metrics && !s.record.stopped_early).sort((a, b) => a.record.score - b.record.score)[0] ?? null;
+const bestSearch = () => state.solves.filter((s) => s.record.metrics && !s.record.stopped_early).sort((a, b) => metFirstThenScore(a.record, b.record))[0] ?? null;
 const bestConfirm = () => state.solves.filter((s) => s.record.fidelity === 'confirm' && s.record.metrics).sort((a, b) => metFirstThenScore(a.record, b.record))[0] ?? null;
 
 // ---------- S11 chart ----------
