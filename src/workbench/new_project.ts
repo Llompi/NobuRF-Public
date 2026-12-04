@@ -8,7 +8,7 @@
  */
 import { timestepSec } from '../engine/config';
 import { TIMING_ENERGY_DECAY_DB } from '../engine/differential';
-import { sourceEndStep, sourceParams } from '../engine/source';
+import { LOW_DRIVE_STOP_DB, sourceEndStep, sourceParams } from '../engine/source';
 import { PATCH_BOARD_MIN_MM, insetDepthMm, microstripWidthMm, patchDesign, patchEdgeResistanceOhm, patchEstimateMm } from '../design/patch_template';
 import { applyProjectEdit } from '../project/edits';
 import { rasterise } from '../project/rasterise';
@@ -275,7 +275,8 @@ function lineProject(spec: NewProjectSpec, board: { w: number; l: number }): Pro
       f_max_ghz: fMax,
       n_freq: 201,
       loss_reference_ghz: f,
-      stop: { energy_decay_db: 40, max_steps: 20000 }, // set from the time step in newProject
+      // 60 dB: f_min gets 39 dB less drive than the band's peak, and 40 dB left its S21 phase 3 degrees off (tests/source.test.ts).
+      stop: { energy_decay_db: LOW_DRIVE_STOP_DB, max_steps: 20000 }, // max_steps set from the time step in newProject
     },
     // Three frequencies, so the line view has Z0 and eps_eff from the fields at each (see line_analysis.ts).
     outputs: { zin_at_ghz: [f / 2, f, (3 * f) / 2].map((x) => Number(x.toFixed(3))) },

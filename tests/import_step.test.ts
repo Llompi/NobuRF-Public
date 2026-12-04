@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { boundingBox, ImportError } from '../src/import/geometry';
 import { flatBody, parseStep, selectStepBodies, stepCopper, stepOutline } from '../src/import/step';
 import { parseStepFile, StepEnum, StepRef, StepTyped } from '../src/import/step_file';
-import { rasterise } from '../src/project/rasterise';
+import { rasterise, uniformMeshEdgeWarning } from '../src/project/rasterise';
 import { parseProject } from '../src/project/schema';
 import { area, expectBox, expectChordedArea, FIXTURES, paintedArea } from './import_helpers';
 import { demoBoard, rectangle, StepWriter } from './import_step_writer';
@@ -295,7 +295,7 @@ describe('noburf import from STEP (end to end)', () => {
     expect(project.board.outline).toHaveLength(4);
     expect(project.board.outline).toEqual(expect.arrayContaining([['0 mm', '0 mm'], ['30 mm', '0 mm'], ['30 mm', '40 mm'], ['0 mm', '40 mm']]));
     const { model, warnings } = rasterise(project);
-    expect(warnings).toEqual([]);
+    expect(warnings).toEqual([uniformMeshEdgeWarning(model.grid.dxMm)]);
     expect(model.topCopper.some((c) => c === 1)).toBe(true);
   });
 

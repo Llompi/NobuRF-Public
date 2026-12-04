@@ -83,7 +83,7 @@ All after the first quick run on main (seed `c600010...`, report kept in the PR 
 
 ## Open items from the review
 
-- Results on main still fail the stripline order check: a residual edge error of 0.065 to 0.09 cell per edge, more than the 0.03 cell `rasterise` documents.
+- Rerun on main 4901485 (Dec 4, seed `audit-2026-12-04`, quick tier, three striplines): Z0 at the coarsest level reads 0.12 to 0.90 % low against Cohn and every case extrapolates to Cohn within its band. The order check is now inconclusive (on two of the three cases the finest level's change is under ten times the extraction floor), not failing. The earlier "0.065 to 0.09 cell per edge" no longer holds, and `rasterise` no longer quotes a size for what the offset leaves out. Still failing: the beta check on the random case (W 5.02 mm, b 2.87 mm, eps_r 2.33, 2 cells per half), band-mean error -2.6e-3, -3.3e-3, -3.7e-3 over levels 1 to 3, growing with refinement, so not a discretization error. `npm run selfverify -- --only stripline --seed audit-2026-12-04` reproduces it.
 - `truncationError` ignores how long a resonance rings compared with the pulse; it may be too tight on resonant boards.
 - About 2 in 120 random boards crash `rasterise` ("port not on copper"); a crash counts as a fail.
 - Only the CPU reference runs; the WebGPU kernels users run are not covered yet.

@@ -78,7 +78,7 @@ export interface ResolvedProject {
   airMarginCells: Project['mesh']['air_margin_cells'];
   /** Graded mesh settings in mm, or null for uniform cubic cells. */
   graded: { edgeCellMm: number; dielectricCells: number; maxGrowth: number; localRefineCost: number | null } | null;
-  /** Copper edges by covered fraction (conformal.ts) instead of a staircase. */
+  /** Copper edges by covered fraction (conformal.ts) instead of a staircase (tests/conformal.test.ts). */
   conformal: boolean;
 }
 

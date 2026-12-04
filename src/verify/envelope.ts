@@ -42,7 +42,11 @@ export const VALIDATED = {
   copperLoss: { evidence: 'copper loss matches the Pozar 6.3 cavity wall Q within 0.3 %, but has no measured strip-loss benchmark yet (docs/validation.md sections 7.2, 7.3)' },
   materials: { evidence: 'frequency-dependent and magnetic materials match the closed-form slab reflection and transmission coefficients within 6e-3, most within 2e-3 (docs/validation.md section 2.4), but no measured board or ferrite part has checked them yet' },
   solidCopper: { evidence: 'every measured benchmark has sheet copper; solid copper is checked only against a 2D field solve of the same cross-section (Z0 within 0.5 %, eps_eff 1.5 to 1.9 % high), and its conductor loss is not validated at all (docs/validation.md section 7.9)' },
-  edges: { evidence: 'every benchmark has axis-aligned copper; slanted or curved edges are staircased on the grid, which the mesh band measures but no benchmark has checked' },
+  edges: {
+    // Both figures are asserted by tests/conformal.test.ts ('conformal accuracy'); docs/conformal.md has the tables.
+    staircase: 'slanted and curved copper is staircased (mesh.conformal off): a patch turned 30 deg reads over 3 % low at 0.75 mm cells against the same patch aligned with the mesh. Set mesh.conformal to true ("Conformal copper" in the inspector), which brings it within 0.5 % (docs/conformal.md)',
+    conformal: 'conformal copper lands a patch turned 30 deg within 0.5 % of the aligned one at 0.75 mm cells, but every measured benchmark has axis-aligned copper',
+  },
 } as const;
 
 const fmt = (x: number) => String(Number(x.toPrecision(3)));
@@ -63,8 +67,8 @@ export function envelopeFindings(resolved: ResolvedProject, fMinGhz: number, fMa
     const t = VALIDATED.thicknessInWavelengths;
     add(`thickness of "${layer.name}" in wavelengths at ${fMaxGhz} GHz`, fmt(thickness), `up to ${t.max}`, thickness <= t.max, t.evidence);
   }
-  // A loss tangent alone counts as before: its default wideband model differs from the constant one only in how the loss
-  // spreads over the band, and the measured benchmarks are lossless, so neither loss model is checked against them.
+  // A loss tangent alone stays inside the range: the measured benchmarks compare resonance, which loss barely moves, and
+  // the loss itself is unverified against measurement (OPEN_GAPS in tests/limitation_comments.test.ts).
   const modelled = resolved.stackup.flatMap((l) => (l.type === 'dielectric' &&
     ((l.responses.permittivity && !l.responses.defaultLoss) || l.responses.permeability) ? [l] : []));
   add('materials', modelled.length > 0 ? `frequency-dependent or magnetic: ${modelled.map((l) => `"${l.name}"`).join(', ')}` : 'eps_r and tan delta, mu_r 1',
@@ -86,7 +90,8 @@ export function envelopeFindings(resolved: ResolvedProject, fMinGhz: number, fMa
     const [x2, y2] = shape.polygon[(n + 1) % shape.polygon.length];
     return Math.abs(x2 - x) > 1e-9 && Math.abs(y2 - y) > 1e-9;
   }));
-  add('copper edges', slanted ? 'some slanted or curved' : 'axis-aligned', 'axis-aligned', !slanted, VALIDATED.edges.evidence);
+  add('copper edges', slanted ? `some slanted or curved, ${resolved.conformal ? 'conformal' : 'staircased'}` : 'axis-aligned', 'axis-aligned', !slanted,
+    resolved.conformal ? VALIDATED.edges.conformal : VALIDATED.edges.staircase);
   return out;
 }
 

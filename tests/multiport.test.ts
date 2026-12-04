@@ -14,8 +14,8 @@ import { smallProjectJson, twoPortLineJson } from './project_fixtures';
 const magnitude = (s: ScatteringResult, i: number, j: number, m: number) => Math.hypot(s.re[i][j]![m], s.im[i][j]![m]);
 const db = (x: number) => 20 * Math.log10(x);
 
-/** Lines other than the validated-envelope notes, which this FR-4 two-port fixture always gets. */
-const notEnvelope = (lines: string[]) => lines.filter((l) => l && !/^(warning: )?outside the validated range: /.test(l));
+/** Lines other than the validated-envelope notes and the uniform-mesh edge note, which this FR-4 two-port fixture always gets. */
+const notEnvelope = (lines: string[]) => lines.filter((l) => l && !/^(warning: )?(outside the validated range: |mesh: uniform, so a copper edge)/.test(l));
 
 describe('two-port microstrip line on the CPU', () => {
   const project = parseProject(twoPortLineJson());

@@ -78,6 +78,11 @@ export function materialResponses(m: DielectricMaterial, band: MaterialBand): Ma
   } else if (muR !== 1 || muTan !== 0) {
     // As for a loss tangent on eps: a magnetic conductivity exact at the reference frequency.
     permeability = constantResponse(muR, 2 * Math.PI * band.lossReferenceHz * muR * muTan);
+    if (muTan > 0) {
+      const at = (hz: number) => Number((muTan * band.lossReferenceHz / hz).toPrecision(2));
+      notes.push(`mu_tan_delta is a constant magnetic conductivity, exact at loss_reference_ghz: the magnetic loss tangent it gives is ` +
+        `mu_tan_delta x f_ref / f, ${at(band.fMinHz)} at f_min to ${at(band.fMaxHz)} at f_max; give mu_dispersion for a loss that follows the material`);
+    }
   }
   return { permittivity, permeability, ...(notes.length > 0 ? { notes } : {}), ...(defaultLoss ? { defaultLoss } : {}) };
 }

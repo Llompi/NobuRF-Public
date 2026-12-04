@@ -14,9 +14,12 @@
  * numerical error: unequal port spacing on the mesh, truncation.
  *
  * Two levels each, a warning and a failure. The DFT of a run stopped at a
- * finite energy decay leaves a residue of roughly the field amplitude left,
- * 10^(-decay/20), in every S entry (about 0.003 at 50 dB), and band edges of
- * the excitation spectrum add a little more. Passivity warns above 1.005 and
+ * finite energy decay leaves a residue in every S entry; where the drive is
+ * full it stays under twice 10^(-decay/20), the field amplitude left (on the
+ * line template 9e-3 at a 40 dB stop, 2e-4 at 60 dB); a band reaching toward DC gets far less
+ * drive at f_min, and the residue there grows (over 15 dB, 19 dB measured, at
+ * -39 dB of drive on the line template, against its worst full-drive
+ * frequency; tests/source.test.ts measures both). Passivity warns above 1.005 and
  * fails above 1.02; reciprocity warns above 0.005 and fails above 0.01. A
  * warning is worth a look (a run stopped early, a band edge); a failure
  * means a real defect: a port model, a source, an unstable material.

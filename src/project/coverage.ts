@@ -14,7 +14,8 @@ import type { Vec2 } from './resolve';
  * crossing of two segments, the covered length is linear in x on each piece,
  * so the midpoint rule is exact there too. Testing midpoints with the same
  * `covered` as the staircase rasteriser keeps its rules for rims, cuts and the
- * board edge, including copper edges lying on a mesh line.
+ * board edge, including copper edges lying on a mesh line (tests/conformal.test.ts
+ * checks it against brute-force sampling).
  *
  * Only faces that a segment reaches need this. Every other face, and every
  * edge of no such face, lies wholly on one side of all segments, and its centre

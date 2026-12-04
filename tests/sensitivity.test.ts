@@ -113,7 +113,7 @@ function cavityEvaluator(goal: DesignGoal): Evaluator {
     const zRe = fGHz.map(() => 50 + v.feed_w.value);
     const zIm = fGHz.map(() => 0);
     const spectrum = { fGHz, s11Db, zRe, zIm };
-    return { metrics: metricsFromSpectrum(spectrum, goal), spectrum, cells: 1000, steps: 1, solveMs: 1, warnings: [] };
+    return { metrics: metricsFromSpectrum(spectrum, goal), spectrum, cells: 1000, steps: 1, solveMs: 1, rungDown: true, warnings: [] };
   };
   return { evaluateAll: async (ps) => ps.map((p) => ({ status: 'fulfilled' as const, value: one(p) })), stopCurrent: () => false, solves: 0, solveMs: 0, close: async () => {} };
 }

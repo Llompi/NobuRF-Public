@@ -64,7 +64,7 @@ class WorkbenchEvaluator implements Evaluator {
     this.solveMs += r.solveMs;
     return {
       metrics: metricsFromSpectrum(spectrum, this.goal), spectrum, cells: r.grid.nx * r.grid.ny * r.grid.nz,
-      steps: run.steps, solveMs: r.solveMs, warnings: r.warnings,
+      steps: run.steps, solveMs: r.solveMs, rungDown: r.runs.every((x) => x.stoppedOnEnergy), warnings: r.warnings,
     };
   }
 

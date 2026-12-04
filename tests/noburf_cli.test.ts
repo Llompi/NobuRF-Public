@@ -20,10 +20,11 @@ const solveCli = (path: string, ...args: string[]) => runCli('solve', path, '--m
 /**
  * The small fixture is 1 mm FR-4 up to 16 GHz: 0.112 wavelengths thick, just
  * past the validated 0.11, and 8.9 cells per wavelength in the FR-4, just
- * under 10, so every solve of it warns about both. Tests of other warnings
- * leave these out.
+ * under 10, so every solve of it warns about both, and its mesh is uniform,
+ * so it warns that copper edges act outside where drawn. Tests of other
+ * warnings leave these out.
  */
-const FIXTURE_WARNING = /^(warning: )?(outside the validated range: |layer "core": 8\.9 cells per wavelength)/;
+const FIXTURE_WARNING = /^(warning: )?(outside the validated range: |layer "core": 8\.9 cells per wavelength|mesh: uniform, so a copper edge)/;
 const otherWarnings = (lines: string[]) => lines.filter((l) => l && !FIXTURE_WARNING.test(l));
 const otherStderr = (stderr: string) => otherWarnings(stderr.split('\n')).join('\n');
 

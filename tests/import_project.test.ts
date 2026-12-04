@@ -7,7 +7,7 @@ import { dxfLayerOutline, dxfLayerShapes, parseDxf } from '../src/import/dxf';
 import { ImportError } from '../src/import/geometry';
 import { parseGerber } from '../src/import/gerber';
 import { buildImportedProject, serialiseProject } from '../src/import/project';
-import { rasterise } from '../src/project/rasterise';
+import { rasterise, uniformMeshEdgeWarning } from '../src/project/rasterise';
 import { parseProject } from '../src/project/schema';
 import { exampleJson } from './project_fixtures';
 import { FIXTURES } from './import_helpers';
@@ -45,7 +45,7 @@ describe('noburf import (end to end)', () => {
     expect([model.grid.nx, model.grid.ny]).toEqual([47 + 2 * 7, 30 + 2 * 7]);
     expect(model.topCopper.some((c) => c === 1)).toBe(true);
     // The DXF ground is a plain rectangle; the outline rounds one corner off it.
-    expect(warnings).toEqual(['layer "gnd": copper outside the board outline is ignored (8 edges)']);
+    expect(warnings).toEqual(['layer "gnd": copper outside the board outline is ignored (8 edges)', uniformMeshEdgeWarning(1)]);
   });
 
   it('prints its usage when arguments are missing', () => {

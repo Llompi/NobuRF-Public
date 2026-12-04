@@ -8,7 +8,8 @@ import type { Vec2 } from './resolve';
  * Conformal copper of any 3D shape: a closed solid (a wire, a cylinder, a
  * sphere, an imported mesh) is meshed by the exact fraction of each Yee edge
  * and face it covers, on all three face orientations, instead of a staircase
- * of whole cells. It is the same Dey-Mittra rule as the copper planes
+ * of whole cells (sphere and cylinder cavities against closed forms:
+ * scripts/validate/conformal_solids.ts). It is the same Dey-Mittra rule as the copper planes
  * (conformal.ts, docs/conformal.md), with the coverage taken from a closed
  * triangle surface instead of a flat polygon:
  *

@@ -118,7 +118,7 @@ export interface VoxelModel {
   topCopper: Uint8Array;
   /** Copper of finite conductivity; absent: every metal edge is PEC. */
   sheets?: ConductorSheets;
-  /** Faces of conformal copper (conformal.ts); absent: copper is a staircase of whole edges. */
+  /** Faces of conformal copper (conformal.ts); absent: copper is a staircase of whole edges (cost: tests/conformal.test.ts). */
   conformal?: ConformalFaces;
   /** Thin copper sheets off the mesh planes (thin_sheets.ts); absent: none. */
   thinSheets?: ThinSheetUpdate;
@@ -366,8 +366,9 @@ export function sheetFaceLoss(model: VoxelModel): FaceLoss {
 /**
  * A loss tangent as a constant conductivity, exact at fRefHz:
  * sigma = 2 pi f eps0 eps_r tan(delta). openEMS models FR-4 the same way.
- * Away from fRefHz the effective tan(delta) scales as fRef/f, under 25 % off
- * across a 4.5 to 7.5 GHz band referenced at 6 GHz.
+ * Away from fRefHz the effective tan(delta) is tan(delta) fRef / f: across a
+ * 4.5 to 7.5 GHz band referenced at 6 GHz, 33 % high at 4.5 GHz and 20 % low
+ * at 7.5 GHz. A material with dispersion (materials.ts) avoids that.
  */
 export function lossTangentSigmaDtOverEps0(epsR: number, tanDelta: number, fRefHz: number, dtSec: number): number {
   if (!(tanDelta >= 0)) throw new Error(`loss tangent must be >= 0, got ${tanDelta}`);

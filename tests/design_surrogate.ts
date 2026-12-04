@@ -28,7 +28,7 @@ export function surrogateEvaluator(goal: DesignGoal, solveDelayMs = 0, live?: Li
     const f0 = 68 / (v.patch_l.value + slot);
     const depth = ids.includes('inset_left') ? -6 - 20 / (1 + ((v.inset_d.value - 3.2) / 0.8) ** 2) : -6;
     const spec = lorentzian(f0, depth);
-    return { metrics: metricsFromSpectrum(spec, goal), spectrum: { fGHz: Array.from(spec.fGHz), s11Db: Array.from(spec.s11Db) }, steps: 1000, solveMs: 1, warnings: [] };
+    return { metrics: metricsFromSpectrum(spec, goal), spectrum: { fGHz: Array.from(spec.fGHz), s11Db: Array.from(spec.s11Db) }, steps: 1000, solveMs: 1, rungDown: true, warnings: [] };
   };
   let started = 0;
   let current: { frame: LiveFrame | null; reason: string | null } | null = null;
@@ -41,7 +41,7 @@ export function surrogateEvaluator(goal: DesignGoal, solveDelayMs = 0, live?: Li
       for (let k = 1; k <= 4; k++) {
         await new Promise((r) => setTimeout(r, solveDelayMs / 4));
         if (me.reason !== null && me.frame) {
-          return { ...full, steps: me.frame.stepsDone, warnings: [`stopped early: ${me.reason}`], stoppedEarly: { steps: me.frame.stepsDone, energyDecayDb: me.frame.energyDecayDb, reason: me.reason } };
+          return { ...full, steps: me.frame.stepsDone, rungDown: false, warnings: [`stopped early: ${me.reason}`], stoppedEarly: { steps: me.frame.stepsDone, energyDecayDb: me.frame.energyDecayDb, reason: me.reason } };
         }
         if (k < 4) {
           me.frame = { solve, stepsDone: 250 * k, energyDecayDb: 10 * k, metrics: full.metrics, spectrum: full.spectrum };

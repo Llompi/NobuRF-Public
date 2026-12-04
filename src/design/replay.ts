@@ -1,4 +1,4 @@
-import type { DesignGoal } from './goal';
+import { metFirstThenScore, recordMet, type DesignGoal } from './goal';
 
 /**
  * A design run's journal as a race replay log, the format the race view plays
@@ -62,7 +62,7 @@ export interface ReplayLog {
 interface JournalSolve {
   t_ms: number;
   type: 'solve';
-  record: { fidelity: 'search' | 'confirm'; score: number; metrics: { s11_at_target_db: number; f0_ghz: number } | null };
+  record: { fidelity: 'search' | 'confirm'; score: number; metrics: { s11_at_target_db: number; f0_ghz: number } | null; truncated?: true; stopped_early?: object };
 }
 interface JournalModel {
   t_ms: number;
@@ -158,7 +158,7 @@ export function replayFromJournal(
   let startsSeen = 0;
   // A message is heard when a tool returns, later than it was written: those marks go in by time at the end.
   const heard: ReplayEvent[] = [];
-  const metOnConfirm = (e: JournalSolve) => e.record.fidelity === 'confirm' && e.record.score === 0;
+  const metOnConfirm = (e: JournalSolve) => e.record.fidelity === 'confirm' && recordMet(e.record);
   for (const entry of journal) {
     if (entry.type === 'model') {
       // The view divides tokens by the time since the previous step. A rate-limit wait inside the call is not the
@@ -190,7 +190,7 @@ export function replayFromJournal(
       // After finish the model has nothing left to think about: the harness is shutting down.
       events.push({ time_ms: entry.t_ms, type: 'solve_done', s11_db_at_target: round1(best.record.metrics!.s11_at_target_db), goal_met: metOnConfirm(best), model_thinking: entry.name !== 'finish' });
     } else if (entry.type === 'solve' && entry.record.metrics) {
-      if (entry.record.fidelity === 'confirm' && (!bestConfirmed || entry.record.score < bestConfirmed.record.score)) bestConfirmed = entry;
+      if (entry.record.fidelity === 'confirm' && (!bestConfirmed || metFirstThenScore(entry.record, bestConfirmed.record) < 0)) bestConfirmed = entry;
       // At an equal score a confirmed design takes the place of a search one.
       const better = !best || entry.record.score < best.record.score || (entry.record.score === best.record.score && metOnConfirm(entry) && !metOnConfirm(best));
       if (better) {
@@ -215,7 +215,7 @@ export function replayFromJournal(
     target_ghz: options.goal.target_ghz,
     task: taskText(options.goal),
     result: {
-      met: bestConfirmed?.record.score === 0,
+      met: bestConfirmed !== null && recordMet(bestConfirmed.record),
       f0_ghz: Number(final.record.metrics!.f0_ghz.toFixed(3)),
       s11_db_at_target: round1(final.record.metrics!.s11_at_target_db),
       mesh: bestConfirmed ? 'confirm' : 'search',
