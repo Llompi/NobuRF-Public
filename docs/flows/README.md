@@ -85,4 +85,4 @@ The page checks the file before drawing: unknown states, missing screens, dangli
 2. Add or edit the node and its edge in `flows.json`.
 3. Re-render the PNGs: `node docs/flows/export.mjs` (uses the repo's Playwright dev dependency).
 
-The current screens were captured in headless Chromium with SwiftShader, a software GPU, so the solve times on screen read 38 to 58 s. The race screens come from the offline rehearsal (`npm run race`), with a scripted model at simulated speeds.
+The current screens were captured in headless Chromium with SwiftShader, a software GPU, so the solve times on screen read 38 to 58 s. The race screens come from the Nov 19 offline rehearsal, with a scripted model at simulated speeds.
