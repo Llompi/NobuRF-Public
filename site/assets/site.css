@@ -15,10 +15,11 @@
   /* The sticky header's height, so anchors and sticky guide steps land below it. */
   --header-height: 4.1rem;
   --measure: 68ch;
-  /* The frame the content sits in, and a side margin that widens with the window. The landing
-     page widens the frame for its figures; the other pages keep it, and a guide's screenshots are drawn
-     at their own size. */
-  --page-width: 70rem;
+  /* The frame every page sits in, header and footer included, and a side margin that widens with the
+     window. Only this file sets them, so the wordmark and tabs stay put from page to page
+     (tests/site_layout.test.ts fails a page that sets its own). Reading text keeps to --measure inside
+     the frame, and a guide's screenshots are drawn at their own size. */
+  --page-width: 112rem;
   --gutter: clamp(1rem, 4vw, 5rem);
   --radius: 6px;
   --space-1: 0.5rem;
@@ -202,6 +203,17 @@ section { padding-block: var(--space-5) var(--space-3); border-top: 1px solid va
   .step { grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr); align-items: start; }
   .step-text { position: sticky; top: calc(var(--header-height) + var(--space-3)); }
 }
+/* A screenshot file holds twice the pixels it is drawn with. On a wide screen it is drawn larger, still from
+   at least one file pixel per screen pixel on an ordinary monitor, so the app's text in it reads at about the
+   page's own size. max-width still keeps it inside its column. Older captures hold only the pixels they are
+   drawn with and say so with data-density="1"; they stay at their size (tests/site_layout.test.ts checks the files).
+   Media queries in em follow the reader's default font size. */
+@media (min-width: 112.5em) { /* 1800 px at a 16 px default font */
+  :is(.shot, .guide-result) img:not([data-density="1"]) { zoom: 1.25; }
+}
+@media (min-width: 137.5em) { /* 2200 px */
+  :is(.shot, .guide-result) img:not([data-density="1"]) { zoom: 1.5; }
+}
 /* The callout list beside a screenshot: each number sits in a cyan disc, like the badges drawn on the picture. */
 .callouts { list-style: none; margin: var(--space-2) 0 0; padding: 0; counter-reset: callout; font-size: 0.9375rem; }
 .callouts li { counter-increment: callout; position: relative; padding-left: 2rem; }
@@ -222,3 +234,73 @@ section { padding-block: var(--space-5) var(--space-3); border-top: 1px solid va
 }
 
 .aside { font-size: 0.9375rem; color: var(--ink-muted); }
+
+/* Guide cards: the guide's result as a thumbnail, its title under it. The landing page lists every guide
+   this way, a guide page ends with the others, and the header's Guides tab opens them in a picker. */
+.page .guide-cards, .guide-picker .guide-cards {
+  list-style: none; margin: var(--space-3) 0 0; padding: 0; max-width: none;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--space-4) var(--space-3);
+}
+.guide-card { display: block; color: var(--ink); text-decoration: none; border-radius: var(--radius); }
+.guide-card img {
+  width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--plate);
+  border: 1px solid var(--rule); border-radius: var(--radius); transition: border-color 150ms ease-out;
+}
+.guide-card-title { display: block; margin-top: 0.6rem; font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.guide-card:hover img { border-color: var(--ink-muted); }
+.guide-card:hover .guide-card-title { text-decoration: underline; text-decoration-thickness: 1px; }
+.guide-card[aria-current] img { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.more-guides h2 { margin-bottom: 0; }
+/* On a phone a card is a row: a small thumbnail beside its title, so six fit on a screen or two. */
+@media (width < 560px) {
+  .page .guide-cards, .guide-picker .guide-cards { grid-template-columns: 1fr; gap: var(--space-2); }
+  .guide-card { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: var(--space-2); align-items: center; }
+  .guide-card-title { margin-top: 0; }
+}
+
+/* The picker: a panel under the header on a wide screen, a sheet that slides up from the bottom on a phone.
+   It is a modal dialog, so focus stays in it, Escape closes it, and a click outside it closes it too. */
+.guide-picker {
+  width: min(100% - 2 * var(--gutter), 64rem); max-width: none; max-height: calc(100svh - var(--header-height) - var(--space-4));
+  margin: calc(var(--header-height) + var(--space-1)) auto auto; padding: 0; overflow: hidden;
+  background: var(--page); color: var(--ink); border: 1px solid var(--rule); border-radius: 10px;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.22);
+  opacity: 0; transform: translateY(-8px);
+  transition: opacity 180ms ease-out, transform 180ms ease-out, overlay 180ms allow-discrete, display 180ms allow-discrete;
+}
+.guide-picker[open] { opacity: 1; transform: none; }
+@starting-style { .guide-picker[open] { opacity: 0; transform: translateY(-8px); } }
+.guide-picker::backdrop { background: rgb(0 0 0 / 0); transition: background-color 180ms ease-out, overlay 180ms allow-discrete, display 180ms allow-discrete; }
+.guide-picker[open]::backdrop { background: rgb(0 0 0 / 0.4); }
+@starting-style { .guide-picker[open]::backdrop { background: rgb(0 0 0 / 0); } }
+html:has(.guide-picker[open]) { overflow: hidden; }
+/* The page keeps its scrollbar's room while the picker locks scrolling, so nothing shifts sideways. */
+html { scrollbar-gutter: stable; }
+.guide-picker-body { max-height: inherit; overflow: auto; overscroll-behavior: contain; padding: var(--space-3) var(--space-3) var(--space-4); }
+.guide-picker-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.guide-picker h2 { margin: 0; }
+.guide-picker .guide-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (560px <= width < 800px) { .guide-picker .guide-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.guide-picker-close {
+  display: grid; place-items: center; width: 44px; height: 44px; margin-right: -0.6rem; padding: 0;
+  background: none; border: 0; border-radius: var(--radius); color: var(--ink-muted); cursor: pointer;
+}
+.guide-picker-close:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+@media (width < 560px) {
+  .guide-picker {
+    width: 100%; max-height: 85svh; margin: auto 0 0; border-width: 1px 0 0; border-radius: 14px 14px 0 0;
+    transform: translateY(100%);
+  }
+  .guide-picker[open] { transform: none; }
+  @starting-style { .guide-picker[open] { transform: translateY(100%); } }
+  .guide-picker-body { padding: var(--space-3) var(--gutter) calc(var(--space-4) + env(safe-area-inset-bottom)); }
+  .guide-picker .guide-cards { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-picker, .guide-picker::backdrop { transition: none; }
+}
+@media (prefers-color-scheme: dark) {
+  .guide-card-title { font-family: var(--font-body); }
+  .guide-picker { box-shadow: 0 24px 64px rgb(0 0 0 / 0.6); }
+  .guide-picker[open]::backdrop { background: rgb(0 0 0 / 0.65); }
+}

@@ -42,9 +42,6 @@
 <link rel="preload" as="image" href="assets/wave-poster.jpg">
 <link rel="stylesheet" href="assets/site.css">
 <style>
-  /* The landing page's frame, header included, is wider than a guide's, so its figures can grow. */
-  :root { --page-width: 112rem; }
-
   .motion-toggle {
     position: absolute; right: var(--space-1); bottom: var(--space-1); min-height: 44px; padding: 0 0.9rem;
     font: 500 0.875rem var(--font-body); color: #e7e8eb; background: rgba(7, 11, 20, 0.72);
@@ -79,8 +76,6 @@
 
   ol.roadmap { padding-left: 2.1rem; margin: var(--space-3) 0; }
   ol.roadmap li { margin-bottom: var(--space-1); padding-left: 0.25rem; }
-  .guide-list { max-width: var(--measure); padding-left: 1.25rem; margin: 0 0 var(--space-2); }
-  .guide-list li { margin-bottom: var(--space-1); }
   ol.roadmap li::marker { font-family: var(--font-data); color: var(--ink-muted); }
 
   pre {
@@ -512,13 +507,13 @@
 
   <section id="guides" aria-labelledby="guides-heading">
     <h2 id="guides-heading"><span class="section-index" aria-hidden="true">3</span>Guides</h2>
-    <ul class="guide-list">
-      <li><a href="2-4-ghz-pcb-antenna/">Simulate a 2.4&nbsp;GHz PCB antenna</a></li>
-      <li><a href="pcb-simulation/">Simulate PCB traces and boards</a></li>
-      <li><a href="crop-pcb-section/">Import Gerber files and simulate a PCB section</a></li>
-      <li><a href="trace-section/">Cut a PCB section along its traces</a></li>
-      <li><a href="pcb-emissions/">Near-field scans and emissions from a PCB</a></li>
-      <li><a href="noburf-vs-openems/">NobuRF and openEMS compared</a></li>
+    <ul class="guide-cards">
+      <li><a class="guide-card" href="2-4-ghz-pcb-antenna/"><img src="assets/guides/thumbs/2-4-ghz-pcb-antenna.webp" width="320" height="200" alt="" loading="lazy"><span class="guide-card-title">Simulate a 2.4&nbsp;GHz PCB antenna</span></a></li>
+      <li><a class="guide-card" href="pcb-simulation/"><img src="assets/guides/thumbs/pcb-simulation.webp" width="320" height="200" alt="" loading="lazy"><span class="guide-card-title">Simulate PCB traces and boards</span></a></li>
+      <li><a class="guide-card" href="crop-pcb-section/"><img src="assets/guides/thumbs/crop-pcb-section.webp" width="320" height="200" alt="" loading="lazy"><span class="guide-card-title">Import Gerber files and simulate a PCB section</span></a></li>
+      <li><a class="guide-card" href="trace-section/"><img src="assets/guides/thumbs/trace-section.webp" width="320" height="200" alt="" loading="lazy"><span class="guide-card-title">Cut a PCB section along its traces</span></a></li>
+      <li><a class="guide-card" href="pcb-emissions/"><img src="assets/guides/thumbs/pcb-emissions.webp" width="320" height="200" alt="" loading="lazy"><span class="guide-card-title">Near-field scans and emissions from a PCB</span></a></li>
+      <li><a class="guide-card" href="noburf-vs-openems/"><img src="assets/guides/thumbs/noburf-vs-openems.webp" width="320" height="200" alt="" loading="lazy"><span class="guide-card-title">NobuRF and openEMS compared</span></a></li>
     </ul>
   </section>
 
