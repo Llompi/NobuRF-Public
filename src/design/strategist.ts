@@ -7,7 +7,8 @@ You choose the strategy; a Nelder-Mead optimiser and the solver find the numbers
 
 The brief gives the goal, the switchable features, every tunable variable with its range, and the solve budget.
 The goal is met when S11 at the target is at or below s11_max_db and the S11 dip lies within f_tolerance_pct of the target
-(and, when given, the bandwidth and axial-ratio limits hold). score is 0 exactly when the goal is met; lower is better.
+(and, when given, the bandwidth and axial-ratio limits hold). score is 0 when the numbers meet the goal; lower is better.
+A solve cut off at max_steps before its fields rang down, or stopped early, is never met (met false), even at score 0: its numbers are partly truncation.
 
 Working rules:
 - Reason from the physics. The resonant length (patch_l, along the feed) sets the frequency. Inset depth or a stub sets the match.
@@ -179,7 +180,7 @@ export class ScriptedStrategist implements ChatModel {
       if (left >= 8 && s.goal.max_axial_ratio_db !== undefined && !enabled.includes('chamfer')) {
         return ['optimise', { enable: [...enabled, 'chamfer'], free: ['chamfer', 'patch_w', 'patch_l'], max_solves: perSearch }];
       }
-      return ['finish', { summary: `Search did not meet the goal within budget (score ${r?.score}).` }];
+      return ['finish', { summary: `Search did not meet the goal within budget (best score ${r?.score}${r?.score === 0 ? ', on a run cut off at max_steps or stopped early' : ''}).` }];
     }
     if (lastName === 'confirm') {
       if (r?.met) return ['finish', { summary: `Confirmed on the fine mesh: f0 ${r.f0_ghz} GHz, S11 at target ${r.s11_at_target_db} dB.` }];

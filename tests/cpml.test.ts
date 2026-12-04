@@ -17,11 +17,11 @@ const bandGHz = (lo: number, hi: number, step: number) => {
 };
 
 describe('CPML absorbing boundary', () => {
-  // The spec's exit test: below -40 dB across the patch band with 8 to 10 cells.
+  // README, docs/validation.md section 2.3 and the site quote -84 dB for the default 8 cells; this holds them to it.
   // The old 8-cell sponge measured -21 dB on this same harness.
-  it('reflects below -40 dB across 4.5-7.5 GHz at normal incidence with 8 cells', () => {
+  it('reflects below -84 dB across 4.5-7.5 GHz at normal incidence with 8 cells, the figure the docs quote', () => {
     const worst = Math.max(...pmlReflectionDb(8, bandGHz(4.5, 7.5, 0.25)));
-    expect(worst).toBeLessThan(-40);
+    expect(worst).toBeLessThan(-84);
   });
 
   it('gets better with thickness (a sign or index slip would not)', () => {

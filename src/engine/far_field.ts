@@ -7,7 +7,9 @@ import type { PlanePhasor } from './field_phasor';
  * The plane is treated as an aperture in an infinite ground plane: the
  * equivalent magnetic current is M = -2 n x E, so the pattern covers the upper
  * hemisphere only and ignores radiation past the finite ground's edges. That
- * is the standard first-order approximation for a patch; the UI labels it.
+ * is the standard first-order approximation for a patch; the UI labels it, and
+ * tests/near_to_far.test.ts holds its peak directivity on the example patch
+ * within 1 dB of the full Huygens-box transform's broadside directivity.
  *
  *   F_x,y(theta, phi) = sum E_x,y(x, y) exp(j k (x sin(theta) cos(phi) + y sin(theta) sin(phi))) dA
  *   E_theta ~ F_x cos(phi) + F_y sin(phi)

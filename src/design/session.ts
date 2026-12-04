@@ -1,7 +1,7 @@
 import { ProjectError, type Project } from '../project/schema';
 import { projectFor, startPoint, tunableVariables, variableBounds, type DesignFile, type DesignPoint, type Fidelity } from './design_file';
 import type { Evaluation, Evaluator } from './evaluate';
-import { goalMet, goalScore, metricsFromSpectrum, roundedSpectrum, type DesignGoal, type DesignMetrics } from './goal';
+import { goalScore, metFirstThenScore, metricsFromSpectrum, recordMet, roundedSpectrum, type DesignGoal, type DesignMetrics } from './goal';
 import { nelderMead } from './nelder_mead';
 import { resolveProject } from '../project/resolve';
 import {
@@ -31,6 +31,8 @@ export interface SolveRecord {
   warnings?: string[];
   /** Grid cells of the solve, when the evaluator reports them. */
   cells?: number;
+  /** A run hit analysis.stop.max_steps before its energy stop: the numbers carry truncation error. */
+  truncated?: true;
   /** The solve was stopped partway (early stop, the watcher, or the user): the numbers are from the signal so far. */
   stopped_early?: { steps: number; energyDecayDb: number; reason: string };
   /** S11 over the band, for the live view and the journal. */
@@ -339,7 +341,8 @@ export class DesignSession {
       return [];
     });
     return {
-      stop: result.reason === 'goal' ? 'aim met' : result.reason,
+      stop: result.reason !== 'goal' ? result.reason
+        : record.truncated ? 'aim met on numbers from a run cut off at analysis.stop.max_steps, so not trusted: raise max_steps' : 'aim met',
       solves: result.evaluations,
       ...this.pointView(record),
       ...(atBound.length ? { at_bound: atBound } : {}),
@@ -454,12 +457,13 @@ export class DesignSession {
    * Returns the confirm result, or null when there was nothing to do.
    */
   async closingConfirm() {
-    if (this.bestConfirmed()?.score === 0 || this.confirmSolvesLeft <= 0) return null;
+    const confirmedBest = this.bestConfirmed();
+    if ((confirmedBest && recordMet(confirmedBest)) || this.confirmSolvesLeft <= 0) return null;
     const confirmed = this.records.filter((r) => r.fidelity === 'confirm');
     const unconfirmed = this.records.filter((r) => r.fidelity === 'search' && r.metrics && !r.stopped_early && !confirmed.some((c) => this.samePoint(c.point, r.point)));
     // An aimed result first: aimed off a measured mesh offset, it scores badly on the search mesh by intent.
     const aimed = this.aimedPoint;
-    const best = (aimed && unconfirmed.find((r) => this.samePoint(r.point, aimed))) || unconfirmed.sort((a, b) => a.score - b.score)[0];
+    const best = (aimed && unconfirmed.find((r) => this.samePoint(r.point, aimed))) || unconfirmed.sort(metFirstThenScore)[0];
     if (!best) return null;
     this.current = best.point;
     return this.confirm();
@@ -474,7 +478,7 @@ export class DesignSession {
   /** The best design that met the goal on the confirm mesh, else the best confirmed, else null. */
   bestConfirmed(): SolveRecord | null {
     const confirmed = this.records.filter((r) => r.fidelity === 'confirm' && r.metrics);
-    return confirmed.sort((a, b) => a.score - b.score)[0] ?? null;
+    return confirmed.sort(metFirstThenScore)[0] ?? null;
   }
 
   private async solve(points: DesignPoint[], fidelity: Fidelity, scoreGoal: DesignGoal): Promise<SolveRecord[]> {
@@ -595,7 +599,7 @@ export class DesignSession {
       if (!record.point.enabled.includes(name)) f.variables.forEach((v) => shown.delete(v));
     }
     return {
-      met: record.metrics ? goalMet(record.metrics, this.goal) : false,
+      met: recordMet(record),
       score: round(record.score, 2),
       ...(record.metrics ? metricsView(record.metrics) : { error: record.error }),
       enabled: record.point.enabled,
@@ -614,6 +618,7 @@ function recordOf(fidelity: Fidelity, point: DesignPoint, outcome: Evaluation | 
     fidelity, point, metrics, score: goalScore(metrics, goal),
     ...(outcome.warnings.length ? { warnings: outcome.warnings } : {}),
     ...(outcome.cells !== undefined ? { cells: outcome.cells } : {}),
+    ...(outcome.rungDown || outcome.stoppedEarly ? {} : { truncated: true as const }),
     ...(outcome.stoppedEarly ? { stopped_early: outcome.stoppedEarly } : {}),
     ...(outcome.spectrum.fGHz.length ? { spectrum: roundedSpectrum(outcome.spectrum) } : {}),
   };

@@ -2,6 +2,7 @@ import { CONFORMAL_COURANT, COVERAGE_SNAP, effectiveFreeArea, type ConformalFace
 import { coaxProbe, coaxRefinements, connectorsOverlap, edgeLaunchSma, type CoaxPort } from '../engine/coax_feed';
 import { assertStableGrid, DEFAULT_GRID, timestepSec } from '../engine/config';
 import { buildCpml, DEFAULT_CPML_GRADING, type PmlFaces } from '../engine/cpml';
+import { lowDriveWarning } from '../engine/source';
 import { placeComponents, type ComponentEdge } from '../engine/lumped';
 import { fitSurfaceShape, skinDepthM, surfacePoles, type Roughness, type SurfaceShape } from '../engine/surface_impedance';
 import { cellWidth, dualWidth, gradedLines, mergeFixedLines, smallestCell, uniformLines, type MeshLines, type Refinement } from '../engine/mesh';
@@ -379,11 +380,15 @@ interface UncorrectedEdge { at: number; why: string; spacing: boolean }
  *
  * An edge that can be corrected gets its line that offset inside the copper,
  * computed for the layer's z cells, so the grid's edge acts where the edge is
- * drawn. Two things the offset leaves out, each worth up to about 0.03 cell:
+ * drawn. Two things the offset leaves out, neither measured on its own:
  * it assumes the cell just outside the line is edge_cell (gradedBoardAxis
  * keeps it within OUTSIDE_CELL_RANGE, or the edge keeps its drawn line), and it
  * solves the magnetic problem, which is the electric one only when the z
- * cells either side are equal (substrate below and air above differ). Every other edge keeps its line where it is drawn. An edge is
+ * cells either side are equal (substrate below and air above differ). The
+ * stripline self-check (npm run selfverify -- --only stripline, equal cells
+ * both sides) measures the result of the first: Z0 0.1 to 0.9 % low against
+ * Cohn's exact value at the coarsest level, converging to it (docs/self-verify.md).
+ * The second, for microstrip, is not measured yet. Every other edge keeps its line where it is drawn. An edge is
  * not corrected when:
  *  - it lies on the board outline (a ground plane's rim);
  *  - the copper is on both sides of it, on different sides along it, or under
@@ -1087,6 +1092,7 @@ function rasteriseUpTo(until: 'grid' | 'model', project: Project, options: Raste
   const boardEy = sample(0, 0.5, onBoard);
   const boardEz = sample(0, 0, onBoard);
   type EdgeMasks = { ex: Uint8Array; ey: Uint8Array };
+  let copperOnUniformMesh = false;
   const copperPlanes = new Map<number, EdgeMasks & { name: string; whole: EdgeMasks; touched: EdgeMasks; conductivity: number | null; roughness: Roughness | null; thicknessMm: number; cover: PlaneCoverage | null }>();
   for (const [name, planeK] of copperK) {
     const shapes = r.copper[name];
@@ -1104,6 +1110,10 @@ function rasteriseUpTo(until: 'grid' | 'model', project: Project, options: Raste
       ey[c] &= boardEy[c];
     }
     if (clipped > 0) warnings.push(`layer "${name}": copper outside the board outline is ignored (${clipped} edges)`);
+    // Only a graded mesh moves edge lines to where a sheet's edge acts (the edge correction above); a uniform one cannot.
+    // Conformal copper meshes an edge on a mesh line exactly as the staircase does, so it warns too (tests/conformal.test.ts,
+    // tests/project_regression.test.ts).
+    if (!r.graded && (ex.includes(1) || ey.includes(1))) copperOnUniformMesh = true;
     const layer = r.stackup.find((l) => l.name === name);
     // Edges that are copper for the checks of ports and components: `whole` wholly covered (PEC), `touched` with any copper on them.
     // The same thresholds as the edge materials (tangential): PEC from 1 - SNAP up, partly covered above SNAP.
@@ -1114,6 +1124,7 @@ function rasteriseUpTo(until: 'grid' | 'model', project: Project, options: Raste
     const touched = cover ? { ex: mask(cover.ex, isTouched), ey: mask(cover.ey, isTouched) } : { ex, ey };
     copperPlanes.set(planeK, { name, ex, ey, whole, touched, conductivity: layer?.type === 'copper' ? layer.conductivitySPerM : null, roughness: layer?.type === 'copper' ? layer.roughness : null, thicknessMm: layer?.type === 'copper' ? layer.thicknessMm : DEFAULT_COPPER_THICKNESS_MM, cover });
   }
+  if (copperOnUniformMesh) warnings.push(uniformMeshEdgeWarning(dx));
   // A solid layer's copper is every plane from its board-side face to its outer face, all with the same footprint;
   // the outer face takes the surface impedance like any copper face, and inside the solid the fields are zero.
   // solidSpans: the planes [low, high] of each solid layer, for its Ez edges (filled after the edge loop).
@@ -1374,6 +1385,8 @@ function rasteriseUpTo(until: 'grid' | 'model', project: Project, options: Raste
     // A coax probe's bore (PTFE) runs below its ground plane; inside the board only the pin is the connector's.
     coaxProbeGroundZ: r.ports.flatMap((p) => (p.kind === 'coax_probe' ? [copperZ.get(p.between[1])!] : [])),
   }));
+  const lowDrive = lowDriveWarning(project.analysis.f_min_ghz, project.analysis.f_max_ghz, project.analysis.stop.energy_decay_db);
+  if (lowDrive) warnings.push(lowDrive);
 
   // --- Ports: each a vertical Ez column at the grid node nearest (x, y), between its two copper layers.
   const portNodes = new Map<number, string>();
@@ -1592,10 +1605,18 @@ function largestCell(lines: Float64Array, lo: number, hi: number): number {
   return largest;
 }
 
+/** The copper-edge warning on a uniform mesh, which cannot move edge lines to where a sheet's edge acts. */
+export function uniformMeshEdgeWarning(cellMm: number): string {
+  const cells = sheetEdgeOffsetCells(1, 1);
+  return `mesh: uniform, so a copper edge drawn on a mesh line acts at least ${roundMicron(cells * cellMm)} mm (${cells.toFixed(2)} cell) outside it ` +
+    '(tests/edge_placement.test.ts): strips read wider (Z0 low) and patches longer (resonance low). A graded mesh (mesh.graded) moves the edge lines to where the edges act';
+}
+
 /**
  * Mesh and approximation warnings for dielectric layers: a layer meshed too
  * coarsely for the shortest wavelength inside it over the band (shortestWavelength,
- * not the vacuum wavelength), and the approximations magnetic layers run under.
+ * not the vacuum wavelength), and the approximations magnetic layers run under
+ * (tests/dispersion.test.ts).
  */
 function materialWarnings(input: MaterialWarningInput): string[] {
   const { dielectrics, mesh, zIndex, slabMuResponse, board, fMinHz, fMaxHz } = input;
@@ -1619,7 +1640,7 @@ function materialWarnings(input: MaterialWarningInput): string[] {
   const magnetic = dielectrics.filter((d) => d.responses.permeability);
   if (magnetic.length === 0) return out;
   for (const d of magnetic) {
-    // A constant μr (lossy or not) is exact in the series mean at the loss reference; only its loss drifts elsewhere, slightly.
+    // A constant μr is exact in the series mean at the loss reference; its loss drift is noted by materialResponses.
     if (d.responses.permeability!.poles.length === 0) continue;
     const [bottom, top] = [zIndex(d.z0), zIndex(d.z1)];
     const differs = (kk: number) => kk < 0 || kk >= slabMuResponse.length || slabMuResponse[kk] !== d.responses.permeability;

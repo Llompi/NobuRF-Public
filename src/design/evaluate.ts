@@ -17,6 +17,8 @@ export interface Evaluation {
   solveMs: number;
   /** Solver warnings (truncated run, mesh), passed on so nobody trusts a bad number silently. */
   warnings: string[];
+  /** Every run reached its energy stop. False when one hit max_steps first or was stopped early: its numbers carry truncation error. */
+  rungDown: boolean;
   /** Set when the solve was stopped before its energy stop: the numbers are from the signal so far. */
   stoppedEarly?: { steps: number; energyDecayDb: number; reason: string };
 }
@@ -67,7 +69,7 @@ export async function solveForMetrics(project: Project, goal: DesignGoal, useGpu
   }
   const spectrum = { fGHz: Array.from(solved.spec.fGHz), s11Db: Array.from(solved.spec.s11Db), zRe: Array.from(solved.spec.zRe), zIm: Array.from(solved.spec.zIm) };
   const { nx, ny, nz } = solved.model.grid;
-  return { metrics, spectrum, cells: nx * ny * nz, steps: solved.steps, solveMs: solved.solveMs, warnings: solved.warnings.filter((w) => !w.startsWith('solver source')) };
+  return { metrics, spectrum, cells: nx * ny * nz, steps: solved.steps, solveMs: solved.solveMs, rungDown: solved.runSummaries.every((r) => r.stoppedOnEnergy), warnings: solved.warnings.filter((w) => !w.startsWith('solver source')) };
 }
 
 export interface Evaluator {
@@ -184,7 +186,7 @@ export function createEvaluator(goal: DesignGoal, options: { useGpu: boolean; wo
       // Stopped on purpose: the newest frame is the result, and says so.
       const f = me.frame;
       return {
-        metrics: f.metrics, spectrum: lastSpectrum, steps: f.stepsDone, solveMs: performance.now() - t0,
+        metrics: f.metrics, spectrum: lastSpectrum, steps: f.stepsDone, solveMs: performance.now() - t0, rungDown: false,
         warnings: [`stopped early after ${f.stepsDone} steps (energy down ${f.energyDecayDb.toFixed(0)} dB): ${me.reason}`],
         stoppedEarly: { steps: f.stepsDone, energyDecayDb: f.energyDecayDb, reason: me.reason },
       };

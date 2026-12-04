@@ -187,9 +187,9 @@ export function isTopCopper(g: MicroGeometryDSL, x: number, y: number): boolean 
 
 /**
  * Textbook (Hammerstad / Balanis transmission-line model) TM010 resonance of a
- * rectangular patch, used only as a sanity check on the FDTD result. Expect
- * the solver to land within a few percent: the model ignores the finite ground
- * plane, the feed and the inset, and the 0.5 mm grid adds its own error.
+ * rectangular patch, used only as a sanity check on the FDTD result. The
+ * solver lands within 5 % of it on the inset demo patch (tests/physics.test.ts): the model ignores the
+ * finite ground plane, the feed and the inset, and the 0.5 mm grid adds its own error.
  */
 export function textbookPatchF0GHz(g: MicroGeometryDSL): number {
   const c = 299_792_458;

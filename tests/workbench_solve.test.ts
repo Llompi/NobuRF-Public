@@ -190,6 +190,10 @@ describe('workbench solve (CPU)', () => {
     expect(c.fResGhz!.uncertainty).toBeGreaterThan(0);
     expect(r.accuracy!.checks.map((x) => [x.name, x.passed])).toEqual([['passivity', true], ['energy_decay', true]]);
     expect(r.warnings).toEqual(expect.arrayContaining(r.accuracy!.warnings));
+    // Off skips only the finer meshes: the checks and the validated range still run on the one solve (docs/workbench.md).
+    expect(off.accuracy!.unavailable).toBe('off');
+    expect(off.accuracy!.checks.map((x) => [x.name, x.passed])).toEqual([['passivity', true], ['energy_decay', true]]);
+    expect(off.warnings.some((w) => /outside the validated range: eps_r of "core" is 4.4/.test(w))).toBe(true);
   }, 120_000);
 
   /** S21's unwrapped phase in degrees at the last frequency. */

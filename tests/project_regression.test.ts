@@ -4,7 +4,7 @@ import { applyEdit, baselineGeometry } from '../src/engine/geometry';
 import type { MicroGeometryDSL } from '../src/engine/types';
 import { voxelize, type VoxelModel } from '../src/engine/voxelize';
 import { patchProjectFromDsl } from '../src/project/from_dsl';
-import { rasterise } from '../src/project/rasterise';
+import { rasterise, uniformMeshEdgeWarning } from '../src/project/rasterise';
 import { parseProject } from '../src/project/schema';
 import { exampleJson, smallProjectJson } from './project_fixtures';
 
@@ -65,7 +65,7 @@ describe('project rasteriser reproduces voxelize() bit for bit on the demo grid 
   it.each(cases)('%s', (_name, dsl) => {
     const { model, warnings } = rasterise(patchProjectFromDsl(dsl(), GRID));
     expectSameModel(model, voxelize(dsl(), GRID));
-    expect(warnings).toEqual([]);
+    expect(warnings).toEqual([uniformMeshEdgeWarning(GRID.dxMm)]);
   });
 
   it('legacy difference: isTopCopper also cuts copper exactly on a notch edge, a project cut does not', () => {
@@ -91,7 +91,7 @@ describe('project rasteriser reproduces voxelize() bit for bit on the demo grid 
     const { model, warnings } = rasterise(parseProject(exampleJson()));
     expectSameModel(model, voxelize(baselineGeometry(), GRID));
     // The DSL feed starts at y = -10.2 mm, the project's at the port node (-10 mm): no Yee edge lies between.
-    expect(warnings).toEqual([]);
+    expect(warnings).toEqual([uniformMeshEdgeWarning(GRID.dxMm)]);
   });
 });
 
@@ -183,9 +183,29 @@ describe('project rasteriser beyond the single-substrate patch', () => {
     json.stackup[1].thickness = '1.2 mm';
     json.geometry.top.push({ id: 'overhang', op: 'add', polygon: [['4 mm', '-1 mm'], ['7 mm', '-1 mm'], ['7 mm', '1 mm'], ['4 mm', '1 mm']] });
     // The fixture's 8.9 cells per wavelength in FR-4 at 16 GHz warns too; this test is about the other two.
-    expect(rasterise(parseProject(json)).warnings.filter((w) => !/cells per wavelength/.test(w))).toEqual([
+    expect(rasterise(parseProject(json)).warnings.filter((w) => !/cells per wavelength|^mesh: uniform/.test(w))).toEqual([
       'layer "core": 1.2 mm snapped to 1 cells (1 mm)',
       'layer "top": copper outside the board outline is ignored (10 edges)',
     ]);
+  });
+
+  it('warns once that a uniform mesh leaves copper edges 0.35 cell outside where drawn, and not on a graded mesh', () => {
+    const uniform = rasterise(parseProject(smallProjectJson())).warnings.filter((w) => w.startsWith('mesh: uniform'));
+    expect(uniform).toEqual([uniformMeshEdgeWarning(1)]);
+    expect(uniform[0]).toMatch(/at least 0\.35\d mm \(0\.35 cell\)/);
+    const graded = smallProjectJson();
+    graded.mesh = { ...graded.mesh, graded: { edge_cell: '0.5 mm', dielectric_cells: 2, max_growth: 1.4 } };
+    expect(rasterise(parseProject(graded)).warnings.some((w) => w.startsWith('mesh: uniform'))).toBe(false);
+    // Conformal copper with its edges on mesh lines meshes as the staircase does (tests/conformal.test.ts), so it warns too.
+    const conformal = smallProjectJson();
+    conformal.mesh = { ...conformal.mesh, conformal: true };
+    expect(rasterise(parseProject(conformal)).warnings.some((w) => w.startsWith('mesh: uniform'))).toBe(true);
+  });
+
+  it('gives the uniform-mesh edge warning for a strip drawn from board edge to board edge', () => {
+    const json = smallProjectJson();
+    json.geometry.top = [{ id: 'strip', op: 'add', polygon: [['-5 mm', '-1 mm'], ['5 mm', '-1 mm'], ['5 mm', '1 mm'], ['-5 mm', '1 mm']] }];
+    json.ports[0].y = '0 mm';
+    expect(rasterise(parseProject(json)).warnings.filter((w) => w.startsWith('mesh: uniform'))).toEqual([uniformMeshEdgeWarning(1)]);
   });
 });

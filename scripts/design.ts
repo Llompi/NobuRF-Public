@@ -25,7 +25,7 @@ import { decideUseGpu } from './noburf';
 import { HttpChatModel, laneFor, type ChatModel } from '../src/design/llm';
 import { patchDesign } from '../src/design/patch_template';
 import { parseProject } from '../src/project/schema';
-import type { DesignGoal } from '../src/design/goal';
+import { recordMet, type DesignGoal } from '../src/design/goal';
 import { designFromRequest, parseDesignRequest, sizingNote, START_DESIGN_TOOL } from '../src/design/start_design';
 import { replayFromJournal, servedBy } from '../src/design/replay';
 import { inboxFor, runOpenClawLane, type OpenClawLaneOptions } from '../src/design/openclaw_lane';
@@ -209,7 +209,7 @@ async function run(argv: string[]): Promise<string> {
     try {
       writeFileSync(join(outDir, 'interrupted.json'), JSON.stringify({
         error: (error as Error).message,
-        best_confirmed: best ? { met: best.score === 0, score: best.score, point: best.point, metrics: best.metrics } : null,
+        best_confirmed: best ? { met: recordMet(best), score: best.score, point: best.point, metrics: best.metrics } : null,
         solves: session.records.length,
         journal: 'journal.jsonl',
       }, null, 2) + '\n');
@@ -232,7 +232,7 @@ async function run(argv: string[]): Promise<string> {
     ...(result.error ? { error: result.error } : {}),
     strategist_summary: session.finished?.summary ?? null,
     closing_confirm: closing,
-    best_confirmed: best ? { met: best.score === 0, score: best.score, point: best.point, metrics: best.metrics } : null,
+    best_confirmed: best ? { met: recordMet(best), score: best.score, point: best.point, metrics: best.metrics } : null,
     timing: {
       wall_s: round1(wallMs / 1000),
       model_s: round1(result.modelMs / 1000),
@@ -870,7 +870,7 @@ async function codesign(argv: string[]): Promise<string> {
     const search = session.records.filter((r) => r.fidelity === 'search');
     const stopped = search.filter((r) => r.stopped_early);
     // Search solves until the first one that met the goal: how quickly the steering found it.
-    const firstMet = search.findIndex((r) => r.score === 0);
+    const firstMet = search.findIndex(recordMet);
     const summary = {
       design: path,
       goal: design.goal,
@@ -879,7 +879,7 @@ async function codesign(argv: string[]): Promise<string> {
       early_stop: earlyStop,
       ended: result.ended,
       ...(result.error ? { error: result.error } : {}),
-      best_confirmed: best ? { met: best.score === 0, score: best.score, point: best.point, metrics: best.metrics } : null,
+      best_confirmed: best ? { met: recordMet(best), score: best.score, point: best.point, metrics: best.metrics } : null,
       first_search_met_at_solve: firstMet >= 0 ? firstMet + 1 : null,
       timing: { wall_s: round1(wallMs / 1000), model_s: round1(result.modelMs / 1000), rate_limit_wait_s: round1(result.retryWaitMs / 1000), solver_s: round1(evaluator.solveMs / 1000) },
       reviews: {

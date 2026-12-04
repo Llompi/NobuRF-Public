@@ -137,5 +137,17 @@ export function goalScore(m: DesignMetrics, goal: DesignGoal): number {
 
 export const goalMet = (m: DesignMetrics, goal: DesignGoal) => goalScore(m, goal) === 0;
 
+/** A solve as the design loop records it: what recordMet and metFirstThenScore read. */
+interface ScoredSolve { metrics: object | null; score: number; truncated?: true; stopped_early?: object }
+
+/**
+ * Whether a solve meets the goal: score 0 on a run that rang down. A truncated or stopped-early solve can score 0 on
+ * numbers that are partly truncation residue, so it never counts as met (tests/design_agent.test.ts).
+ */
+export const recordMet = (r: ScoredSolve) => r.metrics !== null && r.score === 0 && !r.truncated && !r.stopped_early;
+
+/** Best first: a solve that met the goal before one that did not, then by score (a truncated score 0 ties a met one). */
+export const metFirstThenScore = (a: ScoredSolve, b: ScoredSolve) => Number(recordMet(b)) - Number(recordMet(a)) || a.score - b.score;
+
 /** A spectrum small enough to journal and stream: frequencies to 0.1 MHz, S11 to 0.01 dB. */
 export const roundedSpectrum = (s: { fGHz: number[]; s11Db: number[] }) => ({ fGHz: s.fGHz.map((f) => Number(f.toFixed(4))), s11Db: s.s11Db.map((d) => Number(d.toFixed(2))) });

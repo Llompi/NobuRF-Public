@@ -615,7 +615,7 @@ function notRungDown(run: RunSummary, multiport: boolean, stop: { energy_decay_d
 export async function solveWorkbenchProject(projectText: string, choice: SolverChoice, hooks: SolveHooks, accuracy: AccuracyMode, fieldVolume = false): Promise<WorkbenchResult> {
   // A mesh check solves several meshes and shows the finest, which is not known in advance: no level records cuts.
   const baseline = await solveOnce(projectText, choice, hooks, fieldVolume && accuracy === 'off');
-  if (accuracy === 'off') return deembedResult(baseline, choice, hooks);
+  // Off still runs the checks on this one solve (passivity, reciprocity, validated range): only the finer meshes are skipped.
   const json = JSON.parse(projectText);
   const levelOf = (r: WorkbenchResult) => ({ s: r.s, cells: r.grid.nx * r.grid.ny * r.grid.nz, hMm: r.grid.boardCellMm, runs: r.runs, result: r });
   const solveLevel = async (levelJson: Record<string, any>, scale: number) => {
@@ -626,7 +626,7 @@ export async function solveWorkbenchProject(projectText: string, choice: SolverC
   // De-embedded with kits on the finest level's mesh (its project text, before the line below replaces it).
   const r = await deembedResult(finest.result, choice, hooks);
   // The finest level's numbers, under the project as the user wrote it, so staleness checks still match.
-  const fields = r.fields && fieldVolume
+  const fields = r.fields && fieldVolume && accuracy !== 'off'
     ? { ...r.fields, volumeAsked: true, volumeSkipped: 'Cuts are recorded only with Mesh check off: the check solves several meshes and keeps the finest.' }
     : r.fields;
   return { ...r, fields, projectName: baseline.projectName, projectText, accuracy: report, warnings: [...r.warnings, ...report.warnings] };

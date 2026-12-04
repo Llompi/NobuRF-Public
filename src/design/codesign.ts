@@ -1,6 +1,6 @@
 import type { CallStats, ChatMessage, ChatModel, ChatTool, ChatTurn } from './llm';
 import type { LiveFrame } from './evaluate';
-import type { DesignGoal } from './goal';
+import { metFirstThenScore, type DesignGoal } from './goal';
 import { SpendCapError } from './spend';
 import type { DesignSession, SolveRecord } from './session';
 
@@ -197,7 +197,7 @@ export function watcherContext(
   const brief = session.brief();
   const searches = session.records.filter((r) => r.fidelity === 'search');
   const shown = search?.free ?? ['patch_l'];
-  const best = searches.filter((r) => !r.stopped_early).sort((a, b) => a.score - b.score)[0];
+  const best = searches.filter((r) => !r.stopped_early).sort(metFirstThenScore)[0];
   const gap = session.meshGap();
   const variables = Object.fromEntries(Object.entries(brief.variables).map(([name, v]) => {
     const e = v as { mm: number; min_mm?: number; max_mm?: number; feature: string };

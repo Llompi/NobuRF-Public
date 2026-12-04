@@ -5,6 +5,7 @@
  * or played back from a journal (?journal=path, or a dropped journal.jsonl).
  */
 import { byId } from '../ui/dom';
+import { metFirstThenScore, recordMet } from '../design/goal';
 
 interface Spectrum { fGHz: number[]; s11Db: number[] }
 interface Metrics { f0_ghz: number; s11_at_target_db: number; s11_min_db: number; bandwidth_mhz: number; z_target_ohm?: { re: number; im: number } }
@@ -15,6 +16,7 @@ interface SolveRecord {
   metrics: Metrics | null;
   score: number;
   error?: string;
+  truncated?: true;
   stopped_early?: { steps: number; reason: string };
   spectrum?: Spectrum;
 }
@@ -53,7 +55,7 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
 
 const fmt = (x: number, digits: number) => x.toFixed(digits).replace('-', '−');
 const bestSearch = () => state.solves.filter((s) => s.record.metrics && !s.record.stopped_early).sort((a, b) => a.record.score - b.record.score)[0] ?? null;
-const bestConfirm = () => state.solves.filter((s) => s.record.fidelity === 'confirm' && s.record.metrics).sort((a, b) => a.record.score - b.record.score)[0] ?? null;
+const bestConfirm = () => state.solves.filter((s) => s.record.fidelity === 'confirm' && s.record.metrics).sort((a, b) => metFirstThenScore(a.record, b.record))[0] ?? null;
 
 // ---------- S11 chart ----------
 
@@ -157,7 +159,7 @@ function drawBest(): void {
   }
   const m = best.record.metrics;
   const confirmed = best.record.fidelity === 'confirm';
-  const met = best.record.score === 0;
+  const met = recordMet(best.record);
   const rows: Array<[string, string]> = [
     ['Status', `${confirmed ? 'Fine mesh' : 'Search mesh'}, ${met ? 'meets the goal' : 'not there yet'}`],
     ['Resonance', `${fmt(m.f0_ghz, 3)} GHz`],

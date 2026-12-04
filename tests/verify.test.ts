@@ -304,7 +304,12 @@ describe('validated envelope', () => {
     expect(at(json, 2, 3).filter((x) => !x.inside).map((x) => x.parameter)).toEqual(['substrate layers']);
     const slanted = lowEps();
     slanted.geometry.top[0].polygon = [['-2 mm', '-2 mm'], ['2 mm', '-2 mm'], ['0 mm', '2 mm']];
-    expect(at(slanted, 2, 3).filter((x) => !x.inside).map((x) => x.parameter)).toEqual(['copper edges']);
+    const edges = (json: Record<string, any>) => at(json, 2, 3).filter((x) => !x.inside);
+    expect(edges(slanted).map((x) => [x.parameter, x.value])).toEqual([['copper edges', 'some slanted or curved, staircased']]);
+    // The staircase finding names its measured cost and the switch that removes it.
+    expect(edges(slanted)[0].evidence).toMatch(/over 3 % low.*mesh\.conformal/);
+    slanted.mesh.conformal = true;
+    expect(edges(slanted).map((x) => x.value)).toEqual(['some slanted or curved, conformal']);
   });
   it('puts frequency-dependent and magnetic materials outside, and takes the wavelength inside them', () => {
     const json = lowEps();

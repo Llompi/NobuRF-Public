@@ -9,7 +9,7 @@ import { CpuFdtd, pecBoxModel } from '../src/engine/fdtd_cpu';
 import { rasterise } from '../src/project/rasterise';
 import { parseProject, ProjectError } from '../src/project/schema';
 import { lineFromColumn, measureSlab, measureSlabLine, SLAB_DEFAULT, type SlabMaterial } from '../scripts/validate/dispersive_slab';
-import { shortestWavelength } from '../src/project/materials';
+import { materialResponses, shortestWavelength } from '../src/project/materials';
 import { resolveProject } from '../src/project/resolve';
 import { dispersiveProjectJson, rect, smallProjectJson, smaEdgeLineJson, withConstantLossFr4 } from './project_fixtures';
 
@@ -441,3 +441,11 @@ describe('dispersive materials in the project file', () => {
   });
 });
 
+
+describe('constant magnetic loss', () => {
+  it('says the loss tangent a constant mu_tan_delta gives across the band, which drifts as f_ref / f', () => {
+    const band = { fMinHz: 1e9, fMaxHz: 10e9, lossReferenceHz: 5e9 };
+    const r = materialResponses({ eps_r: 4, tan_delta: 0, mu_r: 4, mu_tan_delta: 0.1 }, band);
+    expect(r.notes).toEqual([expect.stringMatching(/0\.5 at f_min to 0\.05 at f_max/)]);
+  });
+});

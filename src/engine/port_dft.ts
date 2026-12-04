@@ -99,7 +99,7 @@ export interface ScatteringResult {
    * which assumes a = 0 at every unexcited port.
    */
   method: 'full' | 'matched_loads';
-  /** Largest |a| at an unexcited port over |a| at the excited one, over all runs and frequencies: what "matched_loads" neglects. */
+  /** Largest |a| at an unexcited port over |a| at the excited one, over all runs and frequencies: what "matched_loads" neglects (bounded in tests/multiport.test.ts). */
   maxPassiveIncidentRatio: number;
 }
 

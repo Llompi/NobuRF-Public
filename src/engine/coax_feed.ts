@@ -30,7 +30,8 @@ import { dielectricEdge, idx3, materialSignature, type VoxelModel } from './voxe
  * wave), and the mode voltage is read on two cross-sections between it and
  * the flange. The TEM mode is the discrete one of the staircased cross-section,
  * from a 2D Laplace solve on the same Yee edges, so the source launches no
- * higher-order modes and the probe reads exactly the line voltage.
+ * higher-order modes and the probe reads exactly the line voltage. The
+ * staircased line's impedance against the round-coax formula: tests/coax_feed.test.ts.
  *
  * S11 comes from incident-wave subtraction: a second run on a short piece of
  * the same coax that never ends (coaxCalibrationModel) gives the incident wave
@@ -454,7 +455,7 @@ function crossSectionNodes(lines: Float64Array, axisMm: number, spec: CoaxFeedSp
  * has there: a metal (zero-curl) edge ties its two nodes to one conductor, a
  * dielectric edge is a conductance eps * dual width / length. E on each edge
  * is minus the potential difference over its length, which is the discrete
- * TEM mode of the staircased line.
+ * TEM mode of the staircased line (tests/coax_feed.test.ts).
  */
 export function temPlane(model: VoxelModel, spec: CoaxFeedSpec, w: number): TemPlane {
   const { grid, mesh, eDecay, eCurl } = model;

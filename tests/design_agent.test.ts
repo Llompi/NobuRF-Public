@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { resolveProject } from '../src/project/resolve';
 import { designAt, parseDesignFile, projectFor } from '../src/design/design_file';
-import { axialRatio, goalMet, goalScore, metricsFromSpectrum, type DesignGoal } from '../src/design/goal';
+import { axialRatio, goalMet, goalScore, metFirstThenScore, metricsFromSpectrum, recordMet, type DesignGoal } from '../src/design/goal';
 import { HttpChatModel, laneFor, retryWaitMs } from '../src/design/llm';
 import { nelderMead } from '../src/design/nelder_mead';
 import { microstripWidthMm, patchDesign, patchEstimateMm } from '../src/design/patch_template';
@@ -362,6 +362,23 @@ describe('design session and strategist loop', () => {
     expect(session.searchSolvesFree).toBe(4);
   });
 
+  it('never calls a solve that hit max_steps before ringing down "met", even when its numbers score 0', async () => {
+    const design = patchDesign({ goal: GOAL, boardWMm: 24, boardLMm: 24 });
+    const honest = surrogateEvaluator(design.goal);
+    const cutOff = { ...honest, evaluateAll: async (...args: Parameters<typeof honest.evaluateAll>) =>
+      (await honest.evaluateAll(...args)).map((r) => (r.status === 'fulfilled' ? { ...r, value: { ...r.value, rungDown: false } } : r)) };
+    for (const [evaluator, met] of [[honest, true], [cutOff, false]] as const) {
+      const session = new DesignSession(design, evaluator, { maxSearchSolves: 60, maxConfirmSolves: 1 });
+      const opt = (await session.call('optimise', { enable: ['inset'], free: ['patch_l', 'inset_d'], max_solves: 40 })) as Record<string, unknown>;
+      expect(opt.score).toBe(0);
+      expect(opt.met).toBe(met);
+      expect(opt.stop).toMatch(met ? /^aim met$/ : /cut off at analysis\.stop\.max_steps/);
+      const confirmed = (await session.call('confirm', {})) as Record<string, unknown>;
+      expect(confirmed.met).toBe(met);
+      expect(session.records.at(-1)!.truncated).toBe(met ? undefined : true);
+    }
+  });
+
   it('refuses every tool call after finish', async () => {
     const design = patchDesign({ goal: GOAL, boardWMm: 24, boardLMm: 24 });
     const session = new DesignSession(design, surrogateEvaluator(design.goal), { maxSearchSolves: 10, maxConfirmSolves: 1 });
@@ -543,5 +560,16 @@ describe('manual driver', () => {
     expect(printed.some((p) => p.startsWith('arguments are not valid JSON'))).toBe(true);
     expect(session.current.enabled).toEqual(['inset']);
     expect(result).toMatchObject({ ended: 'model_error', error: 'input closed before finish', turns: 3, costUsd: 0 });
+  });
+});
+
+describe('ranking solves', () => {
+  it('puts a met solve before a truncated one at the same score 0, then orders by score', () => {
+    const metrics = {};
+    const truncated = { metrics, score: 0, truncated: true as const };
+    const met = { metrics, score: 0 };
+    const worse = { metrics, score: 2 };
+    expect([recordMet(truncated), recordMet(met)]).toEqual([false, true]);
+    expect([truncated, worse, met].sort(metFirstThenScore)).toEqual([met, truncated, worse]);
   });
 });

@@ -26,7 +26,10 @@
  *   1994, pp. 405-413). Order 1, not the Yee scheme's formal 2, because
  *   staircased metal edges lower FDTD's order (J. Haggblad and O. Runborg,
  *   "Accuracy of staircase approximations in finite-difference methods for
- *   wave propagation", Numer. Math., 2014; an observed 1 to 1.5 is typical).
+ *   wave propagation", Numer. Math., 2014; an observed 1 to 1.5 is typical; here
+ *   0.81 staircased and 0.89 conformal on a patch, fitted in docs/conformal.md to
+ *   the four cells scripts/validate/conformal_patch.ts solves; below 1, so the
+ *   two-level band runs about 20 % narrow there and the safety factor 3 covers it).
  * - Three or more levels: the Grid Convergence Index with the procedure of
  *   I. B. Celik et al., J. Fluids Eng. 130(7), 2008, 078001 (observed order
  *   by fixed-point iteration, eqs. 3a-c, unequal ratios allowed; eq. 4
@@ -63,7 +66,7 @@ export type Behaviour = 'two-level' | 'monotone' | 'low-order' | 'high-order' | 
 export interface GciEstimate {
   /** On the finest mesh. */
   value: number;
-  /** Richardson extrapolation to zero cell size with the order used; null when the levels do not converge monotonically. */
+  /** Richardson extrapolation to zero cell size with the order used; null when the levels do not converge monotonically (tests/verify.test.ts). */
   extrapolated: number | null;
   /** The order the band uses (observed and clamped, or 1 for two levels); null when none applies. */
   order: number | null;
@@ -116,7 +119,7 @@ export const DEFAULT_MAX_REFINEMENTS = 2;
 /** Eca and Hoekstra's accepted range of observed order. */
 const MIN_ORDER = 0.8;
 const MAX_ORDER = 2;
-/** Order assumed with two levels: staircased edges, not the formal 2. */
+/** Order assumed with two levels: staircased edges, not the formal 2. A patch fits 0.81 to 0.89 (docs/conformal.md, from scripts/validate/conformal_patch.ts). */
 const TWO_LEVEL_ORDER = 1;
 const SAFETY_IN_RANGE = 1.25;
 const SAFETY_OUT_OF_RANGE = 3;

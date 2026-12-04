@@ -319,7 +319,7 @@ export interface Project {
     graded?: GradedMesh;
     /**
      * true: slanted and curved copper edges are modelled by the fraction of
-     * each cell they cover (conformal.ts) instead of a staircase. Absent: false.
+     * each cell they cover (conformal.ts) instead of a staircase (cost of each: tests/conformal.test.ts). Absent: false.
      */
     conformal?: boolean;
   };

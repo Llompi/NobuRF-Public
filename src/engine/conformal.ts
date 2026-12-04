@@ -3,7 +3,8 @@ import type { VoxelModel } from './voxelize';
 /**
  * Conformal copper sheets: a copper edge that is not parallel to a mesh line
  * (a slanted trace, a circular patch) is modelled by how much of each Yee edge
- * and face it covers, instead of a staircase of whole cells.
+ * and face it covers, instead of a staircase of whole cells. What each costs on
+ * a turned patch: tests/conformal.test.ts ('conformal accuracy').
  *
  * The method is Dey and Mittra's conformal PEC FDTD (IEEE Microwave Guided
  * Wave Lett. 7(9), 1997; Taflove and Hagness, Computational Electrodynamics,
@@ -46,7 +47,7 @@ export interface ConformalFaces {
   partialEdges: Uint32Array;
 }
 
-/** Fractions closer than this to 0 or 1 snap to it, so a copper edge on a mesh line meshes exactly as the staircase does. */
+/** Fractions closer than this to 0 or 1 snap to it, so a copper edge on a mesh line meshes exactly as the staircase does (tests/conformal.test.ts). */
 export const COVERAGE_SNAP = 1e-6;
 
 /**

@@ -183,7 +183,7 @@ export function gradedLines(intervals: FixedInterval[], options: GradingOptions,
  * `mergeMm` becomes one line: the `pinned` value it holds (a board end, which
  * must stay exact), else the middle of the `preferred` values it holds (a
  * port, which then stays on its copper when it is the only one), else the
- * middle of its first and last line. A longer chain (a staircase of close
+ * middle of its first and last line. A longer chain (a stepped outline of close
  * edges) keeps anchors: its pinned and preferred values and its first and
  * last line, where anchors closer than `mergeMm` merge by the same rule
  * (pin, else middle of preferred, else middle). Between anchors it puts
