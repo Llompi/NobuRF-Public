@@ -14,7 +14,6 @@
  * picked by the share of |E|^2 along y and z), with the wall current from the
  * wall functions' residual (tet_eigen.ts).
  */
-import { execSync } from 'node:child_process';
 import { boxMesh, cylinderMesh, sphereMesh, type CavityMesh, type Vec3 } from '../../src/fem/cavity_mesh';
 import type { ElementOrder } from '../../src/fem/basis';
 import { C0_MM_PER_S, type Eigenmode } from '../../src/fem/eigenmode';
@@ -23,19 +22,13 @@ import { tetShapeQuality } from '../../src/fem/tet_mesh';
 import { assembleTetEigen, axisShare, conductorQTet, dielectricQTet, type TetEigenSystem } from '../../src/fem/tet_eigen';
 import type { ResultFile, ResultLevel } from '../../src/verify/fem_grade';
 import type { BlindCase, FemAdapter } from './adapters';
-import { fOfLambdaGHz, ladderModes, windowedModes, type ShiftInvertProblem, type Solved } from './eigen_windows';
+import { commit, fOfLambdaGHz, ladderModes, rsOhm, sigmaOf, windowedModes, type ShiftInvertProblem, type Solved } from './eigen_windows';
 
 interface Cavity { shape: string; x_mm?: number; y_mm?: number; z_mm?: number; regions?: unknown[]; radius_mm?: number; height_mm?: number; axis?: string }
 interface Fill { eps_r?: number; tan_delta?: number }
 
-const MU0 = 4e-7 * Math.PI;
-const SIGMA_COPPER = 5.8e7;
 /** Memory each supernodal factor may take; two factors (shifted matrix, gradient Laplacian) live at once. */
 const FACTOR_MEMORY_BYTES = 5 * 1024 ** 3;
-
-function commit(): string {
-  try { return execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim(); } catch { return 'unknown'; }
-}
 
 /**
  * Mesh resolution per level: a base count times a constant ratio (1.5), per
@@ -134,13 +127,6 @@ async function runSpectrum(blind: BlindCase, order: ElementOrder, solver: string
     console.error(`[${solver}] ${blind.id} ${notes[notes.length - 1]}`);
   }
   return { solver, solver_commit: commit(), case_id: blind.id, element_order: order, levels, notes } as ResultFile;
-}
-
-const rsOhm = (fGHz: number, sigma: number) => Math.sqrt((Math.PI * fGHz * 1e9 * MU0) / sigma);
-
-function sigmaOf(walls: string): number {
-  const m = /sigma\s*([0-9.]+e?[+-]?[0-9]*)/i.exec(walls);
-  return m ? Number(m[1]) : SIGMA_COPPER;
 }
 
 /** The lowest mode with most of |E|^2 along `axis`, from the lowest few. */

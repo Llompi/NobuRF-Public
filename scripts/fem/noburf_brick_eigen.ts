@@ -19,12 +19,11 @@
  * is not collapsed. Pairs with |lambda| < 1e-5 sigma are the discrete
  * gradients, as in solveEigenmodes, and are reported as zero_eigenvalues.
  */
-import { execSync } from 'node:child_process';
 import type { MeshLines } from '../../src/shared/mesh_lines';
 import { assemble, brickOrdering, cellId, edgeMidpoint, layoutOf, uniformTensor, type Assembled, type BrickModel } from '../../src/fem/brick3d';
 import type { CVec } from '../../src/fem/sparse';
 import { C0_MM_PER_S, edgeField, gradientDeflation, type Eigenmode } from '../../src/fem/eigenmode';
-import { fOfLambdaGHz, windowedModes, type Solved } from './eigen_windows';
+import { commit, fOfLambdaGHz, rsOhm, sigmaOf, windowedModes, type Solved } from './eigen_windows';
 import { conductorQ, dielectricQ } from '../../src/fem/losses';
 import type { ResultFile, ResultLevel } from '../../src/verify/fem_grade';
 import type { BlindCase, FemAdapter } from './adapters';
@@ -55,12 +54,6 @@ interface Domain {
 }
 
 const SOLVER = 'noburf-brick-eigen';
-const MU0 = 4e-7 * Math.PI;
-const SIGMA_COPPER = 5.8e7;
-
-function commit(): string {
-  try { return execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim(); } catch { return 'unknown'; }
-}
 
 const epsOf = (f: { eps_r?: number; tan_delta?: number }): [number, number] => {
   const e = f.eps_r ?? 1;
@@ -261,13 +254,6 @@ function axisShare(model: BrickModel, mode: Eigenmode, axis: number): number {
     if (e >= range[axis][0] && e < range[axis][1]) on += w;
   }
   return on / all;
-}
-
-const rsOhm = (fGHz: number, sigma: number) => Math.sqrt((Math.PI * fGHz * 1e9 * MU0) / sigma);
-
-function sigmaOf(walls: string): number {
-  const m = /sigma\s*([0-9.]+e?[+-]?[0-9]*)/i.exec(walls);
-  return m ? Number(m[1]) : SIGMA_COPPER;
 }
 
 /** The lowest mode with its field along `axis` (most of it), from the lowest few. */

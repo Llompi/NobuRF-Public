@@ -1,6 +1,7 @@
 /**
  * The lowest modes of K x = lambda M x from shift-invert windows, shared by
- * the eigen adapters (brick and tet).
+ * the eigen adapters (brick and tet), plus the small helpers both share
+ * (solver commit, wall conductivity and surface resistance).
  *
  * Each window is a shift-invert Arnoldi solve (eigsNearShift) with gradient
  * deflation. A window is trusted strictly inside the circle around its shift
@@ -19,6 +20,7 @@
  *     from its subspace size, so it converges in few restarts where one
  *     window of many clustered modes may not.
  */
+import { execSync } from 'node:child_process';
 import { eigsNearShift, type EigenOptions, type EigenPair } from '../../src/fem/eigen';
 import { C0_MM_PER_S, frequencyOfLambda, lambdaOfHz, type Eigenmode } from '../../src/fem/eigenmode';
 import { SingularMatrixError, type Csc, type CVec } from '../../src/fem/sparse';
@@ -148,4 +150,21 @@ export function ladderModes(problem: ShiftInvertProblem, want: number, fLowGHz: 
     if (!(next > set.sigma)) throw new Error(`ladder does not advance from ${fOfLambdaGHz(set.sigma).toPrecision(5)} GHz`);
     sigma = next;
   }
+}
+
+const MU0 = 4e-7 * Math.PI;
+const SIGMA_COPPER = 5.8e7;
+
+/** The commit the adapters report as solver_commit, or 'unknown' outside a git checkout. */
+export function commit(): string {
+  try { return execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim(); } catch { return 'unknown'; }
+}
+
+/** Surface resistance of a good conductor, ohms per square. */
+export const rsOhm = (fGHz: number, sigma: number) => Math.sqrt((Math.PI * fGHz * 1e9 * MU0) / sigma);
+
+/** Wall conductivity from a case's walls text ("copper sigma 5.8e7 S/m"); copper when it names none. */
+export function sigmaOf(walls: string): number {
+  const m = /sigma\s*([0-9.]+e?[+-]?[0-9]*)/i.exec(walls);
+  return m ? Number(m[1]) : SIGMA_COPPER;
 }
