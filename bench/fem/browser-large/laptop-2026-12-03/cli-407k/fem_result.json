@@ -1,0 +1,54 @@
+{
+  "solver": "fem-driven",
+  "element_order": 2,
+  "threads": 8,
+  "factor_device": "GPU nvidia turing nvidia-geforce-gtx-1660-ti-with-max-q-design D3D12 driver version 32.0.15.9649 (float32 + GMRES), factor stored in float32, out of core with 0.75 GiB in memory",
+  "project": "patch-5g8",
+  "seconds": 5672.2540477,
+  "converged": false,
+  "passes": [
+    {
+      "pass": 0,
+      "unknowns": 243730,
+      "tets": 39730,
+      "delta_s": null,
+      "seconds": 103.5155422
+    },
+    {
+      "pass": 1,
+      "unknowns": 407324,
+      "tets": 65824,
+      "delta_s": 0.059113481751345794,
+      "seconds": 239.37373950000003
+    }
+  ],
+  "sweep": {
+    "solves": 12,
+    "solved_ghz": [
+      4.5,
+      4.825,
+      4.875,
+      5.075,
+      5.25,
+      5.975,
+      6,
+      6.15,
+      6.175,
+      6.75,
+      7.325,
+      7.5
+    ],
+    "last_change": 0.0007686163535170668,
+    "converged": true
+  },
+  "mesh": {
+    "nodes": 11656,
+    "tets": 65824,
+    "unknowns": 407324,
+    "minDihedralDeg": 5.708477001713983
+  },
+  "ports": [
+    "feed"
+  ],
+  "notes": []
+}

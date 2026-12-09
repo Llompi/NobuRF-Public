@@ -1,0 +1,166 @@
+{
+ "frozen_at": "2026-12-03",
+ "purpose": "Held-out set for the smarter-FEM experiments (stream E). No experiment, option or threshold may be chosen by looking at results on these cases. Rules are in ../../../docs/research/fem-smart/PREREGISTRATION.md, written before any run.",
+ "status_at_freeze": "No driven FEM (noburf fem) result exists for any of these cases on any branch. FDTD results exist and are public; they are not used to choose anything here.",
+ "cases": [
+  {
+   "id": "chang1986-57x38",
+   "project": "examples/benchmarks/graded/chang1986-57x38.json",
+   "sha256": "da211e6f5c19dd5273a7bf28b1d6a1f7f194107dc2516e3e155e807fcc34a063",
+   "reference": {
+    "quantity": "f_r = lowest Re(Z_in) maximum in band (Chang 1986 sec. III-B)",
+    "value_mhz": 2310,
+    "kind": "measured",
+    "source": "Chang, Long, Richards, IEEE T-AP 34(6) 1986, Table I"
+   }
+  },
+  {
+   "id": "chang1986-45.5x30.5",
+   "project": "examples/benchmarks/graded/chang1986-45.5x30.5.json",
+   "sha256": "0d11cec710c3eb1e97da6c7c8354c62dc86db6f6d504544bf0f7ec32f3dbbb98",
+   "reference": {
+    "quantity": "f_r = lowest Re(Z_in) maximum in band (Chang 1986 sec. III-B)",
+    "value_mhz": 2890,
+    "kind": "measured",
+    "source": "Chang, Long, Richards, IEEE T-AP 34(6) 1986, Table I"
+   }
+  },
+  {
+   "id": "chang1986-29.5x19.5",
+   "project": "examples/benchmarks/graded/chang1986-29.5x19.5.json",
+   "sha256": "194c4e2e502b92faa92a836472703b35f644ce766ea18b3db1096dfaa0958193",
+   "reference": {
+    "quantity": "f_r = lowest Re(Z_in) maximum in band (Chang 1986 sec. III-B)",
+    "value_mhz": 4240,
+    "kind": "measured",
+    "source": "Chang, Long, Richards, IEEE T-AP 34(6) 1986, Table I"
+   }
+  },
+  {
+   "id": "chang1986-19.5x13",
+   "project": "examples/benchmarks/graded/chang1986-19.5x13.json",
+   "sha256": "8aa7a3c4c3c9b4c32cd5ecd040c8c8ec913751f1a4fd604179c2685686b07dbf",
+   "reference": {
+    "quantity": "f_r = lowest Re(Z_in) maximum in band (Chang 1986 sec. III-B)",
+    "value_mhz": 5840,
+    "kind": "measured",
+    "source": "Chang, Long, Richards, IEEE T-AP 34(6) 1986, Table I"
+   }
+  },
+  {
+   "id": "chang1986-17x11",
+   "project": "examples/benchmarks/graded/chang1986-17x11.json",
+   "sha256": "b4f4abdd629e89780dd95b3f8eaec33e23730d166df37a20a3b63daec324c394",
+   "reference": {
+    "quantity": "f_r = lowest Re(Z_in) maximum in band (Chang 1986 sec. III-B)",
+    "value_mhz": 6800,
+    "kind": "measured",
+    "source": "Chang, Long, Richards, IEEE T-AP 34(6) 1986, Table I"
+   }
+  },
+  {
+   "id": "chang1986-14x9",
+   "project": "examples/benchmarks/graded/chang1986-14x9.json",
+   "sha256": "97082ee7ddcc75d121d9b042e49d5c29b7a5924773377c325d280e0717c6815b",
+   "reference": {
+    "quantity": "f_r = lowest Re(Z_in) maximum in band (Chang 1986 sec. III-B)",
+    "value_mhz": 7700,
+    "kind": "measured",
+    "source": "Chang, Long, Richards, IEEE T-AP 34(6) 1986, Table I"
+   }
+  },
+  {
+   "id": "chang1986-12x8",
+   "project": "examples/benchmarks/graded/chang1986-12x8.json",
+   "sha256": "bec2428478f83d16055f6c03894e40454406b342017f3ccaaed15c67a0593f78",
+   "reference": {
+    "quantity": "f_r = lowest Re(Z_in) maximum in band (Chang 1986 sec. III-B)",
+    "value_mhz": 8270,
+    "kind": "measured",
+    "source": "Chang, Long, Richards, IEEE T-AP 34(6) 1986, Table I"
+   }
+  },
+  {
+   "id": "chang1986-10.5x7",
+   "project": "examples/benchmarks/graded/chang1986-10.5x7.json",
+   "sha256": "e6f3003e9241e9081e3822a302d13dd320c2a0465657d6a08f7ef2c565e9f98d",
+   "reference": {
+    "quantity": "f_r = lowest Re(Z_in) maximum in band (Chang 1986 sec. III-B)",
+    "value_mhz": 9140,
+    "kind": "measured",
+    "source": "Chang, Long, Richards, IEEE T-AP 34(6) 1986, Table I"
+   }
+  },
+  {
+   "id": "chang1986-9x6",
+   "project": "examples/benchmarks/graded/chang1986-9x6.json",
+   "sha256": "a3734f62f49603a4b1a12c9075d95c6640767fec3122a5db37312fdba6425f48",
+   "reference": {
+    "quantity": "f_r = lowest Re(Z_in) maximum in band (Chang 1986 sec. III-B)",
+    "value_mhz": 10250,
+    "kind": "measured",
+    "source": "Chang, Long, Richards, IEEE T-AP 34(6) 1986, Table I"
+   }
+  },
+  {
+   "id": "chang1986-17x11-h1.524",
+   "project": "examples/benchmarks/graded/chang1986-17x11-h1.524.json",
+   "sha256": "c9eb26948f6c9c3452d981247897bc762fa24a69a653b346c389ebab4feeaccf",
+   "reference": {
+    "quantity": "f_r = lowest Re(Z_in) maximum in band (Chang 1986 sec. III-B)",
+    "value_mhz": 7870,
+    "kind": "measured",
+    "source": "Chang, Long, Richards, IEEE T-AP 34(6) 1986, Table I"
+   }
+  },
+  {
+   "id": "chang1986-17x11-h9.525",
+   "project": "examples/benchmarks/graded/chang1986-17x11-h9.525.json",
+   "sha256": "a9e849db2b80f1ed3cd62a74f1924b1aeac0d6601ecfc3034d02b8b88e292b60",
+   "reference": {
+    "quantity": "f_r = lowest Re(Z_in) maximum in band (Chang 1986 sec. III-B)",
+    "value_mhz": 4730,
+    "kind": "measured",
+    "source": "Chang, Long, Richards, IEEE T-AP 34(6) 1986, Table I"
+   }
+  },
+  {
+   "id": "sheen1990-patch",
+   "project": "examples/benchmarks/graded/sheen1990-patch.json",
+   "sha256": "61c7a90b0a3e51243d9230b4b5994fc5b8fbd20e46b2afb13f11f94f25c7fe0c",
+   "reference": {
+    "quantity": "resonance (S11 minimum) 7.5 GHz, text",
+    "kind": "measured",
+    "source": "Sheen, Ali, Abouzahra, Kong, IEEE T-MTT 38(7) 1990; values as in scripts/validate/benchmarks.ts"
+   }
+  },
+  {
+   "id": "sheen1990-lowpass-filter",
+   "project": "examples/benchmarks/graded/sheen1990-lowpass-filter.json",
+   "sha256": "c509ee5b3187c02e5195f3965cb8dc799f6bc06b5f9623a8dfcf0e8c97dbd2e7",
+   "reference": {
+    "quantity": "S21 -3 dB at 5.45 GHz, -10 dB at 5.98 GHz; S11 dips 5.0 and 10.8 GHz (Figs. 9, 10)",
+    "kind": "measured",
+    "source": "Sheen, Ali, Abouzahra, Kong, IEEE T-MTT 38(7) 1990; values as in scripts/validate/benchmarks.ts"
+   }
+  },
+  {
+   "id": "sheen1990-branch-line-coupler",
+   "project": "examples/benchmarks/graded/sheen1990-branch-line-coupler.json",
+   "sha256": "a7785c7d29b95e0fa2f38377c23c61dcfa9fb75a7c5c97835e398ed8e66e170c",
+   "reference": {
+    "quantity": "operating point (S31 = S41, S11 and S21 nulls) 6.5 GHz, text",
+    "kind": "measured",
+    "source": "Sheen, Ali, Abouzahra, Kong, IEEE T-MTT 38(7) 1990; values as in scripts/validate/benchmarks.ts"
+   }
+  }
+ ],
+ "development_set": {
+  "note": "Cases the experiments may be developed and debugged on.",
+  "cases": [
+   "validation/fem references D01-wr90-straight, D02-wr90-dielectric-slab, D02b-wr90-lossy-slab, D03-coax-bead (frozen 16164f8 + amendments)",
+   "examples/patch-5g8-graded.json (edge-fed patch, the subject of every driven FEM adaptive run since Nov 30, compared with openEMS) and its port/band variants such as scripts/colab/patch-peak.json",
+   "validation/projects/patch_*_graded_*.json (openEMS comparison projects; FDTD results exist)"
+  ]
+ }
+}

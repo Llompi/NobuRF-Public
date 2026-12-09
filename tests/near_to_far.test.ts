@@ -4,7 +4,7 @@ import { shortDipoleModel } from '../src/engine/dipole_model';
 import { apertureFarField } from '../src/engine/far_field';
 import { CpuFdtd, type StepRecorder } from '../src/engine/fdtd_cpu';
 import { HuygensDftRecorder, huygensBoxInsidePml, huygensSurface } from '../src/engine/huygens_box';
-import { gradedLines } from '../src/engine/mesh';
+import { gradedLines } from '../src/shared/mesh_lines';
 import { nearToFarField, type FarFieldResult } from '../src/engine/near_to_far';
 import { portSpectrum } from '../src/engine/port_dft';
 import type { ExcitationConfig, GridConfig } from '../src/engine/types';

@@ -1,5 +1,5 @@
 import { CONFORMAL_SOLID_COURANT, COVERAGE_SNAP } from '../engine/conformal';
-import type { MeshLines } from '../engine/mesh';
+import type { MeshLines } from '../shared/mesh_lines';
 import { rimBetaRange, rimGrowCells, rimTieScale, type SheetRimTable } from '../engine/sheet_rim';
 import RIM_TABLE from '../engine/sheet_rim_table.json';
 import { GHOST, packRows, type ThinSheetUpdate } from '../engine/thin_sheets';

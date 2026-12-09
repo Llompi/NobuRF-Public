@@ -1,0 +1,40 @@
+{
+ "solver": "noburf-fem-modes2d",
+ "solver_commit": "d54d7dd",
+ "case_id": "M07-wr90-lossy-fill",
+ "element_order": 1,
+ "levels": [
+  {
+   "h_mm": 0.508,
+   "dofs": 3471,
+   "is_default": true,
+   "values": {
+    "beta_TE10_rad_per_mm": 0.30588555339189194,
+    "alpha_d_TE10_Np_per_m": 0.1838100843134457,
+    "alpha_c_TE10_Np_per_m": 0.013743642004168785
+   }
+  },
+  {
+   "h_mm": 0.254,
+   "dofs": 14141,
+   "is_default": false,
+   "values": {
+    "beta_TE10_rad_per_mm": 0.30588241849473496,
+    "alpha_d_TE10_Np_per_m": 0.18381196812145614,
+    "alpha_c_TE10_Np_per_m": 0.013741659723333374
+   }
+  },
+  {
+   "h_mm": 0.127,
+   "dofs": 57081,
+   "is_default": false,
+   "values": {
+    "beta_TE10_rad_per_mm": 0.30588163480521613,
+    "alpha_d_TE10_Np_per_m": 0.1838124390326923,
+    "alpha_c_TE10_Np_per_m": 0.013741163960932761
+   }
+  }
+ ],
+ "method": "alpha_c from the solver's wall-loss perturbation, sigma 58000000 S/m",
+ "wall_ms": 7752
+}

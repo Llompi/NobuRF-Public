@@ -3,7 +3,7 @@ import { CONFORMAL_COURANT, CONFORMAL_SOLID_COURANT, effectiveFreeArea } from '.
 import { DEFAULT_GRID } from '../src/engine/config';
 import { buildCpml, uniformFaces } from '../src/engine/cpml';
 import { CpuFdtd, vacuumModel } from '../src/engine/fdtd_cpu';
-import { uniformLines, type MeshLines } from '../src/engine/mesh';
+import { uniformLines, type MeshLines } from '../src/shared/mesh_lines';
 import type { VoxelModel } from '../src/engine/voxelize';
 import {
   addConformalSolids, assertClosedMesh, boxMesh, joinMeshes, segmentsForSag, solidCoverage, sphereMesh, tubeMesh, type TriangleMesh,

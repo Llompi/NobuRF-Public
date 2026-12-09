@@ -11,7 +11,7 @@ import { DEFAULT_EXCITATION, DEFAULT_GRID, timestepSec } from '../../src/engine/
 import { addCoaxFeed, coaxCalibrationModel, runCoaxFeed, solvePorts, type CoaxFeed } from '../../src/engine/coax_feed';
 import { shortDipoleModel } from '../../src/engine/dipole_model';
 import { HuygensDftRecorder, huygensBoxInsidePml, huygensSurface } from '../../src/engine/huygens_box';
-import { gradedLines } from '../../src/engine/mesh';
+import { gradedLines } from '../../src/shared/mesh_lines';
 import { PlaneDftRecorder } from '../../src/engine/plane_dft';
 import { VolumeDftRecorder } from '../../src/engine/volume_dft';
 import { nearToFarField } from '../../src/engine/near_to_far';

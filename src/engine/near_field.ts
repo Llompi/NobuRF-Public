@@ -1,5 +1,5 @@
 import { C0, ETA0 } from './config';
-import { cellWidth, type MeshLines } from './mesh';
+import { cellWidth, type MeshLines } from '../shared/mesh_lines';
 import type { HuygensSurface } from './huygens_box';
 import { equivalentCurrents, sourcePhasor, type Complex } from './near_to_far';
 import { planeDftIndex, type PlaneDftComponent, type PlaneDftLayout } from './plane_dft';

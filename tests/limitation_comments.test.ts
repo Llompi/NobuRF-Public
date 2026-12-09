@@ -23,6 +23,11 @@ const OPEN_GAPS: [string, string, string][] = [
   ['src/project/rasterise.ts', 'The second, for microstrip, is not measured yet', 'a microstrip Z0 / eps_eff check against a 2D field solve with unequal z cells either side of the strip'],
   ['src/design/patch_template.ts', 'it ignores the feed line and the finite ground', 'the patch template solved at its own inset, S11 at f0 against the -10 dB the template aims for'],
   ['src/verify/envelope.ts', 'the loss itself is unverified against measurement', 'a lossy board measured for S11 depth or Q (or an openEMS lossy patch) against the same project, then a loss row in the envelope'],
+  ['src/fem/brick3d.ts', 'which a coordinate split of edge midpoints only approximates', 'the factor fill of brickOrdering against separatorNestedDissection on one brick model'],
+  ['src/fem/from_project.ts', 'Conformal copper is meshed as a', 'a conformal patch solved by noburf eigen against the conformal FDTD resonance of the same project'],
+  ['src/fem/line_section.ts', 'constant per triangle for first-order edge elements', 'alpha_c of a thick stripline against a closed form (Wheeler incremental inductance) at two refinements'],
+  ['src/fem/project_driven.ts', 'edge elements need about ten edges per wavelength to start', 'pass-0 delta S on D01 and the patch against edges per wavelength, 6 to 14'],
+  ['src/node/eigen_command.ts', 'staircased copper and sheet edges converge at order 1', 'noburf eigen --mesh-check 3 on a patch and a via cavity, reporting the observed order'],
   ['src/ui/format.ts', 'dip depth is not converged at 3000 steps', 'the demo patch solved at 3000 steps and to its energy stop, comparing dip depth (docs/validation.md, Step budget, measured it once: -16.5 against -19.4 dB)'],
 ];
 

@@ -1,0 +1,28 @@
+    0.7 s  factor on GPU nvidia turing (float32 + GMRES), factor stored in float32, out of core with 0.75 GiB in memory, in a browser tab
+    2.6 s  pass 0: solving 243730 unknowns, 39730 tets (mesh 2.0 s)
+   98.1 s  factor: 1.34 GiB written to disk, 0.82 GiB read back
+  116.8 s  pass 0: 243730 unknowns, 39730 tets, 116.1 s
+  124.4 s  pass 1: solving 407324 unknowns, 65824 tets (mesh 3.0 s)
+  326.0 s  factor: 2.62 GiB written to disk, 5.41 GiB read back
+  376.0 s  pass 1: 407324 unknowns, 65824 tets, delta S 0.0591, 254.6 s
+  387.0 s  pass 2: solving 595492 unknowns, 95896 tets (mesh 4.4 s)
+  778.6 s  factor: 4.57 GiB written to disk, 12.02 GiB read back
+  893.0 s  pass 2: 595492 unknowns, 95896 tets, delta S 0.0898, 510.5 s
+  910.8 s  pass 3: 847432 unknowns would exceed the limit of 650000; stopping refinement
+ 1323.7 s  factor: 4.57 GiB written to disk, 12.02 GiB read back
+ 1417.1 s  sweep: 4.5000 GHz, factorized, 506.3 s
+ 2073.6 s  sweep: 5.2500 GHz, reused factorization, 656.4 s
+ 2073.6 s  sweep: 6.0000 GHz, from the last adaptive pass, 0.0 s
+ 2675.8 s  factor: 4.57 GiB written to disk, 12.02 GiB read back
+ 2775.5 s  sweep: 6.7500 GHz, factorized, 701.9 s
+ 3339.4 s  sweep: 7.5000 GHz, reused factorization, 563.9 s
+ 3866.5 s  factor: 4.57 GiB written to disk, 12.02 GiB read back
+ 3958.2 s  sweep: 4.8750 GHz, factorized, 618.8 s
+ 5035.4 s  sweep: 6.1500 GHz, reused factorization, 1077.2 s
+ 5212.2 s  sweep: 4.8250 GHz, reused factorization, 176.8 s
+ 6073.3 s  sweep: 5.9750 GHz, reused factorization, 861.1 s
+ 6368.9 s  sweep: 5.0750 GHz, reused factorization, 295.6 s
+ 7408.2 s  sweep: 6.1750 GHz, reused factorization, 1039.3 s
+ 7940.5 s  factor: 4.57 GiB written to disk, 12.02 GiB read back
+ 8042.2 s  sweep: 7.3500 GHz, factorized, 634.0 s
+ 8042.5 s  last factor, factorization and solves: 44.68 GiB read from disk

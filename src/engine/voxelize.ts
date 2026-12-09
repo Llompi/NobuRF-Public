@@ -2,7 +2,7 @@ import { ETA0, timestepSec } from './config';
 import { buildCpml, gridMesh, type Cpml } from './cpml';
 import type { ModelDispersion } from './dispersion';
 import type { SurfaceShape } from './surface_impedance';
-import { cellWidth, dualWidth, type MeshLines } from './mesh';
+import { cellWidth, dualWidth, type MeshLines } from '../shared/mesh_lines';
 import { isTopCopper } from './geometry';
 import type { ConformalFaces } from './conformal';
 import type { ThinSheetUpdate } from './thin_sheets';

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  constantResponse, djordjevicSarkarExact, djordjevicSarkarResponse, relativeValue, tableResponse, type DjordjevicSarkar, type PermittivityPoint,
-} from '../src/engine/dispersion';
+import { djordjevicSarkarExact, djordjevicSarkarResponse, tableResponse, type DjordjevicSarkar, type PermittivityPoint } from '../src/engine/dispersion';
+import { constantResponse, relativeValue } from '../src/shared/medium_response';
 import { TABLE_FIT_NOTE } from '../src/project/materials';
 import { rasterise } from '../src/project/rasterise';
 import { parseProject, ProjectError } from '../src/project/schema';

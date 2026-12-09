@@ -2,7 +2,33 @@ import { defineConfig } from 'vite';
 
 const BRIDGE = `http://localhost:${process.env.BRIDGE_PORT ?? 8787}`;
 
+/**
+ * Cross-origin isolation (COOP + COEP credentialless), so the workbench's FEM
+ * solve and the large FEM page can share memory with their workers
+ * (SharedArrayBuffer), as site/_headers does for /app/ in production. The
+ * other pages are left out: they talk to the local bridge and need nothing
+ * shared. Dev and preview servers only.
+ */
+const isolateFemPage = {
+  name: 'isolate-fem-page',
+  // Block bodies: Vite calls a function these hooks return as a later hook.
+  configureServer(server: { middlewares: { use(handler: Middleware): void } }) { server.middlewares.use(isolate); },
+  configurePreviewServer(server: { middlewares: { use(handler: Middleware): void } }) { server.middlewares.use(isolate); },
+};
+type Middleware = (request: { url?: string }, response: { setHeader(name: string, value: string): void }, next: () => void) => void;
+function isolate(...[request, response, next]: Parameters<Middleware>): void {
+  const path = (request.url ?? '/').split('?')[0];
+  const otherPage = path === '/' || (path.endsWith('.html') && path !== '/fem-large.html' && path !== '/workbench.html');
+  if (!otherPage) {
+    response.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    // As site/_headers sends for /app/: the workbench loads Google Fonts, which send no CORP header.
+    response.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
+  }
+  next();
+}
+
 export default defineConfig({
+  plugins: [isolateFemPage],
   server: {
     port: 5173,
     // The browser talks to the bridge through Vite, so the page works from a
@@ -17,7 +43,7 @@ export default defineConfig({
     target: 'es2022',
     // MIT and BSD require keeping the notices of bundled libraries (three.js); Vite writes them here.
     license: { fileName: 'third-party-licenses.md' },
-    rollupOptions: { input: { main: 'index.html', race: 'race.html', selftest: 'selftest.html', workbench: 'workbench.html', codesign: 'codesign.html' } },
+    rollupOptions: { input: { main: 'index.html', race: 'race.html', selftest: 'selftest.html', workbench: 'workbench.html', codesign: 'codesign.html', femLarge: 'fem-large.html' } },
   },
   test: {
     include: ['tests/**/*.test.ts'],

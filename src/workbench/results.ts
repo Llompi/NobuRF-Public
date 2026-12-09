@@ -96,6 +96,25 @@ function runFacts(r: WorkbenchResult): Array<[string, string]> {
   ];
 }
 
+/** A FEM solve's facts: the method, its final mesh, whether S settled between the last two meshes, and the physics checks. */
+export function femFacts(fem: NonNullable<WorkbenchResult['fem']>, solveMs: number): Array<[string, string]> {
+  const checkText = (c: { fGHz: number; deltaS: number | null }) => `${c.deltaS === null ? 'solved on one mesh only' : `ΔS ${c.deltaS.toFixed(3)}`} at ${ghz(c.fGHz)}`;
+  const passes = fem.passes.map((p) => `${(p.unknowns / 1000).toFixed(0)}k`).join(' → ');
+  const failed = fem.physics.filter((x) => !x.passed);
+  return [
+    ['Solver', `driven FEM, ${fem.order === 2 ? 'second' : 'first'}-order tetrahedral edge elements, factor on ${fem.factorDevice}`],
+    ['Mesh', `${fem.tets.toLocaleString('en-US')} tetrahedra, ${fem.unknowns.toLocaleString('en-US')} unknowns`],
+    ['Adaptive passes', `${fem.passes.length}: ${passes} unknowns`],
+    ['Mesh convergence', fem.passes.length === 1 && !fem.converged
+      ? `Not checked: refinement stopped after the first mesh, so S was never compared with a finer one (target ΔS under ${fem.deltaS})`
+      : `${fem.converged ? 'Settled' : 'Still moving'}: ${fem.checks.map(checkText).join(', ')} (target ΔS under ${fem.deltaS})`],
+    ['Sweep', `${fem.sweepSolves} frequencies solved, the rest interpolated${fem.sweepConverged ? '' : '; the fit did not settle, so values between solved frequencies are uncertain'}`],
+    ['Physics checks', failed.length ? `failed: ${failed.map((x) => x.detail).join('; ')}` : fem.physics.map((x) => ({ passivity: 'passive', reciprocity: 'reciprocal', energy_decay: 'rang down' })[x.name]).join(', ')],
+    ...fem.notes.map((note): [string, string] => ['Model note', note[0].toUpperCase() + note.slice(1)]),
+    ['Solve time', fmtDuration(solveMs)],
+  ];
+}
+
 /** The self-check in a few lines: error bar, convergence, physics checks, validated range. */
 export function accuracyFacts(r: WorkbenchResult): Array<[string, string]> {
   const a = r.accuracy;
@@ -173,7 +192,7 @@ export class ResultViews {
       rules: [{ y: MATCH_LEVEL_DB, label: '−10 dB' }],
       markers: markerGHz === null ? [] : [{ x: markerGHz, label: `${markerGHz} GHz` }],
     });
-    this.el.sFacts.innerHTML = facts([...this.sFactRows(r), ...accuracyFacts(r), ...runFacts(r)]);
+    this.el.sFacts.innerHTML = facts([...this.sFactRows(r), ...(r.fem ? femFacts(r.fem, r.solveMs) : [...accuracyFacts(r), ...runFacts(r)])]);
 
     const zTraces: Trace[] = r.runs.flatMap((run, n) => [
       { name: `Re Z${r.runs.length > 1 ? ` ${run.portId}` : ''}`, color: TRACE_COLORS[(2 * n) % TRACE_COLORS.length], x: run.spectrum.fGHz, y: run.spectrum.zRe },
@@ -183,7 +202,9 @@ export class ResultViews {
       markers: markerGHz === null ? [] : [{ x: markerGHz, label: `${markerGHz} GHz` }] });
     this.el.zFacts.innerHTML = facts([...this.zFactRows(r), ['Seen from', r.deembedding
       ? 'the end of the de-embedded feed line'
-      : 'the port, through the whole feed line. To see the antenna itself, set "De-embed feed" on the port and solve again']]);
+      : r.fem
+        ? 'the port, through the whole feed line. De-embedding runs with FDTD only'
+        : 'the port, through the whole feed line. To see the antenna itself, set "De-embed feed" on the port and solve again']]);
     this.drawSmith();
     this.renderFarField();
   }

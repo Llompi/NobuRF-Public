@@ -1,0 +1,27 @@
+
+ooc-595k-v3: 238 samples, mean read 215 MB/s, mean GPU 21 %, min free RAM Infinity MB
+     3-91     read    7 MB/s gpu  28 % (3)  until: factor: 1.34 GiB written to disk, 0.82 GiB read back
+    91-112    read  205 MB/s gpu  21 % (1)  until: pass 0: 243730 unknowns, 39730 tets, 110.9 s
+   119-321    read   64 MB/s gpu  28 % (7)  until: factor: 2.62 GiB written to disk, 5.41 GiB read back
+   321-365    read  412 MB/s gpu  19 % (2)  until: pass 1: 407324 unknowns, 65824 tets, delta S 0.0591, 249.8 s
+   378-714    read   54 MB/s gpu  25 % (12)  until: factor: 4.57 GiB written to disk, 12.02 GiB read back
+   714-814    read  314 MB/s gpu  16 % (3)  until: pass 2: 595492 unknowns, 95896 tets, delta S 0.0898, 440.1 s
+   814-832    read   11 MB/s gpu  16 % (1)  until: pass 3: 847432 unknowns would exceed the limit of 650000; stopping ref
+   832-1202   read   37 MB/s gpu  26 % (12)  until: factor: 4.57 GiB written to disk, 12.02 GiB read back
+  1202-1299   read  315 MB/s gpu  17 % (4)  until: sweep: 4.5000 GHz, factorized, 467.2 s
+  1299-1944   read  348 MB/s gpu  18 % (22)  until: sweep: 5.2500 GHz, reused factorization, 645.2 s
+  1944-2440   read  145 MB/s gpu  23 % (17)  until: factor: 4.57 GiB written to disk, 12.02 GiB read back
+  2440-2531   read  298 MB/s gpu  18 % (3)  until: sweep: 6.7500 GHz, factorized, 587.1 s
+  2531-3076   read  354 MB/s gpu  19 % (18)  until: sweep: 7.5000 GHz, reused factorization, 544.5 s
+  3076-3520   read  126 MB/s gpu  24 % (16)  until: factor: 4.57 GiB written to disk, 12.02 GiB read back
+  3520-3614   read  282 MB/s gpu  18 % (3)  until: sweep: 4.8750 GHz, factorized, 538.1 s
+  3614-4117   read  155 MB/s gpu  23 % (17)  until: factor: 4.57 GiB written to disk, 12.02 GiB read back
+  4117-4214   read  397 MB/s gpu  17 % (3)  until: sweep: 6.1500 GHz, factorized, 599.8 s
+  4214-4675   read  118 MB/s gpu  23 % (16)  until: factor: 4.57 GiB written to disk, 12.02 GiB read back
+  4675-4779   read  412 MB/s gpu  17 % (4)  until: sweep: 4.8250 GHz, factorized, 564.7 s
+  4779-5280   read  177 MB/s gpu  24 % (17)  until: factor: 4.57 GiB written to disk, 12.02 GiB read back
+  5280-5372   read  353 MB/s gpu  17 % (3)  until: sweep: 5.9750 GHz, factorized, 592.9 s
+  5372-6088   read  341 MB/s gpu  18 % (24)  until: sweep: 5.0750 GHz, reused factorization, 716.3 s
+  6088-6336   read  312 MB/s gpu  18 % (9)  until: sweep: 6.1750 GHz, reused factorization, 248.5 s
+  6336-6843   read  128 MB/s gpu  22 % (17)  until: factor: 4.57 GiB written to disk, 12.02 GiB read back
+  6843-6941   read  406 MB/s gpu  17 % (4)  until: sweep: 7.3500 GHz, factorized, 604.3 s

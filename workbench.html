@@ -34,7 +34,7 @@
       </div>
       <p id="validity" class="validity" role="status"></p>
       <div class="bar-group bar-end">
-        <label class="select-label">
+        <label class="select-label" id="mesh-check-label">
           Mesh check
           <select id="mesh-check-choice">
             <option value="off">Off</option>
@@ -52,10 +52,21 @@
         <label class="select-label">
           Solver
           <select id="solver-choice">
-            <option value="auto">GPU, else CPU</option>
-            <option value="cpu">CPU only</option>
+            <optgroup label="FDTD">
+              <option value="auto">FDTD, GPU else CPU</option>
+              <option value="cpu">FDTD, CPU only</option>
+            </optgroup>
+            <optgroup label="FEM">
+              <option value="fem-auto">FEM, GPU else CPU</option>
+              <option value="fem-cpu">FEM, CPU only</option>
+            </optgroup>
           </select>
         </label>
+        <button type="button" class="help" popovertarget="help-solver" aria-label="About Solver">?</button>
+        <div id="help-solver" class="help-pop" popover>
+          <p><strong>FDTD</strong> steps the fields through time on the project's mesh and gives every result: S-parameters, fields, far field.</p>
+          <p><strong>FEM</strong> solves each frequency on a tetrahedral mesh that refines itself until S stops changing. It gives S-parameters, the Smith chart and impedance, and takes longer in a browser tab.</p>
+        </div>
         <button type="button" id="solve" class="primary">Solve</button>
       </div>
     </header>
@@ -197,9 +208,26 @@
         </div>
       </section>
       <section id="view-line" class="view chart-view" role="tabpanel" aria-labelledby="tab-line" hidden>
-        <div class="chart-area"><canvas id="line-chart" role="img" aria-label="Step time-domain reflectometry from each port: impedance against time"></canvas></div>
+        <div class="line-main">
+          <div id="line-chart-area" class="chart-area"><canvas id="line-chart" role="img" aria-label="Step time-domain reflectometry from each port: impedance against time"></canvas></div>
+          <section class="fem-panel" aria-labelledby="fem-title">
+            <h2 id="fem-title">2D FEM cross-section</h2>
+            <p class="note fem-lead">Z0, εeff and loss from a 2D finite-element solve of the cut halfway along the line. It needs no 3D solve; after one, the FDTD line fit appears beside each row.</p>
+            <div id="fem-status"></div>
+            <table id="fem-table" class="fem-table" hidden></table>
+            <div class="fem-body">
+              <figure class="fem-figure">
+                <canvas id="fem-picture" role="img" aria-label="Magnitude of the transverse electric field of the mode over the cross-section" hidden></canvas>
+                <figcaption id="fem-caption" class="note" hidden></figcaption>
+              </figure>
+              <dl id="fem-facts" class="result-facts"></dl>
+            </div>
+            <div id="fem-notes"></div>
+          </section>
+        </div>
         <div class="result-side">
-          <div class="export-row" role="group" aria-label="Export"><button type="button" data-export="png" data-chart="line-chart">Image</button></div>
+          <h2 class="side-title">FDTD line fit</h2>
+          <div id="line-export" class="export-row" role="group" aria-label="Export"><button type="button" data-export="png" data-chart="line-chart">Image</button></div>
           <dl id="line-facts" class="result-facts"></dl>
           <div id="line-notes"></div>
         </div>

@@ -6,7 +6,7 @@
  */
 import type { ResolvedProject } from '../project/resolve';
 import { energyCheck, passivityCheck, reciprocityCheck, type CheckResult } from './checks';
-import type { MeshLines } from '../engine/mesh';
+import type { MeshLines } from '../shared/mesh_lines';
 import { meshConvergence, RESONANCE_TOLERANCE, type Behaviour, type ConvergenceReport, type LevelSolve, type SolveLevel } from './convergence';
 import { envelopeFindings, envelopeWarnings, type EnvelopeFinding } from './envelope';
 

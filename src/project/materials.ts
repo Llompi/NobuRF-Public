@@ -1,6 +1,5 @@
-import {
-  anchoredResponse, constantResponse, djordjevicSarkarIfBounded, djordjevicSarkarResponse, DS_DEFAULT_F_HIGH_HZ, DS_DEFAULT_F_LOW_HZ, relativeValue, tableResponse, type MediumResponse, type Pole,
-} from '../engine/dispersion';
+import { anchoredResponse, djordjevicSarkarIfBounded, djordjevicSarkarResponse, DS_DEFAULT_F_HIGH_HZ, DS_DEFAULT_F_LOW_HZ, tableResponse } from '../engine/dispersion';
+import { constantResponse, relativeValue, type MediumResponse, type Pole } from '../shared/medium_response';
 import type { DielectricMaterial, PoleDef } from './schema';
 
 /**
@@ -113,3 +112,16 @@ export function shortestWavelength(epsR: number, responses: MaterialResponses, f
   }
   return best;
 }
+
+/**
+ * eps_r and tan_delta at fHz as the 3D solve models the layer: its fitted
+ * permittivity response, or for the plain case a constant eps_r whose loss is
+ * a conductivity exact at the loss reference (so tan_delta falls as 1/f).
+ */
+export function dielectricAt(layer: { epsR: number; tanDelta: number; responses: MaterialResponses }, lossReferenceHz: number, fHz: number): { epsR: number; tanDelta: number } {
+  const p = layer.responses.permittivity;
+  if (!p) return { epsR: layer.epsR, tanDelta: (layer.tanDelta * lossReferenceHz) / fHz };
+  const [re, im] = relativeValue(p, fHz);
+  return { epsR: re, tanDelta: -im / re };
+}
+

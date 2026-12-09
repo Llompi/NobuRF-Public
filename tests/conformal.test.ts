@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { activeConformalFaces, CONFORMAL_COURANT, effectiveFreeArea } from '../src/engine/conformal';
 import { DEFAULT_EXCITATION } from '../src/engine/config';
 import { CpuFdtd } from '../src/engine/fdtd_cpu';
-import { uniformLines } from '../src/engine/mesh';
+import { uniformLines } from '../src/shared/mesh_lines';
 import type { VoxelModel } from '../src/engine/voxelize';
 import { planeCoverage, polygonSegments } from '../src/project/coverage';
 import { rasterise } from '../src/project/rasterise';

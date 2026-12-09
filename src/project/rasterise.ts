@@ -4,11 +4,11 @@ import { assertStableGrid, DEFAULT_GRID, timestepSec } from '../engine/config';
 import { buildCpml, DEFAULT_CPML_GRADING, type PmlFaces } from '../engine/cpml';
 import { lowDriveWarning } from '../engine/source';
 import { placeComponents, type ComponentEdge } from '../engine/lumped';
-import { fitSurfaceShape, skinDepthM, surfacePoles, type Roughness, type SurfaceShape } from '../engine/surface_impedance';
-import { cellWidth, dualWidth, gradedLines, mergeFixedLines, smallestCell, uniformLines, type MeshLines, type Refinement } from '../engine/mesh';
-import {
-  constantResponse, DispersionBuilder, withoutEdges, mediumRecord, relativeValue, VACUUM_RESPONSE, type MediumResponse, type ModelDispersion,
-} from '../engine/dispersion';
+import { fitSurfaceShape, surfacePoles, type SurfaceShape } from '../engine/surface_impedance';
+import { skinDepthM, type Roughness } from '../shared/conductor';
+import { cellWidth, dualWidth, gradedLines, mergeFixedLines, smallestCell, uniformLines, type MeshLines, type Refinement } from '../shared/mesh_lines';
+import { DispersionBuilder, withoutEdges, mediumRecord, type ModelDispersion } from '../engine/dispersion';
+import { constantResponse, relativeValue, VACUUM_RESPONSE, type MediumResponse } from '../shared/medium_response';
 import type { GridConfig } from '../engine/types';
 import {
   dielectricEdge, edgeLossFactor, idx3, lossTangentSigmaDtOverEps0, materialSignature, portCoefficients, portMeshFactors, sheetFaceLoss, surfaceResistanceOhm, type PortSpec, type VoxelModel,
@@ -68,6 +68,13 @@ export interface RasteriseOptions {
   refineCrowdedEdges?: boolean;
   /** The most local refinement may lengthen the run; default LOCAL_REFINE_COST_CAP. */
   localRefineCostCap?: number;
+  /**
+   * Graded mesh only: the largest cell over the board (x and y inside its
+   * outline's extent, and z inside each dielectric layer), below mesh.cell.
+   * The eigenmode mesh (fem/from_project.ts) sizes cells by the wavelength in
+   * the board's material there and by the free-space one in the air.
+   */
+  boardMaxCellMm?: number;
 }
 
 /**
@@ -94,6 +101,14 @@ export interface Rasterised {
    * solvePorts (coax_feed.ts), which swaps those ports for the feeds.
    */
   coaxPorts: CoaxPort[];
+  /**
+   * The dielectric per cell, for solvers that need materials on cells rather
+   * than on Yee edges (the FEM eigenmode solver, src/fem/from_project.ts):
+   * cell (i, j, k) is slab k (between z planes k and k + 1) where its centre
+   * is on the board, and air elsewhere. eps_r and tan delta are the
+   * single-frequency stand-in at loss_reference_ghz, as on the edges.
+   */
+  cells: { slabEpsR: Float64Array; slabTanDelta: Float64Array; boardCell: Uint8Array };
 }
 
 /**
@@ -581,7 +596,7 @@ function withExtraLines(fixed: number[], extra: Refinement[], mergeMm: number, n
 function gradedBoardAxis(
   r: ReturnType<typeof resolveProject>, axis: 0 | 1, marginMm: [low: number, high: number], pml: [number, number], extra: Refinement[],
   layerZCells: Map<string, LayerZCells>, layerHoldMm: (layer: string, cellMm: number) => number, warnings: string[],
-  refined: RefineLevels = new Map(),
+  refined: RefineLevels = new Map(), boardMaxCellMm = r.cellMm,
 ): AxisLayout & { spacingBlocked: number[]; refinedLeft: number[]; correctedAt: number[] } {
   const g = r.graded!;
   const cellOf = localEdgeCell(refined, g.edgeCellMm);
@@ -644,7 +659,8 @@ function gradedBoardAxis(
       passWarnings.push(`mesh: ${name} = ${roundMicron(moved)} mm merged into the line at ${roundMicron(line)} mm (closer than a quarter of the local edge cell)`);
     }
     const ends = withExtraLines([lo - marginMm[0], ...fixed, hi + marginMm[1]], extra, g.edgeCellMm / 4, name, passWarnings);
-    const intervals = ends.slice(1).map((end, n) => ({ start: ends[n], end, maxCellMm: r.cellMm }));
+    const onBoard = (start: number, end: number) => start >= lo - EDGE_TOLERANCE_MM && end <= hi + EDGE_TOLERANCE_MM;
+    const intervals = ends.slice(1).map((end, n) => ({ start: ends[n], end, maxCellMm: onBoard(ends[n], end) ? Math.min(r.cellMm, boardMaxCellMm) : r.cellMm }));
     const correctionsAt = (at: number) => copperLines.corrections.filter((c) => Math.abs(c.line - at) <= EDGE_TOLERANCE_MM);
     const refinements = [...fixed.map((at) => {
       const here = correctionsAt(at);
@@ -923,7 +939,7 @@ function rasteriseUpTo(until: 'grid' | 'model', project: Project, options: Raste
         // An extra line may split a dielectric layer; each part keeps the layer's cell limit.
         const d = dielectrics.find((layer) => layer.z0 <= ends[n] && end <= layer.z1);
         const oneCell = solidZ.some((span) => Math.abs(span.low - ends[n]) < 1e-9 && Math.abs(span.high - end) < 1e-9);
-        return { start: ends[n], end, maxCellMm: d ? (d.z1 - d.z0) / g.dielectricCells : dx, oneCell };
+        return { start: ends[n], end, maxCellMm: d ? Math.min((d.z1 - d.z0) / g.dielectricCells, options.boardMaxCellMm ?? Infinity) : dx, oneCell };
       });
       // Uniform z cells at each copper layer with an edge to correct, for the sheet-edge offset
       // (sheetEdgeHoldMm), as fine as its finest local edge cell. A layer whose copper ends only at
@@ -958,8 +974,8 @@ function rasteriseUpTo(until: 'grid' | 'model', project: Project, options: Raste
         const [k0, k1] = [z, outer ?? z].map((v) => nearestLine(zLines, v)).sort((p, q) => p - q);
         layerZCells.set(name, { below: zLines[k0] - zLines[k0 - 1], above: zLines[k1 + 1] - zLines[k1], thickness: zLines[k1] - zLines[k0] });
       }
-      const x = gradedBoardAxis(r, 0, xAir, [faces.xLow, faces.xHigh], extra.x, layerZCells, layerHoldMm, meshWarnings, refined[0]);
-      const y = gradedBoardAxis(r, 1, yAir, [faces.yLow, faces.yHigh], extra.y, layerZCells, layerHoldMm, meshWarnings, refined[1]);
+      const x = gradedBoardAxis(r, 0, xAir, [faces.xLow, faces.xHigh], extra.x, layerZCells, layerHoldMm, meshWarnings, refined[0], options.boardMaxCellMm);
+      const y = gradedBoardAxis(r, 1, yAir, [faces.yLow, faces.yHigh], extra.y, layerZCells, layerHoldMm, meshWarnings, refined[1], options.boardMaxCellMm);
       return { x, y, z, meshWarnings };
     };
     const builtFor = () => {
@@ -1392,6 +1408,7 @@ function rasteriseUpTo(until: 'grid' | 'model', project: Project, options: Raste
   const portNodes = new Map<number, string>();
   const ports = r.ports.map((port, n): PortSpec => {
     const path = `$.ports[${n}]`;
+    if (port.span) fail(`${path}.width`, `port "${port.id}" has a width; the FDTD solver takes line ports only today (the FEM solver takes both)`);
     // A port on a corrected copper edge sits on the edge's line by design (copperEdgeLines).
     const pi = nearestLine(mesh.x, xAxis.portsOnCorrectedEdges?.get(n) ?? port.xMm);
     const pj = nearestLine(mesh.y, yAxis.portsOnCorrectedEdges?.get(n) ?? port.yMm);
@@ -1577,7 +1594,21 @@ function rasteriseUpTo(until: 'grid' | 'model', project: Project, options: Raste
     },
     warnings,
     coaxPorts: connector.ports,
+    cells: {
+      slabEpsR: slabEps.slice(0, nz - 1),
+      // sigma dt / eps0 = 2 pi f_ref dt eps_r tan delta, exact at the loss reference.
+      slabTanDelta: slabEps.slice(0, nz - 1).map((eps, kk) => slabSigma[kk] / (2 * Math.PI * fRefHz * dtSec * eps)),
+      boardCell: cellCentresOnBoard(mesh, onBoard),
+    },
   };
+}
+
+/** 1 where the centre of cell column (i, j) is on the board, (nx - 1) (ny - 1) entries. */
+function cellCentresOnBoard(mesh: MeshLines, onBoard: (x: number, y: number) => boolean): Uint8Array {
+  const [cx, cy] = [mesh.x.length - 1, mesh.y.length - 1];
+  const out = new Uint8Array(cx * cy);
+  for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) out[i + cx * j] = onBoard((mesh.x[i] + mesh.x[i + 1]) / 2, (mesh.y[j] + mesh.y[j + 1]) / 2) ? 1 : 0;
+  return out;
 }
 
 /** FDTD needs about 10 cells per wavelength in the material (Taflove and Hagness, ch. 4); fewer and the wave runs slow. */

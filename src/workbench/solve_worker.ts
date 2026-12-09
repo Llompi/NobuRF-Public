@@ -6,18 +6,22 @@
  */
 import { SCAN_COMPONENTS } from '../engine/near_field';
 import type { ComplexPlane, FieldPlanes } from './plane_dft';
-import { solveWorkbenchProject, type NearFieldScan, type SolverChoice } from './solve';
+import { solveWorkbenchProject, type NearFieldScan, type SolveHooks, type SolveMethod, type SolverChoice } from './solve';
+import { solveWorkbenchFem } from './fem_solve';
 import type { AccuracyMode } from '../verify/accuracy';
 import type { WorkerReply } from './solve_client';
 
 const post = (reply: WorkerReply, transfer: Transferable[] = []) => (self as DedicatedWorkerGlobalScope).postMessage(reply, transfer);
 
-self.onmessage = async (event: MessageEvent<{ projectText: string; choice: SolverChoice; accuracy: AccuracyMode; fieldVolume: boolean }>) => {
+self.onmessage = async (event: MessageEvent<{ projectText: string; method: SolveMethod; choice: SolverChoice; accuracy: AccuracyMode; fieldVolume: boolean }>) => {
   try {
-    const result = await solveWorkbenchProject(event.data.projectText, event.data.choice, {
+    const hooks: SolveHooks = {
       onStart: (start) => post({ type: 'start', start }),
       onProgress: (progress) => post({ type: 'progress', progress }),
-    }, event.data.accuracy, event.data.fieldVolume);
+    };
+    const result = event.data.method === 'fem'
+      ? await solveWorkbenchFem(event.data.projectText, event.data.choice, hooks)
+      : await solveWorkbenchProject(event.data.projectText, event.data.choice, hooks, event.data.accuracy, event.data.fieldVolume);
     // The field volumes, an array's per-run field views and its box DFTs can be tens of MiB: hand their buffers over instead of copying them.
     const largeBuffers = new Set<ArrayBuffer>();
     const addPlane = (plane: ComplexPlane) => [plane.re, plane.im].forEach((part) => largeBuffers.add(part.buffer as ArrayBuffer));

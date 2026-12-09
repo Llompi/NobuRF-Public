@@ -1,0 +1,1 @@
+During run A, the Origin Private File System file in the profile (Default/File System/000/t/00/00000000) was 1436748072 bytes (1.34 GiB), read by opening it. The profileDiskMB column of ram.log is stale while the file is open (NTFS updates listed sizes late).

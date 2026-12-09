@@ -191,6 +191,32 @@ Not checked yet against a measured rough-copper line loss.
 Not yet checked against a measured magnetic part (a ferrite-loaded coil or
 inductor); see section 7.6.
 
+### 2.6 FEM eigenmodes against FDTD ring-down
+
+The finite-element eigenmode solver (src/fem) is checked against an
+independent solver: NobuRF's own CPU FDTD engine. A closed, lossless
+22.86 × 10.16 × 30 mm PEC box starts from a smooth initial E field and rings
+with no port. A matrix pencil (src/verify/ringdown.ts) reads the
+resonances from six probes. Full tables:
+[validation/eigenmode-ringdown.md](validation/eigenmode-ringdown.md).
+
+- **The FDTD readout is exact for its lattice.** On uniform meshes of 2, 1 and
+  0.5 mm, all 24 readings (8 modes on each of the 3 meshes) match the Yee
+  dispersion prediction within 0.02 ppm. That covers the engine and the
+  harmonic inversion together.
+- **The two discretizations bracket the exact answer, as theory says.** FDTD
+  (lumped mass) reads low in 24 of 24 readings and FEM (consistent mass)
+  reads high in 24 of 24. Both converge at an observed order of 2.00 from
+  1 mm to 0.5 mm. Richardson extrapolation of either solver lands within
+  1 ppm of exact.
+- **Graded mesh (cells 0.6 to 1.4 × the mean) and a dielectric board**
+  (εr 2.2, 2.032 mm on the floor; reference: the exact LSE/LSM transverse
+  resonance). They still bracket the answer. At 0.5 mm the board case reads
+  FDTD −151 to −1374 ppm and FEM +164 to +1027 ppm. Both converge at
+  order 2.0, and their extrapolations agree with exact within 13 ppm.
+- FEM at 0.5 mm takes about 13 minutes per case (156k unknowns, one CPU
+  core). The script runs it only with `--fem-finest`.
+
 ## 3. The patch antenna vs openEMS
 
 ![S11 vs openEMS](validation/img/05_s11_vs_reference.png)

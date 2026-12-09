@@ -27,7 +27,7 @@
  */
 import { C0, ETA0, timestepSec } from '../../../src/engine/config';
 import { CpuFdtd } from '../../../src/engine/fdtd_cpu';
-import { cellWidth, dualWidth } from '../../../src/engine/mesh';
+import { cellWidth, dualWidth } from '../../../src/shared/mesh_lines';
 import { sourceParams, sourceValue } from '../../../src/engine/source';
 import { rasterise } from '../../../src/project/rasterise';
 import { linesMap, refine, scale, toProject, translate, mirrorX, type BoardSpec } from '../board_spec';

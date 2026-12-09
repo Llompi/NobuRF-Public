@@ -17,7 +17,7 @@ import { writeFileSync, readFileSync } from 'node:fs';
 import { projectRunControl, timestepSec } from '../src/engine/config';
 import { addCoaxFeed, coaxImpedanceOhm, coaxRefinements, edgeLaunchSma, solveCoaxFeed } from '../src/engine/coax_feed';
 import { CpuFdtd } from '../src/engine/fdtd_cpu';
-import { smallestCell } from '../src/engine/mesh';
+import { smallestCell } from '../src/shared/mesh_lines';
 import { PlanePhasorRecorder } from '../src/engine/plane_phasor';
 import { portSpectrum } from '../src/engine/port_dft';
 import type { ExcitationConfig } from '../src/engine/types';

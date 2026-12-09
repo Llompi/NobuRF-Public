@@ -1,0 +1,574 @@
+{
+ "schema_version": 1,
+ "about": "Where every FEM pass/fail number came from: the bands in references/tolerances.json, the limits the grader applies to every case, and (computed from the reference files, not listed here) the per-case band choices and stated reference uncertainties. tests/fem_tolerance_trace.test.ts checks this file against tolerances.json, the grader and MANIFEST.json; tests/fem_tolerance_history.test.ts checks dates, values and before/after claims against git (merge commits only: a rebase or squash rewrites the commits named here). TOLERANCES.md is generated from it (npx tsx scripts/fem/tolerance_trace.ts).",
+ "frozen_commit": "16164f8",
+ "first_results": {
+  "commit": "68783ac",
+  "utc": "2026-11-29T09:24:25Z"
+ },
+ "rules": {
+  "order_window": {
+   "formula": "[2p - 0.4, 2p + 0.6] for elements of order p",
+   "stated_in": "amendment 4 (MANIFEST.json amendments_4), after the first FEM result",
+   "why": "Edge elements of order p converge eigenvalues as h^(2p) on smooth problems. At p = 1 the rule gives [1.6, 2.6], the window frozen before any result; amendment 4 applies it at p = 2. For S-parameters the same rate is the amendment's own reasoning; the cited paper covers eigenvalues only.",
+   "cites": "D. Boffi, Finite element approximation of eigenvalue problems, Acta Numerica 19 (2010), https://www.cambridge.org/core/journals/acta-numerica/article/finite-element-approximation-of-eigenvalue-problems/4BD87CC520C7E11CF402981AA58D77E2"
+  }
+ },
+ "limits": {
+  "straight_exact.default_rel": {
+   "value": 0.005,
+   "means": "At the default mesh, an eigenvalue or cutoff frequency on a straight-walled shape may be off by at most 0.5 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "What a user should get without refining.",
+   "before_results": true
+  },
+  "straight_exact.converged_rel": {
+   "value": 0.0005,
+   "means": "After refining (the extrapolated value), an eigenvalue or cutoff frequency on a straight-walled shape may be off by at most 0.05 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Ten times tighter: refining must actually remove the error.",
+   "before_results": true
+  },
+  "straight_exact.order": {
+   "value": [
+    1.6,
+    2.6
+   ],
+   "means": "Lowest-order elements: the error must shrink between h^1.6 and h^2.6 (theory: h^2).",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "before_results": true,
+   "why": "Lowest-order edge elements converge eigenvalues as h^2 (the frozen text); the window allows 0.4 below for meshes not yet in the asymptotic range and 0.6 above."
+  },
+  "straight_exact.order_second_order": {
+   "value": [
+    3.6,
+    4.6
+   ],
+   "means": "Second-order elements: the error must shrink between h^3.6 and h^4.6 (theory: h^4).",
+   "origin": "rule",
+   "rule": "order_window",
+   "p": 2,
+   "set_in": "32328cc",
+   "set_utc": "2026-11-30T17:04:05Z",
+   "signed_off_by": "J",
+   "amendment": 4,
+   "before_results": false,
+   "why": "Amendment 4: the frozen windows were stated for lowest-order elements only. J chose, on a decision card after the first order-2 driven result, to shift them by 2 for second-order elements (h^4 in place of h^2).",
+   "decided_utc": "2026-11-30T05:24Z"
+  },
+  "curved_exact.default_rel": {
+   "value": 0.005,
+   "means": "At the default mesh, a value on a shape with curved walls may be off by at most 0.5 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "What a user should get without refining; curved walls add a facet error that refining removes.",
+   "before_results": true
+  },
+  "curved_exact.converged_rel": {
+   "value": 0.001,
+   "means": "After refining (the extrapolated value), a value on a shape with curved walls may be off by at most 0.1 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Twice the straight-wall limit: flat facets on a curved wall leave a geometry error floor.",
+   "before_results": true
+  },
+  "curved_exact.order": {
+   "value": [
+    1.4,
+    2.6
+   ],
+   "means": "The error must shrink with mesh size h at an observed rate between h^1.4 and h^2.6.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Lower bound 0.2 under straight walls: the facet error competes with the field error.",
+   "before_results": true
+  },
+  "edge_singular_exact.default_rel": {
+   "value": 0.01,
+   "means": "At the default mesh, an impedance with zero-thickness strips may be off by at most 1 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Strip edges put a 1/sqrt(r) singularity in the field, which a uniform mesh resolves slowly.",
+   "before_results": true
+  },
+  "edge_singular_exact.converged_rel": {
+   "value": 0.002,
+   "means": "After refining (the extrapolated value), an impedance with zero-thickness strips may be off by at most 0.2 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Same reasoning as the default-mesh limit, tightened because refining must remove most of the error.",
+   "before_results": true
+  },
+  "edge_singular_exact.order": {
+   "value": [
+    0.8,
+    2.2
+   ],
+   "means": "The error must shrink with mesh size h at an observed rate between h^0.8 and h^2.2.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "The edge singularity limits the rate to about h^1 unless the mesh is graded.",
+   "before_results": true
+  },
+  "edge_singular_numeric.default_rel": {
+   "value": 0.01,
+   "means": "At the default mesh, an impedance whose reference is itself a numerical solve may be off by at most 1 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Strip edges put a 1/sqrt(r) singularity in the field, which a uniform mesh resolves slowly.",
+   "before_results": true
+  },
+  "edge_singular_numeric.converged_rel": {
+   "value": 0.003,
+   "means": "After refining (the extrapolated value), an impedance whose reference is itself a numerical solve may be off by at most 0.3 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Looser than edge_singular_exact (0.002) by 0.001, which covers the up to 2e-4 uncertainty of the reference (two independent Laplace solves) with margin.",
+   "before_results": true
+  },
+  "edge_singular_numeric.order": {
+   "value": [
+    0.8,
+    2.2
+   ],
+   "means": "The error must shrink with mesh size h at an observed rate between h^0.8 and h^2.2.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "The same strip-edge singularity as edge_singular_exact limits the rate to about h^1.",
+   "before_results": true
+  },
+  "singular_published.default_rel": {
+   "value": 0.01,
+   "means": "At the default mesh, an eigenvalue on a shape with re-entrant corners may be off by at most 1 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Corner singularities converge slowly.",
+   "before_results": true
+  },
+  "singular_published.converged_rel": {
+   "value": 0.001,
+   "means": "After refining (the extrapolated value), an eigenvalue on a shape with re-entrant corners may be off by at most 0.1 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Dauge's published values carry 9 to 12 digits, except Fichera (E08), whose values carry their own stated uncertainty (see the case limits below).",
+   "cites": "M. Dauge, benchmark computations for Maxwell equations, https://perso.univ-rennes1.fr/monique.dauge/benchmax.html",
+   "before_results": true
+  },
+  "singular_published.order": {
+   "value": [
+    1.0,
+    2.6
+   ],
+   "means": "The error must shrink with mesh size h at an observed rate between h^1 and h^2.6.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "The L-shape first eigenvalue converges at h^(4/3); the window starts below that.",
+   "before_results": true
+  },
+  "homogeneous_eps_eff.default_rel": {
+   "value": 0.0001,
+   "means": "At the default mesh, eps_eff of a line in a uniform fill may be off by at most 0.01 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "A TEM mode in a uniform fill has beta = k0 sqrt(eps_r) on any mesh; more than 1e-4 means a formulation bug.",
+   "before_results": true
+  },
+  "homogeneous_eps_eff.converged_rel": {
+   "value": 0.0001,
+   "means": "After refining (the extrapolated value), eps_eff of a line in a uniform fill may be off by at most 0.01 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Same as default.",
+   "before_results": true
+  },
+  "homogeneous_eps_eff.order": {
+   "value": null,
+   "means": "No convergence-rate check: the value should be exact on any mesh.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Exact on any mesh, so there is no rate to measure.",
+   "before_results": true
+  },
+  "loss.default_rel": {
+   "value": 0.03,
+   "means": "At the default mesh, an attenuation constant may be off by at most 3 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Loss needs the fields at the walls, which converge more slowly than eigenvalues.",
+   "before_results": true
+  },
+  "loss.converged_rel": {
+   "value": 0.005,
+   "means": "After refining (the extrapolated value), an attenuation constant may be off by at most 0.5 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Same reasoning as the default-mesh limit, tightened because refining must remove most of the error.",
+   "before_results": true
+  },
+  "loss.order": {
+   "value": [
+    0.8,
+    2.6
+   ],
+   "means": "The error must shrink with mesh size h at an observed rate between h^0.8 and h^2.6.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Wall fields converge about one order below eigenvalues.",
+   "before_results": true
+  },
+  "q_factor.default_rel": {
+   "value": 0.02,
+   "means": "At the default mesh, a cavity Q may be off by at most 2 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Q from wall losses depends on tangential H at the walls.",
+   "before_results": true
+  },
+  "q_factor.converged_rel": {
+   "value": 0.003,
+   "means": "After refining (the extrapolated value), a cavity Q may be off by at most 0.3 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Same reasoning as the default-mesh limit, tightened because refining must remove most of the error.",
+   "before_results": true
+  },
+  "q_factor.order": {
+   "value": [
+    0.8,
+    2.6
+   ],
+   "means": "The error must shrink with mesh size h at an observed rate between h^0.8 and h^2.6.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Q depends on wall fields, which converge about one order below eigenvalues.",
+   "before_results": true
+  },
+  "closed_form_fit.default_rel": {
+   "value": 0.015,
+   "means": "At the default mesh, eps_eff against the Kirschning-Jansen formula may be off by at most 1.5 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "The formula is a curve fit quoted at 0.6 % for an open line, applied here to a boxed line; 1.5 % covers fit plus box.",
+   "cites": "M. Kirschning and R. H. Jansen, Electronics Letters 18(6), 1982, accuracy 0.6 % quoted by the authors",
+   "before_results": true
+  },
+  "closed_form_fit.converged_rel": {
+   "value": 0.015,
+   "means": "After refining (the extrapolated value), eps_eff against the Kirschning-Jansen formula may be off by at most 1.5 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Refining cannot beat the formula's own error, so the same 1.5 %.",
+   "before_results": true
+  },
+  "closed_form_fit.order": {
+   "value": null,
+   "means": "No convergence-rate check: the reference is a curve fit, so the rate of the error against it means nothing.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "The fit itself is only good to about 0.6 %, so the error stops shrinking long before the mesh is fine.",
+   "before_results": true
+  },
+  "s_param_exact.default_abs": {
+   "value": 0.01,
+   "means": "At the default mesh, each |S| may be off by at most 0.01 (absolute).",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "A driven run should be usable without refining.",
+   "before_results": true
+  },
+  "s_param_exact.converged_abs": {
+   "value": 0.002,
+   "means": "After refining, each |S| may be off by at most 0.002.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Five times tighter: refining must remove the error.",
+   "before_results": true
+  },
+  "s_param_exact.default_phase_deg": {
+   "value": 1.0,
+   "means": "At the default mesh, S21 phase may be off by 1 degree, or by default_phase_rel times the electrical length if that is larger.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "A fixed floor so that very short lines are not held to an impossibly small phase error.",
+   "before_results": true
+  },
+  "s_param_exact.converged_phase_deg": {
+   "value": 0.2,
+   "means": "After refining: 0.2 degree, or converged_phase_rel times the electrical length if larger.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "A fixed floor so that very short lines are not held to an impossibly small phase error.",
+   "before_results": true
+  },
+  "s_param_exact.default_phase_rel": {
+   "value": 0.005,
+   "means": "The phase limit grows with line length: 0.5 % of the electrical length at the default mesh.",
+   "origin": "judgement",
+   "set_in": "e24fbac",
+   "set_utc": "2026-11-29T06:49:57Z",
+   "why": "The same 0.5 % asked of beta in the eigen cases, since phase = beta x length.",
+   "signed_off_by": "J",
+   "amendment": 2,
+   "before_results": true
+  },
+  "s_param_exact.converged_phase_rel": {
+   "value": 0.0005,
+   "means": "After refining: 0.05 % of the electrical length.",
+   "origin": "judgement",
+   "set_in": "e24fbac",
+   "set_utc": "2026-11-29T06:49:57Z",
+   "why": "The same 0.05 % asked of refined eigenvalues on straight walls, since phase = beta x length.",
+   "signed_off_by": "J",
+   "amendment": 2,
+   "before_results": true
+  },
+  "s_param_exact.unitarity_discrete_ports": {
+   "value": 1e-05,
+   "means": "A lossless two-port must conserve power to 1e-5 when the ports use the solver's own computed port modes.",
+   "origin": "judgement",
+   "set_in": "cfe2738",
+   "set_utc": "2026-11-29T06:56:49Z",
+   "why": "With discrete port modes the only error left is the linear solve.",
+   "signed_off_by": "J",
+   "amendment": 3,
+   "before_results": true
+  },
+  "s_param_exact.unitarity_analytic_ports": {
+   "value": 0.002,
+   "means": "With textbook (analytic) port mode shapes, power must be conserved to 2e-3.",
+   "origin": "judgement",
+   "set_in": "cfe2738",
+   "set_utc": "2026-11-29T06:56:49Z",
+   "why": "A textbook profile on a mesh has an O(h^2) projection error, so it cannot reach 1e-5.",
+   "signed_off_by": "J",
+   "amendment": 3,
+   "before_results": true
+  },
+  "s_param_exact.matched_floor_db": {
+   "value": -40.0,
+   "means": "A straight matched guide must reflect below -40 dB at the default mesh.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "A reflection above -40 dB on a uniform guide means the port or mesh adds a mismatch.",
+   "before_results": true
+  },
+  "s_param_exact.order": {
+   "value": [
+    1.6,
+    2.6
+   ],
+   "means": "Lowest-order elements: S errors must shrink between h^1.6 and h^2.6.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "before_results": true,
+   "why": "Set equal to the eigenvalue window: S-parameters were expected to converge at the same h^2 rate."
+  },
+  "s_param_exact.order_second_order": {
+   "value": [
+    3.6,
+    4.6
+   ],
+   "means": "Second-order elements: S errors must shrink between h^3.6 and h^4.6.",
+   "origin": "rule",
+   "rule": "order_window",
+   "p": 2,
+   "set_in": "32328cc",
+   "set_utc": "2026-11-30T17:04:05Z",
+   "signed_off_by": "J",
+   "amendment": 4,
+   "before_results": false,
+   "why": "Amendment 4: the frozen windows were stated for lowest-order elements only. J chose, on a decision card after the first order-2 driven result, to shift them by 2 for second-order elements (h^4 in place of h^2).",
+   "decided_utc": "2026-11-30T05:24Z"
+  },
+  "scattering_exact.default_rel": {
+   "value": 0.03,
+   "means": "At the default mesh, a radar cross-section against the Mie series may be off by at most 3 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "RCS adds the absorbing boundary and the far-field transform to the volume error.",
+   "before_results": true
+  },
+  "scattering_exact.converged_rel": {
+   "value": 0.005,
+   "means": "After refining (the extrapolated value), a radar cross-section against the Mie series may be off by at most 0.5 %.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Same reasoning as the default-mesh limit, tightened because refining must remove most of the error.",
+   "before_results": true
+  },
+  "scattering_exact.order": {
+   "value": [
+    1.0,
+    2.6
+   ],
+   "means": "The error must shrink with mesh size h at an observed rate between h^1 and h^2.6.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "The absorbing boundary error can dominate and converge more slowly.",
+   "before_results": true
+  },
+  "convergence_order.order_tolerance": {
+   "value": 0.25,
+   "means": "Manufactured solutions: the observed rate must be within 0.25 of theory.",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Two refinement steps on a smooth solution measure the rate to about +-0.1.",
+   "before_results": true
+  },
+  "convergence_order.patch_test_rel": {
+   "value": 1e-10,
+   "means": "A constant field must be reproduced to 1e-10 (rounding only).",
+   "origin": "judgement",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "why": "Any element reproduces a constant exactly; more than rounding is a bug.",
+   "before_results": true
+  }
+ },
+ "generic": {
+  "passivity": {
+   "value": 1e-06,
+   "means": "Every driven run: no output power above input, to 1e-6.",
+   "origin": "judgement",
+   "why": "Rounding only; more is a bug.",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "before_results": true,
+   "evidence": {
+    "file": "validation/fem/references/bands.json",
+    "contains": "<= 1 + {value}"
+   }
+  },
+  "reciprocity": {
+   "value": 1e-05,
+   "means": "Every driven run: S12 and S21 agree to 1e-5.",
+   "origin": "judgement",
+   "why": "Linear-solve tolerance.",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "before_results": true,
+   "evidence": {
+    "file": "validation/fem/references/bands.json",
+    "contains": "<= {value}."
+   }
+  },
+  "null_space_fraction": {
+   "value": 1e-06,
+   "means": "Eigenvalues below 1e-6 of the smallest listed reference value count as the zero (gradient) null space: they are left out of the mode count, and all of them must sit below that cut.",
+   "origin": "judgement",
+   "why": "Separates the null space from physical modes by six orders.",
+   "set_in": "16164f8",
+   "set_utc": "2026-11-29T06:30:18Z",
+   "before_results": true,
+   "evidence": {
+    "file": "validation/fem/references/bands.json",
+    "contains": "below {value} of the first physical one"
+   }
+  },
+  "close_factor": {
+   "value": 2,
+   "means": "An error between 1x and 2x its limit is graded \"close\", above 2x \"fail\". The validation run fails only on \"fail\".",
+   "origin": "judgement",
+   "why": "A near miss is reported apart from a clear failure, so a mesh that is almost fine is not hidden as broken nor passed as fine.",
+   "set_in": "b20bd1f",
+   "set_utc": "2026-11-29T06:34:49Z",
+   "before_results": true,
+   "evidence": {
+    "file": "src/verify/fem_grade.ts",
+    "contains": "error <= {value} * band ? 'close'"
+   }
+  },
+  "order_close_margin": {
+   "value": 0.3,
+   "means": "An observed order within 0.3 outside its window is graded \"close\", further out \"fail\".",
+   "origin": "judgement",
+   "why": "Two refinement steps measure an order to roughly +-0.1 to 0.3 on real meshes.",
+   "set_in": "b20bd1f",
+   "set_utc": "2026-11-29T06:34:49Z",
+   "before_results": true,
+   "evidence": {
+    "file": "src/verify/fem_grade.ts",
+    "contains": "observed >= lo - {value} && observed <= hi + {value}"
+   }
+  },
+  "matched_close_db": {
+   "value": 6,
+   "means": "A matched line reflecting up to 6 dB above its floor is \"close\", more is \"fail\".",
+   "origin": "judgement",
+   "why": "6 dB is a factor of 2 in |S11|, the same as close_factor.",
+   "set_in": "b20bd1f",
+   "set_utc": "2026-11-29T06:34:49Z",
+   "before_results": true,
+   "evidence": {
+    "file": "src/verify/fem_grade.ts",
+    "contains": "band.matched_floor_db + {value} ? 'close'"
+   }
+  },
+  "richardson_ratio_tolerance": {
+   "value": 0.001,
+   "means": "The convergence order is measured only when the mesh sizes shrink by a constant ratio, to 1e-3.",
+   "origin": "judgement",
+   "why": "Richardson extrapolation assumes a constant refinement ratio.",
+   "set_in": "b20bd1f",
+   "set_utc": "2026-11-29T06:34:49Z",
+   "before_results": true,
+   "evidence": {
+    "file": "src/verify/fem_grade.ts",
+    "contains": "> {value} * r12"
+   }
+  },
+  "order_floor_factor": {
+   "value": 10,
+   "means": "The order is measured only while the error is more than 10 times the reference uncertainty (or 1e-12); below that the error is noise.",
+   "origin": "judgement",
+   "why": "An order fitted to noise is meaningless.",
+   "set_in": "b20bd1f",
+   "set_utc": "2026-11-29T06:34:49Z",
+   "before_results": true,
+   "evidence": {
+    "file": "src/verify/fem_grade.ts",
+    "contains": "e2 > {value} * floor"
+   }
+  }
+ }
+}

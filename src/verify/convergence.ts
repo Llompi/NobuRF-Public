@@ -49,6 +49,7 @@
  * ratio sets the size of the band.
  */
 import type { ScatteringResult } from '../engine/port_dft';
+import { DEFAULT_DELTA_S } from '../shared/accuracy_defaults';
 
 /** One solved mesh level, whatever the solver (CLI, workbench worker). */
 export interface LevelSolve {
@@ -111,8 +112,6 @@ export interface ConvergenceReport {
 }
 
 export const DEFAULT_RATIO = Math.SQRT2;
-/** The usual default for "maximum delta S" in commercial adaptive meshing. */
-export const DEFAULT_DELTA_S = 0.02;
 /** Resonance shift in the last pass below which it counts as settled. */
 export const RESONANCE_TOLERANCE = 0.005;
 export const DEFAULT_MAX_REFINEMENTS = 2;

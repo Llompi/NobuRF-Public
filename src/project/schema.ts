@@ -165,6 +165,14 @@ export interface LumpedPort {
   between: [string, string];
   reference_impedance_ohm: number;
   /**
+   * A port as wide as `width`, centered on (x, y) and spread along the axis
+   * `across`, such as a sheet across a feed trace's end. Absent: one line of
+   * zero width, whose reactance depends on the mesh around it. FEM only today.
+   */
+  width?: Length;
+  /** The axis the width runs along; required with `width`. */
+  across?: 'x' | 'y';
+  /**
    * Remove the port and this much of the straight feed line it drives from
    * the results, which then refer to a plane `length` along the line
    * (src/project/deembed_kit.ts). Absent: results at the port.
@@ -633,7 +641,7 @@ function readStackupLayer(v: unknown, path: string): StackupLayer {
 }
 
 function readPort(v: unknown, path: string): Port {
-  const kind = readObject(v, path, ['id', 'between', 'reference_impedance_ohm'], ['kind', 'x', 'y', 'edge', 'deembed']).kind;
+  const kind = readObject(v, path, ['id', 'between', 'reference_impedance_ohm'], ['kind', 'x', 'y', 'edge', 'deembed', 'width', 'across']).kind;
   const common = (o: Record<string, unknown>) => {
     const between = readArray(o.between, `${path}.between`);
     if (between.length !== 2) fail(`${path}.between`, `must name exactly two copper layers, got ${between.length}`);
@@ -645,9 +653,12 @@ function readPort(v: unknown, path: string): Port {
   };
   const point = (o: Record<string, unknown>) => ({ x: readLength(o.x, `${path}.x`), y: readLength(o.y, `${path}.y`) });
   if (kind === undefined || kind === 'lumped') {
-    const o = readObject(v, path, ['id', 'x', 'y', 'between', 'reference_impedance_ohm'], ['kind', 'deembed']);
+    const o = readObject(v, path, ['id', 'x', 'y', 'between', 'reference_impedance_ohm'], ['kind', 'deembed', 'width', 'across']);
     const deembed = o.deembed === undefined ? {} : { deembed: { length: readLength(readObject(o.deembed, `${path}.deembed`, ['length']).length, `${path}.deembed.length`) } };
-    return { ...(kind === undefined ? {} : { kind }), ...common(o), ...point(o), ...deembed };
+    if ((o.width === undefined) !== (o.across === undefined)) fail(`${path}.${o.width === undefined ? 'width' : 'across'}`, 'a port width needs both "width" and "across"');
+    if (o.across !== undefined && o.across !== 'x' && o.across !== 'y') fail(`${path}.across`, `must be "x" or "y", got ${show(o.across)}`);
+    const span = o.width === undefined ? {} : { width: readLength(o.width, `${path}.width`), across: o.across as 'x' | 'y' };
+    return { ...(kind === undefined ? {} : { kind }), ...common(o), ...point(o), ...span, ...deembed };
   }
   if (kind === 'sma_edge') {
     const edge = readObject(v, path, ['kind', 'id', 'edge', 'between', 'reference_impedance_ohm'], ['x', 'y']).edge;

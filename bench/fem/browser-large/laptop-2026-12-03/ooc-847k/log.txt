@@ -1,0 +1,31 @@
+    0.5 s  factor on GPU nvidia turing (float32 + GMRES), factor stored in float32, out of core with 0.75 GiB in memory, in a browser tab
+    2.7 s  pass 0: solving 243730 unknowns, 39730 tets (mesh 2.2 s)
+   98.9 s  factor: 1.34 GiB written to disk, 0.82 GiB read back
+  116.3 s  pass 0: 243730 unknowns, 39730 tets, 115.7 s
+  124.0 s  pass 1: solving 407324 unknowns, 65824 tets (mesh 3.3 s)
+  401.0 s  factor: 2.62 GiB written to disk, 5.41 GiB read back
+  455.6 s  pass 1: 407324 unknowns, 65824 tets, delta S 0.0591, 334.8 s
+  467.2 s  pass 2: solving 595492 unknowns, 95896 tets (mesh 4.0 s)
+  957.0 s  factor: 4.57 GiB written to disk, 12.02 GiB read back
+ 1062.3 s  pass 2: 595492 unknowns, 95896 tets, delta S 0.0898, 599.1 s
+ 1082.4 s  pass 3: solving 847432 unknowns, 136090 tets (mesh 6.6 s)
+ 2037.6 s  factor: 7.81 GiB written to disk, 36.41 GiB read back
+ 2218.8 s  pass 3: 847432 unknowns, 136090 tets, delta S 0.0674, 1142.9 s
+ 2265.2 s  pass 4: 1064450 unknowns would exceed the limit of 900000; stopping refinement
+ 3097.1 s  factor: 7.81 GiB written to disk, 36.41 GiB read back
+ 3276.8 s  sweep: 4.5000 GHz, factorized, 1011.6 s
+ 4445.8 s  sweep: 5.2500 GHz, reused factorization, 1168.9 s
+ 4445.9 s  sweep: 6.0000 GHz, from the last adaptive pass, 0.0 s
+ 5457.6 s  factor: 7.81 GiB written to disk, 36.41 GiB read back
+ 5671.7 s  sweep: 6.7500 GHz, factorized, 1226.0 s
+ 6658.7 s  sweep: 7.5000 GHz, reused factorization, 987.0 s
+ 7819.5 s  factor: 7.81 GiB written to disk, 36.41 GiB read back
+ 8020.2 s  sweep: 4.8750 GHz, factorized, 1361.5 s
+ 9945.7 s  sweep: 6.1500 GHz, reused factorization, 1925.4 s
+10268.7 s  sweep: 4.8250 GHz, reused factorization, 323.0 s
+11841.5 s  sweep: 5.9750 GHz, reused factorization, 1572.7 s
+12352.3 s  sweep: 5.0750 GHz, reused factorization, 510.8 s
+14356.9 s  sweep: 6.1750 GHz, reused factorization, 2004.6 s
+15387.8 s  factor: 7.81 GiB written to disk, 36.41 GiB read back
+15568.9 s  sweep: 7.3500 GHz, factorized, 1211.8 s
+15569.0 s  last factor, factorization and solves: 93.93 GiB read from disk

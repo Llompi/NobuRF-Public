@@ -1,5 +1,5 @@
 import { EPS0 } from './config';
-import { cellWidth, dualWidth, smallestCell, uniformLines, type MeshLines } from './mesh';
+import { cellWidth, dualWidth, smallestCell, uniformLines, type MeshLines } from '../shared/mesh_lines';
 import type { GridConfig } from './types';
 
 /**

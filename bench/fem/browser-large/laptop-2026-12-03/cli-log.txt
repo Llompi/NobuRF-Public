@@ -1,0 +1,24 @@
+nobuRF-femlarge
+b4f050db9916af5da02974b7084094f6907e7183
+
+> noburf@0.1.0 noburf
+> node --import tsx --import ./src/node/register_raw_imports.mjs scripts/noburf.ts fem examples/patch-5g8.json --gpu --float32-factor --out ../femlarge-cli
+
+fem: factor on GPU nvidia turing nvidia-geforce-gtx-1660-ti-with-max-q-design D3D12 driver version 32.0.15.9649 (float32 + GMRES), factor stored in float32
+fem: pass 0: solving 243730 unknowns, 39730 tets (mesh 1.6 s)
+fem: pass 0: 243730 unknowns, 39730 tets, 100.3 s
+fem: pass 1: 407324 unknowns would exceed the limit of 250000; stopping refinement
+fem: sweep: 4.5000 GHz, factorized, 91.9 s
+fem: sweep: 5.2500 GHz, reused factorization, 52.1 s
+fem: sweep: 6.0000 GHz, factorized, 210.8 s
+fem: sweep: 6.7500 GHz, reused factorization, 48.8 s
+fem: sweep: 7.5000 GHz, factorized, 170.4 s
+fem: sweep: 4.8750 GHz, factorized, 163.0 s
+fem: sweep: 6.1500 GHz, reused factorization, 79.2 s
+fem: sweep: 4.8250 GHz, reused factorization, 14.4 s
+fem: sweep: 5.9750 GHz, reused factorization, 65.8 s
+fem: sweep: 5.0750 GHz, reused factorization, 21.2 s
+fem: sweep: 6.1750 GHz, factorized, 161.2 s
+fem: sweep: 7.3250 GHz, reused factorization, 84.5 s
+fem: not converged after 1 passes, 12 sweep solves, 1277.8 s; wrote ../femlarge-cli
+exit 0 wall 1284 s

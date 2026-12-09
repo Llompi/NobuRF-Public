@@ -1,0 +1,257 @@
+8	FEM: pass 0: solving 115470 unknowns, 19074 tets at 3.0000 GHz (mesh 0.6 s) 7.3 s
+24	FEM: pass 0: solving 115470 unknowns, 19074 tets at 3.0000 GHz (mesh 0.6 s) 24.0 s
+40	FEM: pass 0: solving 115470 unknowns, 19074 tets at 3.0000 GHz (mesh 0.6 s) 39.3 s
+55	FEM: pass 0: solving 115470 unknowns, 19074 tets at 3.0000 GHz (mesh 0.6 s) 54.5 s
+70	FEM: pass 0: solving 115470 unknowns, 19074 tets at 3.0000 GHz (mesh 0.6 s) 1:09.8
+85	FEM: pass 0: solving 115470 unknowns, 19074 tets at 3.0000 GHz (mesh 0.6 s) 1:24.8
+100	FEM: pass 0: solving 115470 unknowns, 19074 tets at 3.0000 GHz (mesh 0.6 s) 1:40.0
+115	FEM: pass 1: solving 167814 unknowns, 27590 tets at 3.0000 GHz (mesh 0.8 s) 1:55.3
+131	FEM: pass 1: solving 167814 unknowns, 27590 tets at 3.0000 GHz (mesh 0.8 s) 2:10.3
+146	FEM: pass 1: solving 167814 unknowns, 27590 tets at 3.0000 GHz (mesh 0.8 s) 2:25.5
+161	FEM: pass 1: solving 167814 unknowns, 27590 tets at 3.0000 GHz (mesh 0.8 s) 2:40.8
+176	FEM: pass 1: solving 167814 unknowns, 27590 tets at 3.0000 GHz (mesh 0.8 s) 2:55.8
+191	FEM: pass 1: solving 167814 unknowns, 27590 tets at 3.0000 GHz (mesh 0.8 s) 3:11.0
+206	FEM: pass 1: solving 167814 unknowns, 27590 tets at 3.0000 GHz (mesh 0.8 s) 3:26.3
+222	FEM: pass 1: solving 167814 unknowns, 27590 tets at 3.0000 GHz (mesh 0.8 s) 3:41.3
+237	FEM: pass 1: solving 167814 unknowns, 27590 tets at 3.0000 GHz (mesh 0.8 s) 3:56.5
+252	FEM: pass 1: solving 167814 unknowns, 27590 tets at 3.0000 GHz (mesh 0.8 s) 4:11.8
+267	FEM: pass 1: solving 167814 unknowns, 27590 tets at 3.0000 GHz (mesh 0.8 s) 4:26.8
+282	FEM: pass 1: solving 167814 unknowns, 27590 tets at 3.0000 GHz (mesh 0.8 s) 4:42.0
+297	FEM: pass 1: solving 167814 unknowns, 27590 tets at 3.0000 GHz (mesh 0.8 s) 4:57.3
+313	FEM: pass 1: solving 167814 unknowns, 27590 tets at 3.0000 GHz (mesh 0.8 s) 5:12.3
+328	FEM: pass 1: solving 167814 unknowns, 27590 tets at 3.0000 GHz (mesh 0.8 s) 5:27.5
+343	FEM: pass 1: solving 167814 unknowns, 27590 tets at 3.0000 GHz (mesh 0.8 s) 5:42.8
+358	FEM: pass 1: solving 167814 unknowns, 27590 tets at 3.0000 GHz (mesh 0.8 s) 5:57.8
+373	FEM: pass 1: delta S 0.0763 at 3.0000 GHz 6:13.0
+388	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 6:28.0
+404	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 6:43.3
+419	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 6:58.5
+434	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 7:13.5
+449	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 7:28.8
+464	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 7:44.0
+479	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 7:59.0
+495	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 8:14.3
+510	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 8:29.5
+525	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 8:44.5
+540	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 8:59.8
+555	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 9:15.0
+570	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 9:30.0
+586	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 9:45.3
+601	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 10:00.5
+616	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 10:15.5
+631	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 10:30.8
+646	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 10:46.0
+661	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 11:01.0
+677	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 11:16.3
+692	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 11:31.5
+707	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 11:46.5
+722	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 12:01.8
+737	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 12:17.0
+752	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 12:32.0
+768	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 12:47.3
+783	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 13:02.5
+798	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 13:17.5
+813	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 13:32.8
+828	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 13:47.8
+843	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 14:03.0
+859	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 14:18.3
+874	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 14:33.5
+889	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 14:48.5
+904	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 15:03.8
+919	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 15:18.8
+934	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 15:34.0
+950	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 15:49.3
+965	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 16:04.5
+980	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 16:19.5
+995	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 16:34.8
+1010	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 16:49.8
+1025	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 17:05.0
+1041	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 17:20.3
+1056	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 17:35.5
+1071	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 17:50.5
+1086	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 18:05.8
+1101	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 18:21.0
+1116	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 18:36.3
+1132	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 18:51.3
+1147	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 19:06.5
+1162	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 19:21.8
+1177	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 19:37.0
+1192	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 19:52.3
+1208	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 20:07.3
+1223	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 20:22.5
+1238	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 20:37.8
+1253	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 20:53.0
+1268	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 21:08.3
+1284	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 21:23.3
+1299	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 21:38.5
+1314	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 21:53.8
+1329	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 22:08.8
+1344	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 22:24.0
+1359	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 22:39.3
+1375	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 22:54.3
+1390	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 23:09.5
+1405	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 23:24.8
+1420	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 23:40.0
+1435	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 23:55.3
+1451	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 24:10.3
+1466	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 24:25.5
+1481	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 24:40.8
+1496	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 24:56.0
+1511	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 25:11.3
+1527	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 25:26.3
+1542	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 25:41.5
+1557	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 25:56.8
+1572	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 26:11.8
+1587	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 26:27.0
+1603	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 26:42.3
+1618	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 26:57.3
+1633	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 27:12.5
+1648	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 27:27.8
+1663	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 27:43.0
+1678	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 27:58.0
+1694	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 28:13.3
+1709	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 28:28.5
+1724	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 28:43.5
+1739	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 28:58.8
+1754	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 29:14.0
+1769	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 29:29.3
+1785	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 29:44.3
+1800	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 29:59.5
+1815	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 30:14.8
+1830	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 30:30.0
+1845	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 30:45.0
+1861	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 31:00.3
+1876	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 31:15.5
+1891	FEM: pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 2.0 s) 31:30.8
+1906	FEM: pass 2: delta S 0.0405 at 3.0000 GHz 31:45.8
+1921	FEM: pass 2: delta S 0.0405 at 3.0000 GHz 32:01.0
+1937	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 32:16.3
+1952	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 32:31.5
+1967	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 32:46.8
+1982	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 33:01.8
+1997	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 33:17.0
+2013	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 33:32.3
+2028	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 33:47.5
+2043	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 34:02.5
+2058	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 34:17.8
+2073	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 34:33.0
+2088	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 34:48.0
+2104	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 35:03.3
+2119	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 35:18.5
+2134	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 35:33.5
+2149	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 35:48.8
+2164	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 36:04.0
+2179	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 36:19.3
+2195	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 36:34.5
+2210	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 36:49.5
+2225	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 37:04.8
+2240	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 37:20.0
+2255	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 37:35.0
+2271	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 37:50.3
+2286	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 38:05.5
+2301	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 38:20.5
+2316	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 38:35.8
+2331	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 38:51.0
+2346	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 39:06.3
+2362	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 39:21.3
+2377	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 39:36.5
+2392	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 39:51.8
+2407	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 40:07.0
+2422	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 40:22.0
+2438	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 40:37.3
+2453	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 40:52.5
+2468	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 41:07.8
+2483	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 41:22.8
+2498	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 41:38.0
+2514	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 41:53.3
+2529	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 42:08.5
+2544	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 42:23.8
+2559	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 42:38.8
+2574	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 42:54.0
+2590	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 43:09.3
+2605	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 43:24.3
+2620	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 43:39.5
+2635	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 43:54.8
+2650	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 44:10.0
+2665	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 44:25.0
+2681	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 44:40.3
+2696	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 44:55.5
+2711	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 45:10.8
+2726	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 45:25.8
+2741	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 45:41.0
+2757	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 45:56.3
+2772	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 46:11.3
+2787	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 46:26.5
+2802	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 46:41.8
+2817	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 46:57.0
+2832	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 47:12.0
+2848	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 47:27.3
+2863	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 47:42.3
+2878	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 47:57.5
+2893	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 48:12.8
+2908	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 48:28.0
+2923	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 48:43.0
+2939	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 48:58.3
+2954	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 49:13.5
+2969	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 49:28.5
+2984	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 49:43.8
+2999	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 49:59.0
+3014	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 50:14.3
+3030	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 50:29.3
+3045	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 50:44.5
+3060	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 50:59.8
+3075	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 51:14.8
+3090	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 51:30.0
+3105	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 51:45.3
+3121	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 52:00.3
+3136	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 52:15.5
+3151	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 52:30.8
+3166	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 52:46.0
+3181	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 53:01.0
+3197	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 53:16.3
+3212	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 53:31.5
+3227	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 53:46.8
+3242	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 54:01.8
+3257	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 54:17.0
+3272	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 54:32.0
+3288	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 54:47.3
+3303	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 55:02.5
+3318	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 55:17.8
+3333	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 55:32.8
+3348	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 55:48.0
+3364	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 56:03.3
+3379	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 56:18.3
+3394	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 56:33.5
+3409	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 56:48.8
+3424	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 57:04.0
+3439	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 57:19.0
+3455	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 57:34.3
+3470	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 57:49.5
+3485	FEM: pass 3: the next mesh has 814,696 unknowns, over the limit of 450,000; stopping refinement 58:04.8
+3500	FEM: sweep: 2.5000 GHz, factorized, 1572.8 s 58:19.8
+3515	FEM: sweep: 2.5000 GHz, factorized, 1572.8 s 58:35.0
+3531	FEM: sweep: 2.5000 GHz, factorized, 1572.8 s 58:50.3
+3546	FEM: sweep: 2.5000 GHz, factorized, 1572.8 s 59:05.5
+3561	FEM: sweep: 2.5000 GHz, factorized, 1572.8 s 59:20.5
+3576	FEM: sweep: 3.0000 GHz, from the adaptive pass, 0.0 s 59:35.8
+3591	FEM: sweep: 3.0000 GHz, from the adaptive pass, 0.0 s 59:51.0
+3606	FEM: sweep: 3.0000 GHz, from the adaptive pass, 0.0 s 60:06.0
+3622	FEM: sweep: 3.0000 GHz, from the adaptive pass, 0.0 s 60:21.3
+3637	FEM: sweep: 3.0000 GHz, from the adaptive pass, 0.0 s 60:36.5
+3652	FEM: sweep: 3.0000 GHz, from the adaptive pass, 0.0 s 60:51.5
+3667	FEM: sweep: 3.0000 GHz, from the adaptive pass, 0.0 s 61:06.8
+3682	FEM: sweep: 3.0000 GHz, from the adaptive pass, 0.0 s 61:22.0
+3697	FEM: sweep: 3.0000 GHz, from the adaptive pass, 0.0 s 61:37.3
+3713	FEM: sweep: 3.2500 GHz, reused factorization, 142.0 s 61:52.3
+3728	FEM: sweep: 3.2500 GHz, reused factorization, 142.0 s 62:07.5
+3743	FEM: sweep: 3.2500 GHz, reused factorization, 142.0 s 62:22.8
+3758	FEM: sweep: 3.2500 GHz, reused factorization, 142.0 s 62:38.0
+3773	FEM: sweep: 3.2500 GHz, reused factorization, 142.0 s 62:53.0
+3789	FEM: sweep: 3.2500 GHz, reused factorization, 142.0 s 63:08.3
+3804	FEM: sweep: 3.2500 GHz, reused factorization, 142.0 s 63:23.3
+3819	FEM: sweep: 3.2500 GHz, reused factorization, 142.0 s 63:38.5
+3834	FEM: sweep: 3.2500 GHz, reused factorization, 142.0 s 63:53.8
+3849	FEM: sweep: 3.2500 GHz, reused factorization, 142.0 s 64:08.8
+3864	FEM: sweep: 3.2500 GHz, reused factorization, 142.0 s 64:24.0
+3880	FEM: sweep: 3.5000 GHz, reused factorization, 167.4 s 64:39.3
+3895	FEM: sweep: 3.5000 GHz, reused factorization, 167.4 s 64:54.3

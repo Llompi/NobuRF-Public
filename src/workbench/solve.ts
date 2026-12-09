@@ -13,7 +13,7 @@ import { CpuFdtd, type StepRecorder } from '../engine/fdtd_cpu';
 import { PlaneDftRecorder } from '../engine/plane_dft';
 import { VolumeDftRecorder, volumeDftBytes } from '../engine/volume_dft';
 import { HuygensDftRecorder, huygensBoxInsidePml, huygensSurface, type HuygensSurface } from '../engine/huygens_box';
-import { largestCell, smallestCell, type MeshLines } from '../engine/mesh';
+import { largestCell, smallestCell, type MeshLines } from '../shared/mesh_lines';
 import { prepareArray, type ArrayFarFieldResult, type PreparedArray } from '../engine/array_far_field';
 import { boxSources, scanPlane, scanPlanesK, type ScanPlane } from '../engine/near_field';
 import { EFFICIENCY_ENERGY_DECAY_DB, nearToFarField, sourcePhasor, type Complex, type FarFieldResult } from '../engine/near_to_far';
@@ -25,13 +25,16 @@ import { checkDeembedding, deembedProject, type KitSolver, type PortDeembedding 
 import { rasterise } from '../project/rasterise';
 import { arrayPortDrives, drivenPorts, resolveProject, type ResolvedProject } from '../project/resolve';
 import { parseProject } from '../project/schema';
+import type { CheckResult } from '../verify/checks';
 import { assessAccuracy, boardCellSizeMm, type AccuracyMode, type AccuracyReport } from '../verify/accuracy';
-import { DEFAULT_DELTA_S } from '../verify/convergence';
+import { DEFAULT_DELTA_S } from '../shared/accuracy_defaults';
 import { drivenFieldViews, type FieldRun } from './driven_fields';
 import { arrayFarFieldEntries, farFieldEntry } from './far_field_entries';
 import { fieldPlanesFromDft, planeDftRequest, type FieldPlanes } from './plane_dft';
 
 export type SolverChoice = 'auto' | 'cpu';
+/** FDTD (time domain, the default) or the driven 3D FEM (frequency domain, fem_solve.ts). */
+export type SolveMethod = 'fdtd' | 'fem';
 
 export interface SolveProgress {
   /** 0-based run (one per excited port) and how many runs there are. */
@@ -42,8 +45,10 @@ export interface SolveProgress {
   /** Energy fall since its peak, dB; null before the first check or on the GPU. */
   decayDb: number | null;
   targetDb: number;
-  /** The time loop, then the work after it that has no step count. */
-  stage: 'solving' | 'reading-fields' | 'far-field';
+  /** The time loop, then the work after it that has no step count; 'fem' for a FEM solve, whose progress is femText. */
+  stage: 'solving' | 'reading-fields' | 'far-field' | 'fem';
+  /** A FEM solve's latest step (a pass, a sweep frequency), as its log says it. */
+  femText?: string;
   /** Set while a mesh-check level runs: its cell size relative to the project's mesh. */
   meshScale?: number;
 }
@@ -58,6 +63,29 @@ export interface SolveStart {
   runs: number;
   maxSteps: number;
   warnings: string[];
+  /** Set for a FEM solve, whose mesh is built pass by pass: the cell counts above are then 0. */
+  fem?: { order: 1 | 2; maxUnknowns: number; memoryGib: number; onDisk: boolean };
+}
+
+/** A FEM solve's mesh, passes and checks, for the results' facts (fem_solve.ts). */
+export interface FemSummary {
+  order: 1 | 2;
+  factorDevice: string;
+  /** The delta S the passes had to get under at every check frequency. */
+  deltaS: number;
+  converged: boolean;
+  unknowns: number;
+  tets: number;
+  passes: Array<{ unknowns: number; deltaS: number | null }>;
+  /** Where convergence was checked on the final mesh, and how far S moved there since the mesh before. */
+  checks: Array<{ fGHz: number; deltaS: number | null }>;
+  sweepSolves: number;
+  sweepConverged: boolean;
+  /** The model's notes (copper loss, thin foil), without the not-converged note, which is a warning. */
+  notes: string[];
+  physics: CheckResult[];
+  /** The same Touchstone file `noburf fem` writes; null when not every port was excited. */
+  touchstone: { fileName: string; text: string } | null;
 }
 
 export interface RunSummary {
@@ -179,6 +207,8 @@ export interface WorkbenchResult {
   /** Ports de-embedded along their feeds (ports[].deembed): s and the runs' spectra then refer to the reference planes. Null when none. */
   deembedding: PortDeembedding[] | null;
   warnings: string[];
+  /** Set when the driven 3D FEM solved it: grid and runs' steps are then empty, and there are no field maps. */
+  fem?: FemSummary;
 }
 
 export interface SolveHooks {
@@ -407,7 +437,7 @@ async function solveCoaxOnCpu(
 }
 
 /** Z_in and |S_jj| in dB at port j, from the diagonal of S: Z = z0 (1 + S) / (1 - S). */
-function spectrumFromScattering(s: ScatteringResult, j: number, z0: number): Spectrum {
+export function spectrumFromScattering(s: ScatteringResult, j: number, z0: number): Spectrum {
   const n = s.fGHz.length;
   const out = { fGHz: s.fGHz, zRe: new Float64Array(n), zIm: new Float64Array(n), s11Db: new Float64Array(n) };
   for (let m = 0; m < n; m++) {

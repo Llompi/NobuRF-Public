@@ -13,11 +13,10 @@
  */
 import { C0, DEFAULT_GRID, timestepSec } from '../../src/engine/config';
 import { buildCpml, uniformFaces } from '../../src/engine/cpml';
-import {
-  DispersionBuilder, relativeValue, VACUUM_RESPONSE, type Complex, type EdgeDispersion, type MediumResponse,
-} from '../../src/engine/dispersion';
+import { DispersionBuilder, type EdgeDispersion } from '../../src/engine/dispersion';
+import { relativeValue, VACUUM_RESPONSE, type Complex, type MediumResponse } from '../../src/shared/medium_response';
 import { CpuFdtd, vacuumModel } from '../../src/engine/fdtd_cpu';
-import { cellWidth } from '../../src/engine/mesh';
+import { cellWidth } from '../../src/shared/mesh_lines';
 import type { GridConfig } from '../../src/engine/types';
 import { dielectricEdge, type VoxelModel } from '../../src/engine/voxelize';
 import { dft } from './tem_line';

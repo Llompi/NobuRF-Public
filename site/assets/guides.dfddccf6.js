@@ -9,6 +9,7 @@
     { "slug": "crop-pcb-section", "title": "Import Gerber files and simulate a PCB section" },
     { "slug": "trace-section", "title": "Cut a PCB section along its traces" },
     { "slug": "pcb-emissions", "title": "Near-field scans and emissions from a PCB" },
+    { "slug": "solve-with-fem", "title": "Solve a board with FEM" },
     { "slug": "noburf-vs-openems", "title": "NobuRF and openEMS compared" }
   ];
 

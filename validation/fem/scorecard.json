@@ -1,0 +1,1477 @@
+[
+ {
+  "case_id": "M01-wr90-empty",
+  "solver": "noburf-fem-modes2d",
+  "verdict": "pass",
+  "rows": [
+   {
+    "quantity": "cutoff_spectrum_GHz",
+    "label": "1: TE10",
+    "expected": 6.557140376202975,
+    "got": 6.556696466194507,
+    "error": 0.00006769871971619779,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 6.5571403737513805,
+     "error": 3.7388165302584365e-10,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.000023562825562,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "cutoff_spectrum_GHz",
+    "label": "2: TE20",
+    "expected": 13.11428075240595,
+    "got": 13.110728532685872,
+    "error": 0.0002708665299411099,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 13.11428067409351,
+     "error": 5.97153901754946e-9,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.0000952491098762,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "cutoff_spectrum_GHz",
+    "label": "3: TE01",
+    "expected": 14.753565846456691,
+    "got": 14.748507621373358,
+    "error": 0.0003428476299204729,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 14.753565705252978,
+     "error": 9.570819358528573e-9,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.0001205822722823,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "cutoff_spectrum_GHz",
+    "label": "4: TE11",
+    "expected": 16.14508578790973,
+    "got": 16.143930020034386,
+    "error": 0.00007158635702067065,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 16.14508542643707,
+     "error": 2.2389020583513724e-8,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.00136679050118,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "cutoff_spectrum_GHz",
+    "label": "5: TM11",
+    "expected": 16.14508578790973,
+    "got": 16.16713396946669,
+    "error": 0.0013656280212194427,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 16.145086286163824,
+     "error": 3.086103736488004e-8,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.0000996125710846,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "cutoff_spectrum_GHz",
+    "label": "6: TE30",
+    "expected": 19.671421128608923,
+    "got": 19.659427081732186,
+    "error": 0.0006097193892765256,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 19.67142053220324,
+     "error": 3.031838320429608e-8,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.000214492547871,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "cutoff_spectrum_GHz",
+    "label": "7: TE21",
+    "expected": 19.73960650161645,
+    "got": 19.745387163149214,
+    "error": 0.00029284583420094375,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 19.739604961428114,
+     "error": 7.802528058773084e-8,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9988622445401079,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "cutoff_spectrum_GHz",
+    "label": "8: TM21",
+    "expected": 19.73960650161645,
+    "got": 19.787800848832116,
+    "error": 0.0024415049616981948,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 19.739606834282743,
+     "error": 1.6852731725312902e-8,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.000035139925445,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "cutoff_spectrum_GHz",
+    "label": "mode count below 22.164441456188804",
+    "expected": 8,
+    "got": 8,
+    "error": 0,
+    "band": 0,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "beta_TE10_at_10GHz",
+    "label": "",
+    "expected": 0.1582382563130197,
+    "got": 0.15824633592439688,
+    "error": 0.00005105978519638338,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.15823825632766114,
+     "error": 9.252790732438188e-11,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.000007501039668,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   }
+  ]
+ },
+ {
+  "case_id": "M04-slab-loaded-guide",
+  "solver": "noburf-fem-modes2d",
+  "verdict": "pass",
+  "rows": [
+   {
+    "quantity": "beta_spectrum_at_15GHz",
+    "label": "1: TE10",
+    "expected": 0.37409765747474777,
+    "got": 0.37409150146855097,
+    "error": 0.000016455612789331018,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.3740976566486776,
+     "error": 2.2081671462453682e-9,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.000143429895289,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "beta_spectrum_at_15GHz",
+    "label": "2: TE20",
+    "expected": 0.23641331246402372,
+    "got": 0.23643111615450702,
+    "error": 0.00007530747865986446,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.23641332115492286,
+     "error": 3.6761462578650124e-8,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.0005257416323934,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "beta_spectrum_at_15GHz",
+    "label": "propagating mode count",
+    "expected": 2,
+    "got": 2,
+    "error": 0,
+    "band": 0,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "cutoff_spectrum_GHz",
+    "label": "1: TE10",
+    "expected": 5.7799582091302675,
+    "got": 5.779800510906019,
+    "error": 0.00002728362706839624,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 5.779958200825737,
+     "error": 1.4367803531117856e-9,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.0000570511766083,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "cutoff_spectrum_GHz",
+    "label": "2: TE20",
+    "expected": 10.96495770391745,
+    "got": 10.964395067204821,
+    "error": 0.000051312255625816914,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 10.964957703800561,
+     "error": 1.0660288188917822e-11,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.0000003317773025,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "cutoff_spectrum_GHz",
+    "label": "3: TE30",
+    "expected": 17.214450627596104,
+    "got": 17.21068621711257,
+    "error": 0.00021867735224143987,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 17.2144485967588,
+     "error": 1.1797282111865014e-7,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.0005811314866264,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "cutoff_spectrum_GHz",
+    "label": "mode count below 19.671421128608923",
+    "expected": 3,
+    "got": 3,
+    "error": 0,
+    "band": 0,
+    "verdict": "pass"
+   }
+  ]
+ },
+ {
+  "case_id": "M05-stripline-cohn",
+  "solver": "noburf-fem-modes2d",
+  "verdict": "pass",
+  "rows": [
+   {
+    "quantity": "Z0_ohm_W2.60",
+    "label": "",
+    "expected": 50.25146997994833,
+    "got": 50.07477235595999,
+    "error": 0.0035162677640842373,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 50.24513527898807,
+     "error": 0.00012606001302622923,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.2433437600531725,
+     "window": [
+      0.8,
+      2.2
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "Z0_ohm_W0.70",
+    "label": "",
+    "expected": 99.11431450017311,
+    "got": 98.76510395283816,
+    "error": 0.00352331092734681,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 99.10588401999615,
+     "error": 0.00008505814946578759,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.4336526827590286,
+     "window": [
+      0.8,
+      2.2
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "eps_eff",
+    "label": "",
+    "expected": 2.2,
+    "got": 2.1999999995543065,
+    "error": 2.025880473478413e-10,
+    "band": 0.0001,
+    "verdict": "pass",
+    "converged": {
+     "value": 2.200000001482794,
+     "error": 6.739972216704163e-10,
+     "band": 0.0001,
+     "verdict": "pass"
+    },
+    "note": "no Richardson extrapolation (finest three levels not monotone or not at a constant ratio): finest level graded as converged"
+   }
+  ]
+ },
+ {
+  "case_id": "M06-coupled-stripline-cohn",
+  "solver": "noburf-fem-modes2d",
+  "verdict": "pass",
+  "rows": [
+   {
+    "quantity": "Z0e_ohm",
+    "label": "",
+    "expected": 83.11048304157225,
+    "got": 82.98477169325993,
+    "error": 0.001512581129500121,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 83.10761639556493,
+     "error": 0.00003449199069010059,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.518637379425033,
+     "window": [
+      0.8,
+      2.2
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "Z0o_ohm",
+    "label": "",
+    "expected": 52.75364431754724,
+    "got": 52.56394863783827,
+    "error": 0.003595878202595965,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 52.74898578812317,
+     "error": 0.00008830725316393771,
+     "band": 0.002,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.4876261802952133,
+     "window": [
+      0.8,
+      2.2
+     ],
+     "verdict": "pass"
+    }
+   }
+  ]
+ },
+ {
+  "case_id": "M07-wr90-lossy-fill",
+  "solver": "noburf-fem-modes2d",
+  "verdict": "pass",
+  "rows": [
+   {
+    "quantity": "beta_TE10_rad_per_mm",
+    "label": "",
+    "expected": 0.3058813735785065,
+    "got": 0.30588555339189194,
+    "error": 0.000013664818280902486,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.3058813735908291,
+     "error": 4.028569233199184e-11,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.000012964475604,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "alpha_d_TE10_Np_per_m",
+    "label": "",
+    "expected": 0.18381259603856517,
+    "got": 0.1838100843134457,
+    "error": 0.000013664597386721438,
+    "band": 0.03,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.183812595984988,
+     "error": 2.9147714374642506e-10,
+     "band": 0.005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.99975559747722,
+     "window": [
+      0.8,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "alpha_c_TE10_Np_per_m",
+    "label": "",
+    "expected": 0.013740993989812244,
+    "got": 0.013743642004168785,
+    "error": 0.0001927090833825022,
+    "band": 0.03,
+    "verdict": "pass",
+    "converged": {
+     "value": 0.013740998621336488,
+     "error": 3.3705889453269313e-7,
+     "band": 0.005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9696551714143806,
+     "window": [
+      0.8,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   }
+  ]
+ },
+ {
+  "case_id": "M08-microstrip-boxed",
+  "solver": "noburf-fem-modes2d",
+  "verdict": "fail",
+  "rows": [
+   {
+    "quantity": "eps_eff_static",
+    "label": "",
+    "expected": 1.8579143812452745,
+    "got": 1.8578875957893213,
+    "error": 0.00001441694850076768,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.8579412301301164,
+     "error": 0.000014451088334780586,
+     "band": 0.003,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": -0.16448035681989592,
+     "window": [
+      0.8,
+      2.2
+     ],
+     "verdict": "fail"
+    }
+   },
+   {
+    "quantity": "Z0_ohm_static",
+    "label": "",
+    "expected": 49.16464620770016,
+    "got": 49.057044583728526,
+    "error": 0.002188597544606756,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 49.16203677355922,
+     "error": 0.00005307541785030651,
+     "band": 0.003,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.4752380349829621,
+     "window": [
+      0.8,
+      2.2
+     ],
+     "verdict": "pass"
+    }
+   }
+  ]
+ },
+ {
+  "case_id": "M08b-microstrip-boxed-uncertainty",
+  "solver": "noburf-fem-modes2d",
+  "verdict": "pass",
+  "rows": [
+   {
+    "quantity": "eps_eff_static",
+    "label": "",
+    "expected": 1.8579143812452745,
+    "got": 1.8578875957893213,
+    "error": 0.00001441694850076768,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.8579412301301164,
+     "error": 0.000014451088334780586,
+     "band": 0.003,
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "Z0_ohm_static",
+    "label": "",
+    "expected": 49.16464620770016,
+    "got": 49.057044583728526,
+    "error": 0.002188597544606756,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 49.16203677355922,
+     "error": 0.00005307541785030651,
+     "band": 0.003,
+     "verdict": "pass"
+    }
+   }
+  ]
+ },
+ {
+  "case_id": "M09-square-pi",
+  "solver": "noburf-fem-modes2d",
+  "verdict": "close",
+  "rows": [
+   {
+    "quantity": "te_kc2_spectrum_per_mm2",
+    "label": "1: TE",
+    "expected": 1,
+    "got": 0.9996890398949739,
+    "error": 0.0003109601050260702,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.000000912817073,
+     "error": 9.128170730399177e-7,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9647031154106684,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_kc2_spectrum_per_mm2",
+    "label": "2: TE",
+    "expected": 1,
+    "got": 0.9996890398949748,
+    "error": 0.000310960105025182,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.0000009128170917,
+     "error": 9.128170916916645e-7,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9647031161981856,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_kc2_spectrum_per_mm2",
+    "label": "3: TE",
+    "expected": 1.4142135623730951,
+    "got": 1.4146513258737834,
+    "error": 0.0003095455398926224,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.41421212921038,
+     "error": 0.0000010133990744402902,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9634371028501856,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_kc2_spectrum_per_mm2",
+    "label": "4: TE",
+    "expected": 2,
+    "got": 1.9975092729455786,
+    "error": 0.0012453635272107189,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 2.000007088155927,
+     "error": 0.000003544077963546499,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9650505017594502,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_kc2_spectrum_per_mm2",
+    "label": "5: TE",
+    "expected": 2,
+    "got": 1.9975092729455841,
+    "error": 0.0012453635272079433,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 2.0000070881559404,
+     "error": 0.0000035440779702078373,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9650505018211708,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_kc2_spectrum_per_mm2",
+    "label": "6: TE",
+    "expected": 2.23606797749979,
+    "got": 2.235916256430773,
+    "error": 0.00006785172478806923,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 2.2360676058132967,
+     "error": 1.6622325299551756e-7,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9898041548260759,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_kc2_spectrum_per_mm2",
+    "label": "7: TE",
+    "expected": 2.23606797749979,
+    "got": 2.2359162564307784,
+    "error": 0.000067851724785686,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 2.236067605813315,
+     "error": 1.6622324485280553e-7,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9898041566470746,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_kc2_spectrum_per_mm2",
+    "label": "8: TE",
+    "expected": 2.8284271247461903,
+    "got": 2.8318850238999502,
+    "error": 0.0012225519701414373,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 2.8284124151721786,
+     "error": 0.000005200619766029377,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9599133876838966,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_kc2_spectrum_per_mm2",
+    "label": "9: TE",
+    "expected": 3,
+    "got": 2.991576359494391,
+    "error": 0.002807880168536355,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 3.0000226858285446,
+     "error": 0.000007561942848196186,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9656249509455943,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_kc2_spectrum_per_mm2",
+    "label": "10: TE",
+    "expected": 3,
+    "got": 2.991576359494398,
+    "error": 0.0028078801685339863,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 3.000022685828554,
+     "error": 0.000007561942851304811,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9656249509580568,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_kc2_spectrum_per_mm2",
+    "label": "mode count below 9.5",
+    "expected": 10,
+    "got": 10,
+    "error": 0,
+    "band": 0,
+    "verdict": "pass"
+   },
+   {
+    "quantity": "union_kc2_spectrum_per_mm2",
+    "label": "1: TE/TM",
+    "expected": 1,
+    "got": 0.9996890398949739,
+    "error": 0.0003109601050260702,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.000000912817073,
+     "error": 9.128170730399177e-7,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9647031154106684,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "union_kc2_spectrum_per_mm2",
+    "label": "2: TE/TM",
+    "expected": 1,
+    "got": 0.9996890398949748,
+    "error": 0.000310960105025182,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.0000009128170917,
+     "error": 9.128170916916645e-7,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9647031161981856,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "union_kc2_spectrum_per_mm2",
+    "label": "3: TE/TM",
+    "expected": 1.4142135623730951,
+    "got": 1.4146513258737834,
+    "error": 0.0003095455398926224,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.41421212921038,
+     "error": 0.0000010133990744402902,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9634371028501856,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "union_kc2_spectrum_per_mm2",
+    "label": "4: TE/TM",
+    "expected": 1.4142135623730951,
+    "got": 1.4177306293620726,
+    "error": 0.0024869419177933204,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.414203157480074,
+     "error": 0.0000073573704127944295,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.964630352182175,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "union_kc2_spectrum_per_mm2",
+    "label": "5: TE/TM",
+    "expected": 2,
+    "got": 1.9975092729455786,
+    "error": 0.0012453635272107189,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 2.000007088155927,
+     "error": 0.000003544077963546499,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9650505017594502,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "union_kc2_spectrum_per_mm2",
+    "label": "6: TE/TM",
+    "expected": 2,
+    "got": 1.9975092729455841,
+    "error": 0.0012453635272079433,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 2.0000070881559404,
+     "error": 0.0000035440779702078373,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9650505018211708,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "union_kc2_spectrum_per_mm2",
+    "label": "7: TE/TM",
+    "expected": 2.23606797749979,
+    "got": 2.235916256430773,
+    "error": 0.00006785172478806923,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 2.2360676058132967,
+     "error": 1.6622325299551756e-7,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9898041548260759,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "union_kc2_spectrum_per_mm2",
+    "label": "8: TE/TM",
+    "expected": 2.23606797749979,
+    "got": 2.2359162564307784,
+    "error": 0.000067851724785686,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 2.236067605813315,
+     "error": 1.6622324485280553e-7,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9898041566470746,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "union_kc2_spectrum_per_mm2",
+    "label": "9: TE/TM",
+    "expected": 2.23606797749979,
+    "got": 2.248105352155349,
+    "error": 0.00538327760009275,
+    "band": 0.005,
+    "verdict": "close",
+    "converged": {
+     "value": 2.2360331965130773,
+     "error": 0.000015554530122734065,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.964917559724582,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "union_kc2_spectrum_per_mm2",
+    "label": "10: TE/TM",
+    "expected": 2.23606797749979,
+    "got": 2.248105352155358,
+    "error": 0.005383277600096723,
+    "band": 0.005,
+    "verdict": "close",
+    "converged": {
+     "value": 2.236033196513113,
+     "error": 0.000015554530106845844,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9649175596897446,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "union_kc2_spectrum_per_mm2",
+    "label": "11: TE/TM",
+    "expected": 2.8284271247461903,
+    "got": 2.8318850238999502,
+    "error": 0.0012225519701414373,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 2.8284124151721786,
+     "error": 0.000005200619766029377,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9599133876838966,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "union_kc2_spectrum_per_mm2",
+    "label": "12: TE/TM",
+    "expected": 2.8284271247461903,
+    "got": 2.856567244735444,
+    "error": 0.009949034833902203,
+    "band": 0.005,
+    "verdict": "close",
+    "converged": {
+     "value": 2.828343847423466,
+     "error": 0.000029442979808740304,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9647123443746746,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "union_kc2_spectrum_per_mm2",
+    "label": "13: TE/TM",
+    "expected": 3,
+    "got": 2.991576359494391,
+    "error": 0.002807880168536355,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 3.0000226858285446,
+     "error": 0.000007561942848196186,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9656249509455943,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "union_kc2_spectrum_per_mm2",
+    "label": "14: TE/TM",
+    "expected": 3,
+    "got": 2.991576359494398,
+    "error": 0.0028078801685339863,
+    "band": 0.005,
+    "verdict": "pass",
+    "converged": {
+     "value": 3.000022685828554,
+     "error": 0.000007561942851304811,
+     "band": 0.0005,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9656249509580568,
+     "window": [
+      1.6,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "union_kc2_spectrum_per_mm2",
+    "label": "mode count below 9.5",
+    "expected": 14,
+    "got": 14,
+    "error": 0,
+    "band": 0,
+    "verdict": "pass"
+   }
+  ]
+ },
+ {
+  "case_id": "M12-checkerboard-dauge",
+  "solver": "noburf-fem-modes2d",
+  "verdict": "pass",
+  "rows": [
+   {
+    "quantity": "te_lambda_spectrum",
+    "label": "1: TE1",
+    "expected": 1.821413946200863,
+    "got": 1.820931597033367,
+    "error": 0.00026482127717424774,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.8214266266380785,
+     "error": 0.000006961864567927178,
+     "band": 0.001,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.8749781028038444,
+     "window": [
+      1,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_lambda_spectrum",
+    "label": "2: TE2",
+    "expected": 1.8347545223435204,
+    "got": 1.8313882720234789,
+    "error": 0.0018347142786937368,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 1.834738024795591,
+     "error": 0.000008991692201127301,
+     "band": 0.001,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.5876618646085852,
+     "window": [
+      1,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_lambda_spectrum",
+    "label": "3: TE3",
+    "expected": 2.487245376413031,
+    "got": 2.4882137124193453,
+    "error": 0.0003893206579041536,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 2.4872415625116955,
+     "error": 0.0000015333836266434699,
+     "band": 0.001,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9963381103377915,
+     "window": [
+      1,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_lambda_spectrum",
+    "label": "4: TE4",
+    "expected": 3.7317989403275735,
+    "got": 3.7253281870690937,
+    "error": 0.0017339501302049763,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 3.7317839949713596,
+     "error": 0.0000040048664070374,
+     "band": 0.001,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 2.002392635823252,
+     "window": [
+      1,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_lambda_spectrum",
+    "label": "5: TE5",
+    "expected": 3.8836826545470986,
+    "got": 3.877557247646827,
+    "error": 0.0015772161232329004,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 3.883689289286447,
+     "error": 0.00000170836289644305,
+     "band": 0.001,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9969102047135014,
+     "window": [
+      1,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_lambda_spectrum",
+    "label": "6: TE6",
+    "expected": 3.9722620643897604,
+    "got": 3.9700203032535892,
+    "error": 0.0005643537862891556,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 3.972242703628115,
+     "error": 0.000004873989009688239,
+     "band": 0.001,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.955258365760214,
+     "window": [
+      1,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_lambda_spectrum",
+    "label": "7: TE7",
+    "expected": 4.31778843122958,
+    "got": 4.31405011279574,
+    "error": 0.0008657947218539057,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 4.317698419211073,
+     "error": 0.00002084678764160549,
+     "band": 0.001,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9633605178136886,
+     "window": [
+      1,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_lambda_spectrum",
+    "label": "8: TE8",
+    "expected": 5.0791270027741975,
+    "got": 5.079432754907366,
+    "error": 0.00006019777276708983,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 5.079225694016275,
+     "error": 0.000019430749028992976,
+     "band": 0.001,
+     "verdict": "pass"
+    },
+    "note": "no Richardson extrapolation (finest three levels not monotone or not at a constant ratio): finest level graded as converged",
+    "order": {
+     "observed": 1.6313685943551632,
+     "window": [
+      1,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_lambda_spectrum",
+    "label": "9: TE9",
+    "expected": 5.46373504819185,
+    "got": 5.450417208542419,
+    "error": 0.0024374973405489205,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 5.46372776868569,
+     "error": 0.0000013323314722111454,
+     "band": 0.001,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.9883764812917255,
+     "window": [
+      1,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_lambda_spectrum",
+    "label": "10: TE10",
+    "expected": 5.526107012403036,
+    "got": 5.507523730451134,
+    "error": 0.0033628161579557308,
+    "band": 0.01,
+    "verdict": "pass",
+    "converged": {
+     "value": 5.525696225505082,
+     "error": 0.00007433567555450838,
+     "band": 0.001,
+     "verdict": "pass"
+    },
+    "order": {
+     "observed": 1.8286229370698255,
+     "window": [
+      1,
+      2.6
+     ],
+     "verdict": "pass"
+    }
+   },
+   {
+    "quantity": "te_lambda_spectrum",
+    "label": "mode count below 31.4",
+    "expected": 10,
+    "got": 10,
+    "error": 0,
+    "band": 0,
+    "verdict": "pass"
+   }
+  ]
+ }
+]

@@ -1,0 +1,49 @@
+Touchstone
+CSV
+Image
+S11
+−4.6 dB at 3.500 GHz to −4.2 dB at 2.500 GHz
+S21
+−2.1 dB at 2.625 GHz to −1.9 dB at 3.500 GHz
+S22
+−4.6 dB at 3.500 GHz to −4.2 dB at 2.500 GHz
+Solver
+driven FEM, second-order tetrahedral edge elements, factor on CPU, one thread (float32 factor, GMRES refinement, kept on disk with 0.75 GiB in memory)
+Mesh
+68,898 tetrahedra, 425,284 unknowns
+Adaptive passes
+3: 115k → 168k → 425k unknowns
+Mesh convergence
+Still moving: ΔS 0.041 at 3.000 GHz (target ΔS under 0.02)
+Sweep
+7 frequencies solved, the rest interpolated
+Physics checks
+passive, reciprocal
+Solve time
+3904.8 s
+Project
+
+wide-section-line.json
+
+Name
+Board
+38.3202 × 17.5676 mm
+Stackup
+3 layers, 0.813 mm thick
+Copper shapes
+4
+Ports
+p1, p2
+19:22
+Info
+Solved in 65:05.0 with FEM on CPU, one thread (float32 factor, GMRES refinement, kept on disk with 0.75 GiB in memory).
+19:22
+Warning
+Mesh not converged: S moved by more than 0.02 between the last two meshes at 3.0000 GHz (0.0405); refinement stopped because the next mesh has 814,696 unknowns, over the limit of 450,000.
+18:17
+Warning
+The GPU could not take the FEM factor (WebGPU found no adapter), so it runs on one CPU thread, which is much slower.
+18:17
+Info
+Solving with FEM on CPU, one thread (float32 factor, GMRES refinement, kept on disk with 0.75 GiB in memory): the mesh refines itself until S stops changing, or until the next mesh would not fit the tab (at most 450,000 unknowns). Large boards take many minutes in a browser tab.
+18:16

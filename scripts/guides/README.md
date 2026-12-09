@@ -9,3 +9,6 @@ Tools for the step screenshots on the site's guide pages (`site/*/index.html`, i
 Capture on a machine with a real GPU. In a GPU-less cloud container, WebGPU falls back to SwiftShader, and a 0.5 M-cell solve takes 12 to 45 minutes.
 
 `specs/` holds the crop and callout specs for the current images. Their `src` paths point to `shots/`, so capture into a folder of that name, or edit the paths.
+- FEM guide: `fem_capture.cjs` records one in-tab solve of `examples/fem/wide-section-line.json` (stills for `specs/fem.json`, plus video frames); `fem_progress.py` stacks the progress-bar figure from its `stills/3-progress.png` and three of its frames.
+- `fem_mesh_dump.ts` and `fem_mesh_render.py` draw the FEM guide's mesh pictures (Figure 1, the thumbnail and the three passes) from the tutorial board's own adaptive meshes, seen from above (top-plane triangles only). The renderer is written for this board: its outline and copper rectangles are constants in the script, and it uses Inter from `/usr/share/fonts/opentype/inter/` like `annotate.py`.
+- `fem_svgs.py` writes the FEM guide's board drawing and S11 comparison chart, which the page holds inline.

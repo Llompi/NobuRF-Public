@@ -1,0 +1,90 @@
+{
+ "solver": "noburf-fem-modes2d",
+ "solver_commit": "af5d309",
+ "case_id": "M08b-microstrip-boxed-uncertainty",
+ "element_order": 1,
+ "levels": [
+  {
+   "h_mm": 0.508,
+   "dofs": 24664,
+   "is_default": true,
+   "values": {
+    "eps_eff_static": 1.8578875957893213,
+    "Z0_ohm_static": 49.057044583728526
+   }
+  },
+  {
+   "h_mm": 0.254,
+   "dofs": 98612,
+   "is_default": false,
+   "values": {
+    "eps_eff_static": 1.857938182660708,
+    "Z0_ohm_static": 49.12969868773731
+   }
+  },
+  {
+   "h_mm": 0.127,
+   "dofs": 391704,
+   "is_default": false,
+   "values": {
+    "eps_eff_static": 1.8579410569748271,
+    "Z0_ohm_static": 49.15207649178672
+   }
+  }
+ ],
+ "checks": {
+  "refine0": {
+   "largest_beta_is_strip_mode": true,
+   "z_static": {
+    "pi": [
+     49.057044583728526,
+     1.2798587684168967e-19
+    ],
+    "pv": [
+     49.05878259764692,
+     1.2799041117997272e-19
+    ],
+    "vi": [
+     49.05791358299097,
+     1.110598470091343e-17
+    ]
+   }
+  },
+  "refine1": {
+   "largest_beta_is_strip_mode": true,
+   "z_static": {
+    "pi": [
+     49.12969868773731,
+     9.865001866805923e-22
+    ],
+    "pv": [
+     49.13143630899924,
+     9.86535077260935e-22
+    ],
+    "vi": [
+     49.13056749068638,
+     -1.4041348696778627e-17
+    ]
+   }
+  },
+  "refine2": {
+   "largest_beta_is_strip_mode": true,
+   "z_static": {
+    "pi": [
+     49.15207649178672,
+     2.776267375109234e-20
+    ],
+    "pv": [
+     49.15381385997685,
+     2.7763655072527577e-20
+    ],
+    "vi": [
+     49.152945168205626,
+     3.439205278264775e-17
+    ]
+   }
+  }
+ },
+ "method": "static values at 0.1 GHz; Z_PI; quasi-TEM mode = largest strip current",
+ "wall_ms": 89381
+}

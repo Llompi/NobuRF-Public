@@ -1,4 +1,4 @@
-import { cellWidth, type MeshLines } from './mesh';
+import { cellWidth, type MeshLines } from '../shared/mesh_lines';
 import type { CpuFdtd, StepRecorder } from './fdtd_cpu';
 import type { GridConfig } from './types';
 import type { VoxelModel } from './voxelize';

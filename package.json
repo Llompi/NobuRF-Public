@@ -1,6 +1,6 @@
 {
   "name": "noburf",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "description": "Browser-based 3D WebGPU FDTD antenna solver with a local tool bridge for an OpenClaw + Kimi K3.1 Pro tuning agent.",
@@ -26,6 +26,8 @@
     "validate:plots": "python docs/validation/plot.py",
     "validate:deembed": "node --import tsx --import ./src/node/register_raw_imports.mjs scripts/validate/deembed.ts",
     "selfverify": "tsx scripts/selfverify/run.ts",
+    "fem:validate": "node --import tsx --import ./src/node/register_raw_imports.mjs scripts/fem/validate.ts",
+    "fem:refs": "python3 validation/fem/derive/build.py --check",
     "noburf": "node --import tsx --import ./src/node/register_raw_imports.mjs scripts/noburf.ts",
     "design": "node --import tsx --import ./src/node/register_raw_imports.mjs scripts/design.ts",
     "workbench": "node scripts/workbench_run.mjs",

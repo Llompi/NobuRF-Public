@@ -1,5 +1,5 @@
 import type { AccuracyMode } from '../verify/accuracy';
-import type { SolveProgress, SolverChoice, SolveStart, WorkbenchResult } from './solve';
+import type { SolveMethod, SolveProgress, SolverChoice, SolveStart, WorkbenchResult } from './solve';
 
 export type WorkerReply =
   | { type: 'start'; start: SolveStart }
@@ -21,8 +21,9 @@ export class SolveCancelled extends Error {
 /**
  * One solve in a fresh worker. `cancel` ends it at once and rejects the promise with SolveCancelled.
  * `fieldVolume` keeps E and H at every node for cuts (FieldMaps.volume), which costs memory and solve time.
+ * `method` 'fem' solves with the driven 3D FEM (fem_solve.ts), which takes neither `accuracy` nor `fieldVolume`: it adapts its own mesh and records no fields.
  */
-export function startSolve(projectText: string, choice: SolverChoice, accuracy: AccuracyMode, fieldVolume: boolean, callbacks: SolveCallbacks): { done: Promise<WorkbenchResult>; cancel(): void } {
+export function startSolve(projectText: string, choice: SolverChoice, accuracy: AccuracyMode, fieldVolume: boolean, callbacks: SolveCallbacks, method: SolveMethod = 'fdtd'): { done: Promise<WorkbenchResult>; cancel(): void } {
   const worker = new Worker(new URL('./solve_worker.ts', import.meta.url), { type: 'module' });
   let rejectRun: (error: Error) => void = () => undefined;
   const done = new Promise<WorkbenchResult>((resolve, reject) => {
@@ -42,7 +43,7 @@ export function startSolve(projectText: string, choice: SolverChoice, accuracy: 
       reject(new Error(event.message || 'The solver stopped unexpectedly'));
     };
   });
-  worker.postMessage({ projectText, choice, accuracy, fieldVolume });
+  worker.postMessage({ projectText, method, choice, accuracy, fieldVolume });
   return {
     done,
     cancel() {

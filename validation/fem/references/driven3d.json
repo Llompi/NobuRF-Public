@@ -1,0 +1,1033 @@
+{
+ "schema_version": 1,
+ "stage": "driven3d",
+ "time_convention": "e^{+j omega t}",
+ "length_unit": "mm",
+ "cases": [
+  {
+   "id": "D01-wr90-straight",
+   "stage": "driven3d",
+   "kind": "exact",
+   "title": "Empty WR-90, 60 mm between wave ports: S11 = 0, S21 = exp(-j beta L)",
+   "problem": {
+    "guide": {
+     "shape": "rectangle",
+     "a_mm": 22.86,
+     "b_mm": 10.16,
+     "length_mm": 60.0
+    },
+    "ports": "TE10 wave ports at z = 0 and z = 60 mm, reference planes on the ports"
+   },
+   "lossless": true,
+   "quantities": [
+    {
+     "name": "s_parameters",
+     "kind": "sweep",
+     "units": "1",
+     "rows": [
+      {
+       "f_GHz": 8.0,
+       "S11": {
+        "value": [
+         0.0,
+         0.0
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          1.379186319264622e-17,
+          -2.4086437831905005e-17
+         ],
+         "abs_diff": 2.7755575615628914e-17
+        }
+       },
+       "S21": {
+        "value": [
+         0.8678053795556,
+         0.496904239481171
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.8678053795556,
+          0.496904239481171
+         ],
+         "abs_diff": 0.0
+        }
+       },
+       "abs_S11": 0.0,
+       "abs_S21": 1.0,
+       "electrical_length_deg": 330.204603384974
+      },
+      {
+       "f_GHz": 9.0,
+       "S11": {
+        "value": [
+         0.0,
+         0.0
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.0,
+          0.0
+         ],
+         "abs_diff": 0.0
+        }
+       },
+       "S21": {
+        "value": [
+         0.10161330363270825,
+         -0.9948239726327703
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.10161330363270825,
+          -0.9948239726327703
+         ],
+         "abs_diff": 0.0
+        }
+       },
+       "abs_S11": 0.0,
+       "abs_S21": 1.0,
+       "electrical_length_deg": 444.16792074904725
+      },
+      {
+       "f_GHz": 10.0,
+       "S11": {
+        "value": [
+         0.0,
+         0.0
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -0.0,
+          -0.0
+         ],
+         "abs_diff": 0.0
+        }
+       },
+       "S21": {
+        "value": [
+         -0.9975846372527806,
+         0.0694614390668538
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -0.9975846372527806,
+          0.0694614390668538
+         ],
+         "abs_diff": 0.0
+        }
+       },
+       "abs_S11": 0.0,
+       "abs_S21": 1.0,
+       "electrical_length_deg": 543.983054654723
+      },
+      {
+       "f_GHz": 11.0,
+       "S11": {
+        "value": [
+         0.0,
+         0.0
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -5.5171335474583526e-17,
+          6.132834008069859e-18
+         ],
+         "abs_diff": 5.551115123125782e-17
+        }
+       },
+       "S21": {
+        "value": [
+         0.11047931581387412,
+         0.9938784235394681
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.11047931581387409,
+          0.993878423539468
+         ],
+         "abs_diff": 1.1443916996305594e-16
+        }
+       },
+       "abs_S11": 0.0,
+       "abs_S21": 1.0,
+       "electrical_length_deg": 636.3429467539358
+      },
+      {
+       "f_GHz": 12.0,
+       "S11": {
+        "value": [
+         0.0,
+         0.0
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -4.968370385763939e-19,
+          -6.9210838433571606e-18
+         ],
+         "abs_diff": 6.9388939039072276e-18
+        }
+       },
+       "S21": {
+        "value": [
+         0.9974332997741847,
+         -0.07160176325748828
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.9974332997741846,
+          -0.07160176325748827
+         ],
+         "abs_diff": 1.1188630228279524e-16
+        }
+       },
+       "abs_S11": 0.0,
+       "abs_S21": 1.0,
+       "electrical_length_deg": 724.105992392363
+      }
+     ],
+     "note": "S22 = S11 and S12 = S21 by symmetry and reciprocity; graded too."
+    }
+   ],
+   "band": "s_param_exact",
+   "sources": [
+    "Pozar 4th ed. sec. 3.3 (TE10 propagation)"
+   ]
+  },
+  {
+   "id": "D02-wr90-dielectric-slab",
+   "stage": "driven3d",
+   "kind": "exact",
+   "title": "WR-90 with a full cross-section eps_r 2.56 block, z 25..35 mm, ports at 0 and 60 mm",
+   "problem": {
+    "guide": {
+     "shape": "rectangle",
+     "a_mm": 22.86,
+     "b_mm": 10.16,
+     "length_mm": 60.0
+    },
+    "regions": [
+     {
+      "x_mm": [
+       0,
+       22.86
+      ],
+      "y_mm": [
+       0,
+       10.16
+      ],
+      "z_mm": [
+       25.0,
+       35.0
+      ],
+      "eps_r": 2.56,
+      "tan_delta": 0.0
+     }
+    ],
+    "ports": "TE10 wave ports at z = 0 and z = 60 mm, reference planes on the ports"
+   },
+   "lossless": true,
+   "quantities": [
+    {
+     "name": "s_parameters",
+     "kind": "sweep",
+     "units": "1",
+     "rows": [
+      {
+       "f_GHz": 8.0,
+       "S11": {
+        "value": [
+         -0.36322485291111467,
+         -0.46862071918287995
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -0.36322485291111456,
+          -0.4686207191828799
+         ],
+         "abs_diff": 1.2412670766236366e-16
+        }
+       },
+       "S21": {
+        "value": [
+         0.6364699814570095,
+         -0.4933237177395117
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.6364699814570094,
+          -0.4933237177395117
+         ],
+         "abs_diff": 1.1102230246251565e-16
+        }
+       },
+       "abs_S11": 0.5929061242893182,
+       "abs_S21": 0.8052715863484936,
+       "electrical_length_deg": 407.17665813108084
+      },
+      {
+       "f_GHz": 9.0,
+       "S11": {
+        "value": [
+         -0.1235216202036051,
+         0.30732650097516584
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -0.1235216202036051,
+          0.3073265009751658
+         ],
+         "abs_diff": 5.551115123125783e-17
+        }
+       },
+       "S21": {
+        "value": [
+         -0.875485476088696,
+         -0.35187783717987575
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -0.875485476088696,
+          -0.3518778371798757
+         ],
+         "abs_diff": 5.551115123125783e-17
+        }
+       },
+       "abs_S11": 0.3312207252865712,
+       "abs_S21": 0.9435533006357605,
+       "electrical_length_deg": 524.0918257443963
+      },
+      {
+       "f_GHz": 10.0,
+       "S11": {
+        "value": [
+         0.0583745820460159,
+         0.0025334677792591184
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.058374582046015866,
+          0.002533467779259114
+         ],
+         "abs_diff": 3.496446946337351e-17
+        }
+       },
+       "S21": {
+        "value": [
+         -0.04328529296312821,
+         0.9973526824173383
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -0.04328529296312803,
+          0.9973526824173384
+         ],
+         "abs_diff": 2.118352371637509e-16
+        }
+       },
+       "abs_S11": 0.05842953267000846,
+       "abs_S21": 0.9982915354303892,
+       "electrical_length_deg": 628.5762979454848
+      },
+      {
+       "f_GHz": 11.0,
+       "S11": {
+        "value": [
+         0.029061300524451786,
+         0.17646713257045463
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.029061300524451713,
+          0.1764671325704547
+         ],
+         "abs_diff": 1.1064218096644412e-16
+        }
+       },
+       "S21": {
+        "value": [
+         0.9708010460351184,
+         -0.15987532940172175
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.9708010460351185,
+          -0.1598753294017219
+         ],
+         "abs_diff": 1.7772239894833365e-16
+        }
+       },
+       "abs_S11": 0.17884408870804455,
+       "abs_S21": 0.9838774272917278,
+       "electrical_length_deg": 726.416379091358
+      },
+      {
+       "f_GHz": 12.0,
+       "S11": {
+        "value": [
+         0.3357880522968123,
+         -0.08785037670411124
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.33578805229681247,
+          -0.08785037670411125
+         ],
+         "abs_diff": 1.6711069443220838e-16
+        }
+       },
+       "S21": {
+        "value": [
+         -0.23737054543178765,
+         -0.9072948359872188
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -0.23737054543178773,
+          -0.907294835987219
+         ],
+         "abs_diff": 2.3714374201337736e-16
+        }
+       },
+       "abs_S11": 0.34708976468968517,
+       "abs_S21": 0.937831912043762,
+       "electrical_length_deg": 820.118849601723
+      }
+     ],
+     "note": "S22 = S11 and S12 = S21 by symmetry and reciprocity; graded too."
+    }
+   ],
+   "band": "s_param_exact",
+   "sources": [
+    "Pozar 4th ed. sec. 3.3 and 2.7: a full-section fill keeps the TE10 profile, so the transmission-line model with wave impedance omega mu / beta is exact"
+   ]
+  },
+  {
+   "id": "D02b-wr90-lossy-slab",
+   "stage": "driven3d",
+   "kind": "exact",
+   "title": "WR-90 with a full cross-section eps_r 2.56, tan_d 0.01 block, z 25..35 mm, ports at 0 and 60 mm",
+   "problem": {
+    "guide": {
+     "shape": "rectangle",
+     "a_mm": 22.86,
+     "b_mm": 10.16,
+     "length_mm": 60.0
+    },
+    "regions": [
+     {
+      "x_mm": [
+       0,
+       22.86
+      ],
+      "y_mm": [
+       0,
+       10.16
+      ],
+      "z_mm": [
+       25.0,
+       35.0
+      ],
+      "eps_r": 2.56,
+      "tan_delta": 0.01
+     }
+    ],
+    "ports": "TE10 wave ports at z = 0 and z = 60 mm, reference planes on the ports"
+   },
+   "lossless": false,
+   "quantities": [
+    {
+     "name": "s_parameters",
+     "kind": "sweep",
+     "units": "1",
+     "rows": [
+      {
+       "f_GHz": 8.0,
+       "S11": {
+        "value": [
+         -0.3575868652729935,
+         -0.4641015934575579
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -0.35758686527299344,
+          -0.46410159345755786
+         ],
+         "abs_diff": 7.850462293418876e-17
+        }
+       },
+       "S21": {
+        "value": [
+         0.6280076960126167,
+         -0.4883290527838945
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.628007696012617,
+          -0.48832905278389444
+         ],
+         "abs_diff": 2.2887833992611187e-16
+        }
+       },
+       "abs_S11": 0.5858827999400651,
+       "abs_S21": 0.7955243114097085,
+       "electrical_length_deg": 407.17969111138564
+      },
+      {
+       "f_GHz": 9.0,
+       "S11": {
+        "value": [
+         -0.12805222373984218,
+         0.2994609089529805
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -0.12805222373984224,
+          0.29946090895298055
+         ],
+         "abs_diff": 7.850462293418876e-17
+        }
+       },
+       "S21": {
+        "value": [
+         -0.8611516752374325,
+         -0.34347142792264324
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -0.8611516752374324,
+          -0.3434714279226434
+         ],
+         "abs_diff": 2.0014830212433605e-16
+        }
+       },
+       "abs_S11": 0.32569035600653556,
+       "abs_S21": 0.9271217986669583,
+       "electrical_length_deg": 524.0948884868837
+      },
+      {
+       "f_GHz": 10.0,
+       "S11": {
+        "value": [
+         0.056695424133959574,
+         0.014501671526645214
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.056695424133959574,
+          0.014501671526645242
+         ],
+         "abs_diff": 2.7755575615628914e-17
+        }
+       },
+       "S21": {
+        "value": [
+         -0.04166311127141188,
+         0.9756546823218887
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -0.04166311127141175,
+          0.9756546823218888
+         ],
+         "abs_diff": 1.7235854893846466e-16
+        }
+       },
+       "abs_S11": 0.05852067664335639,
+       "abs_S21": 0.9765438412981977,
+       "electrical_length_deg": 628.5794621953851
+      },
+      {
+       "f_GHz": 11.0,
+       "S11": {
+        "value": [
+         0.04161575132565929,
+         0.17010775199286687
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.04161575132565928,
+          0.1701077519928669
+         ],
+         "abs_diff": 3.1031676915590914e-17
+        }
+       },
+       "S21": {
+        "value": [
+         0.9482859922086554,
+         -0.1537561890973
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.9482859922086553,
+          -0.15375618909730007
+         ],
+         "abs_diff": 1.3877787807814457e-16
+        }
+       },
+       "abs_S11": 0.17512429313623457,
+       "abs_S21": 0.9606702289052569,
+       "electrical_length_deg": 726.419684564039
+      },
+      {
+       "f_GHz": 12.0,
+       "S11": {
+        "value": [
+         0.3250506603245832,
+         -0.09725444367852738
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.32505066032458313,
+          -0.09725444367852741
+         ],
+         "abs_diff": 6.206335383118183e-17
+        }
+       },
+       "S21": {
+        "value": [
+         -0.2277437051778033,
+         -0.887232087830998
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -0.22774370517780335,
+          -0.8872320878309983
+         ],
+         "abs_diff": 2.2887833992611187e-16
+        }
+       },
+       "abs_S11": 0.33928801716634116,
+       "abs_S21": 0.9159956183983994,
+       "electrical_length_deg": 820.1223206838805
+      }
+     ],
+     "note": "S22 = S11 and S12 = S21 by symmetry and reciprocity; graded too."
+    }
+   ],
+   "band": "s_param_exact",
+   "sources": [
+    "Pozar 4th ed. sec. 3.3 and 2.7: a full-section fill keeps the TE10 profile, so the transmission-line model with wave impedance omega mu / beta is exact"
+   ]
+  },
+  {
+   "id": "D03-coax-bead",
+   "stage": "driven3d",
+   "kind": "exact",
+   "title": "Air coax a 1.0 / b 2.3 mm with an eps_r 2.1 bead filling z 25..35 mm, TEM ports at 0 and 60 mm",
+   "problem": {
+    "guide": {
+     "shape": "coax",
+     "inner_radius_mm": 1.0,
+     "outer_radius_mm": 2.3,
+     "length_mm": 60.0
+    },
+    "regions": [
+     {
+      "z_mm": [
+       25.0,
+       35.0
+      ],
+      "radial_mm": [
+       1.0,
+       2.3
+      ],
+      "eps_r": 2.1
+     }
+    ],
+    "ports": "TEM wave ports (or coax lumped ports de-embedded to the planes), reference planes at z = 0 and 60 mm, Z_ref = line Z0"
+   },
+   "lossless": true,
+   "quantities": [
+    {
+     "name": "s_parameters",
+     "kind": "sweep",
+     "units": "1",
+     "rows": [
+      {
+       "f_GHz": 8.0,
+       "S11": {
+        "value": [
+         0.23505741252702794,
+         0.05154734124156486
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.23505741252702805,
+          0.05154734124156487
+         ],
+         "abs_diff": 1.1123893155135927e-16
+        }
+       },
+       "S21": {
+        "value": [
+         -0.20791183166125604,
+         0.9480841495786572
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -0.20791183166125587,
+          0.9480841495786572
+         ],
+         "abs_diff": 1.6653345369377348e-16
+        }
+       },
+       "abs_S11": 0.24064312907909033,
+       "abs_S21": 0.9706136638369687,
+       "electrical_length_deg": 619.5458226938638
+      },
+      {
+       "f_GHz": 9.0,
+       "S11": {
+        "value": [
+         0.06164842500861317,
+         -0.13560309330335393
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.06164842500861318,
+          -0.13560309330335388
+         ],
+         "abs_diff": 5.594315114139762e-17
+        }
+       },
+       "S21": {
+        "value": [
+         0.9001832359598824,
+         0.4092449321339413
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.9001832359598823,
+          0.4092449321339412
+         ],
+         "abs_diff": 1.5700924586837752e-16
+        }
+       },
+       "abs_S11": 0.148958810479544,
+       "abs_S21": 0.9888434015457248,
+       "electrical_length_deg": 696.9890505305967
+      },
+      {
+       "f_GHz": 10.0,
+       "S11": {
+        "value": [
+         -0.0319882337476731,
+         -0.023224450659524543
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -0.03198823374767295,
+          -0.023224450659524516
+         ],
+         "abs_diff": 1.5515838457795457e-16
+        }
+       },
+       "S21": {
+        "value": [
+         0.5870551060233686,
+         -0.8085812762395373
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.5870551060233685,
+          -0.8085812762395373
+         ],
+         "abs_diff": 1.1102230246251565e-16
+        }
+       },
+       "abs_S11": 0.0395300165283606,
+       "abs_S21": 0.9992183834344059,
+       "electrical_length_deg": 774.4322783673297
+      },
+      {
+       "f_GHz": 11.0,
+       "S11": {
+        "value": [
+         0.055112184920024496,
+         -0.0507621594847714
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          0.055112184920024475,
+          -0.05076215948477139
+         ],
+         "abs_diff": 2.1942709178604383e-17
+        }
+       },
+       "S21": {
+        "value": [
+         -0.675578096254688,
+         -0.7334712578545087
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -0.6755780962546878,
+          -0.7334712578545085
+         ],
+         "abs_diff": 3.1401849173675503e-16
+        }
+       },
+       "abs_S11": 0.0749276301654893,
+       "abs_S21": 0.9971889741858279,
+       "electrical_length_deg": 851.8755062040627
+      },
+      {
+       "f_GHz": 12.0,
+       "S11": {
+        "value": [
+         -0.09262776058416938,
+         -0.15430632890361567
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -0.0926277605841694,
+          -0.15430632890361573
+         ],
+         "abs_diff": 5.721958498152797e-17
+        }
+       },
+       "S21": {
+        "value": [
+         -0.8433853397933342,
+         0.5062714918412188
+        ],
+        "cross_check": {
+         "method": "ABCD cascade of line sections",
+         "value": [
+          -0.8433853397933342,
+          0.5062714918412188
+         ],
+         "abs_diff": 0.0
+        }
+       },
+       "abs_S11": 0.17997317903106846,
+       "abs_S21": 0.9836715177484052,
+       "electrical_length_deg": 929.3187340407956
+      }
+     ],
+     "note": "S22 = S11 and S12 = S21 by symmetry and reciprocity; graded too."
+    }
+   ],
+   "band": "s_param_exact",
+   "sources": [
+    "Pozar 4th ed. sec. 2.2 (coax TEM); full-section fill couples TEM only to TEM"
+   ]
+  },
+  {
+   "id": "D04-mie-sphere",
+   "stage": "driven3d",
+   "kind": "exact",
+   "title": "Plane wave on a sphere of radius 10 mm (PEC, and lossless eps_r 4): backscatter and total scattering cross sections",
+   "problem": {
+    "scatterer": {
+     "shape": "sphere",
+     "radius_mm": 10.0
+    },
+    "excitation": "x-polarized plane wave along +z",
+    "boundary": "absorbing (PML/ABC) far enough out"
+   },
+   "quantities": [
+    {
+     "name": "rcs",
+     "kind": "sweep",
+     "rows": [
+      {
+       "sphere": "PEC",
+       "ka": 0.5,
+       "f_GHz": 2.385672579618471,
+       "sigma_back_over_pi_a2": {
+        "value": 0.5295762786963111,
+        "cross_check": {
+         "method": "mpmath Mie series",
+         "value": 0.5295762786963115,
+         "rel_diff": 8.385745882411936e-16
+        }
+       },
+       "sigma_total_over_pi_a2": {
+        "value": 0.2171477758374833,
+        "cross_check": {
+         "method": "mpmath Mie series",
+         "value": 0.21714777583748354,
+         "rel_diff": 1.1503695102436346e-15
+        }
+       }
+      },
+      {
+       "sphere": "PEC",
+       "ka": 1.0,
+       "f_GHz": 4.771345159236942,
+       "sigma_back_over_pi_a2": {
+        "value": 3.6375665428517023,
+        "cross_check": {
+         "method": "mpmath Mie series",
+         "value": 3.637566542851703,
+         "rel_diff": 2.4416829472041216e-16
+        }
+       },
+       "sigma_total_over_pi_a2": {
+        "value": 2.0358642575812524,
+        "cross_check": {
+         "method": "mpmath Mie series",
+         "value": 2.0358642575812533,
+         "rel_diff": 4.362660311917567e-16
+        }
+       }
+      },
+      {
+       "sphere": "PEC",
+       "ka": 2.0,
+       "f_GHz": 9.542690318473884,
+       "sigma_back_over_pi_a2": {
+        "value": 1.008143083247345,
+        "cross_check": {
+         "method": "mpmath Mie series",
+         "value": 1.008143083247347,
+         "rel_diff": 1.98225973825878e-15
+        }
+       },
+       "sigma_total_over_pi_a2": {
+        "value": 2.2098654137135716,
+        "cross_check": {
+         "method": "mpmath Mie series",
+         "value": 2.2098654137135725,
+         "rel_diff": 4.0191516378709437e-16
+        }
+       }
+      },
+      {
+       "sphere": "PEC",
+       "ka": 3.0,
+       "f_GHz": 14.314035477710826,
+       "sigma_back_over_pi_a2": {
+        "value": 0.5207654283536418,
+        "cross_check": {
+         "method": "mpmath Mie series",
+         "value": 0.5207654283536416,
+         "rel_diff": 4.263812320011479e-16
+        }
+       },
+       "sigma_total_over_pi_a2": {
+        "value": 2.172517303321763,
+        "cross_check": {
+         "method": "mpmath Mie series",
+         "value": 2.172517303321763,
+         "rel_diff": 0.0
+        }
+       }
+      },
+      {
+       "sphere": "eps_r 4",
+       "ka": 0.5,
+       "f_GHz": 2.385672579618471,
+       "sigma_back_over_pi_a2": {
+        "value": 0.05899908584012084,
+        "cross_check": {
+         "method": "mpmath Mie series",
+         "value": 0.05899908584012086,
+         "rel_diff": 3.528305805980103e-16
+        }
+       },
+       "sigma_total_over_pi_a2": {
+        "value": 0.04566378445353854,
+        "cross_check": {
+         "method": "mpmath Mie series",
+         "value": 0.045663784453538525,
+         "rel_diff": 3.039123448459395e-16
+        }
+       }
+      },
+      {
+       "sphere": "eps_r 4",
+       "ka": 1.0,
+       "f_GHz": 4.771345159236942,
+       "sigma_back_over_pi_a2": {
+        "value": 0.5357875169586241,
+        "cross_check": {
+         "method": "mpmath Mie series",
+         "value": 0.5357875169586241,
+         "rel_diff": 0.0
+        }
+       },
+       "sigma_total_over_pi_a2": {
+        "value": 0.7968302615763697,
+        "cross_check": {
+         "method": "mpmath Mie series",
+         "value": 0.796830261576371,
+         "rel_diff": 1.6719591283023842e-15
+        }
+       }
+      },
+      {
+       "sphere": "eps_r 4",
+       "ka": 2.0,
+       "f_GHz": 9.542690318473884,
+       "sigma_back_over_pi_a2": {
+        "value": 1.3854268750192629,
+        "cross_check": {
+         "method": "mpmath Mie series",
+         "value": 1.3854268750192629,
+         "rel_diff": 0.0
+        }
+       },
+       "sigma_total_over_pi_a2": {
+        "value": 4.770439836353256,
+        "cross_check": {
+         "method": "mpmath Mie series",
+         "value": 4.770439836353259,
+         "rel_diff": 7.447350350646827e-16
+        }
+       }
+      }
+     ],
+     "units": "1 (sigma / (pi a^2))"
+    }
+   ],
+   "requires": "plane-wave (scattered or total-field) excitation and far-field transform",
+   "band": "scattering_exact",
+   "sources": [
+    "Bohren and Huffman, Absorption and Scattering of Light by Small Particles (1983), ch. 4 (a_n, b_n, Q_sca, Q_b)",
+    "Balanis, Advanced Engineering Electromagnetics, 2nd ed., sec. 11.8 (PEC sphere RCS)"
+   ]
+  }
+ ]
+}

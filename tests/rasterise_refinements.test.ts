@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cellWidth } from '../src/engine/mesh';
+import { cellWidth } from '../src/shared/mesh_lines';
 import { correctedLine } from './edge_fixtures';
 import { rasterise } from '../src/project/rasterise';
 import { parseProject } from '../src/project/schema';

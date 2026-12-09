@@ -1,6 +1,6 @@
 import { buildCpml, DEFAULT_CPML_GRADING, uniformFaces } from './cpml';
 import { vacuumModel } from './fdtd_cpu';
-import type { MeshLines } from './mesh';
+import type { MeshLines } from '../shared/mesh_lines';
 import { idx3, portCoefficients, portMeshFactors, uniformPortMesh, type VoxelModel } from './voxelize';
 import type { GridConfig } from './types';
 

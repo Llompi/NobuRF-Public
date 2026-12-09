@@ -1,0 +1,25 @@
+nobuRF-femlarge 2f1ae5fc687b14d13ad9f03a0d7a8534d535c298
+
+> noburf@0.1.0 noburf
+> node --import tsx --import ./src/node/register_raw_imports.mjs scripts/noburf.ts fem examples/patch-5g8.json --gpu --out-of-core 0.75 --max-unknowns 450000 --out ../femlarge-cli-407k
+
+fem: factor on GPU nvidia turing nvidia-geforce-gtx-1660-ti-with-max-q-design D3D12 driver version 32.0.15.9649 (float32 + GMRES), factor stored in float32, out of core with 0.75 GiB in memory
+fem: pass 0: solving 243730 unknowns, 39730 tets (mesh 1.7 s)
+fem: pass 0: 243730 unknowns, 39730 tets, 103.5 s
+fem: pass 1: solving 407324 unknowns, 65824 tets (mesh 2.5 s)
+fem: pass 1: 407324 unknowns, 65824 tets, delta S 0.0591, 239.4 s
+fem: pass 2: 595492 unknowns would exceed the limit of 450000; stopping refinement
+fem: sweep: 4.5000 GHz, factorized, 261.0 s
+fem: sweep: 5.2500 GHz, reused factorization, 258.6 s
+fem: sweep: 6.0000 GHz, factorized, 673.5 s
+fem: sweep: 6.7500 GHz, reused factorization, 251.5 s
+fem: sweep: 7.5000 GHz, factorized, 711.6 s
+fem: sweep: 4.8750 GHz, factorized, 778.5 s
+fem: sweep: 6.1500 GHz, reused factorization, 499.2 s
+fem: sweep: 4.8250 GHz, reused factorization, 83.4 s
+fem: sweep: 5.9750 GHz, reused factorization, 412.1 s
+fem: sweep: 5.0750 GHz, reused factorization, 132.7 s
+fem: sweep: 6.1750 GHz, reused factorization, 495.6 s
+fem: sweep: 7.3250 GHz, factorized, 752.9 s
+fem: not converged after 2 passes, 12 sweep solves, 5672.3 s; wrote ../femlarge-cli-407k
+exit 0 wall 5676 s

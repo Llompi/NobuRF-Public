@@ -1,5 +1,5 @@
 import { CONFORMAL_SOLID_COURANT, COVERAGE_SNAP, effectiveFreeArea } from '../engine/conformal';
-import type { MeshLines } from '../engine/mesh';
+import type { MeshLines } from '../shared/mesh_lines';
 import { materialSignature, type VoxelModel } from '../engine/voxelize';
 import { planeCoverage, type Segment } from './coverage';
 import type { Vec2 } from './resolve';

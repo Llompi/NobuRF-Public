@@ -1,0 +1,21 @@
+Warning: vkCreateInstance: Found no drivers!
+Warning: vkCreateInstance failed with VK_ERROR_INCOMPATIBLE_DRIVER
+    at CheckVkSuccessImpl (/home/runner/work/node-webgpu/node-webgpu/third_party/dawn/src/dawn/native/vulkan/VulkanError.cpp:106)
+
+fem: no WebGPU device (Dawn found no WebGPU adapter. Without a GPU driver, point the Vulkan loader at a software driver, e.g. VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json (see bench/README.md for drivers).); factoring on CPU threads instead
+fem: factor on 2 CPU threads
+fem: pass 0: solving 155734 unknowns, 25660 tets (mesh 1.5 s)
+fem: pass 0: 155734 unknowns, 25660 tets, 188.5 s
+fem: sweep: 4.5500 GHz, factorized, 182.7 s
+fem: sweep: 4.6500 GHz, reused factorization, 14.0 s
+fem: sweep: 4.7500 GHz, reused factorization, 16.8 s
+fem: sweep: 4.8500 GHz, reused factorization, 20.1 s
+fem: sweep: 4.9500 GHz, reused factorization, 24.2 s
+fem: sweep: 4.6000 GHz, reused factorization, 12.3 s
+fem: sweep: 4.6750 GHz, reused factorization, 14.6 s
+fem: sweep: 4.7000 GHz, reused factorization, 15.6 s
+fem: not converged after 1 passes, 8 sweep solves, 489.5 s; wrote fem-colab-out
+
+real	8m10.838s
+user	11m21.216s
+sys	0m5.144s
