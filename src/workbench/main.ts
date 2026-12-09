@@ -831,7 +831,11 @@ function wireModelControls(): void {
   }
   byId<HTMLInputElement>('show-lobe').addEventListener('change', (e) => modelView.setLobeVisible((e.target as HTMLInputElement).checked));
   // FEM refines its own mesh until S settles, so the FDTD mesh check does not apply to it.
-  const showMethod = () => { byId('mesh-check-label').hidden = solverSetting().method === 'fem'; };
+  const showMethod = () => {
+    const fem = solverSetting().method === 'fem';
+    byId('mesh-check-label').hidden = fem;
+    byId('mesh-check-help').hidden = fem; // Its help would explain an option that isn't there.
+  };
   byId<HTMLSelectElement>('solver-choice').addEventListener('change', showMethod);
   showMethod();
   byId<HTMLInputElement>('show-domain').addEventListener('change', (e) => modelView.setShowDomain((e.target as HTMLInputElement).checked));

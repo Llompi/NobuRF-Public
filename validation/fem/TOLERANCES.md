@@ -4,7 +4,7 @@ Generated from `tolerance-trace.json` and the reference files by `npx tsx script
 
 The reference set was frozen in commit 16164f8. The first FEM result was committed in 68783ac at 2026-11-29 09:24 UTC.
 
-Two tests keep this page honest. `tests/fem_tolerance_trace.test.ts` fails if a band limit or a grader limit differs from this trace, has no entry, or was set after the first result other than as a rule-derived value that J signed off and MANIFEST.json names with its value. Planted edits of each kind are part of the test. `tests/fem_tolerance_history.test.ts` reads the git history: every value must equal its value at the commit named here, every date must match that commit, and every per-case limit must equal its value just before the first result, unless its case is listed as added after.
+Two tests keep this page honest. `tests/fem_tolerance_trace.test.ts` fails if a band limit or a grader limit differs from this trace, has no entry, or was set after the first result other than as a rule-derived value that J signed off and MANIFEST.json names with its value. Planted edits of each kind are part of the test. A history test in the development repository, where the commits named here live, reads the git history: every value must equal its value at the commit named here, every date must match that commit, and every per-case limit must equal its value just before the first result, unless its case is listed as added after.
 
 ## Summary
 

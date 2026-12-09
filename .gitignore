@@ -20,3 +20,8 @@ dist-site/
 /runs/
 # Local CI summaries (scripts/ci_local.sh)
 ci-local-*.md
+
+# Colab run outputs (scripts/colab/pack_fem_notebook.py)
+/fem-colab.log
+/fem-colab-out/
+*.executed.ipynb

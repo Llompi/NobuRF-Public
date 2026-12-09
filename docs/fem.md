@@ -19,8 +19,8 @@ npx vitest run tests/fem_                       # unit tests (~40 s)
 npm run noburf -- modes board.json --at 0,5 --along y
 ```
 
-The 3D finite-element solvers (eigenmode and driven) are separate work in progress and get their
-own sections here once they're validated.
+The 3D finite-element solvers have their own page: the driven solver behind `noburf fem` and the
+workbench's FEM entries, and the eigenmode solver behind `noburf eigen`, are in [fem-driven.md](fem-driven.md).
 
 ## 1. What it solves
 
@@ -122,7 +122,7 @@ Every reference is computed independently of the solver (`scripts/validate/fem_r
 never adjusted after a run. "Exact" means an exact formula or a numerical solution converged
 well past the FEM's own error; "comparison" means a published fit with its own error. The data is
 `docs/validation/data/fem_modes.json`. The cases were picked from textbooks before any FEM result;
-a separate, frozen reference set graded blind is in progress (section 6).
+a separate, frozen reference set grades the 3D solvers ([validation/fem](../validation/fem/README.md)).
 
 ### 4.1 Waveguides (exact)
 
@@ -261,4 +261,3 @@ are in `scripts/lab/fdtd_fem_gap_*`, with the Line view):
   stripline's two degenerate modes came back mixed instead of even and odd.
 - The 2D modes as an FDTD wave port: the FDTD line driven by its own exact mode, which removes the
   lumped port's error (section 6 of [validation.md](validation.md), item 3).
-- 3D eigenmode and driven 3D finite-element solvers, in progress.

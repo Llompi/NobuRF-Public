@@ -12,6 +12,8 @@
   to an exact two-post formula, and what a via at the end of a microstrip reads.
 - [Differential pairs](differential-pairs.md): mixed-mode S-parameters, differential impedance and skew of
   paired ports, in the workbench, from a solve and from any Touchstone file (`noburf pair`).
+- [3D finite elements](fem-driven.md): `noburf fem` and `noburf eigen`, the driven and eigenmode FEM solvers
+  behind the workbench's FEM entries, and how far to trust them.
 - [Finite-element cross sections](fem.md): `noburf modes`, a 2D finite-element mode solver for the
   cut through a line or waveguide (εeff, loss, Z0, Zdiff), independent of the FDTD solver, and its validation.
 - [From an agent](../AGENTS.md): the design tools as an MCP server, what to trust in their results, and spend caps.

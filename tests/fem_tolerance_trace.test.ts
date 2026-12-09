@@ -1,8 +1,8 @@
 /**
  * Every FEM pass/fail limit must be traceable: validation/fem/tolerance-trace.json says what it means, where it
  * came from and when it was set. This file checks the trace against the frozen tolerances.json, the grader's
- * limits (GENERIC_LIMITS) and MANIFEST.json, and plants the edits it must catch. tests/fem_tolerance_history.test.ts
- * checks values and dates against git.
+ * limits (GENERIC_LIMITS) and MANIFEST.json, and plants the edits it must catch. A history test in the development repository, where the
+ * commits the trace names live, checks values and dates against git.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';

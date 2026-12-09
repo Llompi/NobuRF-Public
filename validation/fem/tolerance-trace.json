@@ -1,6 +1,6 @@
 {
  "schema_version": 1,
- "about": "Where every FEM pass/fail number came from: the bands in references/tolerances.json, the limits the grader applies to every case, and (computed from the reference files, not listed here) the per-case band choices and stated reference uncertainties. tests/fem_tolerance_trace.test.ts checks this file against tolerances.json, the grader and MANIFEST.json; tests/fem_tolerance_history.test.ts checks dates, values and before/after claims against git (merge commits only: a rebase or squash rewrites the commits named here). TOLERANCES.md is generated from it (npx tsx scripts/fem/tolerance_trace.ts).",
+ "about": "Where every FEM pass/fail number came from: the bands in references/tolerances.json, the limits the grader applies to every case, and (computed from the reference files, not listed here) the per-case band choices and stated reference uncertainties. tests/fem_tolerance_trace.test.ts checks this file against tolerances.json, the grader and MANIFEST.json; a history test in the development repository, where these commits live, checks dates, values and before/after claims against git (merge commits only: a rebase or squash rewrites the commits named here). TOLERANCES.md is generated from it (npx tsx scripts/fem/tolerance_trace.ts).",
  "frozen_commit": "16164f8",
  "first_results": {
   "commit": "68783ac",

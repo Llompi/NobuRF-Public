@@ -2,8 +2,8 @@
  * Writes validation/fem/TOLERANCES.md from validation/fem/tolerance-trace.json: for every FEM pass/fail limit,
  * what it means, where it came from, when it was set (before or after the first result), who signed it off,
  * which cases it grades and how close the latest scorecard comes to it. The checks that keep the trace honest
- * are tests/fem_tolerance_trace.test.ts (against the files and the grader) and
- * tests/fem_tolerance_history.test.ts (against git).
+ * are tests/fem_tolerance_trace.test.ts (against the files and the grader) and a history test in the
+ * development repository, where the commits named here live (against git).
  *
  *   npx tsx scripts/fem/tolerance_trace.ts          write TOLERANCES.md
  *   npx tsx scripts/fem/tolerance_trace.ts --check  exit 1 if TOLERANCES.md is stale
@@ -197,7 +197,7 @@ export function render(): string {
     '',
     `The reference set was frozen in commit ${t.frozen_commit}. The first FEM result was committed in ${t.first_results.commit} at ${utc(t.first_results.utc)}.`,
     '',
-    'Two tests keep this page honest. `tests/fem_tolerance_trace.test.ts` fails if a band limit or a grader limit differs from this trace, has no entry, or was set after the first result other than as a rule-derived value that J signed off and MANIFEST.json names with its value. Planted edits of each kind are part of the test. `tests/fem_tolerance_history.test.ts` reads the git history: every value must equal its value at the commit named here, every date must match that commit, and every per-case limit must equal its value just before the first result, unless its case is listed as added after.',
+    'Two tests keep this page honest. `tests/fem_tolerance_trace.test.ts` fails if a band limit or a grader limit differs from this trace, has no entry, or was set after the first result other than as a rule-derived value that J signed off and MANIFEST.json names with its value. Planted edits of each kind are part of the test. A history test in the development repository, where the commits named here live, reads the git history: every value must equal its value at the commit named here, every date must match that commit, and every per-case limit must equal its value just before the first result, unless its case is listed as added after.',
     '',
     '## Summary',
     '',

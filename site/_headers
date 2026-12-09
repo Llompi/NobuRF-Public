@@ -17,6 +17,6 @@
 
 # The FEM solve in the workbench and fem-large.html shares memory between its worker and the GPU
 # thread (SharedArrayBuffer), which needs a cross-origin isolated page. credentialless, not
-# require-corp, so the Google Fonts stylesheet and fonts still load without CORP headers.
+# require-corp, so a cross-origin resource without a CORP header still loads (without credentials).
 /app/*
   Cross-Origin-Embedder-Policy: credentialless

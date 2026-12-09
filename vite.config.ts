@@ -21,7 +21,7 @@ function isolate(...[request, response, next]: Parameters<Middleware>): void {
   const otherPage = path === '/' || (path.endsWith('.html') && path !== '/fem-large.html' && path !== '/workbench.html');
   if (!otherPage) {
     response.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-    // As site/_headers sends for /app/: the workbench loads Google Fonts, which send no CORP header.
+    // As site/_headers sends for /app/: credentialless, so a cross-origin resource without CORP still loads.
     response.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
   }
   next();

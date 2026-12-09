@@ -11,7 +11,7 @@ An independent check of NobuRF's finite element solvers (2D port modes, 3D eigen
 | `references/driven3d.json` | 5 driven cases: straight WR-90, WR-90 dielectric block (lossless and lossy), coax bead, Mie sphere |
 | `references/any.json` | Manufactured solutions (2D and 3D) and the constant-field patch test |
 | `references/tolerances.json` | Pass bands and generic checks, fixed with the references |
-| `tolerance-trace.json`, `TOLERANCES.md` | Where every pass/fail limit came from: meaning, rule or reason, commit and date, before or after the first result, sign-off. Checked by `tests/fem_tolerance_trace.test.ts` and, against git, `tests/fem_tolerance_history.test.ts` |
+| `tolerance-trace.json`, `TOLERANCES.md` | Where every pass/fail limit came from: meaning, rule or reason, commit and date, before or after the first result, sign-off. Checked by `tests/fem_tolerance_trace.test.ts` and, against git, by a history test in the development repository, where the commits named here live |
 | `MANIFEST.json` | sha256 of every reference file; the loader refuses to run if one changed |
 | `derive/` | The Python that computes every value, each one by two independent methods |
 | `scorecard.md`, `scorecard.json` | The latest graded run |

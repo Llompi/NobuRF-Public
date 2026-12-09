@@ -1,12 +1,12 @@
 # Smarter driven FEM: pre-registration
 
-Written 2026-12-03 on `claude/project-thread-8pc77n` (cdc68e5), before any experiment run. Intended home: `docs/research/fem-smart/PREREGISTRATION.md` (the path `validation/fem/heldout/README.md` already points to). Results due Sat 2026-12-05.
+Written 2026-12-03 (cdc68e5), before any experiment run. Intended home: `docs/research/fem-smart/PREREGISTRATION.md` (the path `validation/fem/heldout/README.md` already points to). Results due Sat 2026-12-05.
 
-Labels: **[F]** fact checked in the repo or a log, **[I]** inference, **[P]** proposal that J must accept or change before the first run.
+Labels: **[F]** fact checked in the repo or a log, **[I]** inference, **[P]** proposal that the project owner must accept or change before the first run.
 
 ## 1. Frame
 
-- **Audience:** J, the Qualia agent that runs the work, and the two reviewers.
+- **Audience:** the project owner, the agent that runs the work, and the two reviewers.
 - **Job:** decide which ideas get this week's compute, and fix how each is judged.
 - **Constraints:** one free 8-core, 15 GB machine, about 45 machine-hours to Saturday, one large solve at a time.
 - **Must not happen:** a threshold, option or case list chosen after seeing a result; a held-out case run twice for one method; a win that comes from a looser port or a coarser sweep.
@@ -104,7 +104,7 @@ Flag a case when FEM and FDTD feature frequencies differ by more than 2 %. Repor
 
 1. Commit this file and one harness script that applies the sizing rule and the shared reader. Record `nproc`, memory and Node version.
 2. Dev: B on `examples/patch-5g8-graded.json`, on `scripts/colab/patch-peak.json`, and once more on the first to measure run-to-run time scatter.
-3. Dev null control: no adaptive passes, uniform sizing scaled to land within 10 % of B's final unknowns. If its error is within 0.2 points of B's, the indicator is not earning its cost; stop and tell J before any experiment.
+3. Dev null control: no adaptive passes, uniform sizing scaled to land within 10 % of B's final unknowns. If its error is within 0.2 points of B's, the indicator is not earning its cost; stop and tell the project owner before any experiment.
 4. Held-out: B once on each H5 case, with the E-SWEEP check solves in the same process only if E-SWEEP has passed dev.
 5. `npx vitest run` on the FEM tests, before and after each method.
 
