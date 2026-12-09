@@ -41,7 +41,7 @@ import type { VoxelModel } from '../src/engine/voxelize';
 import { runImportCommand } from '../src/import/command';
 import { checkDeembedding, deembedProject, type KitSolver, type PortDeembedding } from '../src/project/deembed_kit';
 import { analyseDifferential, constantLossNote, differentialJson, differentialSummaryLines, pairSpecsFromIds, TIMING_ENERGY_DECAY_DB } from '../src/engine/differential';
-import { runEigenCommand } from '../src/node/eigen_command';
+import { EIGEN_USAGE, runEigenCommand } from '../src/node/eigen_command';
 import { MODES_USAGE, runModesCommand } from '../src/node/modes_command';
 import { PAIR_USAGE, runPairCommand } from '../src/node/pair_command';
 import { FEM_USAGE, runFemCommand } from '../src/node/fem_command';
@@ -56,7 +56,7 @@ import { onePortScattering, passivityCheck, reciprocityCheck } from '../src/veri
 import { type GciEstimate } from '../src/verify/convergence';
 import { DEFAULT_DELTA_S } from '../src/shared/accuracy_defaults';
 
-const USAGE = 'usage: noburf solve <project.json> [--gpu | --cpu] [--out <dir>] [--mesh-check off|check|refine] [--delta-s <tolerance>]\n       noburf import ... (run "noburf import" for its options)\n       ' + PAIR_USAGE.replace('usage: ', '') + '\n       ' + FEM_USAGE.replace('usage: ', '') + '\n       ' + MODES_USAGE.replace('usage: ', '');
+const USAGE = 'usage: noburf solve <project.json> [--gpu | --cpu] [--out <dir>] [--mesh-check off|check|refine] [--delta-s <tolerance>]\n       noburf import ... (run "noburf import" for its options)\n       ' + PAIR_USAGE.replace('usage: ', '') + '\n       ' + FEM_USAGE.replace('usage: ', '') + '\n       ' + MODES_USAGE.replace('usage: ', '') + '\n       ' + EIGEN_USAGE.replace('usage: ', '').trimEnd();
 
 /** "auto": the GPU when a WebGPU adapter is found, else the CPU reference with a notice. */
 export type SolverChoice = 'auto' | 'gpu' | 'cpu';

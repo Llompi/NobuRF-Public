@@ -40,7 +40,12 @@ function renameInExpressions(doc: Doc, from: string, to: string): void {
   doc.stackup = doc.stackup.map((l) => (l.thickness === undefined ? l : { ...l, thickness: sub(l.thickness) }));
   doc.board.outline = points(doc.board.outline);
   for (const shapes of Object.values(doc.geometry)) for (const shape of shapes) shape.polygon = points(shape.polygon);
-  doc.ports = doc.ports.map((p) => ({ ...p, ...(p.x === undefined ? {} : { x: sub(p.x) }), ...(p.y === undefined ? {} : { y: sub(p.y) }) }));
+  doc.ports = doc.ports.map((p) => ({
+    ...p,
+    ...(p.x === undefined ? {} : { x: sub(p.x) }), ...(p.y === undefined ? {} : { y: sub(p.y) }),
+    ...('width' in p && p.width !== undefined ? { width: sub(p.width) } : {}),
+    ...('deembed' in p && p.deembed !== undefined ? { deembed: { ...p.deembed, length: sub(p.deembed.length) } } : {}),
+  }));
   doc.components = doc.components?.map((c) => ('between' in c
     ? { ...c, x: sub(c.x), y: sub(c.y) }
     : { ...c, from: [sub(c.from[0]), sub(c.from[1])], to: [sub(c.to[0]), sub(c.to[1])], ...(c.width === undefined ? {} : { width: sub(c.width) }) }));
