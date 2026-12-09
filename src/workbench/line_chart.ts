@@ -47,7 +47,8 @@ const GRID = 'rgba(255, 255, 255, 0.07)';
 const RULE = 'rgba(255, 255, 255, 0.32)';
 const FONT = '12px Inter, system-ui, sans-serif';
 
-function niceStep(span: number, targetTicks: number): number {
+/** A 1, 2 or 5 times power-of-ten tick step that splits span into about targetTicks parts. */
+export function niceStep(span: number, targetTicks: number): number {
   const raw = span / targetTicks;
   const magnitude = 10 ** Math.floor(Math.log10(raw));
   const f = raw / magnitude;

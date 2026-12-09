@@ -9,6 +9,7 @@ import { dbMicroampPerMetre, dbMicrovoltPerMetre, driveScale, FCC_CLASS_A_10M, F
 import type { ScanPlane } from '../engine/near_field';
 import { escapeHtml, withMinus } from '../ui/format';
 import { MAGNITUDE_SCALE, srgbLut } from '../viewer/colormap';
+import { niceStep } from './line_chart';
 import type { FieldMaps, WorkbenchResult } from './solve';
 
 export const SCAN_QUANTITIES = ['h', 'e', 'hx', 'hy', 'hz', 'ex', 'ey', 'ez'] as const;
@@ -88,13 +89,6 @@ export function eirpDbm(r: WorkbenchResult, entryIndex: number, driveDbm: number
 
 const fmtDb = (x: number) => withMinus(x.toFixed(1));
 const facts = (rows: Array<[string, string]>) => rows.map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`).join('');
-
-function niceStep(span: number, targetTicks: number): number {
-  const raw = span / targetTicks;
-  const magnitude = 10 ** Math.floor(Math.log10(raw));
-  const f = raw / magnitude;
-  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * magnitude;
-}
 
 /** Index n and weight w with lines[n] <= x <= lines[n + 1] and x = (1 - w) lines[n] + w lines[n + 1], within [lo, hi]. */
 function bracket(lines: Float64Array, lo: number, hi: number, x: number): [number, number] {
