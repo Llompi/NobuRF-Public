@@ -36,11 +36,13 @@ describe('line endings', () => {
     expect(converted.map((f) => `${f.path} (${f.index})`)).toEqual([]);
   });
 
-  it('no attribute checks a text file out with CRLF', () => {
-    // A later `*.json eol=crlf` would pass the tests above (they read the committed bytes) and still
-    // write CRLF on checkout, on every OS.
-    const crlf = eolInfo().filter((f) => /\beol=crlf\b/.test(f.attr) && !f.attr.includes('-text'));
-    expect(crlf.map((f) => `${f.path} (${f.attr})`)).toEqual([]);
+  it('every file checks out as LF text or as its committed bytes', () => {
+    // An allow-list of what `git ls-files --eol` can print. A later `*.json eol=crlf` writes CRLF on every
+    // OS, and a rule that unsets eol (`-eol`, `!eol`, `eol=native`) falls back to core.autocrlf, which is
+    // CRLF on Windows. Both would pass the tests above, which read the committed bytes.
+    const ok = new Set(['attr/-text', 'attr/text eol=lf', 'attr/text=auto eol=lf']);
+    const others = eolInfo().filter((f) => !ok.has(f.attr));
+    expect(others.map((f) => `${f.path} (${f.attr})`)).toEqual([]);
   });
 
   it('files pinned by hash keep their bytes on checkout', () => {
