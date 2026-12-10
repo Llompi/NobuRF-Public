@@ -19,8 +19,9 @@ npx vitest run tests/fem_                       # unit tests (~40 s)
 npm run noburf -- modes board.json --at 0,5 --along y
 ```
 
-The 3D finite-element solvers have their own page: the driven solver behind `noburf fem` and the
-workbench's FEM entries, and the eigenmode solver behind `noburf eigen`, are in [fem-driven.md](fem-driven.md).
+The 3D finite-element solvers have their own pages: the driven solver behind `noburf fem` and the
+workbench's FEM entries is in [fem-driven.md](fem-driven.md), and the eigenmode solver behind
+`noburf eigen` is checked in [validation/eigenmode-analytic.md](validation/eigenmode-analytic.md).
 
 ## 1. What it solves
 
