@@ -24,7 +24,7 @@ import { DEFAULT_GRID, timestepSec } from '../../src/engine/config';
 import { CONFORMAL_SOLID_COURANT } from '../../src/engine/conformal';
 import { buildCpml, uniformFaces } from '../../src/engine/cpml';
 import { CpuFdtd, vacuumModel } from '../../src/engine/fdtd_cpu';
-import { gradedLines, smallestCell, uniformLines, type MeshLines } from '../../src/engine/mesh';
+import { gradedLines, smallestCell, uniformLines, type MeshLines } from '../../src/shared/mesh_lines';
 import { sheetRimShiftCells } from '../../src/engine/sheet_rim';
 import type { VoxelModel } from '../../src/engine/voxelize';
 import { addConformalSheets } from '../../src/project/conformal_sheets';

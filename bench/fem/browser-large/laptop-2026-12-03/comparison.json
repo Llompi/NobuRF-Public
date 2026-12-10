@@ -1,0 +1,29 @@
+{
+  "samePasses": true,
+  "browserPasses": "243730/39730",
+  "cliPasses": "243730/39730",
+  "browserSeconds": 1402.8406600000262,
+  "cliSeconds": 1277.7700800999999,
+  "browserPass0Seconds": 123.57333999997377,
+  "cliPass0Seconds": 100.3446403,
+  "sameSolvedFrequencies": true,
+  "browserSolves": 12,
+  "cliSolves": 12,
+  "rows": [
+    121,
+    121
+  ],
+  "sameFrequencies": true,
+  "maxAbsDiffReIm": 0,
+  "atGHz": 0,
+  "maxComplexDiff": 0,
+  "maxComplexDiffAtGHz": 0,
+  "browserDip": {
+    "GHz": 5.225,
+    "dB": -6.6762840537501535
+  },
+  "cliDip": {
+    "GHz": 5.225,
+    "dB": -6.6762840537501535
+  }
+}

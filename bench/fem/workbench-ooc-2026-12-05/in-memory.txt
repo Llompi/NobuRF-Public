@@ -1,0 +1,26 @@
+start FEM on CPU, one thread (float32 factor, GMRES refinement)
+1s pass 0: solving 115470 unknowns, 19074 tets at 3.0000 GHz (mesh 0.6 s)
+97s pass 0: delta S - at 3.0000 GHz
+98s pass 1: solving 167814 unknowns, 27590 tets at 3.0000 GHz (mesh 0.7 s)
+324s pass 1: delta S 0.0763 at 3.0000 GHz
+328s pass 2: solving 425284 unknowns, 68898 tets at 3.0000 GHz (mesh 1.7 s)
+333s pass 2: the next mesh's factorization (425,284 unknowns) needs 3,433 MB, over the 2,048 MB limit; stopping refinement
+560s sweep: 2.5000 GHz, factorized, 227.1 s
+573s sweep: 2.7500 GHz, reused factorization, 12.3 s
+573s sweep: 3.0000 GHz, from the adaptive pass, 0.0 s
+601s sweep: 3.2500 GHz, reused factorization, 28.1 s
+637s sweep: 3.5000 GHz, reused factorization, 36.2 s
+644s sweep: 2.6250 GHz, reused factorization, 6.6 s
+654s sweep: 3.1625 GHz, reused factorization, 10.1 s
+{
+  Solver: 'driven FEM, second-order tetrahedral edge elements, factor on CPU, one thread (float32 factor, GMRES refinement)',
+  Mesh: '27,590 tetrahedra, 167,814 unknowns',
+  'Adaptive passes': '2: 115k → 168k unknowns',
+  'Mesh convergence': 'Still moving: ΔS 0.076 at 3.000 GHz (target ΔS under 0.02)',
+  Sweep: '7 frequencies solved, the rest interpolated',
+  'Physics checks': 'passive, reciprocal',
+  'Solve time': '653.6 s'
+}
+[
+  "Mesh not converged: S moved by more than 0.02 between the last two meshes at 3.0000 GHz (0.0763); refinement stopped because the next mesh's factorization (425,284 unknowns) needs 3,433 MB, over the 2,048 MB limit."
+]

@@ -1,0 +1,5 @@
+// Usage: node dips.cjs <a.s1p> [b.s1p]: S11 dip of each file, and the largest difference between them.
+const fs = require('node:fs');
+const rows = (f) => fs.readFileSync(f, 'utf8').split('\n').map((l) => l.replace(/!.*/, '').trim()).filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/).map(Number));
+const all = process.argv.slice(2).map((f) => { const r = rows(f); const m = r.map((x) => [x[0], 20 * Math.log10(Math.hypot(x[1], x[2]))]).sort((p, q) => p[1] - q[1])[0]; console.log(`${f}: ${r.length} points, dip ${m[0]} GHz, ${m[1].toFixed(3)} dB`); return r; });
+if (all.length === 2) { const [a, b] = all; if (a.length !== b.length || a.some((r, k) => r[0] !== b[k][0])) console.log('different frequency points'); else { let d = 0, at = null, c = 0; a.forEach((r, k) => { r.slice(1).forEach((v, i) => { const e = Math.abs(v - b[k][i + 1]); if (e > d) { d = e; at = r[0]; } }); c = Math.max(c, Math.hypot(r[1] - b[k][1], r[2] - b[k][2])); }); console.log(`max abs difference (re or im) ${d.toExponential(3)} at ${at} GHz; max complex ${c.toExponential(3)}`); } }

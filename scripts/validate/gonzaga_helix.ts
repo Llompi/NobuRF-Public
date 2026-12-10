@@ -13,7 +13,7 @@ import { writeFileSync } from 'node:fs';
 import { CpuFdtd } from '../../src/engine/fdtd_cpu';
 import { timestepSec } from '../../src/engine/config';
 import { assertBoxEnclosesSources, HuygensDftRecorder, huygensBoxInsidePml, huygensSurface } from '../../src/engine/huygens_box';
-import { largestCell } from '../../src/engine/mesh';
+import { largestCell } from '../../src/shared/mesh_lines';
 import { nearToFarField, type FarFieldResult } from '../../src/engine/near_to_far';
 import { portSpectrum } from '../../src/engine/port_dft';
 import type { ExcitationConfig, RunControl } from '../../src/engine/types';

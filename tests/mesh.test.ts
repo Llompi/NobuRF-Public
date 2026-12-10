@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_GRID, timestepSec } from '../src/engine/config';
 import { buildCpml, uniformFaces } from '../src/engine/cpml';
 import { CpuFdtd, pecBoxModel } from '../src/engine/fdtd_cpu';
-import { cellWidth, dualWidth, gradedLines, mergeFixedLines, smallestCell, uniformLines, type MeshLines } from '../src/engine/mesh';
+import { cellWidth, dualWidth, gradedLines, mergeFixedLines, smallestCell, uniformLines, type MeshLines } from '../src/shared/mesh_lines';
 import type { GridConfig } from '../src/engine/types';
 
 const widths = (lines: Float64Array) => Array.from(lines.subarray(1), (v, n) => v - lines[n]);

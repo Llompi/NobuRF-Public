@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solve a board with FEM · NobuRF</title>
+<meta name="description" content="A short tutorial with screenshots: solve a microstrip line with a wide section using NobuRF's finite element solver in a browser tab, watch the mesh adapt, read how settled the answer is, and compare it with a much larger reference solve.">
+  <meta property="og:title" content="Solve a board with FEM">
+  <meta property="og:description" content="Pick FEM in the Solver menu, watch the mesh refine itself, and read how far S still moved between the last two meshes.">
+  <meta property="og:image" content="https://noburf.com/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Current on the copper of a patch antenna for the 5.8 GHz band, and the line: Maxwell's equations, solved in a browser tab.">
+<meta property="og:url" content="https://noburf.com/solve-with-fem/">
+<link rel="canonical" href="https://noburf.com/solve-with-fem/">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "HowTo",
+ "name": "Solve a board with FEM",
+ "description": "Solve a two-port board with NobuRF's driven finite element solver in the browser, and read how far its answer is from settled.",
+ "image": "https://noburf.com/assets/guides/fem-line-mesh.webp",
+ "tool": [{"@type": "HowToTool", "name": "NobuRF in Chrome or Edge 113 or later"}],
+ "step": [
+      {"@type": "HowToStep", "position": 1, "name": "Open the example", "text": "Under Examples, open fem/wide-section-line.json.", "url": "https://noburf.com/solve-with-fem/#open", "image": "https://noburf.com/assets/guides/fem-line-model.webp"},
+      {"@type": "HowToStep", "position": 2, "name": "Pick FEM", "text": "In the Solver menu, pick FEM, GPU else CPU.", "url": "https://noburf.com/solve-with-fem/#solver", "image": "https://noburf.com/assets/guides/fem-line-solver.webp"},
+      {"@type": "HowToStep", "position": 3, "name": "Solve and watch the passes", "text": "Press Solve. Each pass solves the mesh, refines it where the error is largest, and solves again.", "url": "https://noburf.com/solve-with-fem/#passes", "image": "https://noburf.com/assets/guides/fem-line-progress.webp"},
+      {"@type": "HowToStep", "position": 4, "name": "Read the result", "text": "Read the S-parameters and the Mesh convergence row, which says how far S moved between the last two meshes.", "url": "https://noburf.com/solve-with-fem/#result", "image": "https://noburf.com/assets/guides/fem-line-facts.webp"}
+    ]
+}
+</script>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="preload" href="../assets/fonts/ibm-plex-sans-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/source-serif-4-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jost-800-latin.woff2" as="font" type="font/woff2" crossorigin media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/guides.dfddccf6.js" defer></script>
+<style>
+  .fem-board svg { max-width: 30rem; }
+  .fem-board text { font-size: 22px; }
+  .fem-board .sub { fill: currentColor; fill-opacity: 0.1; }
+  .fem-board .cu { fill: #b88a3c; }
+  .fem-board .port { stroke: #62cde8; stroke-width: 5; }
+  .fem-board .dim, .chart .gap { stroke: var(--ink-muted); stroke-width: 1.5; }
+  .chart { --s-tab: #257de0; --s-cli: #008f73; }
+  @media (prefers-color-scheme: dark) { .chart { --s-tab: #338ced; --s-cli: #00a888; } }
+  .chart .grid { stroke: var(--rule); stroke-width: 1; }
+  .chart .tick { fill: var(--ink-muted); font: 13px var(--font-data); }
+  .chart path { fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .chart .s-tab { stroke: var(--s-tab); }
+  .chart .s-cli { stroke: var(--s-cli); }
+  .chart .m-cli { fill: var(--s-cli); stroke: var(--page); stroke-width: 2; }
+  .chart .s-ideal { stroke: var(--ink-muted); stroke-dasharray: 6 5; }
+  .step-text .diagram { margin: var(--space-2) 0; }
+  .shot-stack { display: grid; gap: var(--space-3); }
+  .chart .b-tab { fill: var(--s-tab); }
+  .chart .b-cli { fill: var(--s-cli); }
+  .chart .target { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 6 5; }
+  .guide-video { margin: var(--space-4) 0; max-width: 53rem; }
+  .guide-video video { width: 100%; }
+  pre.cli { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--space-2); overflow-x: auto; border: 1px solid var(--rule); border-radius: var(--radius); font: 14px/1.5 var(--font-data); }
+  .shot pre { max-width: none; margin: 0; padding: var(--space-2); overflow-x: auto; border: 1px solid var(--rule); border-radius: var(--radius); font: 13px/1.5 var(--font-data); white-space: pre; }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="page">
+    <a class="wordmark" href="../"><img class="wordmark-mark" src="../assets/helix-mark.webp" width="19" height="28" alt="">NobuRF</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="../#accuracy"><span class="nav-index" aria-hidden="true">1</span>Accuracy</a>
+      <a href="../#agent"><span class="nav-index" aria-hidden="true">2</span>AI design</a>
+      <a href="../#guides"><span class="nav-index" aria-hidden="true">3</span>Guides</a>
+      <a href="../#roadmap"><span class="nav-index" aria-hidden="true">4</span>Roadmap</a>
+      <a class="nav-aside" href="../videos/">Videos</a>
+      <a href="https://github.com/Llompi/NobuRF-Public">GitHub<span class="nav-external" aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="page">
+  <div class="intro">
+    <h1>Solve a board with FEM</h1>
+    <p class="lede">
+      Besides FDTD, the workbench has a finite element (FEM) solver. It works in the frequency domain, builds its own
+      mesh and refines it where the error is largest, and tells you how far the answer still moved between its last two
+      meshes. This guide solves a 50&nbsp;Ω microstrip line with a wide section in the middle, then compares the tab's
+      answer with a solve more than three times larger.
+    </p>
+    <div class="actions">
+      <a class="button primary" href="../app/">Open the workbench</a>
+      <a class="button" href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/fem-driven.md">How the FEM solver works</a>
+    </div>
+  </div>
+
+  <figure class="guide-result">
+    <img src="../assets/guides/fem-line-mesh.webp" width="848" height="424" alt="The board in perspective with its FEM mesh drawn on top: copper triangles on the line and the wide section, cyan wire triangles on the bare substrate. Large triangles cover the open board, and small ones crowd around the four corners where the line meets the wide section.">
+    <figcaption><b>Figure 1.</b> The mesh FEM built for this board in a browser tab, after three passes: the triangles where its 68,898 tetrahedra meet the top of the board, drawn from the solve's mesh data. The workbench itself does not draw the FEM mesh. Seen from above: it refined itself where its error estimate was largest, at the corners where the line steps up to the wide section, and it also split the layers in height. Its answer, S11 of −4.4&nbsp;dB at 3&nbsp;GHz, says it is still moving; a 1.4-million-unknown solve gives −3.8&nbsp;dB.</figcaption>
+  </figure>
+
+  <figure class="guide-video">
+    <div class="plate">
+      <video aria-label="Solve a board with FEM, 60 seconds" aria-describedby="fem-video-caption" controls playsinline preload="none" poster="../assets/videos/fem-release-poster.jpg" width="1920" height="1080">
+        <source src="../assets/videos/fem-release.mp4" type="video/mp4">
+      </video>
+    </div>
+    <figcaption id="fem-video-caption"><b>Figure 2.</b> This guide in 60 seconds, without sound: the passes, how much each one changed the answer, how close the tab gets, and how to settle it from the command line.</figcaption>
+  </figure>
+
+  <section id="steps" aria-labelledby="steps-heading">
+    <h2 id="steps-heading">Step by step</h2>
+    <p>FEM uses the GPU in Chrome or Edge 113 and later. Without one, or in other browsers, it factors on one CPU thread, which is slower.</p>
+    <ol class="steps" role="list">
+      <li class="step" id="open">
+        <div class="step-text">
+          <h3>Open the example</h3>
+          <p>Under Examples, open <code>fem/wide-section-line.json</code>: a 38 by 18&nbsp;mm board on 0.81&nbsp;mm of ε<sub>r</sub>&nbsp;3.55 substrate. A 1.82&nbsp;mm, 50&nbsp;Ω line runs from port 1 into a 5.57&nbsp;mm wide, 14.3&nbsp;mm long section of about 22&nbsp;Ω, and on to port 2. The band is 2.5 to 3.5&nbsp;GHz.</p>
+          <figure class="diagram fem-board">
+            <svg viewBox="0 0 560 320" role="img" aria-labelledby="board-title board-desc">
+            <title id="board-title">The wide-section line from above</title>
+            <desc id="board-desc">A 38.3 by 17.6 mm board. A 1.82 mm wide, 50 ohm line runs 10 mm from port 1 on the left, widens to a 5.57 mm wide, 14.3 mm long section of about 22 ohms, narrows again and runs 10 mm to port 2 on the right. Ground covers the whole back.</desc>
+            <rect x="19.4" y="20.5" width="521.2" height="239.0" class="sub"/>
+            <rect x="46.6" y="127.6" width="136.0" height="24.7" class="cu"/>
+            <rect x="182.6" y="102.1" width="194.8" height="75.7" class="cu"/>
+            <rect x="377.4" y="127.6" width="136.0" height="24.7" class="cu"/>
+            <line x1="46.6" x2="46.6" y1="127.6" y2="152.4" class="port"/>
+            <text x="36.6" y="145.0" text-anchor="end" style="font-weight:600">1</text>
+            <line x1="513.4" x2="513.4" y1="127.6" y2="152.4" class="port"/>
+            <text x="523.4" y="145.0" text-anchor="start" style="font-weight:600">2</text>
+            <line x1="182.6" x2="377.4" y1="275.408" y2="275.408" class="dim"/><line x1="182.6" x2="182.6" y1="270.408" y2="280.408" class="dim"/><line x1="377.4" x2="377.4" y1="270.408" y2="280.408" class="dim"/><text x="280.0" y="307.408" text-anchor="middle" class="label-muted">14.3 mm, about 22 Ω</text>
+            <text x="54.2" y="178.4" class="label-muted">1.82 mm<tspan x="54.2" dy="26">50 Ω</tspan></text>
+            <text x="280.0" y="89.7" text-anchor="middle" class="label-muted">5.57 mm wide</text>
+            </svg>
+            <figcaption>The board from above. Ground covers the whole back.</figcaption>
+          </figure>
+          <p>Two choices make it fit a browser tab. The band starts at 2.5&nbsp;GHz rather than near DC, because FEM sizes the absorbing layers around an open board from the longest wavelength in the band. And each port is as wide as the line it feeds: a port of zero width keeps drawing refinement to itself.</p>
+        </div>
+        <figure class="shot">
+          <a href="../assets/guides/fem-line-model.webp"><img src="../assets/guides/fem-line-model.webp" width="848" height="670" alt="The model view: the board in 3D, a narrow line from port 1 widening into a wide section and narrowing again to port 2." loading="lazy"></a>
+        </figure>
+      </li>
+
+      <li class="step" id="solver">
+        <div class="step-text">
+          <h3>Pick FEM</h3>
+          <p>In the Solver menu at the top right, pick "FEM, GPU else CPU". Mesh check disappears from the toolbar, because FEM checks its own mesh.</p>
+        </div>
+        <figure class="shot">
+          <a href="../assets/guides/fem-line-solver.webp"><img src="../assets/guides/fem-line-solver.webp" width="350" height="36" alt="The toolbar's Solver menu set to FEM, GPU else CPU, next to the Solve button." loading="lazy"></a>
+        </figure>
+      </li>
+
+      <li class="step" id="passes">
+        <div class="step-text">
+          <h3>Solve and watch the passes</h3>
+          <p>Press Solve. The progress bar names each pass. A pass solves the mesh at the middle of the band, here 3&nbsp;GHz, then refines it where the error estimate is largest and solves again. It stops when S moves by less than 0.02 between two passes, or when the next mesh would pass the tab's limit of 450,000 unknowns. The results appear once refinement stops and the band is swept; until then the progress bar is all there is.</p>
+          <p>Here the mesh grew from 115,000 to 168,000 to 425,000 unknowns. The next would have had 815,000, so the solve swept the band on the third. The pictures below the progress bars are drawn from each pass's mesh data; the workbench does not draw the FEM mesh. They show, from above, where each pass put its smaller elements; each pass also split the layers in height. The factor is kept in the browser's file storage, with 0.75&nbsp;GiB of it in memory, so the page needs about 4&nbsp;GB of browser storage. Picking "FEM, CPU only" on a 4-thread cloud machine with no GPU, in Chromium, the whole solve took 56 minutes. A second run, with "FEM, GPU else CPU" and no GPU to find, also factored on one CPU thread and took 65 minutes while the machine was busy with other work.</p>
+        </div>
+        <figure class="shot shot-stack">
+          <a href="../assets/guides/fem-line-progress.webp"><img src="../assets/guides/fem-line-progress.webp" width="848" height="170" alt="The progress bar at four moments of the solve: pass 0 solving 115,470 unknowns at 3 GHz; pass 1 solving 167,814 unknowns after 3:26; pass 2 solving 425,284 unknowns after 9:45; and pass 3 after 32:31, where the next mesh would have 814,696 unknowns, over the limit of 450,000, so refinement stops." loading="lazy"></a>
+          <a href="../assets/guides/fem-line-mesh-passes.webp"><img src="../assets/guides/fem-line-mesh-passes.webp" width="848" height="1296" alt="The board's mesh after each pass, drawn as triangles on the top of the board. Pass 0, 115,470 unknowns: large triangles, a little smaller near the ports. Pass 1, 167,814 unknowns: smaller triangles along the line and the wide section. Pass 2, 425,284 unknowns: small triangles crowd around the four corners where the line meets the wide section." loading="lazy"></a>
+        </figure>
+      </li>
+
+      <li class="step" id="result">
+        <div class="step-text">
+          <h3>Read the result</h3>
+          <p>The S-parameters, Smith chart and Impedance tabs fill as they do after an FDTD solve. Beside the plot, the facts say how the answer was made:</p>
+          <ol class="callouts" role="list">
+            <li>Adaptive passes lists each mesh's size.</li>
+            <li>Mesh convergence says how far S moved between the last two meshes, at each frequency it checked. It reads "Settled" only when every one of those moved less than 0.02.</li>
+            <li>Sweep says how many frequencies were solved directly. The rest are interpolated between them, which costs almost nothing.</li>
+          </ol>
+          <p>This run says "Still moving": S changed by 0.041 at 3&nbsp;GHz between the last two meshes. The console says the same, and names what stopped the refinement. Read the level as about 0.6&nbsp;dB off, and the trend across the band as not settled either, as the next section shows.</p>
+          <p>The Smith chart and Impedance tabs work as they do after an FDTD solve (see <a href="../pcb-simulation/">Simulate PCB traces and boards</a>), and the same "Still moving" applies to them. Touchstone, above the facts, saves the same <code>.s2p</code> file the command line's <code>noburf fem</code> writes. When the mesh did not settle, its header carries a warning, so the file can't be mistaken for a settled one later:</p>
+          <pre class="cli" tabindex="0"><code>! WARNING: mesh not converged: S moved by more than 0.02 between the last two meshes at 3.0000 GHz (0.0405); refinement stopped because the next mesh has 814,696 unknowns, over the limit of 450,000</code></pre>
+        </div>
+        <figure class="shot shot-stack">
+          <a href="../assets/guides/fem-line-facts.webp"><img src="../assets/guides/fem-line-facts.webp" width="848" height="718" alt="The S-parameters tab with three rows of the facts marked: 1, Adaptive passes, 3: 115k, 168k, 425k unknowns; 2, Mesh convergence, Still moving: ΔS 0.041 at 3.000 GHz, target under 0.02; 3, Sweep, 7 frequencies solved, the rest interpolated." loading="lazy"></a>
+          <a href="../assets/guides/fem-line-warning.webp"><img src="../assets/guides/fem-line-warning.webp" width="848" height="92" alt="The console: Solved in 65 minutes with FEM on CPU, then a warning that the mesh did not converge because S moved by 0.0405 at 3 GHz between the last two meshes, and refinement stopped because the next mesh has 814,696 unknowns, over the limit of 450,000." loading="lazy"></a>
+        </figure>
+      </li>
+
+    </ol>
+  </section>
+
+  <section id="check" aria-labelledby="check-heading">
+    <h2 id="check-heading">How close is it?</h2>
+    <p>We solved the same project with <code>noburf fem</code>, 16 threads on a 32-vCPU machine, letting it refine for five passes to 1.43 million unknowns, where S moved by 0.023 between the last two meshes. The table puts the tab's answer beside it, beside the textbook transmission-line answer, and beside FDTD.</p>
+      <figure class="diagram">
+<svg viewBox="0 0 640 310" role="img" aria-labelledby="ds-title ds-desc" class="chart">
+<title id="ds-title">How much S changed on each pass, at 3 GHz</title>
+<desc id="ds-desc">Four bars from a 16-thread command-line run. Meshes a tab also reaches: 0.076 at 168,000 unknowns and 0.041 at 425,000. Command line only: 0.027 at 815,000 and 0.023 at 1.43 million. A dashed line at 0.02 marks settled; none of the four reaches it.</desc>
+<line x1="78" x2="470" y1="250.0" y2="250.0" class="grid"/>
+<text x="70" y="255.0" text-anchor="end" class="tick">0.00</text>
+<line x1="78" x2="470" y1="140.0" y2="140.0" class="grid"/>
+<text x="70" y="145.0" text-anchor="end" class="tick">0.04</text>
+<line x1="78" x2="470" y1="30.0" y2="30.0" class="grid"/>
+<text x="70" y="35.0" text-anchor="end" class="tick">0.08</text>
+<rect x="103.0" y="40.2" width="48" height="209.8" class="b-tab"/>
+<text x="127.0" y="32.2" text-anchor="middle" class="tick">0.076</text>
+<text x="127.0" y="272" text-anchor="middle" class="tick">168k</text>
+<rect x="201.0" y="138.6" width="48" height="111.4" class="b-tab"/>
+<text x="225.0" y="130.6" text-anchor="middle" class="tick">0.041</text>
+<text x="225.0" y="272" text-anchor="middle" class="tick">425k</text>
+<rect x="299.0" y="175.8" width="48" height="74.2" class="b-cli"/>
+<text x="323.0" y="167.8" text-anchor="middle" class="tick">0.027</text>
+<text x="323.0" y="272" text-anchor="middle" class="tick">815k</text>
+<rect x="397.0" y="186.2" width="48" height="63.8" class="b-cli"/>
+<text x="421.0" y="178.2" text-anchor="middle" class="tick">0.023</text>
+<text x="421.0" y="272" text-anchor="middle" class="tick">1.43M</text>
+<line x1="78" x2="470" y1="195.0" y2="195.0" class="target"/>
+<text x="480" y="200.0">Settled: under 0.02</text>
+<text x="176.0" y="298" text-anchor="middle" class="label-muted">Meshes a tab reaches</text>
+<text x="372.0" y="298" text-anchor="middle" class="label-muted">Command line only</text>
+<text x="480" y="272" class="label-muted">unknowns</text>
+<text x="40" y="14" class="label-muted">Change in S</text>
+</svg>
+        <figcaption>How much S moved at 3&nbsp;GHz on each pass of the 16-thread run; a tab builds the same first three meshes and reports the same 0.041. Each pass changes the answer less and takes longer: in the 65-minute tab run, the second pass took about 6 minutes and the third about 23.</figcaption>
+      </figure>
+    <figure class="diagram">
+      <svg viewBox="0 0 600 330" role="img" aria-labelledby="s11-title s11-desc" class="chart">
+      <title id="s11-title">S11 of the wide-section line, 2.5 to 3.5 GHz</title>
+      <desc id="s11-desc">Three curves. FEM in a tab at 425,000 unknowns runs from −4.2 dB at 2.5 GHz to −4.6 dB at 3.5 GHz. FEM at 1.43 million unknowns, five points, runs from −3.8 dB to −4.0 dB, −3.76 dB at 3 GHz. Ideal transmission lines run from −3.7 dB to −3.5 dB at 3 GHz and back to −3.7 dB. The tab sits 0.4 dB below the larger solve at 2.5 GHz and 0.65 dB below at 3.5 GHz, 0.6 dB at 3 GHz.</desc>
+      <line x1="78" x2="470" y1="49.2" y2="49.2" class="grid"/>
+      <line x1="78" x2="470" y1="97.3" y2="97.3" class="grid"/>
+      <line x1="78" x2="470" y1="145.4" y2="145.4" class="grid"/>
+      <line x1="78" x2="470" y1="193.5" y2="193.5" class="grid"/>
+      <line x1="78" x2="470" y1="241.5" y2="241.5" class="grid"/>
+      <text x="70" y="54.2" text-anchor="end" class="tick">−3.5</text>
+      <text x="70" y="150.4" text-anchor="end" class="tick">−4</text>
+      <text x="70" y="246.5" text-anchor="end" class="tick">−4.5</text>
+      <text x="78.0" y="302" text-anchor="middle" class="tick">2.5</text>
+      <text x="176.0" y="302" text-anchor="middle" class="tick">2.75</text>
+      <text x="274.0" y="302" text-anchor="middle" class="tick">3</text>
+      <text x="372.0" y="302" text-anchor="middle" class="tick">3.25</text>
+      <text x="470.0" y="302" text-anchor="middle" class="tick">3.5</text>
+      <text x="470" y="324" text-anchor="end" class="label-muted">GHz</text>
+      <text x="70" y="22" text-anchor="end" class="label-muted">S11, dB</text>
+      <line x1="274.0" x2="274.0" y1="30" y2="280" class="grid"/>
+      <path d="M78.0 85.9 L87.8 82.7 L97.6 79.7 L107.4 76.8 L117.2 74.1 L127.0 71.6 L136.8 69.3 L146.6 67.1 L156.4 65.1 L166.2 63.3 L176.0 61.7 L185.8 60.2 L195.6 58.9 L205.4 57.7 L215.2 56.7 L225.0 55.9 L234.8 55.2 L244.6 54.7 L254.4 54.3 L264.2 54.2 L274.0 54.1 L283.8 54.3 L293.6 54.5 L303.4 55.0 L313.2 55.6 L323.0 56.4 L332.8 57.3 L342.6 58.4 L352.4 59.7 L362.2 61.1 L372.0 62.7 L381.8 64.5 L391.6 66.4 L401.4 68.5 L411.2 70.7 L421.0 73.2 L430.8 75.8 L440.6 78.6 L450.4 81.6 L460.2 84.7 L470.0 88.1" class="s-ideal"/>
+      <path d="M78.0 108.8 L176.0 97.3 L274.0 99.2 L372.0 112.7 L470.0 143.5" class="s-cli"/>
+      <circle cx="78.0" cy="108.8" r="4.5" class="m-cli"/>
+      <circle cx="176.0" cy="97.3" r="4.5" class="m-cli"/>
+      <circle cx="274.0" cy="99.2" r="4.5" class="m-cli"/>
+      <circle cx="372.0" cy="112.7" r="4.5" class="m-cli"/>
+      <circle cx="470.0" cy="143.5" r="4.5" class="m-cli"/>
+      <path d="M78.0 189.1 L82.9 189.3 L87.8 189.5 L92.7 189.7 L97.6 190.0 L102.5 190.2 L107.4 190.5 L112.3 190.9 L117.2 191.2 L122.1 191.6 L127.0 192.0 L131.9 192.4 L136.8 192.8 L141.7 193.3 L146.6 193.7 L151.5 194.3 L156.4 194.8 L161.3 195.3 L166.2 195.9 L171.1 196.5 L176.0 197.1 L180.9 197.8 L185.8 198.4 L190.7 199.1 L195.6 199.8 L200.5 200.5 L205.4 201.3 L210.3 202.0 L215.2 202.8 L220.1 203.6 L225.0 204.4 L229.9 205.3 L234.8 206.1 L239.7 207.0 L244.6 207.9 L249.5 208.8 L254.4 209.7 L259.3 210.7 L264.2 211.7 L269.1 212.6 L274.0 213.6 L278.9 214.7 L283.8 215.7 L288.7 216.7 L293.6 217.8 L298.5 218.9 L303.4 220.0 L308.3 221.1 L313.2 222.2 L318.1 223.4 L323.0 224.5 L327.9 225.7 L332.8 226.9 L337.7 228.1 L342.6 229.3 L347.5 230.5 L352.4 231.8 L357.3 233.1 L362.2 234.4 L367.1 235.7 L372.0 237.0 L376.9 238.3 L381.8 239.7 L386.7 241.1 L391.6 242.5 L396.5 243.9 L401.4 245.4 L406.3 246.8 L411.2 248.4 L416.1 249.9 L421.0 251.4 L425.9 253.0 L430.8 254.7 L435.7 256.3 L440.6 258.0 L445.5 259.7 L450.4 261.5 L455.3 263.3 L460.2 265.2 L465.1 267.1 L470.0 269.1" class="s-tab"/>
+      <text x="480" y="93.1">Ideal lines</text>
+      <text x="480" y="148.5">1.43M unknowns</text>
+      <text x="480" y="274.1">Tab, 425k</text>
+      <line x1="284.0" x2="284.0" y1="105.2" y2="207.6" class="gap"/>
+      <text x="292.0" y="161.4" class="label-muted">0.6 dB</text>
+      </svg>
+      <figcaption>S11 across the band. The tab's curve sits 0.4 to 0.65&nbsp;dB below the larger solve's five points, the gap growing toward 3.5&nbsp;GHz. The dashed ideal-line curve leaves out the steps' capacitance.</figcaption>
+    </figure>
+    <div class="table-scroll" role="region" aria-labelledby="check-caption" tabindex="0">
+    <table>
+      <caption id="check-caption">The wide-section line at 3&nbsp;GHz.</caption>
+      <thead><tr><th scope="col">Method</th><th scope="col">S11</th><th scope="col">S21</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">FEM in a tab, 425,000 unknowns</th><td>−4.4&nbsp;dB</td><td>−2.1&nbsp;dB</td></tr>
+        <tr><th scope="row">FEM on 16 threads, 1.43 million unknowns</th><td>−3.8&nbsp;dB</td><td>−2.5&nbsp;dB</td></tr>
+        <tr><th scope="row">Ideal transmission lines, no step effects</th><td>−3.5&nbsp;dB</td><td>−2.55&nbsp;dB</td></tr>
+        <tr><th scope="row">FDTD, line ports</th><td>−2.9&nbsp;dB</td><td>not compared</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>The tab's answer is 0.6&nbsp;dB from the larger solve, which is what "Still moving" warns about. The larger solve sits 0.25&nbsp;dB from the ideal-line value, as expected once the capacitance of the two steps is counted. To check the ports themselves, the same box with a plain 50&nbsp;Ω line and no wide section reflects −29.9&nbsp;dB or less across the band in FEM (<code>noburf fem</code>, 785,000 unknowns).</p>
+    <p>FDTD is further off here for a reason of its own: its line ports reflect about −18.6&nbsp;dB on that plain 50&nbsp;Ω line, and that reflection adds to the step's. On this board, trust the FEM numbers over FDTD's.</p>
+  </section>
+
+  <section id="cli" aria-labelledby="cli-heading">
+    <h2 id="cli-heading">Refine further from the command line</h2>
+    <p>The command line runs the same solver without the tab's limits: on every core, with the memory you give it. From a clone of the repository, after <code>npm install</code>:</p>
+    <pre class="cli" tabindex="0"><code>npm run -s noburf -- fem examples/fem/wide-section-line.json \
+    --delta-s 0.02 \
+    --max-unknowns 3000000 \
+    --memory-gb 90</code></pre>
+    <p><code>--delta-s</code> stops refining once a pass changes S by less than this. <code>--max-unknowns</code> caps how fine the mesh may get, and <code>--max-passes</code> caps the number of passes. <code>--memory-gb</code> is the factor's memory budget: set it to what your computer can spare, because a factor larger than its memory can run for hours or be stopped before it writes anything. Without it the factor gets only 2&nbsp;GiB, so refinement stops early. A run can't be resumed: to go further, run again with a higher cap.</p>
+    <p>This board is a hard case. Our run on a 32-vCPU, 128&nbsp;GB machine reached 1.43 million unknowns with S still moving by 0.023; the next mesh, 2.68 million unknowns, was still factoring when we stopped it. Because it is a plain command that writes a Touchstone file, an AI coding agent can run it, read the result and decide whether a bigger run is worth its time.</p>
+  </section>
+
+  <section id="limits" aria-labelledby="limits-heading">
+    <h2 id="limits-heading">What fits in a tab</h2>
+    <p>A tab stops refining at 450,000 unknowns. The factor lives in the browser's file storage, with 0.75&nbsp;GiB of it in memory; a private window, or a nearly full disk, offers too little storage, so the factor stays in memory within a 2&nbsp;GiB budget and refinement stops sooner, and the solve says so. A band that starts near DC makes the absorbing layers around an open board very thick, and most line examples then start above the limit; the solve says so, with the layers' thickness, before solving anything. FEM does not give field maps, far fields or near-field scans, and does not take de-embedded, SMA or coax-probe ports; use FDTD for those. For more unknowns, use the command line above.</p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <p>It is an independent project, not affiliated with or endorsed by any commercial solver vendor.</p>
+    <p>NobuRF is free software under the <a href="https://github.com/Llompi/NobuRF-Public/blob/main/LICENSE">GNU AGPL-3.0</a>. The designs and results you make with it are yours. To build it into closed software, see <a href="https://github.com/Llompi/NobuRF-Public/blob/main/COMMERCIAL.md">commercial licenses</a>.</p>
+    <p><a href="../privacy/">Privacy</a></p>
+  </div>
+</footer>
+</body>
+</html>

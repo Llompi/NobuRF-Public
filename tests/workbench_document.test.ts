@@ -77,7 +77,12 @@ describe('workbench structural edits', () => {
     delete (doc.geometry as Record<string, unknown>).top;
     doc.ports[0].between = ['gnd', 'patch_w_layer'];
     doc.stackup[2] = { ...doc.stackup[2], thickness: 'patch_w / 400' }; // a copper thickness is an expression too
+    // A port's width and de-embed length are expressions too.
+    doc.ports[0] = { ...doc.ports[0], width: 'patch_w / 10', across: 'y' } as typeof doc.ports[0];
+    doc.ports.push({ ...doc.ports[0], id: 'P2', width: undefined, across: undefined, deembed: { length: 'patch_w / 4' } } as typeof doc.ports[0]);
     const next = actions.renameVariable(doc, 'patch_w', 'width');
+    expect(next.ports[0]).toMatchObject({ width: 'width / 10' });
+    expect(next.ports[1]).toMatchObject({ deembed: { length: 'width / 4' } });
     expect(() => parseProject(next)).not.toThrow();
     expect(next.variables.width.value).toBe('16 mm');
     expect(next.variables.feed_w.max).toBe('width / 2');

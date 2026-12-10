@@ -72,7 +72,7 @@
 <link rel="preload" href="../assets/fonts/jost-800-latin.woff2" as="font" type="font/woff2" crossorigin media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="../assets/fonts.css">
 <link rel="stylesheet" href="../assets/site.css">
-<script src="../assets/guides.01ad428c.js" defer></script>
+<script src="../assets/guides.dfddccf6.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -281,7 +281,7 @@
       The ports on these boards are lumped, and a lumped port is a discontinuity of its own. A port's "De-embed feed" setting
       removes the port and a length of its feed line from the result; see
       <a href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/deembedding.md">de-embedding ports</a>. A whole board at a fine mesh can be more than a browser GPU holds,
-      which is what the Section tool is for. And no board designed in NobuRF has been measured on a VNA yet.
+      which is what the Section tool is for. For a line with steps and corners, the FEM solver refines its own mesh and says how settled its answer is; see <a href="../solve-with-fem/">Solve a board with FEM</a>. And no board designed in NobuRF has been measured on a VNA yet.
     </p>
   </section>
 </main>

@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { applyFaceLoss } from '../src/engine/fdtd_cpu';
-import { dualWidth, cellWidth } from '../src/engine/mesh';
+import { dualWidth, cellWidth } from '../src/shared/mesh_lines';
 import { nnls } from '../src/engine/nnls';
-import {
-  fitSurfaceShape, roughnessFactor, shapeImpedance, skinDepthM, surfacePoles, type Roughness,
-} from '../src/engine/surface_impedance';
+import { fitSurfaceShape, shapeImpedance, surfacePoles } from '../src/engine/surface_impedance';
+import { roughnessFactor, skinDepthM, type Roughness } from '../src/shared/conductor';
 import { FACE_STATE_HEADER, faceLossRate, MAX_FACE_STEP_LOSS, sheetFaceLoss, surfaceResistanceOhm, type FaceLoss } from '../src/engine/voxelize';
 import { rasterise } from '../src/project/rasterise';
 import { parseProject } from '../src/project/schema';

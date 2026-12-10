@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { PmlFaces } from '../engine/cpml';
-import type { MeshLines } from '../engine/mesh';
+import type { MeshLines } from '../shared/mesh_lines';
 import type { ResolvedProject, Vec2 } from '../project/resolve';
 import { linearLut, MAGNITUDE_SCALE, scaleCss } from '../viewer/colormap';
 import { lobeMesh } from '../viewer/lobe_mesh';

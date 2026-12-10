@@ -1,0 +1,90 @@
+[
+ {
+  "src": "shots/1-model.png",
+  "out": "fem-line-model.webp",
+  "scale": 2,
+  "crop": [
+   264,
+   90,
+   1112,
+   760
+  ],
+  "callouts": []
+ },
+ {
+  "src": "shots/2-solver.png",
+  "out": "fem-line-solver.webp",
+  "scale": 2,
+  "crop": [
+   1090,
+   6,
+   1440,
+   42
+  ],
+  "callouts": []
+ },
+ {
+  "src": "shots/3-progress.png",
+  "out": "fem-line-progress.webp",
+  "scale": 2,
+  "crop": [
+   264,
+   772,
+   1112,
+   806
+  ],
+  "callouts": []
+ },
+ {
+  "src": "shots/4-sparams.png",
+  "out": "fem-line-facts.webp",
+  "scale": 2,
+  "crop": [
+   264,
+   50,
+   1112,
+   768
+  ],
+  "callouts": [
+   {
+    "rect": [
+     784,
+     557,
+     312,
+     42
+    ],
+    "n": 1
+   },
+   {
+    "rect": [
+     784,
+     612,
+     312,
+     62
+    ],
+    "n": 2
+   },
+   {
+    "rect": [
+     784,
+     688,
+     312,
+     40
+    ],
+    "n": 3
+   }
+  ]
+ },
+ {
+  "src": "shots/4-sparams.png",
+  "out": "fem-line-warning.webp",
+  "scale": 2,
+  "crop": [
+   264,
+   776,
+   1112,
+   868
+  ],
+  "callouts": []
+ }
+]

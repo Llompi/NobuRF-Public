@@ -15,7 +15,10 @@
  * A project with N > 1 ports runs once per excited port and writes
  * sparams.s<N>p (Touchstone v1) when every port is excited, and with
  * outputs.differential_pairs also differential.json (mixed-mode S, TDR, skew).
+ *   npm run noburf -- fem <project.json> [--out dir]   (driven 3D FEM; see src/node/fem_command.ts)
  *   npm run noburf -- pair <file.sNp> --pair 1,3 --pair 2,4 ...   (any Touchstone file; see src/node/pair_command.ts)
+ *   npm run noburf -- eigen <project.json> [--near GHz] [--modes N] ...   (FEM eigenmodes; see src/node/eigen_command.ts)
+ *   npm run noburf -- modes <project.json> --at <x>,<y> --along x|y ...   (a line's 2D modes, eps_eff and Z0; see src/node/modes_command.ts)
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -27,7 +30,7 @@ import { solvePorts } from '../src/engine/coax_feed';
 import { CpuFdtd } from '../src/engine/fdtd_cpu';
 import { gpuPortLimitExceeded } from '../src/engine/gpu_limits';
 import { boresightPolarisation, patternFigures } from '../src/engine/far_field_pattern';
-import { largestCell, type MeshLines } from '../src/engine/mesh';
+import { largestCell, type MeshLines } from '../src/shared/mesh_lines';
 import { HuygensDftRecorder, huygensBoxInsidePml, huygensSurface, type HuygensSurface } from '../src/engine/huygens_box';
 import { arrayFarFieldAt, prepareArray, type ArrayFarFieldResult, type PortDrive } from '../src/engine/array_far_field';
 import { EFFICIENCY_ENERGY_DECAY_DB, nearToFarField, type FarFieldAngles, type FarFieldResult } from '../src/engine/near_to_far';
@@ -38,7 +41,10 @@ import type { VoxelModel } from '../src/engine/voxelize';
 import { runImportCommand } from '../src/import/command';
 import { checkDeembedding, deembedProject, type KitSolver, type PortDeembedding } from '../src/project/deembed_kit';
 import { analyseDifferential, constantLossNote, differentialJson, differentialSummaryLines, pairSpecsFromIds, TIMING_ENERGY_DECAY_DB } from '../src/engine/differential';
+import { EIGEN_USAGE, runEigenCommand } from '../src/node/eigen_command';
+import { MODES_USAGE, runModesCommand } from '../src/node/modes_command';
 import { PAIR_USAGE, runPairCommand } from '../src/node/pair_command';
+import { FEM_USAGE, runFemCommand } from '../src/node/fem_command';
 import { rasterise } from '../src/project/rasterise';
 import { arrayPortDrives, constantLossDielectrics, drivenPorts, resolveProject } from '../src/project/resolve';
 import { parseProject, PROJECT_SCHEMA_VERSION, type Project } from '../src/project/schema';
@@ -47,9 +53,10 @@ import { lobeMesh } from '../src/viewer/lobe_mesh';
 import { patternCutsSvg } from '../src/viewer/pattern_plot';
 import { assessAccuracy, BAND_SCOPE, boardCellSizeMm, convergenceSummary, type AccuracyMode, type AccuracyReport } from '../src/verify/accuracy';
 import { onePortScattering, passivityCheck, reciprocityCheck } from '../src/verify/checks';
-import { DEFAULT_DELTA_S, type GciEstimate } from '../src/verify/convergence';
+import { type GciEstimate } from '../src/verify/convergence';
+import { DEFAULT_DELTA_S } from '../src/shared/accuracy_defaults';
 
-const USAGE = 'usage: noburf solve <project.json> [--gpu | --cpu] [--out <dir>] [--mesh-check off|check|refine] [--delta-s <tolerance>]\n       noburf import ... (run "noburf import" for its options)\n       ' + PAIR_USAGE.replace('usage: ', '');
+const USAGE = 'usage: noburf solve <project.json> [--gpu | --cpu] [--out <dir>] [--mesh-check off|check|refine] [--delta-s <tolerance>]\n       noburf import ... (run "noburf import" for its options)\n       ' + PAIR_USAGE.replace('usage: ', '') + '\n       ' + FEM_USAGE.replace('usage: ', '') + '\n       ' + MODES_USAGE.replace('usage: ', '') + '\n       ' + EIGEN_USAGE.replace('usage: ', '').trimEnd();
 
 /** "auto": the GPU when a WebGPU adapter is found, else the CPU reference with a notice. */
 export type SolverChoice = 'auto' | 'gpu' | 'cpu';
@@ -594,6 +601,9 @@ const rawFileName = (file: string) => file.replace(/\.(s\d+p)$/, '.raw.$1');
 async function main(): Promise<void> {
   if (process.argv[2] === 'import') return runImportCommand(process.argv.slice(3));
   if (process.argv[2] === 'pair') return runPairCommand(process.argv.slice(3));
+  if (process.argv[2] === 'fem') return runFemCommand(process.argv.slice(3));
+  if (process.argv[2] === 'eigen') return runEigenCommand(process.argv.slice(3));
+  if (process.argv[2] === 'modes') return runModesCommand(process.argv.slice(3));
   const { projectPath, outDir, solverChoice, accuracy: accuracyMode, deltaS } = parseArgs(process.argv.slice(2));
   const text = readFileSync(projectPath, 'utf8');
   // De-embedding's refusals come before the solve, not after it. Bad JSON is left to the solve, which names the file.

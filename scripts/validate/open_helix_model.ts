@@ -28,7 +28,7 @@
  */
 import { assertStableGrid, DEFAULT_GRID } from '../../src/engine/config';
 import { buildCpml, uniformFaces } from '../../src/engine/cpml';
-import { gradedLines, smallestCell, type FixedInterval, type MeshLines } from '../../src/engine/mesh';
+import { gradedLines, smallestCell, type FixedInterval, type MeshLines } from '../../src/shared/mesh_lines';
 import type { GridConfig } from '../../src/engine/types';
 import {
   dielectricEdge, lossTangentSigmaDtOverEps0, materialSignature, portCoefficients, portMeshFactors, surfaceResistanceOhm, type VoxelModel,

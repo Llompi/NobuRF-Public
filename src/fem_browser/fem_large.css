@@ -1,0 +1,38 @@
+/* The large FEM page: one column, the tokens of src/ui/style.css. */
+body.fem-large { background: var(--surface); color: var(--text); font: 16px/1.5 var(--font-ui); margin: 0; }
+.fem-large main { max-width: 720px; margin: 0 auto; padding: var(--space-6) var(--space-4); }
+.fem-large h1 { font-size: 28px; font-weight: 600; margin: 0 0 var(--space-2); }
+.fem-large h2 { font-size: 18px; font-weight: 600; margin: var(--space-6) 0 var(--space-2); }
+.fem-large h3 { font-size: 16px; font-weight: 600; margin: var(--space-5) 0 var(--space-1); }
+.fem-large .lede { color: var(--text-muted); margin: 0 0 var(--space-5); }
+.fem-large .hint { color: var(--text-muted); font-size: 14px; margin: var(--space-1) 0 var(--space-3); }
+.fem-large form { display: grid; gap: var(--space-3); }
+.fem-large label { display: grid; gap: var(--space-1); font-weight: 500; }
+.fem-large .check span { display: flex; align-items: center; gap: var(--space-2); }
+.fem-large .field { display: flex; align-items: center; gap: var(--space-2); font-weight: 400; color: var(--text-muted); }
+.fem-large input[type='number'], .fem-large select {
+  font: inherit; color: var(--text); background: var(--surface-raised); border: 1px solid var(--input-border);
+  border-radius: var(--radius); min-height: 36px; padding: 0 var(--space-2);
+}
+.fem-large .check input[type='number'] { width: 8ch; }
+.fem-large input[type='number'] { width: 14ch; font-family: var(--font-number); font-variant-numeric: tabular-nums; text-align: right; }
+.fem-large .actions { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+.fem-large button {
+  font: inherit; color: var(--text); background: var(--surface-raised); border: 1px solid var(--rule);
+  border-radius: var(--radius); min-height: 36px; padding: 0 var(--space-4); cursor: pointer;
+}
+.fem-large button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.fem-large button:disabled { opacity: 0.45; cursor: default; }
+.fem-large a { color: var(--accent); }
+.fem-large #log {
+  font: 13px/1.5 var(--font-code); background: var(--surface-raised); border: 1px solid var(--rule); border-radius: var(--radius);
+  padding: var(--space-3); max-height: 320px; overflow: auto; white-space: pre-wrap; margin: 0;
+}
+.fem-large #log:empty { display: none; }
+.fem-large table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.fem-large th { text-align: right; font-weight: 500; color: var(--text-muted); padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--rule); }
+.fem-large td { text-align: right; font-family: var(--font-number); font-variant-numeric: tabular-nums; padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--rule); }
+.fem-large th:first-child, .fem-large td:first-child { text-align: left; }
+.fem-large .bad { color: var(--bad); }
+.fem-large .good { color: var(--good); }
+@media (max-width: 520px) { .fem-large table { font-size: 12px; } .fem-large th, .fem-large td { padding: var(--space-1); } }

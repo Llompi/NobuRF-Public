@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>NobuRF large FEM solve</title>
+    <link rel="icon" href="/src/ui/assets/favicon.png" type="image/png" />
+    <link rel="stylesheet" href="/src/ui/fonts.css" />
+    <link rel="stylesheet" href="/src/ui/style.css" />
+    <link rel="stylesheet" href="/src/fem_browser/fem_large.css" />
+  </head>
+  <body class="fem-large" data-state="idle">
+    <main>
+      <h1>Driven FEM in this tab</h1>
+      <p class="lede">Second-order tetrahedral edge elements, adaptive mesh, supernodal factor on WebGPU in float32 with GMRES to full accuracy. Nothing is precomputed: the mesh, the matrix and the factor are all built here.</p>
+
+      <form id="setup">
+        <label>Project
+          <select id="project">
+            <option value="patch-5g8">Edge-fed patch, 5.8 GHz</option>
+            <option value="patch-5g8-graded">Edge-fed patch, 5.8 GHz, graded mesh hints</option>
+          </select>
+        </label>
+        <label>Stop refining above
+          <span class="field"><input id="max-unknowns" type="number" min="1000" step="1000" value="250000" required /> unknowns</span>
+        </label>
+        <label>Factor memory budget
+          <span class="field"><input id="memory-gib" type="number" min="0.25" step="0.25" value="2" required /> GiB</span>
+        </label>
+        <label class="check"><span><input id="float32-factor" type="checkbox" checked /> Store the factor in float32</span></label>
+        <p class="hint">Half the memory: the 5.8 GHz patch's first pass needs 1.4 GB instead of 2.8 GB. GMRES still solves to full accuracy. The command line's <code>--float32-factor</code>.</p>
+        <label class="check"><span><input id="out-of-core" type="checkbox" /> Keep the factor on disk, with <input id="resident-gib" type="number" min="0.25" step="0.25" value="0.75" aria-label="GiB of the factor kept in memory" /> GiB of it in memory</span></label>
+        <p class="hint">For meshes whose factor is larger than the memory your computer has free. The browser's private file storage holds the factor; it is read back for every solve, so each solve is slower. Implies float32.</p>
+        <p class="hint">The factor's size (or, on disk, its part in memory) is known exactly before it is allocated. A pass that would need more than the budget is not started, and the last pass that fit is the result. Keep the budget below the RAM your computer has free.</p>
+        <div class="actions">
+          <button type="submit" class="primary" id="run">Solve</button>
+          <button type="button" id="stop" disabled>Stop</button>
+        </div>
+      </form>
+
+      <section aria-labelledby="progress-heading">
+        <h2 id="progress-heading">Progress</h2>
+        <p id="status" role="status">Not started.</p>
+        <pre id="log" aria-live="off"></pre>
+      </section>
+
+      <section id="results" hidden aria-labelledby="results-heading">
+        <h2 id="results-heading">Result</h2>
+        <table id="passes"><thead><tr><th>Pass</th><th>Unknowns</th><th>Tets</th><th>Largest change in S</th><th>Seconds</th></tr></thead><tbody></tbody></table>
+        <p id="summary"></p>
+        <div class="actions">
+          <a id="download-touchstone" download>Download Touchstone</a>
+          <a id="download-json" download="fem_result.json">Download fem_result.json</a>
+        </div>
+
+        <h3>Compare with the command line</h3>
+        <p class="hint">Run <code>npm run noburf -- fem examples/&lt;project&gt;.json --gpu --float32-factor</code> with the same limits (leave out <code>--float32-factor</code> if you unticked it), then pick its <code>fem_result.json</code> and Touchstone file.</p>
+        <label>CLI files <input id="cli-files" type="file" multiple accept=".json,.s1p,.s2p,.s3p,.s4p" /></label>
+        <p id="comparison" role="status"></p>
+      </section>
+    </main>
+    <script type="module" src="/src/fem_browser/page.ts"></script>
+  </body>
+</html>

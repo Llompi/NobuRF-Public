@@ -1,0 +1,9 @@
+2026-12-03T15:30:14.000Z 2s edge 158.0.4370.45, on-disk profile
+2026-12-03T15:30:14.803Z 2s crossOriginIsolated true
+2026-12-03T15:30:15.166Z 3s settings {"project":"patch-5g8","max-unknowns":"250000","memory-gib":"2","float32-factor":true,"out-of-core":true,"resident-gib":"0.75"}
+2026-12-03T15:30:15.192Z 3s storage estimate {"quota":10737418240,"usage":0,"usageDetails":{}}
+2026-12-03T15:30:15.235Z 3s clicked Solve
+2026-12-03T15:59:38.059Z 1766s final state done
+2026-12-03T15:59:38.547Z 1766s min free physical MB 185
+2026-12-03T15:59:38.912Z 1767s browser closed
+2026-12-03T15:59:42.499Z 1770s throwaway profile deleted

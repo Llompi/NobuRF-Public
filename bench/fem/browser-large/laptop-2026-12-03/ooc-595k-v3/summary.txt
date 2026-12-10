@@ -1,0 +1,1 @@
+Not converged on 595,492 unknowns in 6940.1 s, factor on GPU nvidia turing (float32 + GMRES), factor stored in float32, out of core with 0.75 GiB in memory, in a browser tab.

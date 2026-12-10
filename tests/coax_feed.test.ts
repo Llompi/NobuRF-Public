@@ -4,7 +4,7 @@ import {
 } from '../src/engine/coax_feed';
 import { buildCpml, DEFAULT_CPML_GRADING } from '../src/engine/cpml';
 import { DEFAULT_GRID } from '../src/engine/config';
-import { uniformLines } from '../src/engine/mesh';
+import { uniformLines } from '../src/shared/mesh_lines';
 import type { ExcitationConfig, GridConfig, RunControl } from '../src/engine/types';
 import { idx3, materialSignature, type VoxelModel } from '../src/engine/voxelize';
 

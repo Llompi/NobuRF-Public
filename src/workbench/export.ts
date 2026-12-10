@@ -11,12 +11,14 @@ export const safeName = (name: string) => name.replace(/[^A-Za-z0-9._-]+/g, '_')
 export function touchstoneFile(r: WorkbenchResult): { fileName: string; text: string } | null {
   const n = r.portIds.length;
   if (r.s.re.some((row) => row.some((column) => !column))) return null;
+  // Touchstone v1 is ASCII; some strict readers reject anything else in a comment.
+  const ascii = (line: string) => line.normalize('NFKD').replace(/[^\x20-\x7e]/g, '');
+  // A FEM solve's file is the one `noburf fem` writes, with its convergence warnings in the header.
+  if (r.fem?.touchstone) return { fileName: `${safeName(r.projectName)}.s${n}p`, text: r.fem.touchstone.text.split('\n').map((line) => (line.startsWith('!') ? ascii(line) : line)).join('\n') };
   const header = [
     `! NobuRF ${r.projectName}: ${n === 1 ? `port "${r.portIds[0]}"` : `ports ${r.portIds.map((id, k) => `${k + 1} "${id}"`).join(', ')}`}; ${r.solver}`,
     `# GHz S RI R ${r.z0[0]}`,
   ];
-  // Touchstone v1 is ASCII; some strict readers reject anything else in a comment.
-  const ascii = (line: string) => line.normalize('NFKD').replace(/[^\x20-\x7e]/g, '');
   return { fileName: `${safeName(r.projectName)}.s${n}p`, text: [...header.map(ascii), ...touchstoneLines(r.s)].join('\n') + '\n' };
 }
 

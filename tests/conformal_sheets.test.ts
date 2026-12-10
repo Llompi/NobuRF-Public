@@ -3,7 +3,7 @@ import { CONFORMAL_SOLID_COURANT } from '../src/engine/conformal';
 import { DEFAULT_GRID } from '../src/engine/config';
 import { buildCpml, uniformFaces } from '../src/engine/cpml';
 import { CpuFdtd, vacuumModel } from '../src/engine/fdtd_cpu';
-import { uniformLines, type MeshLines } from '../src/engine/mesh';
+import { uniformLines, type MeshLines } from '../src/shared/mesh_lines';
 import { GHOST } from '../src/engine/thin_sheets';
 import type { VoxelModel } from '../src/engine/voxelize';
 import { rimBetaRange, sheetRimShiftCells, type SheetRimTable } from '../src/engine/sheet_rim';

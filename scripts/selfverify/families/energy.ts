@@ -15,7 +15,7 @@
  * copper drawn half a cell too wide. The closed-form families cover those.
  */
 import { CpuFdtd } from '../../../src/engine/fdtd_cpu';
-import { cellWidth, dualWidth } from '../../../src/engine/mesh';
+import { cellWidth, dualWidth } from '../../../src/shared/mesh_lines';
 import { rasterise } from '../../../src/project/rasterise';
 import { toProject } from '../board_spec';
 import { compare, type Check } from '../measure';

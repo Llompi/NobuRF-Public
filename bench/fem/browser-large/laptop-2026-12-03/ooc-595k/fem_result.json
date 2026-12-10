@@ -1,0 +1,61 @@
+{
+  "solver": "fem-driven",
+  "element_order": 2,
+  "threads": 1,
+  "factor_device": "GPU nvidia turing (float32 + GMRES), factor stored in float32, out of core with 0.75 GiB in memory, in a browser tab",
+  "project": "patch-5g8",
+  "seconds": 9807.900960000039,
+  "converged": false,
+  "passes": [
+    {
+      "pass": 0,
+      "unknowns": 243730,
+      "tets": 39730,
+      "delta_s": null,
+      "seconds": 127.44055500000715
+    },
+    {
+      "pass": 1,
+      "unknowns": 407324,
+      "tets": 65824,
+      "delta_s": 0.05911348175139267,
+      "seconds": 246.06515500003098
+    },
+    {
+      "pass": 2,
+      "unknowns": 595492,
+      "tets": 95896,
+      "delta_s": 0.08980168066519945,
+      "seconds": 497.1011850000024
+    }
+  ],
+  "sweep": {
+    "solves": 12,
+    "solved_ghz": [
+      4.5,
+      4.825,
+      4.875,
+      5.075,
+      5.25,
+      5.975,
+      6,
+      6.15,
+      6.175,
+      6.75,
+      7.35,
+      7.5
+    ],
+    "last_change": 0.0007352083954662074,
+    "converged": true
+  },
+  "mesh": {
+    "nodes": 16816,
+    "tets": 95896,
+    "unknowns": 595492,
+    "minDihedralDeg": 3.22652643354984
+  },
+  "ports": [
+    "feed"
+  ],
+  "notes": []
+}

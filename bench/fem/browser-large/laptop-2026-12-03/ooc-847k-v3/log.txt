@@ -1,0 +1,34 @@
+    0.6 s  factor on GPU nvidia turing (float32 + GMRES), factor stored in float32, out of core with 0.75 GiB in memory, in a browser tab
+    2.2 s  pass 0: solving 243730 unknowns, 39730 tets (mesh 1.6 s)
+   90.7 s  factor: 1.34 GiB written to disk, 0.82 GiB read back
+  110.2 s  pass 0: 243730 unknowns, 39730 tets, 109.6 s
+  116.8 s  pass 1: solving 407324 unknowns, 65824 tets (mesh 2.8 s)
+  321.5 s  factor: 2.62 GiB written to disk, 5.41 GiB read back
+  392.3 s  pass 1: 407324 unknowns, 65824 tets, delta S 0.0591, 278.4 s
+  403.5 s  pass 2: solving 595492 unknowns, 95896 tets (mesh 3.8 s)
+  734.8 s  factor: 4.57 GiB written to disk, 12.02 GiB read back
+  827.1 s  pass 2: 595492 unknowns, 95896 tets, delta S 0.0898, 427.4 s
+  845.0 s  pass 3: solving 847432 unknowns, 136090 tets (mesh 6.3 s)
+ 1674.5 s  factor: 7.81 GiB written to disk, 36.41 GiB read back
+ 1848.5 s  pass 3: 847432 unknowns, 136090 tets, delta S 0.0674, 1009.8 s
+ 1893.2 s  pass 4: 1064450 unknowns would exceed the limit of 900000; stopping refinement
+ 2630.6 s  factor: 7.81 GiB written to disk, 36.41 GiB read back
+ 3090.7 s  sweep: 4.5000 GHz, factorized, 1197.4 s
+ 4151.0 s  sweep: 5.2500 GHz, reused factorization, 1060.3 s
+ 4151.1 s  sweep: 6.0000 GHz, from the last adaptive pass, 0.0 s
+ 5024.9 s  factor: 7.81 GiB written to disk, 36.41 GiB read back
+ 5235.2 s  sweep: 6.7500 GHz, factorized, 1084.2 s
+ 6193.4 s  sweep: 7.5000 GHz, reused factorization, 958.2 s
+ 7034.0 s  factor: 7.81 GiB written to disk, 36.41 GiB read back
+ 7193.5 s  sweep: 4.8750 GHz, factorized, 1000.0 s
+ 8151.5 s  factor: 7.81 GiB written to disk, 36.41 GiB read back
+ 8314.5 s  sweep: 6.1500 GHz, factorized, 1121.1 s
+ 9302.9 s  factor: 7.81 GiB written to disk, 36.41 GiB read back
+ 9482.6 s  sweep: 4.8250 GHz, factorized, 1168.1 s
+10477.7 s  factor: 7.81 GiB written to disk, 36.41 GiB read back
+11019.3 s  sweep: 5.9750 GHz, factorized, 1536.6 s
+12347.9 s  sweep: 5.0750 GHz, reused factorization, 1328.6 s
+12908.9 s  sweep: 6.1750 GHz, reused factorization, 561.0 s
+14195.5 s  factor: 7.81 GiB written to disk, 36.41 GiB read back
+14378.1 s  sweep: 7.3500 GHz, factorized, 1469.1 s
+14378.2 s  last factor, factorization and solves: 93.93 GiB read from disk

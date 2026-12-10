@@ -1,7 +1,7 @@
 import { evaluate, evaluateLength, ExpressionError, type Quantity } from './expression';
 import type { PortDrive } from '../engine/array_far_field';
 import type { ComponentValues } from '../engine/lumped';
-import type { Roughness } from '../engine/surface_impedance';
+import type { Roughness } from '../shared/conductor';
 import { materialResponses, type MaterialResponses } from './materials';
 import { BUILTIN_MATERIALS, fail, type ArrayPortDrive, type BuiltinMaterial, type Boundary, type Face, type Point, type Project, type RoughnessDef, type SmaEdgePort } from './schema';
 
@@ -42,6 +42,8 @@ export interface ResolvedPort {
   z0: number;
   /** Feed length to de-embed (mm), lumped ports only; null: none. */
   deembedMm: number | null;
+  /** A lumped port's width (mm) and the axis it runs along (0 x, 1 y); null: a line port. */
+  span: { widthMm: number; axis: 0 | 1 } | null;
 }
 
 /** A lumped component with its value in SI units and its place in mm. */
@@ -237,7 +239,12 @@ export function resolveProject(p: Project): ResolvedProject {
     if (port.between[0] === port.between[1]) fail(`${path}.between`, 'a port spans two different copper layers');
     const deembedMm = port.kind === undefined || port.kind === 'lumped' ? port.deembed && length(port.deembed.length, `${path}.deembed.length`) : undefined;
     if (deembedMm !== undefined && !(deembedMm > 0)) fail(`${path}.deembed.length`, `must be positive, got ${deembedMm} mm`);
-    const common = { kind: port.kind ?? 'lumped', id: port.id, between: port.between, z0: port.reference_impedance_ohm, deembedMm: deembedMm ?? null } as const;
+    const lumped = port.kind === undefined || port.kind === 'lumped' ? port : null;
+    const widthMm = lumped?.width === undefined ? null : length(lumped.width, `${path}.width`);
+    if (widthMm !== null && !(widthMm > 0)) fail(`${path}.width`, `must be positive, got ${widthMm} mm`);
+    if (widthMm !== null && deembedMm !== undefined) fail(`${path}.deembed`, 'de-embedding takes line ports only today; leave out width or deembed');
+    const span = widthMm === null ? null : { widthMm, axis: lumped!.across === 'x' ? 0 as const : 1 as const };
+    const common = { kind: port.kind ?? 'lumped', id: port.id, between: port.between, z0: port.reference_impedance_ohm, deembedMm: deembedMm ?? null, span } as const;
     if (port.kind !== 'sma_edge') return { ...common, xMm: length(port.x, `${path}.x`), yMm: length(port.y, `${path}.y`), edge: null };
     const extent = (axis: 0 | 1) => (port.edge.endsWith('min') ? Math.min : Math.max)(...boardOutline.map((q) => q[axis]));
     return port.edge[0] === 'y'

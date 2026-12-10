@@ -10,7 +10,8 @@
  *   python docs/validation/dispersion_plot.py -> docs/validation/img/13_dispersive_materials.png
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { constantResponse, djordjevicSarkarExact, djordjevicSarkarResponse, relativeValue, type DjordjevicSarkar } from '../../src/engine/dispersion';
+import { djordjevicSarkarExact, djordjevicSarkarResponse, type DjordjevicSarkar } from '../../src/engine/dispersion';
+import { constantResponse, relativeValue } from '../../src/shared/medium_response';
 import { measureSlab, SLAB_DEFAULT, type SlabMaterial } from './dispersive_slab';
 
 const OUT = new URL('../../docs/validation/data/', import.meta.url);

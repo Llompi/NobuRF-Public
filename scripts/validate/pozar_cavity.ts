@@ -21,7 +21,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { C0, DEFAULT_GRID, timestepSec } from '../../src/engine/config';
 import { buildCpml, uniformFaces } from '../../src/engine/cpml';
 import { CpuFdtd, pecBoxModel } from '../../src/engine/fdtd_cpu';
-import { uniformLines, type MeshLines } from '../../src/engine/mesh';
+import { uniformLines, type MeshLines } from '../../src/shared/mesh_lines';
 import type { GridConfig } from '../../src/engine/types';
 import { dielectricEdge, lossTangentSigmaDtOverEps0, surfaceResistanceOhm } from '../../src/engine/voxelize';
 import { fitSurfaceShape, surfacePoles } from '../../src/engine/surface_impedance';

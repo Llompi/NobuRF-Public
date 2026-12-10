@@ -1,0 +1,30 @@
+nobuRF-femlarge 9e7afb43831c6daa35551013e23b710884db28cc
+fem: factor on GPU nvidia turing nvidia-geforce-gtx-1660-ti-with-max-q-design D3D12 driver version 32.0.15.9649 (float32 + GMRES), factor stored in float32, out of core with 0.75 GiB in memory
+fem: pass 0: solving 243730 unknowns, 39730 tets (mesh 1.6 s)
+fem: factor: 1.34 GiB written to disk, 0.82 GiB read back
+fem: pass 0: 243730 unknowns, 39730 tets, 112.0 s
+fem: pass 1: solving 407324 unknowns, 65824 tets (mesh 2.6 s)
+fem: factor: 2.62 GiB written to disk, 5.41 GiB read back
+fem: pass 1: 407324 unknowns, 65824 tets, delta S 0.0591, 228.8 s
+fem: pass 2: solving 595492 unknowns, 95896 tets (mesh 3.8 s)
+fem: factor: 4.57 GiB written to disk, 12.02 GiB read back
+fem: pass 2: 595492 unknowns, 95896 tets, delta S 0.0898, 426.6 s
+fem: pass 3: 847432 unknowns would exceed the limit of 650000; stopping refinement
+fem: factor: 4.57 GiB written to disk, 12.02 GiB read back
+fem: sweep: 4.5000 GHz, factorized, 456.2 s
+fem: sweep: 5.2500 GHz, reused factorization, 539.7 s
+fem: sweep: 6.0000 GHz, reused factorization, 1127.0 s
+fem: factor: 4.57 GiB written to disk, 12.02 GiB read back
+fem: sweep: 6.7500 GHz, factorized, 946.8 s
+fem: sweep: 7.5000 GHz, reused factorization, 534.6 s
+fem: factor: 4.57 GiB written to disk, 12.02 GiB read back
+fem: sweep: 4.8750 GHz, factorized, 1168.3 s
+fem: sweep: 6.1500 GHz, reused factorization, 1021.7 s
+fem: sweep: 4.8250 GHz, reused factorization, 172.2 s
+fem: sweep: 5.9750 GHz, reused factorization, 934.0 s
+fem: sweep: 5.0750 GHz, reused factorization, 281.5 s
+fem: sweep: 6.1750 GHz, reused factorization, 1115.4 s
+fem: factor: 4.57 GiB written to disk, 12.02 GiB read back
+fem: sweep: 7.3500 GHz, factorized, 844.7 s
+fem: not converged after 3 passes, 12 sweep solves, 9941.8 s; wrote ../femlarge-evidence/cli-595k
+exit 0 wall 9946 s

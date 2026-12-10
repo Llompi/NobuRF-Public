@@ -237,8 +237,10 @@ export class PairView {
 
     notes.push('Skew is the difference of the two lines\' step-response 50 % crossings. The mode-conversion figure reads the same skew from ' +
       'Im(Scd21 / Sdd21); it matches only when the lines differ in delay alone, so a gap between the two points at impedance or loss imbalance too.');
-    notes.push('The ports are lumped: the bumps at both ends of the TDR are the port connections, and on the four-port Sheen branch-line coupler ' +
-      'lumped ports read 7 to 9 % low (docs/validation.md). Coupled pairs are checked only against a 2D field solve, not yet against a measured board.');
+    notes.push(r.fem
+      ? 'These come from the FEM S-parameters. The bumps at both ends of the TDR are the port connections. FEM on coupled pairs has not been checked against a reference yet; solve with FDTD to compare.'
+      : 'The ports are lumped: the bumps at both ends of the TDR are the port connections, and on the four-port Sheen branch-line coupler ' +
+        'lumped ports read 7 to 9 % low (docs/validation.md). Coupled pairs are checked only against a 2D field solve, not yet against a measured board.');
     if (!solvedWithSolidCopper(r.projectText)) {
       notes.push('The copper is a zero-thickness sheet, which misses the coupling between the traces\' side walls: on a tight pair 35 µm copper ' +
         'lowers Zdiff by about 9 %. Make the signal copper layer solid to include it (docs/validation.md section 7.9).');

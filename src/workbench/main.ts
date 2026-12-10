@@ -13,7 +13,9 @@ import type { DrawToolKind, Drawn } from './draw_tool';
 import { chartPng, csvFile, download, safeName, touchstoneFile } from './export';
 import { canRecordVideo, fieldFramePng, phaseDegrees, recordPhaseCycle } from './field_capture';
 import { ImportDialog } from './import_dialog';
-import { analyseLine, LineView } from './line_view';
+import { analyseLine, LineView, trustedFit, type LineAnalysis } from './line_view';
+import { lineCut, type CutChoice } from './cross_section';
+import { CrossSectionPanel } from './cross_section_view';
 import { pairState, PairView, withPairs } from './pair_view';
 import { differentialJson } from '../engine/differential';
 import { MaterialDialog } from './material_dialog';
@@ -27,7 +29,7 @@ import { runSensitivity, SensitivityView } from './sensitivity';
 import { parseSelectionKey, selectionKey } from './selection';
 import { drivenFieldViews } from './driven_fields';
 import { steeredFarField } from './far_field_entries';
-import type { SolverChoice, SolveProgress, WorkbenchResult } from './solve';
+import type { SolveMethod, SolverChoice, SolveProgress, WorkbenchResult } from './solve';
 import { SolveCancelled, startSolve } from './solve_client';
 import type { AccuracyMode } from '../verify/accuracy';
 import { portsOffCopper } from './port_check';
@@ -69,7 +71,10 @@ const emissionsView = new EmissionsView({
   height: byId('nf-height'), frequency: byId('nf-frequency'), quantity: byId('nf-quantity'), drive: byId('nf-drive'),
   facts: byId('emissions-facts'), notes: byId('emissions-notes'),
 });
-const lineView = new LineView(byId('line-chart'), byId('line-facts'), byId('line-notes'));
+const lineView = new LineView(byId('line-chart'), byId('line-facts'), byId('line-notes'), [byId('line-chart-area'), byId('line-export')]);
+const crossSection = new CrossSectionPanel({
+  status: byId('fem-status'), picture: byId('fem-picture'), caption: byId('fem-caption'), table: byId('fem-table'), facts: byId('fem-facts'), notes: byId('fem-notes'),
+});
 const pairView = new PairView({
   bar: byId('pair-bar'), sChart: byId('pair-s-chart'), tdrChart: byId('pair-tdr-chart'), facts: byId('pair-facts'), notes: byId('pair-notes'),
 }, (pairs) => store.update((doc) => withPairs(doc as Record<string, unknown>, pairs)));
@@ -137,6 +142,8 @@ function showTab(tab: Tab): void {
     byId(`tab-${t}`).tabIndex = selected ? 0 : -1;
     byId(`view-${t}`).hidden = !selected;
   }
+  // Every switch, so leaving the Line tab cancels a cross-section solve still waiting to start.
+  updateLineCrossSection();
 }
 
 function wireTabs(): void {
@@ -163,14 +170,18 @@ function updateResultTabs(): void {
   const has = result !== null;
   const notSolved = 'Solve the project to see this.';
   for (const t of ['sparams', 'smith', 'impedance'] as const) setTabOff(t, has ? null : notSolved);
-  setTabOff('farfield', result?.farField ? null : has
-    ? 'Far field needs a frequency in "Far field at" under Setup, Analysis and outputs. Enter one, then solve again.' : notSolved);
-  setTabOff('emissions', result?.farField || result?.nearField ? null : has
-    ? 'Emissions need "Far field at" or "Near-field scan at" under Setup, Analysis and outputs. Enter one, then solve again.' : notSolved);
+  setTabOff('farfield', result?.farField ? null : !has ? notSolved
+    : result?.fem ? 'FEM gives no far field. Solve with FDTD for gain and patterns.'
+      : 'Far field needs a frequency in "Far field at" under Setup, Analysis and outputs. Enter one, then solve again.');
+  setTabOff('emissions', result?.farField || result?.nearField ? null : !has ? notSolved
+    : result?.fem ? 'FEM gives no far field or near-field scans. Solve with FDTD for emissions.'
+      : 'Emissions need "Far field at" or "Near-field scan at" under Setup, Analysis and outputs. Enter one, then solve again.');
   if (result && !tabIsOff('emissions')) emissionsView.show(result);
-  const line = result ? analyseLine(result) : null;
-  setTabOff('line', line?.ok ? null : line ? line.reason : 'Line is for two ports at the ends of a straight strip. Solve the project to see it.');
-  if (result && line?.ok) lineView.show(result, line);
+  lineAnalysis = result ? analyseLine(result) : null;
+  if (result && lineAnalysis?.ok) lineView.show(result, lineAnalysis);
+  else if (result?.fem) lineView.showWithoutFdtd(`The line fit reads the fields along the line, which a FEM solve does not record.${isPairResult() ? ' This pair\'s Zdiff and mixed-mode S-parameters are in the Differential tab.' : ' Solve with FDTD for it.'}`);
+  else if (result) lineView.showWithoutFdtd(isPairResult() ? PAIR_FDTD_ELSEWHERE : `No FDTD line fit: ${lineAnalysis && !lineAnalysis.ok ? lineAnalysis.reason : ''}`);
+  updateLineCrossSection();
   updatePairTab();
   // A tab that this result cannot fill must not keep showing the last one.
   const open = TABS.find((t) => byId(`tab-${t}`).getAttribute('aria-selected') === 'true');
@@ -182,6 +193,33 @@ function updateResultTabs(): void {
   cutButton.disabled = !fields;
   if (!fields) showFieldMode('none'); // A disabled button must not stay pressed.
   byId<HTMLInputElement>('show-lobe').disabled = !result?.farField;
+}
+
+/** The field fit of the shown result, worked out once per solve. */
+let lineAnalysis: LineAnalysis | null = null;
+const PAIR_FDTD_ELSEWHERE = 'The FDTD line fit is for a line between two ports. This pair\'s FDTD results, Zdiff from the TDR and the mixed-mode S-parameters, are in the Differential tab.';
+const isPairResult = () => result?.portIds.length === 4;
+
+/**
+ * The Line tab and its 2D FEM cross-section follow the document: the
+ * cross-section needs no solve, so the tab opens for a line or a pair before
+ * the first FDTD solve, and a running cross-section solve stops the moment
+ * the project changes.
+ */
+function updateLineCrossSection(): void {
+  const { project, resolved } = store.validation;
+  const cut: CutChoice = project && resolved ? lineCut(resolved.ports, project.outputs.differential_pairs) : { ok: false, reason: 'The project needs a fix before its cross-section can be solved.' };
+  const off = !lineAnalysis?.ok && !cut.ok;
+  setTabOff('line', off ? (cut.ok ? 'Line is for two ports at the ends of a straight strip, or a pair.' : cut.reason) : null);
+  const open = !byId('view-line').hidden;
+  if (open && off) return showTab(result ? 'sparams' : 'model');
+  if (!result) {
+    lineView.showWithoutFdtd(cut.ok && cut.kind === 'pair'
+      ? 'Solve the project for the FDTD results of the pair: Zdiff from the TDR and the mixed-mode S-parameters, in the Differential tab.'
+      : 'Solve the project to add the FDTD line fit and the TDR from each port.');
+  }
+  crossSection.update(project, cut, open);
+  crossSection.setFdtdFit(lineAnalysis && !resultIsStale() ? trustedFit(lineAnalysis) : null);
 }
 
 /** The Differential tab follows the document's pairing, which can change without a new solve. */
@@ -341,6 +379,7 @@ store.subscribe(() => {
   renderValidity();
   syncResultWithDocument();
   updatePairTab();
+  updateLineCrossSection();
   const v = store.validation;
   const shown = v.resolved ?? portlessView(store.document);
   if (shown) {
@@ -462,7 +501,14 @@ function showProgress(label: string, detail: string, fraction: number | null): v
   else track.setAttribute('aria-valuenow', String(Math.round(100 * Math.min(1, fraction))));
 }
 
-function solve(): void {
+/** The Solver menu: method and device in one choice (fdtd: 'auto' | 'cpu', fem: 'fem-auto' | 'fem-cpu'). */
+function solverSetting(): { method: SolveMethod; choice: SolverChoice } {
+  const value = byId<HTMLSelectElement>('solver-choice').value;
+  return value.startsWith('fem-') ? { method: 'fem', choice: value.slice(4) as SolverChoice } : { method: 'fdtd', choice: value as SolverChoice };
+}
+
+/** `fdtd` solves with FDTD whatever the Solver menu says, on its device: "Solve with cuts" needs fields, which only FDTD records. */
+function solve(options: { fdtd?: boolean } = {}): void {
   const button = byId<HTMLButtonElement>('solve');
   if (solving) {
     solving.cancel();
@@ -470,8 +516,10 @@ function solve(): void {
   }
   if (recording || store.validation.error) return;
   const text = JSON.stringify(store.document);
-  const choice = byId<HTMLSelectElement>('solver-choice').value as SolverChoice;
-  const accuracy = byId<HTMLSelectElement>('mesh-check-choice').value as AccuracyMode;
+  const setting = solverSetting();
+  const { method, choice } = options.fdtd ? { ...setting, method: 'fdtd' as const } : setting;
+  // Mesh check is hidden while the menu is on FEM, so a forced FDTD solve must not take its hidden value.
+  const accuracy = setting.method === 'fem' ? 'off' : byId<HTMLSelectElement>('mesh-check-choice').value as AccuracyMode;
   const t0 = performance.now();
   let latest: SolveProgress | null = null;
   const meter = new SolveProgressMeter();
@@ -486,13 +534,15 @@ function solve(): void {
   // Cuts cost memory and solve time, so only a solve started in Cut mode records them.
   const run = startSolve(text, choice, accuracy, cutModeOn(), {
     onStart: (s) => {
-      message('info', `Solving on ${s.solver}: ${s.nx} × ${s.ny} × ${s.nz} cells (${(s.nx * s.ny * s.nz / 1e6).toFixed(2)} million), up to ${s.maxSteps.toLocaleString('en-US')} steps${s.runs > 1 ? `, ${s.runs} runs` : ''}.`);
+      message('info', s.fem
+        ? `Solving with ${s.solver}: the mesh refines itself until S stops changing, or until the next mesh would not fit the tab (at most ${s.fem.maxUnknowns.toLocaleString('en-US')} unknowns${s.fem.onDisk ? '' : `, a ${s.fem.memoryGib} GiB factorization`}). Large boards take many minutes in a browser tab.`
+        : `Solving on ${s.solver}: ${s.nx} × ${s.ny} × ${s.nz} cells (${(s.nx * s.ny * s.nz / 1e6).toFixed(2)} million), up to ${s.maxSteps.toLocaleString('en-US')} steps${s.runs > 1 ? `, ${s.runs} runs` : ''}.`);
       shownWarnings = new Set(s.warnings);
       for (const w of s.warnings) message('warning', w);
-      showProgress(`Solving on ${s.solver}`, '', null);
+      showProgress(s.fem ? 'FEM: building the first mesh' : `Solving on ${s.solver}`, '', null);
     },
     onProgress: (p) => (latest = p),
-  });
+  }, method);
   solving = run;
   markSolveRunning(text);
   button.textContent = 'Stop';
@@ -508,7 +558,9 @@ function solve(): void {
       syncResultWithDocument();
       for (const w of r.warnings) if (!shownWarnings.has(w)) message('warning', w);
       // The time loop alone, and the whole wait from the click: mesh, GPU setup and the far field are in the second.
-      message('info', `Solved in ${fmtClock(performance.now() - t0)} on ${r.solver} (time loop ${fmtClock(r.solveMs)}).`);
+      message('info', r.fem
+        ? `Solved in ${fmtClock(performance.now() - t0)} with ${r.solver}.`
+        : `Solved in ${fmtClock(performance.now() - t0)} on ${r.solver} (time loop ${fmtClock(r.solveMs)}).`);
       showTab('sparams');
     })
     .catch((error) => {
@@ -547,7 +599,9 @@ function rankVariables(): void {
   }
   const coarse = byId<HTMLSelectElement>('sens-mesh').value === 'coarse';
   const startedText = JSON.stringify(store.document);
-  const choice = byId<HTMLSelectElement>('solver-choice').value as SolverChoice;
+  // The ranking takes many solves, so it always uses FDTD, on the device the Solver menu picks.
+  const { method, choice } = solverSetting();
+  if (method === 'fem') message('info', 'Ranking variables uses FDTD: it takes 1 + 2 solves per variable, which FEM would make hours long.');
   const t0 = performance.now();
   let solver = '';
   let index = 0;
@@ -743,7 +797,7 @@ function wirePhaseControls(): void {
 }
 
 function wireCutControls(): void {
-  byId('cut-resolve').addEventListener('click', solve);
+  byId('cut-resolve').addEventListener('click', () => solve({ fdtd: true }));
   byId<HTMLSelectElement>('cut-quantity').addEventListener('change', (e) => {
     modelView.setCut({ quantity: (e.target as HTMLSelectElement).value as CutQuantity });
     drawLegend();
@@ -776,6 +830,14 @@ function wireModelControls(): void {
     button.addEventListener('click', () => modelView.setCamera(button.dataset.camera as CameraPreset));
   }
   byId<HTMLInputElement>('show-lobe').addEventListener('change', (e) => modelView.setLobeVisible((e.target as HTMLInputElement).checked));
+  // FEM refines its own mesh until S settles, so the FDTD mesh check does not apply to it.
+  const showMethod = () => {
+    const fem = solverSetting().method === 'fem';
+    byId('mesh-check-label').hidden = fem;
+    byId('mesh-check-help').hidden = fem; // Its help would explain an option that isn't there.
+  };
+  byId<HTMLSelectElement>('solver-choice').addEventListener('change', showMethod);
+  showMethod();
   byId<HTMLInputElement>('show-domain').addEventListener('change', (e) => modelView.setShowDomain((e.target as HTMLInputElement).checked));
   byId<HTMLInputElement>('show-mesh').addEventListener('change', refreshMesh);
 }
@@ -1082,7 +1144,7 @@ function wireDrawing(): void {
 function wireKeys(): void {
   byId('undo').addEventListener('click', () => store.undo());
   byId('redo').addEventListener('click', () => store.redo());
-  byId('solve').addEventListener('click', solve);
+  byId('solve').addEventListener('click', () => solve());
   byId('sens-run').addEventListener('click', rankVariables);
   document.addEventListener('keydown', (e) => {
     const mod = e.ctrlKey || e.metaKey;

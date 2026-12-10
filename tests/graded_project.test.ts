@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_EXCITATION } from '../src/engine/config';
 import { CpuFdtd } from '../src/engine/fdtd_cpu';
-import { dualWidth } from '../src/engine/mesh';
+import { dualWidth } from '../src/shared/mesh_lines';
 import { correctedLine } from './edge_fixtures';
 import { portSpectrum } from '../src/engine/port_dft';
 import { rasterise } from '../src/project/rasterise';

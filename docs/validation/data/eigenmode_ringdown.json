@@ -1,0 +1,864 @@
+{
+ "box_mm": {
+  "a": 22.86,
+  "b": 10.16,
+  "d": 30
+ },
+ "board": {
+  "epsR": 2.2,
+  "thicknessMm": 2.032
+ },
+ "ring_down": {
+  "durationSec": 2e-8,
+  "passHz": 18000000000,
+  "stopHz": 21000000000
+ },
+ "seen_amplitude": 0.001,
+ "total_seconds": 1612.449808352,
+ "cases": [
+  {
+   "name": "Empty box, uniform h = 2 mm",
+   "mesh": "uniform",
+   "cells": [
+    11,
+    5,
+    15
+   ],
+   "nominalHmm": 2,
+   "dtSec": 3.8131497390620115e-12,
+   "courant": 0.5715767664977295,
+   "steps": 5246,
+   "pencilOrder": 33,
+   "fdtdSeenBelowCut": 8,
+   "cutGHz": 17.35996147310406,
+   "femUnknowns": 1916,
+   "seconds": {
+    "fdtd": 0.14516702899999995,
+    "pencil": 3.5447053369999995,
+    "fem": 1.0190016869999998
+   },
+   "modes": [
+    {
+     "label": "TE101",
+     "multiplicity": 1,
+     "exactGHz": 8.243877215534543,
+     "yeeGHz": 8.233985658488676,
+     "fdtdGHz": 8.233985665829293,
+     "fdtdQ": 1728908040.2303169,
+     "fdtdRelativeAmplitude": 0.6951444020197973,
+     "femGHz": [
+      8.267160713020903
+     ]
+    },
+    {
+     "label": "TE102",
+     "multiplicity": 1,
+     "exactGHz": 11.95231259796799,
+     "yeeGHz": 11.919633670195353,
+     "fdtdGHz": 11.919633723927284,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.046755972711910634,
+     "femGHz": [
+      12.025778300288657
+     ]
+    },
+    {
+     "label": "TE201",
+     "multiplicity": 1,
+     "exactGHz": 14.03387976592729,
+     "yeeGHz": 13.929367833903259,
+     "fdtdGHz": 13.929367796228062,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.07432665686692407,
+     "femGHz": [
+      14.204447241195219
+     ]
+    },
+    {
+     "label": "TE011",
+     "multiplicity": 1,
+     "exactGHz": 15.576685360413226,
+     "yeeGHz": 15.432946294891426,
+     "fdtdGHz": 15.432946497296737,
+     "fdtdQ": 5057593632.286483,
+     "fdtdRelativeAmplitude": 0.3019707889063205,
+     "femGHz": [
+      15.81061893624707
+     ]
+    },
+    {
+     "label": "TM110",
+     "multiplicity": 1,
+     "exactGHz": 16.14508578790973,
+     "yeeGHz": 16.01359160111007,
+     "fdtdGHz": 16.013591779217563,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.14759906276219076,
+     "femGHz": [
+      16.377056842035834
+     ]
+    },
+    {
+     "label": "TE103",
+     "multiplicity": 1,
+     "exactGHz": 16.361078344578505,
+     "yeeGHz": 16.22960709679061,
+     "fdtdGHz": 16.229607435421457,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.0050365221009136775,
+     "femGHz": [
+      16.59707725733886
+     ]
+    },
+    {
+     "label": "TE202",
+     "multiplicity": 1,
+     "exactGHz": 16.487754431069085,
+     "yeeGHz": 16.40786680941799,
+     "fdtdGHz": 16.4078668276163,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.8161238764701301,
+     "femGHz": [
+      16.674523048671443
+     ]
+    },
+    {
+     "label": "TE/TM111",
+     "multiplicity": 2,
+     "exactGHz": 16.90056853276075,
+     "yeeGHz": 16.791717217030918,
+     "fdtdGHz": 16.79171740744761,
+     "fdtdQ": 6354539489.385393,
+     "fdtdRelativeAmplitude": 0.8128764298226392,
+     "femGHz": [
+      17.12497603223731,
+      17.124976032237313
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Empty box, uniform h = 1 mm",
+   "mesh": "uniform",
+   "cells": [
+    23,
+    10,
+    30
+   ],
+   "nominalHmm": 1,
+   "dtSec": 1.8949696311947255e-12,
+   "courant": 0.5715767664977295,
+   "steps": 10555,
+   "pencilOrder": 31,
+   "fdtdSeenBelowCut": 8,
+   "cutGHz": 17.35996147310406,
+   "femUnknowns": 18323,
+   "seconds": {
+    "fdtd": 2.0575429999999995,
+    "pencil": 3.6557330790000013,
+    "fem": 17.446799155999997
+   },
+   "modes": [
+    {
+     "label": "TE101",
+     "multiplicity": 1,
+     "exactGHz": 8.243877215534543,
+     "yeeGHz": 8.241746701928372,
+     "fdtdGHz": 8.241746790796183,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.7914910657158901,
+     "femGHz": [
+      8.249316613858833
+     ]
+    },
+    {
+     "label": "TE102",
+     "multiplicity": 1,
+     "exactGHz": 11.95231259796799,
+     "yeeGHz": 11.944319049248726,
+     "fdtdGHz": 11.944319198212884,
+     "fdtdQ": 548585724.7456564,
+     "fdtdRelativeAmplitude": 0.04851848843296071,
+     "femGHz": [
+      11.97038984813857
+     ]
+    },
+    {
+     "label": "TE201",
+     "multiplicity": 1,
+     "exactGHz": 14.03387976592729,
+     "yeeGHz": 14.01124281453032,
+     "fdtdGHz": 14.011242935413257,
+     "fdtdQ": 2120652323.4121363,
+     "fdtdRelativeAmplitude": 0.0845866808803091,
+     "femGHz": [
+      14.072839831791603
+     ]
+    },
+    {
+     "label": "TE011",
+     "multiplicity": 1,
+     "exactGHz": 15.576685360413226,
+     "yeeGHz": 15.54072864736744,
+     "fdtdGHz": 15.540728843089811,
+     "fdtdQ": 4721064859.133693,
+     "fdtdRelativeAmplitude": 0.30046938027814846,
+     "femGHz": [
+      15.634961614464373
+     ]
+    },
+    {
+     "label": "TM110",
+     "multiplicity": 1,
+     "exactGHz": 16.14508578790973,
+     "yeeGHz": 16.112350532558377,
+     "fdtdGHz": 16.112350713094198,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.13592576374556248,
+     "femGHz": [
+      16.202677554759415
+     ]
+    },
+    {
+     "label": "TE103",
+     "multiplicity": 1,
+     "exactGHz": 16.361078344578505,
+     "yeeGHz": 16.328345025163035,
+     "fdtdGHz": 16.328345093509025,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.006367293268693118,
+     "femGHz": [
+      16.419676721290354
+     ]
+    },
+    {
+     "label": "TE202",
+     "multiplicity": 1,
+     "exactGHz": 16.487754431069085,
+     "yeeGHz": 16.47066871340804,
+     "fdtdGHz": 16.470668889863767,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.7430239488569519,
+     "femGHz": [
+      16.53129848052202
+     ]
+    },
+    {
+     "label": "TE/TM111",
+     "multiplicity": 2,
+     "exactGHz": 16.90056853276075,
+     "yeeGHz": 16.87339830017726,
+     "fdtdGHz": 16.873398497237776,
+     "fdtdQ": 27621481520.97202,
+     "fdtdRelativeAmplitude": 0.7912756058386088,
+     "femGHz": [
+      16.9562674139218,
+      16.956267413923467
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Empty box, uniform h = 0.5 mm",
+   "mesh": "uniform",
+   "cells": [
+    46,
+    20,
+    60
+   ],
+   "nominalHmm": 0.5,
+   "dtSec": 9.474848155973627e-13,
+   "courant": 0.5715767664977295,
+   "steps": 21109,
+   "pencilOrder": 30,
+   "fdtdSeenBelowCut": 8,
+   "cutGHz": 17.35996147310406,
+   "femUnknowns": 155966,
+   "seconds": {
+    "fdtd": 33.763808224,
+    "pencil": 3.2387951079999984,
+    "fem": 752.195823219
+   },
+   "modes": [
+    {
+     "label": "TE101",
+     "multiplicity": 1,
+     "exactGHz": 8.243877215534543,
+     "yeeGHz": 8.243344911493018,
+     "fdtdGHz": 8.243345000172281,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.7178243247016013,
+     "femGHz": [
+      8.245236835256915
+     ]
+    },
+    {
+     "label": "TE102",
+     "multiplicity": 1,
+     "exactGHz": 11.95231259796799,
+     "yeeGHz": 11.950316528188573,
+     "fdtdGHz": 11.950316701997185,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.042909294230585045,
+     "femGHz": [
+      11.95682998607801
+     ]
+    },
+    {
+     "label": "TE201",
+     "multiplicity": 1,
+     "exactGHz": 14.03387976592729,
+     "yeeGHz": 14.028228667911263,
+     "fdtdGHz": 14.028228777027305,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.07947522466320464,
+     "femGHz": [
+      14.04361226808305
+     ]
+    },
+    {
+     "label": "TE011",
+     "multiplicity": 1,
+     "exactGHz": 15.576685360413226,
+     "yeeGHz": 15.567711770566403,
+     "fdtdGHz": 15.567711964798981,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.2856462184060341,
+     "femGHz": [
+      15.591239831246362
+     ]
+    },
+    {
+     "label": "TM110",
+     "multiplicity": 1,
+     "exactGHz": 16.14508578790973,
+     "yeeGHz": 16.136917169662087,
+     "fdtdGHz": 16.13691734766607,
+     "fdtdQ": 72495785206.75725,
+     "fdtdRelativeAmplitude": 0.1474135836077758,
+     "femGHz": [
+      16.159468997653313
+     ]
+    },
+    {
+     "label": "TE103",
+     "multiplicity": 1,
+     "exactGHz": 16.361078344578505,
+     "yeeGHz": 16.352910900149972,
+     "fdtdGHz": 16.352911097975657,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.005718360070255573,
+     "femGHz": [
+      16.375712997149613
+     ]
+    },
+    {
+     "label": "TE202",
+     "multiplicity": 1,
+     "exactGHz": 16.487754431069085,
+     "yeeGHz": 16.483493403856745,
+     "fdtdGHz": 16.483493580765014,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.7159267015925201,
+     "femGHz": [
+      16.498633227718102
+     ]
+    },
+    {
+     "label": "TE/TM111",
+     "multiplicity": 2,
+     "exactGHz": 16.90056853276075,
+     "yeeGHz": 16.893788620130668,
+     "fdtdGHz": 16.89378881722842,
+     "fdtdQ": 19103407637.177925,
+     "fdtdRelativeAmplitude": 0.7919582598997866,
+     "femGHz": [
+      16.914477943916904,
+      16.91447794392459
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Empty box, graded mesh (~1 mm, cells 0.6 to 1.4 x mean)",
+   "mesh": "graded",
+   "cells": [
+    23,
+    10,
+    30
+   ],
+   "nominalHmm": 1,
+   "dtSec": 1.1571053500215582e-12,
+   "courant": 0.5715767664977295,
+   "steps": 17285,
+   "pencilOrder": 34,
+   "fdtdSeenBelowCut": 8,
+   "cutGHz": 17.35996147310406,
+   "femUnknowns": 18323,
+   "seconds": {
+    "fdtd": 3.1567583830000365,
+    "pencil": 3.509631974000018,
+    "fem": 14.931240412999992
+   },
+   "modes": [
+    {
+     "label": "TE101",
+     "multiplicity": 1,
+     "exactGHz": 8.243877215534543,
+     "yeeGHz": null,
+     "fdtdGHz": 8.238827566636974,
+     "fdtdQ": 2118613225.7120304,
+     "fdtdRelativeAmplitude": 0.8846938585319382,
+     "femGHz": [
+      8.250985909282477
+     ]
+    },
+    {
+     "label": "TE102",
+     "multiplicity": 1,
+     "exactGHz": 11.95231259796799,
+     "yeeGHz": null,
+     "fdtdGHz": 11.933507711402179,
+     "fdtdQ": 731777320.1958745,
+     "fdtdRelativeAmplitude": 0.038035248321389416,
+     "femGHz": [
+      11.975257947928423
+     ]
+    },
+    {
+     "label": "TE201",
+     "multiplicity": 1,
+     "exactGHz": 14.03387976592729,
+     "yeeGHz": null,
+     "fdtdGHz": 13.990402764702457,
+     "fdtdQ": 7032784641.6424265,
+     "fdtdRelativeAmplitude": 0.10279782944757158,
+     "femGHz": [
+      14.083289891594722
+     ]
+    },
+    {
+     "label": "TE011",
+     "multiplicity": 1,
+     "exactGHz": 15.576685360413226,
+     "yeeGHz": null,
+     "fdtdGHz": 15.514663470294957,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.2901551049573302,
+     "femGHz": [
+      15.655018995536922
+     ]
+    },
+    {
+     "label": "TM110",
+     "multiplicity": 1,
+     "exactGHz": 16.14508578790973,
+     "yeeGHz": null,
+     "fdtdGHz": 16.084898698887937,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.10642335478274274,
+     "femGHz": [
+      16.222457430127143
+     ]
+    },
+    {
+     "label": "TE103",
+     "multiplicity": 1,
+     "exactGHz": 16.361078344578505,
+     "yeeGHz": null,
+     "fdtdGHz": 16.296667841377342,
+     "fdtdQ": 201669949.13079634,
+     "fdtdRelativeAmplitude": 0.006834060415071562,
+     "femGHz": [
+      16.434986738533965
+     ]
+    },
+    {
+     "label": "TE202",
+     "multiplicity": 1,
+     "exactGHz": 16.487754431069085,
+     "yeeGHz": null,
+     "fdtdGHz": 16.44219470333817,
+     "fdtdQ": 22281812348.94927,
+     "fdtdRelativeAmplitude": 0.8046335768600623,
+     "femGHz": [
+      16.542886344738374
+     ]
+    },
+    {
+     "label": "TE/TM111",
+     "multiplicity": 2,
+     "exactGHz": 16.90056853276075,
+     "yeeGHz": null,
+     "fdtdGHz": 16.844075024275682,
+     "fdtdQ": 9605521754.971748,
+     "fdtdRelativeAmplitude": 0.6694315086125717,
+     "femGHz": [
+      16.97537206216733,
+      16.975372062168805
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Board eps_r 2.2, 2.032 mm on the floor, uniform h = 2 mm",
+   "mesh": "uniform",
+   "cells": [
+    11,
+    5,
+    15
+   ],
+   "nominalHmm": 2,
+   "dtSec": 3.8131497390620115e-12,
+   "courant": 0.5715767664977295,
+   "steps": 5246,
+   "pencilOrder": 51,
+   "fdtdSeenBelowCut": 9,
+   "cutGHz": 16.188986591347383,
+   "femUnknowns": 1916,
+   "seconds": {
+    "fdtd": 0.11839988000004087,
+    "pencil": 3.5675700029999717,
+    "fem": 0.2955945940000238
+   },
+   "modes": [
+    {
+     "label": "LSM m1 p1 #0",
+     "multiplicity": 1,
+     "exactGHz": 7.736153159482148,
+     "yeeGHz": null,
+     "fdtdGHz": 7.71607377011375,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.7688919564621065,
+     "femGHz": [
+      7.757830037135245
+     ]
+    },
+    {
+     "label": "LSM m1 p2 #0",
+     "multiplicity": 1,
+     "exactGHz": 11.13497040756269,
+     "yeeGHz": null,
+     "fdtdGHz": 11.068259045400653,
+     "fdtdQ": 1163758516.8973844,
+     "fdtdRelativeAmplitude": 0.09427145725109075,
+     "femGHz": [
+      11.202076381219944
+     ]
+    },
+    {
+     "label": "LSM m2 p1 #0",
+     "multiplicity": 1,
+     "exactGHz": 12.998539922859205,
+     "yeeGHz": null,
+     "fdtdGHz": 12.842321832898605,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.01038492299533225,
+     "femGHz": [
+      13.151135104754351
+     ]
+    },
+    {
+     "label": "LSM m1 p3 #0",
+     "multiplicity": 1,
+     "exactGHz": 15.030002423008362,
+     "yeeGHz": null,
+     "fdtdGHz": 14.7397531875928,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.35271244934360513,
+     "femGHz": [
+      15.23624342494136
+     ]
+    },
+    {
+     "label": "LSE m0 p1 #0",
+     "multiplicity": 1,
+     "exactGHz": 15.082029467407292,
+     "yeeGHz": null,
+     "fdtdGHz": 14.808393136530599,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.1095431041518621,
+     "femGHz": [
+      15.302614851946824
+     ]
+    },
+    {
+     "label": "LSM m2 p2 #0",
+     "multiplicity": 1,
+     "exactGHz": 15.138753633404612,
+     "yeeGHz": null,
+     "fdtdGHz": 14.957448657267186,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 1,
+     "femGHz": [
+      15.321946504924075
+     ]
+    },
+    {
+     "label": "LSE m1 p0 #0",
+     "multiplicity": 1,
+     "exactGHz": 15.627281367072946,
+     "yeeGHz": null,
+     "fdtdGHz": 15.286489964827721,
+     "fdtdQ": 1369021824.94488,
+     "fdtdRelativeAmplitude": 0.09076933488480309,
+     "femGHz": [
+      15.867493537566487
+     ]
+    },
+    {
+     "label": "LSM m1 p1 #1",
+     "multiplicity": 1,
+     "exactGHz": 16.026971426872898,
+     "yeeGHz": null,
+     "fdtdGHz": 15.699452773234714,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.21471275913154775,
+     "femGHz": [
+      16.252877299635514
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Board eps_r 2.2, 2.032 mm on the floor, uniform h = 1 mm",
+   "mesh": "uniform",
+   "cells": [
+    23,
+    10,
+    30
+   ],
+   "nominalHmm": 1,
+   "dtSec": 1.8949696311947255e-12,
+   "courant": 0.5715767664977295,
+   "steps": 10555,
+   "pencilOrder": 47,
+   "fdtdSeenBelowCut": 8,
+   "cutGHz": 16.188986591347383,
+   "femUnknowns": 18323,
+   "seconds": {
+    "fdtd": 2.02656189900008,
+    "pencil": 4.653694277999922,
+    "fem": 10.063925657000043
+   },
+   "modes": [
+    {
+     "label": "LSM m1 p1 #0",
+     "multiplicity": 1,
+     "exactGHz": 7.736153159482148,
+     "yeeGHz": null,
+     "fdtdGHz": 7.731475262431549,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.85134335725402,
+     "femGHz": [
+      7.74122514187337
+     ]
+    },
+    {
+     "label": "LSM m1 p2 #0",
+     "multiplicity": 1,
+     "exactGHz": 11.13497040756269,
+     "yeeGHz": null,
+     "fdtdGHz": 11.118585628689868,
+     "fdtdQ": 763938855.4491723,
+     "fdtdRelativeAmplitude": 0.09552310471392692,
+     "femGHz": [
+      11.151532228848414
+     ]
+    },
+    {
+     "label": "LSM m2 p1 #0",
+     "multiplicity": 1,
+     "exactGHz": 12.998539922859205,
+     "yeeGHz": null,
+     "fdtdGHz": 12.962680800157417,
+     "fdtdQ": 51123824.29514202,
+     "fdtdRelativeAmplitude": 0.004869648120673178,
+     "femGHz": [
+      13.033551970520076
+     ]
+    },
+    {
+     "label": "LSM m1 p3 #0",
+     "multiplicity": 1,
+     "exactGHz": 15.030002423008362,
+     "yeeGHz": null,
+     "fdtdGHz": 14.974961289944073,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.13313804412566335,
+     "femGHz": [
+      15.08150347288386
+     ]
+    },
+    {
+     "label": "LSE m0 p1 #0",
+     "multiplicity": 1,
+     "exactGHz": 15.082029467407292,
+     "yeeGHz": null,
+     "fdtdGHz": 14.998547141356621,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.3494984101969083,
+     "femGHz": [
+      15.14362190303376
+     ]
+    },
+    {
+     "label": "LSM m2 p2 #0",
+     "multiplicity": 1,
+     "exactGHz": 15.138753633404612,
+     "yeeGHz": null,
+     "fdtdGHz": 15.09636616347754,
+     "fdtdQ": 6057985439.69667,
+     "fdtdRelativeAmplitude": 0.9579749849813058,
+     "femGHz": [
+      15.177300952583815
+     ]
+    },
+    {
+     "label": "LSE m1 p0 #0",
+     "multiplicity": 1,
+     "exactGHz": 15.627281367072946,
+     "yeeGHz": null,
+     "fdtdGHz": 15.544614823804286,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.08652394165017352,
+     "femGHz": [
+      15.688923513704756
+     ]
+    },
+    {
+     "label": "LSM m1 p1 #1",
+     "multiplicity": 1,
+     "exactGHz": 16.026971426872898,
+     "yeeGHz": null,
+     "fdtdGHz": 15.947449771766518,
+     "fdtdQ": 4613096279.358472,
+     "fdtdRelativeAmplitude": 0.20610677465108398,
+     "femGHz": [
+      16.085129531839417
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Board eps_r 2.2, 2.032 mm on the floor, uniform h = 0.5 mm",
+   "mesh": "uniform",
+   "cells": [
+    46,
+    20,
+    60
+   ],
+   "nominalHmm": 0.5,
+   "dtSec": 9.474848155973627e-13,
+   "courant": 0.5715767664977295,
+   "steps": 21109,
+   "pencilOrder": 45,
+   "fdtdSeenBelowCut": 8,
+   "cutGHz": 16.188986591347383,
+   "femUnknowns": 155966,
+   "seconds": {
+    "fdtd": 32.84702843900001,
+    "pencil": 4.71009003000008,
+    "fem": 713.254503277
+   },
+   "modes": [
+    {
+     "label": "LSM m1 p1 #0",
+     "multiplicity": 1,
+     "exactGHz": 7.736153159482148,
+     "yeeGHz": null,
+     "fdtdGHz": 7.7349854034925505,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.7773820431267542,
+     "femGHz": [
+      7.737421333143855
+     ]
+    },
+    {
+     "label": "LSM m1 p2 #0",
+     "multiplicity": 1,
+     "exactGHz": 11.13497040756269,
+     "yeeGHz": null,
+     "fdtdGHz": 11.13088416958068,
+     "fdtdQ": 2557307995.1294065,
+     "fdtdRelativeAmplitude": 0.08361634760201671,
+     "femGHz": [
+      11.139111989087386
+     ]
+    },
+    {
+     "label": "LSM m2 p1 #0",
+     "multiplicity": 1,
+     "exactGHz": 12.998539922859205,
+     "yeeGHz": null,
+     "fdtdGHz": 12.989591635256806,
+     "fdtdQ": 52675768.9941091,
+     "fdtdRelativeAmplitude": 0.0031163858123268774,
+     "femGHz": [
+      13.007293503725187
+     ]
+    },
+    {
+     "label": "LSM m1 p3 #0",
+     "multiplicity": 1,
+     "exactGHz": 15.030002423008362,
+     "yeeGHz": null,
+     "fdtdGHz": 15.016271580978419,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.11629138384350725,
+     "femGHz": [
+      15.042881826621574
+     ]
+    },
+    {
+     "label": "LSE m0 p1 #0",
+     "multiplicity": 1,
+     "exactGHz": 15.082029467407292,
+     "yeeGHz": null,
+     "fdtdGHz": 15.061299420780879,
+     "fdtdQ": 2749651533.438334,
+     "fdtdRelativeAmplitude": 0.3332191935130103,
+     "femGHz": [
+      15.097521740732073
+     ]
+    },
+    {
+     "label": "LSM m2 p2 #0",
+     "multiplicity": 1,
+     "exactGHz": 15.138753633404612,
+     "yeeGHz": null,
+     "fdtdGHz": 15.128198617090844,
+     "fdtdQ": 16289691273.383465,
+     "fdtdRelativeAmplitude": 0.909948727430418,
+     "femGHz": [
+      15.148401148539795
+     ]
+    },
+    {
+     "label": "LSE m1 p0 #0",
+     "multiplicity": 1,
+     "exactGHz": 15.627281367072946,
+     "yeeGHz": null,
+     "fdtdGHz": 15.606771898659646,
+     "fdtdQ": 1980818052.2524805,
+     "fdtdRelativeAmplitude": 0.0958185235892132,
+     "femGHz": [
+      15.642796247634704
+     ]
+    },
+    {
+     "label": "LSM m1 p1 #1",
+     "multiplicity": 1,
+     "exactGHz": 16.026971426872898,
+     "yeeGHz": null,
+     "fdtdGHz": 16.00724258517409,
+     "fdtdQ": null,
+     "fdtdRelativeAmplitude": 0.20225945952410684,
+     "femGHz": [
+      16.041619388190593
+     ]
+    }
+   ]
+  }
+ ]
+}

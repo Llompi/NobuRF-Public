@@ -14,3 +14,9 @@
 # Vite puts a content hash in every file name under app/assets/.
 /app/assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The FEM solve in the workbench and fem-large.html shares memory between its worker and the GPU
+# thread (SharedArrayBuffer), which needs a cross-origin isolated page. credentialless, not
+# require-corp, so a cross-origin resource without a CORP header still loads (without credentials).
+/app/*
+  Cross-Origin-Embedder-Policy: credentialless

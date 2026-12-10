@@ -1,0 +1,10 @@
+﻿
+
+FreePhysicalMemory     : 1714232
+TotalVisibleMemorySize : 16449336
+FreeVirtualMemory      : 34665708
+TotalVirtualMemorySize : 60489528
+
+
+
+

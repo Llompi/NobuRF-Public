@@ -1,0 +1,109 @@
+    0.7 s  factor on GPU nvidia turing (float32 + GMRES), factor stored in float32, in a browser tab
+    2.5 s  pass 0: solving 243730 unknowns, 39730 tets (mesh 1.8 s)
+   75.1 s  tab memory 0.21 GiB
+   75.1 s  tab memory 0.21 GiB
+   75.1 s  tab memory 0.21 GiB
+   75.1 s  tab memory 0.21 GiB
+   75.1 s  tab memory 0.21 GiB
+  124.3 s  pass 0: 243730 unknowns, 39730 tets, 123.6 s
+  135.7 s  pass 1: 407324 unknowns would exceed the limit of 250000; stopping refinement
+  150.0 s  tab memory 0.24 GiB
+  150.0 s  tab memory 0.24 GiB
+  150.0 s  tab memory 0.24 GiB
+  150.0 s  tab memory 0.24 GiB
+  150.0 s  tab memory 0.24 GiB
+  225.0 s  tab memory 0.24 GiB
+  225.1 s  tab memory 0.24 GiB
+  225.1 s  tab memory 0.24 GiB
+  225.1 s  tab memory 0.24 GiB
+  225.1 s  tab memory 0.24 GiB
+  241.3 s  sweep: 4.5000 GHz, factorized, 105.6 s
+  300.0 s  tab memory 0.24 GiB
+  300.1 s  tab memory 0.24 GiB
+  300.1 s  tab memory 0.24 GiB
+  300.1 s  tab memory 0.24 GiB
+  300.1 s  tab memory 0.24 GiB
+  316.6 s  sweep: 5.2500 GHz, reused factorization, 75.3 s
+  375.0 s  tab memory 0.24 GiB
+  375.0 s  tab memory 0.24 GiB
+  375.0 s  tab memory 0.24 GiB
+  375.0 s  tab memory 0.24 GiB
+  375.0 s  tab memory 0.24 GiB
+  450.0 s  tab memory 0.24 GiB
+  450.1 s  tab memory 0.24 GiB
+  450.1 s  tab memory 0.24 GiB
+  450.1 s  tab memory 0.24 GiB
+  450.1 s  tab memory 0.24 GiB
+  509.6 s  sweep: 6.0000 GHz, factorized, 193.0 s
+  525.0 s  tab memory 0.24 GiB
+  525.0 s  tab memory 0.24 GiB
+  525.0 s  tab memory 0.24 GiB
+  525.0 s  tab memory 0.24 GiB
+  525.0 s  tab memory 0.24 GiB
+  561.5 s  sweep: 6.7500 GHz, reused factorization, 51.9 s
+  600.1 s  tab memory 0.24 GiB
+  600.1 s  tab memory 0.24 GiB
+  600.1 s  tab memory 0.24 GiB
+  600.1 s  tab memory 0.24 GiB
+  600.1 s  tab memory 0.24 GiB
+  675.1 s  tab memory 0.24 GiB
+  675.1 s  tab memory 0.24 GiB
+  675.1 s  tab memory 0.24 GiB
+  675.1 s  tab memory 0.24 GiB
+  675.1 s  tab memory 0.24 GiB
+  750.0 s  tab memory 0.24 GiB
+  750.1 s  tab memory 0.24 GiB
+  750.1 s  tab memory 0.24 GiB
+  750.1 s  tab memory 0.24 GiB
+  750.1 s  tab memory 0.24 GiB
+  759.2 s  sweep: 7.5000 GHz, factorized, 197.6 s
+  825.0 s  tab memory 0.24 GiB
+  825.0 s  tab memory 0.24 GiB
+  825.0 s  tab memory 0.24 GiB
+  825.0 s  tab memory 0.24 GiB
+  825.0 s  tab memory 0.24 GiB
+  900.0 s  tab memory 0.24 GiB
+  900.1 s  tab memory 0.24 GiB
+  900.1 s  tab memory 0.24 GiB
+  900.1 s  tab memory 0.24 GiB
+  900.1 s  tab memory 0.24 GiB
+  950.1 s  sweep: 4.8750 GHz, factorized, 190.9 s
+  975.0 s  tab memory 0.24 GiB
+  975.1 s  tab memory 0.24 GiB
+  975.1 s  tab memory 0.24 GiB
+  975.1 s  tab memory 0.24 GiB
+  975.1 s  tab memory 0.24 GiB
+ 1036.8 s  sweep: 6.1500 GHz, reused factorization, 86.8 s
+ 1050.0 s  tab memory 0.24 GiB
+ 1050.0 s  tab memory 0.24 GiB
+ 1050.0 s  tab memory 0.24 GiB
+ 1050.0 s  tab memory 0.24 GiB
+ 1050.0 s  tab memory 0.24 GiB
+ 1051.1 s  sweep: 4.8250 GHz, reused factorization, 14.2 s
+ 1124.6 s  sweep: 5.9750 GHz, reused factorization, 73.6 s
+ 1125.0 s  tab memory 0.24 GiB
+ 1125.0 s  tab memory 0.24 GiB
+ 1125.0 s  tab memory 0.24 GiB
+ 1125.0 s  tab memory 0.24 GiB
+ 1125.0 s  tab memory 0.24 GiB
+ 1147.2 s  sweep: 5.0750 GHz, reused factorization, 22.5 s
+ 1200.0 s  tab memory 0.24 GiB
+ 1200.0 s  tab memory 0.24 GiB
+ 1200.0 s  tab memory 0.24 GiB
+ 1200.0 s  tab memory 0.24 GiB
+ 1200.0 s  tab memory 0.24 GiB
+ 1275.0 s  tab memory 0.24 GiB
+ 1275.1 s  tab memory 0.24 GiB
+ 1275.1 s  tab memory 0.24 GiB
+ 1275.1 s  tab memory 0.24 GiB
+ 1275.1 s  tab memory 0.24 GiB
+ 1331.2 s  sweep: 6.1750 GHz, factorized, 184.0 s
+ 1350.0 s  tab memory 0.24 GiB
+ 1350.0 s  tab memory 0.24 GiB
+ 1350.0 s  tab memory 0.24 GiB
+ 1350.0 s  tab memory 0.24 GiB
+ 1350.0 s  tab memory 0.24 GiB
+ 1403.5 s  sweep: 7.3250 GHz, reused factorization, 72.4 s
+ 1404.1 s  tab memory 0.00 GiB
+ 1404.1 s  tab memory 0.00 GiB
+ 1404.1 s  tab memory 0.00 GiB

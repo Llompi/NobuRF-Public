@@ -1,0 +1,1475 @@
+{
+ "schema_version": 1,
+ "stage": "eigen3d",
+ "time_convention": "e^{+j omega t}",
+ "length_unit": "mm",
+ "cases": [
+  {
+   "id": "E07-thick-l-dauge",
+   "stage": "eigen3d",
+   "kind": "published",
+   "title": "Dauge 3DomA thick L (L-shape x [0, 1] mm): lowest nine Maxwell eigenvalues, re-entrant edge",
+   "problem": {
+    "cavity": {
+     "shape": "prism",
+     "base_vertices_mm": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ],
+      [
+       1,
+       1
+      ],
+      [
+       -1,
+       1
+      ],
+      [
+       -1,
+       -1
+      ],
+      [
+       0,
+       -1
+      ]
+     ],
+     "z_mm": [
+      0,
+      1
+     ]
+    },
+    "walls": "PEC",
+    "fill": {
+     "eps_r": 1.0
+    },
+    "solve": "curl curl E = lambda E, lambda = k^2 in mm^-2"
+   },
+   "quantities": [
+    {
+     "name": "lambda_spectrum_per_mm2",
+     "kind": "spectrum",
+     "units": "mm^-2",
+     "values": [
+      {
+       "label": "DA1+NJ0",
+       "value": 9.63972384472,
+       "cross_check": {
+        "method": "sum of scikit-fem 2D L-shape eigenvalue and exact 1D interval eigenvalue",
+        "value": 9.639822555807639,
+        "rel_diff": 1.024003272584457e-05
+       }
+      },
+      {
+       "label": "NA1+DJ1",
+       "value": 11.3452262252,
+       "cross_check": {
+        "method": "sum of scikit-fem 2D L-shape eigenvalue and exact 1D interval eigenvalue",
+        "value": 11.34524155516686,
+        "rel_diff": 1.3512261947079565e-06
+       }
+      },
+      {
+       "label": "NA2+DJ1",
+       "value": 13.4036357679,
+       "cross_check": {
+        "method": "sum of scikit-fem 2D L-shape eigenvalue and exact 1D interval eigenvalue",
+        "value": 13.403635845445722,
+        "rel_diff": 5.785424365331744e-09
+       }
+      },
+      {
+       "label": "DA2+NJ0",
+       "value": 15.1972519265,
+       "cross_check": {
+        "method": "sum of scikit-fem 2D L-shape eigenvalue and exact 1D interval eigenvalue",
+        "value": 15.197257578169376,
+        "rel_diff": 3.7188758884722926e-07
+       }
+      },
+      {
+       "label": "DA1+NJ1",
+       "value": 19.5093282458,
+       "cross_check": {
+        "method": "sum of scikit-fem 2D L-shape eigenvalue and exact 1D interval eigenvalue",
+        "value": 19.509426956896995,
+        "rel_diff": 5.059687127727504e-06
+       }
+      },
+      {
+       "label": "DA3+NJ0",
+       "value": 19.7392088022,
+       "cross_check": {
+        "method": "sum of scikit-fem 2D L-shape eigenvalue and exact 1D interval eigenvalue",
+        "value": 19.739220898856104,
+        "rel_diff": 6.128237572580983e-07
+       }
+      },
+      {
+       "label": "NA3+DJ1",
+       "value": 19.7392088022,
+       "cross_check": {
+        "method": "sum of scikit-fem 2D L-shape eigenvalue and exact 1D interval eigenvalue",
+        "value": 19.739209862017532,
+        "rel_diff": 5.369098336881101e-08
+       }
+      },
+      {
+       "label": "NA4+DJ1",
+       "value": 19.7392088022,
+       "cross_check": {
+        "method": "sum of scikit-fem 2D L-shape eigenvalue and exact 1D interval eigenvalue",
+        "value": 19.739209862153075,
+        "rel_diff": 5.369785006410928e-08
+       }
+      },
+      {
+       "label": "NA5+DJ1",
+       "value": 21.259083799,
+       "cross_check": {
+        "method": "sum of scikit-fem 2D L-shape eigenvalue and exact 1D interval eigenvalue",
+        "value": 21.259085437532903,
+        "rel_diff": 7.707448352509853e-08
+       }
+      }
+     ],
+     "note": "Values are sums of 2D L-shape and 1D interval eigenvalues (tensor product). The 19.739 triple is exactly 2 pi^2."
+    }
+   ],
+   "complete_below": {
+    "lambda_per_mm2": 21.85,
+    "count": 9,
+    "note": "Next eigenvalue NA6 + pi^2 = 12.574 + 9.870 = 22.44."
+   },
+   "band": "singular_published",
+   "spurious_check": true,
+   "sources": [
+    "https://perso.univ-rennes1.fr/monique.dauge/benchmax.html"
+   ]
+  },
+  {
+   "id": "E08-fichera-dauge",
+   "stage": "eigen3d",
+   "kind": "published-low-precision",
+   "title": "Fichera corner ([-1, 1]^3 minus [-1, 0]^3 mm): Maxwell eigenvalues 2-8 with 2 to 4 reliable digits",
+   "problem": {
+    "cavity": {
+     "shape": "fichera",
+     "cube_mm": [
+      [
+       -1,
+       1
+      ],
+      [
+       -1,
+       1
+      ],
+      [
+       -1,
+       1
+      ]
+     ],
+     "removed_octant_mm": [
+      [
+       -1,
+       0
+      ],
+      [
+       -1,
+       0
+      ],
+      [
+       -1,
+       0
+      ]
+     ]
+    },
+    "walls": "PEC",
+    "fill": {
+     "eps_r": 1.0
+    },
+    "solve": "curl curl E = lambda E"
+   },
+   "quantities": [
+    {
+     "name": "lambda_spectrum_2_to_8_per_mm2",
+     "kind": "spectrum",
+     "units": "mm^-2",
+     "values": [
+      {
+       "label": "lambda 2, 3 reliable digits",
+       "value": 5.88634994607,
+       "uncertainty_rel": 0.0008494228249780209,
+       "cross_check": {
+        "method": "none available; published computed value with its stated reliable digits",
+        "value": 5.88634994607,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "lambda 3, 3 reliable digits",
+       "value": 5.88634994619,
+       "uncertainty_rel": 0.0008494228249607044,
+       "cross_check": {
+        "method": "none available; published computed value with its stated reliable digits",
+        "value": 5.88634994619,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "lambda 4, 4 reliable digits",
+       "value": 10.6945143272,
+       "uncertainty_rel": 0.0004675294124655292,
+       "cross_check": {
+        "method": "none available; published computed value with its stated reliable digits",
+        "value": 10.6945143272,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "lambda 5, 4 reliable digits",
+       "value": 10.6945143276,
+       "uncertainty_rel": 0.00046752941244804246,
+       "cross_check": {
+        "method": "none available; published computed value with its stated reliable digits",
+        "value": 10.6945143276,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "lambda 6, 2 reliable digits",
+       "value": 10.7005804029,
+       "uncertainty_rel": 0.04672643736824718,
+       "cross_check": {
+        "method": "none available; published computed value with its stated reliable digits",
+        "value": 10.7005804029,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "lambda 7, 3 reliable digits",
+       "value": 12.3345495948,
+       "uncertainty_rel": 0.004053654299714276,
+       "cross_check": {
+        "method": "none available; published computed value with its stated reliable digits",
+        "value": 12.3345495948,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "lambda 8, 3 reliable digits",
+       "value": 12.3345495949,
+       "uncertainty_rel": 0.004053654299681412,
+       "cross_check": {
+        "method": "none available; published computed value with its stated reliable digits",
+        "value": 12.3345495949,
+        "rel_diff": 0.0
+       }
+      }
+     ],
+     "skip_lowest": 1,
+     "note": "Grade the 2nd to 8th eigenvalues (the solver's lowest is skipped). Band per value = max(class band, stated uncertainty, halved for sqrt grading). Dauge marks the 6th as possibly part of a triple with the 4th and 5th."
+    }
+   ],
+   "informative": {
+    "lambda_1": [
+     {
+      "label": "lambda 1, 1 reliable digits",
+      "value": 3.31380523357,
+      "uncertainty_rel": 0.15088394300752078,
+      "cross_check": {
+       "method": "none available; published computed value with its stated reliable digits",
+       "value": 3.31380523357,
+       "rel_diff": 0.0
+      }
+     }
+    ],
+    "note": "Dauge gives 1 reliable digit and conjectures 3.2...; not graded."
+   },
+   "band": "singular_published",
+   "sources": [
+    "https://perso.univ-rennes1.fr/monique.dauge/benchmax/resultsDauge.html (Rennes/Melina computed values; benchmax.html lists no Fichera reference)"
+   ]
+  },
+  {
+   "id": "E01-rect-cavity",
+   "stage": "eigen3d",
+   "kind": "exact",
+   "title": "PEC rectangular cavity 22.86 x 10.16 x 30 mm (WR-90 section): lowest 12 resonances",
+   "problem": {
+    "cavity": {
+     "shape": "box",
+     "x_mm": 22.86,
+     "y_mm": 10.16,
+     "z_mm": 30.0
+    },
+    "walls": "PEC",
+    "fill": {
+     "eps_r": 1.0
+    }
+   },
+   "quantities": [
+    {
+     "name": "resonance_spectrum_GHz",
+     "kind": "spectrum",
+     "units": "GHz",
+     "values": [
+      {
+       "label": "TE101",
+       "value": 8.243877215534543,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 8.243877215534543,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE102",
+       "value": 11.95231259796799,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 11.95231259796799,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE201",
+       "value": 14.03387976592729,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 14.03387976592729,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE011",
+       "value": 15.576685360413224,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 15.576685360413224,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM110",
+       "value": 16.14508578790973,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 16.14508578790973,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE103",
+       "value": 16.361078344578505,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 16.361078344578505,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE202",
+       "value": 16.487754431069085,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 16.487754431069085,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE111",
+       "value": 16.90056853276075,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 16.900568532760754,
+        "rel_diff": 2.1021267254493692e-16
+       }
+      },
+      {
+       "label": "TM111",
+       "value": 16.90056853276075,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 16.900568532760754,
+        "rel_diff": 2.1021267254493692e-16
+       }
+      },
+      {
+       "label": "TE012",
+       "value": 17.819354413447375,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 17.819354413447375,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE112",
+       "value": 18.98750856814231,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 18.987508568142314,
+        "rel_diff": 1.8710794341714361e-16
+       }
+      },
+      {
+       "label": "TM112",
+       "value": 18.98750856814231,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 18.987508568142314,
+        "rel_diff": 1.8710794341714361e-16
+       }
+      }
+     ],
+     "note": "TE/TM labels relative to z; equal frequencies appear once per independent mode."
+    }
+   ],
+   "complete_below": {
+    "f_GHz": 19.36355753487938,
+    "count": 12
+   },
+   "null_space": "With lowest-order edge elements and PEC walls, the zero eigenvalue has multiplicity equal to the number of interior mesh vertices (discrete gradients). Report them separately; none may appear above 1e-6 of the first physical eigenvalue.",
+   "band": "straight_exact",
+   "spurious_check": true,
+   "sources": [
+    "Pozar 4th ed. sec. 6.3 (rectangular cavity resonant frequencies)",
+    "Jin, The Finite Element Method in Electromagnetics, 3rd ed., ch. 8 (3D eigenproblems; null space of edge elements)"
+   ]
+  },
+  {
+   "id": "E02-cube",
+   "stage": "eigen3d",
+   "kind": "exact",
+   "title": "PEC cube, side 100 mm: lowest 24 resonances (high degeneracies: 3, 2, 6, 6, 3, 6 ...)",
+   "problem": {
+    "cavity": {
+     "shape": "box",
+     "x_mm": 100.0,
+     "y_mm": 100.0,
+     "z_mm": 100.0
+    },
+    "walls": "PEC",
+    "fill": {
+     "eps_r": 1.0
+    }
+   },
+   "quantities": [
+    {
+     "name": "resonance_spectrum_GHz",
+     "kind": "spectrum",
+     "units": "GHz",
+     "values": [
+      {
+       "label": "(0,1,1) s=2",
+       "value": 2.1198528000038324,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 2.1198528000038324,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(1,0,1) s=2",
+       "value": 2.1198528000038324,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 2.1198528000038324,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(1,1,0) s=2",
+       "value": 2.1198528000038324,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 2.1198528000038324,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(1,1,1) s=3",
+       "value": 2.5962788449097935,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 2.5962788449097935,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(1,1,1) s=3",
+       "value": 2.5962788449097935,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 2.5962788449097935,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(0,1,2) s=5",
+       "value": 3.351781576148753,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 3.351781576148753,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(0,2,1) s=5",
+       "value": 3.351781576148753,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 3.351781576148753,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(1,0,2) s=5",
+       "value": 3.351781576148753,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 3.351781576148753,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(1,2,0) s=5",
+       "value": 3.351781576148753,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 3.351781576148753,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(2,0,1) s=5",
+       "value": 3.351781576148753,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 3.351781576148753,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(2,1,0) s=5",
+       "value": 3.351781576148753,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 3.351781576148753,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(1,1,2) s=6",
+       "value": 3.671692754173783,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 3.6716927541737836,
+        "rel_diff": 1.2094944745723777e-16
+       }
+      },
+      {
+       "label": "(1,1,2) s=6",
+       "value": 3.671692754173783,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 3.6716927541737836,
+        "rel_diff": 1.2094944745723777e-16
+       }
+      },
+      {
+       "label": "(1,2,1) s=6",
+       "value": 3.671692754173783,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 3.6716927541737836,
+        "rel_diff": 1.2094944745723777e-16
+       }
+      },
+      {
+       "label": "(1,2,1) s=6",
+       "value": 3.671692754173783,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 3.6716927541737836,
+        "rel_diff": 1.2094944745723777e-16
+       }
+      },
+      {
+       "label": "(2,1,1) s=6",
+       "value": 3.671692754173783,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 3.6716927541737836,
+        "rel_diff": 1.2094944745723777e-16
+       }
+      },
+      {
+       "label": "(2,1,1) s=6",
+       "value": 3.671692754173783,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 3.6716927541737836,
+        "rel_diff": 1.2094944745723777e-16
+       }
+      },
+      {
+       "label": "(0,2,2) s=8",
+       "value": 4.239705600007665,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 4.239705600007665,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(2,0,2) s=8",
+       "value": 4.239705600007665,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 4.239705600007665,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(2,2,0) s=8",
+       "value": 4.239705600007665,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 4.239705600007665,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(1,2,2) s=9",
+       "value": 4.49688687,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 4.49688687,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(1,2,2) s=9",
+       "value": 4.49688687,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 4.49688687,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(2,1,2) s=9",
+       "value": 4.49688687,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 4.49688687,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(2,1,2) s=9",
+       "value": 4.49688687,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 4.49688687,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(2,2,1) s=9",
+       "value": 4.49688687,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 4.49688687,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "(2,2,1) s=9",
+       "value": 4.49688687,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 4.49688687,
+        "rel_diff": 0.0
+       }
+      }
+     ],
+     "note": "k^2 side^2 / pi^2 = m^2 + n^2 + p^2 with at least two indices nonzero; two modes when all three are nonzero. A mesh that breaks the cube symmetry splits degenerate groups; grade by sorted position."
+    }
+   ],
+   "complete_below": {
+    "f_GHz": 4.6185109165509175,
+    "count": 26
+   },
+   "band": "straight_exact",
+   "spurious_check": true,
+   "sources": [
+    "Harrington, Time-Harmonic Electromagnetic Fields (1961), ch. 4 (rectangular cavity); same formula as E01"
+   ]
+  },
+  {
+   "id": "E03-cylinder-cavity",
+   "stage": "eigen3d",
+   "kind": "exact",
+   "title": "PEC circular cylinder cavity, radius 10 mm, height 20 mm: lowest 12 resonances (curved wall)",
+   "problem": {
+    "cavity": {
+     "shape": "cylinder",
+     "radius_mm": 10.0,
+     "height_mm": 20.0,
+     "axis": "z"
+    },
+    "walls": "PEC",
+    "fill": {
+     "eps_r": 1.0
+    }
+   },
+   "quantities": [
+    {
+     "name": "resonance_spectrum_GHz",
+     "kind": "spectrum",
+     "units": "GHz",
+     "values": [
+      {
+       "label": "TM010",
+       "value": 11.474252783521004,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 11.474252783521008,
+        "rel_diff": 3.096248397022251e-16
+       }
+      },
+      {
+       "label": "TE111",
+       "value": 11.547600462905239,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 11.547600462905239,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE111",
+       "value": 11.547600462905239,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 11.547600462905239,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM011",
+       "value": 13.705133184730114,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 13.705133184730114,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE211",
+       "value": 16.387166933736612,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 16.387166933736612,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE211",
+       "value": 16.387166933736612,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 16.387166933736612,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE112",
+       "value": 17.37422437014219,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 17.37422437014219,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE112",
+       "value": 17.37422437014219,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 17.37422437014219,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM110",
+       "value": 18.282391732568907,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 18.282391732568907,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM110",
+       "value": 18.282391732568907,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 18.282391732568907,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM012",
+       "value": 18.877162700584638,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 18.87716270058464,
+        "rel_diff": 1.8820167708203687e-16
+       }
+      },
+      {
+       "label": "TE011",
+       "value": 19.75899911772241,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 19.75899911772241,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM111",
+       "value": 19.75899911772241,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 19.75899911772241,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM111",
+       "value": 19.75899911772241,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 19.75899911772241,
+        "rel_diff": 0.0
+       }
+      }
+     ],
+     "note": "n >= 1 modes are doubly degenerate."
+    }
+   ],
+   "complete_below": {
+    "f_GHz": 20.332439768765113,
+    "count": 14
+   },
+   "band": "curved_exact",
+   "spurious_check": true,
+   "sources": [
+    "Pozar 4th ed. sec. 6.4 (circular cavity, f = c/(2 pi) sqrt((p_nm/a)^2 + (l pi/d)^2))"
+   ]
+  },
+  {
+   "id": "E04-sphere-cavity",
+   "stage": "eigen3d",
+   "kind": "exact",
+   "title": "PEC spherical cavity, radius 10 mm: lowest 35 resonances (doubly curved wall, (2n+1)-fold degeneracy)",
+   "problem": {
+    "cavity": {
+     "shape": "sphere",
+     "radius_mm": 10.0
+    },
+    "walls": "PEC",
+    "fill": {
+     "eps_r": 1.0
+    }
+   },
+   "quantities": [
+    {
+     "name": "resonance_spectrum_GHz",
+     "kind": "spectrum",
+     "units": "GHz",
+     "values": [
+      {
+       "label": "TM11",
+       "value": 13.091174401040819,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 13.091174401040819,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM11",
+       "value": 13.091174401040819,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 13.091174401040819,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM11",
+       "value": 13.091174401040819,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 13.091174401040819,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM21",
+       "value": 18.46624411483508,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 18.46624411483508,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM21",
+       "value": 18.46624411483508,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 18.46624411483508,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM21",
+       "value": 18.46624411483508,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 18.46624411483508,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM21",
+       "value": 18.46624411483508,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 18.46624411483508,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM21",
+       "value": 18.46624411483508,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 18.46624411483508,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE11",
+       "value": 21.439607465463908,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 21.439607465463908,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE11",
+       "value": 21.439607465463908,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 21.439607465463908,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE11",
+       "value": 21.439607465463908,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 21.439607465463908,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM31",
+       "value": 23.729905115749066,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 23.729905115749066,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM31",
+       "value": 23.729905115749066,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 23.729905115749066,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM31",
+       "value": 23.729905115749066,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 23.729905115749066,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM31",
+       "value": 23.729905115749066,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 23.729905115749066,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM31",
+       "value": 23.729905115749066,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 23.729905115749066,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM31",
+       "value": 23.729905115749066,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 23.729905115749066,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM31",
+       "value": 23.729905115749066,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 23.729905115749066,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE21",
+       "value": 27.499453139562444,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 27.499453139562444,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE21",
+       "value": 27.499453139562444,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 27.499453139562444,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE21",
+       "value": 27.499453139562444,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 27.499453139562444,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE21",
+       "value": 27.499453139562444,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 27.499453139562444,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE21",
+       "value": 27.499453139562444,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 27.499453139562444,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM41",
+       "value": 28.92365274860541,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 28.92365274860541,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM41",
+       "value": 28.92365274860541,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 28.92365274860541,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM41",
+       "value": 28.92365274860541,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 28.92365274860541,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM41",
+       "value": 28.92365274860541,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 28.92365274860541,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM41",
+       "value": 28.92365274860541,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 28.92365274860541,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM41",
+       "value": 28.92365274860541,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 28.92365274860541,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM41",
+       "value": 28.92365274860541,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 28.92365274860541,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM41",
+       "value": 28.92365274860541,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 28.92365274860541,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM41",
+       "value": 28.92365274860541,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 28.92365274860541,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM12",
+       "value": 29.18519356343318,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 29.18519356343318,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM12",
+       "value": 29.18519356343318,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 29.18519356343318,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM12",
+       "value": 29.18519356343318,
+       "cross_check": {
+        "method": "mpmath 30 digits",
+        "value": 29.18519356343318,
+        "rel_diff": 0.0
+       }
+      }
+     ],
+     "note": "TM_n1: x j_n(x) stationary (ka = 2.7437 for n = 1); TE_n1: j_n(ka) = 0 (4.4934 for n = 1). Each n has 2n + 1 modes."
+    }
+   ],
+   "complete_below": {
+    "f_GHz": 31.26351454354913,
+    "count": 35
+   },
+   "band": "curved_exact",
+   "spurious_check": true,
+   "sources": [
+    "Harrington, Time-Harmonic Electromagnetic Fields (1961), ch. 6 (spherical cavity)",
+    "Dey and Mittra, 'A locally conformal FDTD algorithm for modeling 3D perfectly conducting objects', IEEE MGWL 7(9), 1997 (sphere cavity as the curved-PEC test)"
+   ]
+  },
+  {
+   "id": "E05-slab-loaded-cavity",
+   "stage": "eigen3d",
+   "kind": "exact",
+   "title": "Cavity 22.86 x 5.08 x 30 mm with a full-height eps_r 2.25 slab (0 < x < 7.62 mm): every resonance below 19.67 GHz",
+   "problem": {
+    "cavity": {
+     "shape": "box",
+     "x_mm": 22.86,
+     "y_mm": 5.08,
+     "z_mm": 30.0,
+     "regions": [
+      {
+       "x_mm": [
+        0,
+        7.62
+       ],
+       "y_mm": [
+        0,
+        5.08
+       ],
+       "z_mm": [
+        0,
+        30.0
+       ],
+       "eps_r": 2.25
+      }
+     ]
+    },
+    "walls": "PEC",
+    "fill": {
+     "eps_r": 1.0
+    }
+   },
+   "quantities": [
+    {
+     "name": "resonance_spectrum_GHz",
+     "kind": "spectrum",
+     "units": "GHz",
+     "values": [
+      {
+       "label": "TE101",
+       "value": 7.191410331768989,
+       "cross_check": {
+        "method": "1D finite-difference generalized eigen, Richardson 2400/4800 cells",
+        "value": 7.19141033188111,
+        "rel_diff": 1.5590958378828104e-11
+       }
+      },
+      {
+       "label": "TE102",
+       "value": 10.102838032116685,
+       "cross_check": {
+        "method": "1D finite-difference generalized eigen, Richardson 2400/4800 cells",
+        "value": 10.102838032504764,
+        "rel_diff": 3.841285994224985e-11
+       }
+      },
+      {
+       "label": "TE201",
+       "value": 11.815439603504306,
+       "cross_check": {
+        "method": "1D finite-difference generalized eigen, Richardson 2400/4800 cells",
+        "value": 11.815439603584705,
+        "rel_diff": 6.804629332983027e-12
+       }
+      },
+      {
+       "label": "TE103",
+       "value": 13.22949139017276,
+       "cross_check": {
+        "method": "1D finite-difference generalized eigen, Richardson 2400/4800 cells",
+        "value": 13.229491389878325,
+        "rel_diff": 2.2255934877661644e-11
+       }
+      },
+      {
+       "label": "TE202",
+       "value": 14.188776627846346,
+       "cross_check": {
+        "method": "1D finite-difference generalized eigen, Richardson 2400/4800 cells",
+        "value": 14.188776628226307,
+        "rel_diff": 2.6778979016779884e-11
+       }
+      },
+      {
+       "label": "TE104",
+       "value": 16.317124305183892,
+       "cross_check": {
+        "method": "1D finite-difference generalized eigen, Richardson 2400/4800 cells",
+        "value": 16.31712430531266,
+        "rel_diff": 7.891593204766785e-12
+       }
+      },
+      {
+       "label": "TE203",
+       "value": 17.66792625602652,
+       "cross_check": {
+        "method": "1D finite-difference generalized eigen, Richardson 2400/4800 cells",
+        "value": 17.66792625566628,
+        "rel_diff": 2.0389379963601343e-11
+       }
+      },
+      {
+       "label": "TE301",
+       "value": 17.768685630529472,
+       "cross_check": {
+        "method": "1D finite-difference generalized eigen, Richardson 2400/4800 cells",
+        "value": 17.76868563058072,
+        "rel_diff": 2.8841691435322075e-12
+       }
+      },
+      {
+       "label": "TE302",
+       "value": 19.315000794893212,
+       "cross_check": {
+        "method": "1D finite-difference generalized eigen, Richardson 2400/4800 cells",
+        "value": 19.315000795139287,
+        "rel_diff": 1.2740106141414134e-11
+       }
+      },
+      {
+       "label": "TE105",
+       "value": 19.399650680829705,
+       "cross_check": {
+        "method": "1D finite-difference generalized eigen, Richardson 2400/4800 cells",
+        "value": 19.39965068072464,
+        "rel_diff": 5.415788322775805e-12
+       }
+      }
+     ]
+    }
+   ],
+   "complete_below": {
+    "f_GHz": 19.671421128608923,
+    "count": 10,
+    "proof": "Uniform in y: modes with y variation have k0^2 eps_r_max >= (pi/b)^2 (Rayleigh quotient of the x problem), so below 19.67 GHz only TE_m0p (Ey only) exist; p >= 1 since Ey is tangential on the z walls."
+   },
+   "band": "straight_exact",
+   "spurious_check": true,
+   "sources": [
+    "Pozar 4th ed. sec. 3.3 transverse resonance applied with beta = p pi / d (sec. 6.3)",
+    "Jin, FEM in Electromagnetics, 3rd ed., ch. 8 (partially loaded cavity as the inhomogeneous eigen test)"
+   ]
+  },
+  {
+   "id": "E06-cavity-q",
+   "stage": "eigen3d",
+   "kind": "exact",
+   "title": "Unloaded Q: copper WR-90 TE101 cavity (22.86 x 10.16 x 30 mm), copper cylinder TM010 (r 10, h 20 mm), and dielectric Q",
+   "problem": {
+    "cases": [
+     {
+      "name": "rect_TE101_Qc",
+      "cavity": {
+       "shape": "box",
+       "x_mm": 22.86,
+       "y_mm": 10.16,
+       "z_mm": 30.0
+      },
+      "walls": "copper sigma 5.8e7 S/m (surface impedance)",
+      "fill": {
+       "eps_r": 1.0
+      }
+     },
+     {
+      "name": "cyl_TM010_Qc",
+      "cavity": {
+       "shape": "cylinder",
+       "radius_mm": 10.0,
+       "height_mm": 20.0
+      },
+      "walls": "copper sigma 5.8e7 S/m",
+      "fill": {
+       "eps_r": 1.0
+      }
+     },
+     {
+      "name": "rect_TE101_Qd",
+      "cavity": {
+       "shape": "box",
+       "x_mm": 22.86,
+       "y_mm": 10.16,
+       "z_mm": 30.0
+      },
+      "walls": "PEC",
+      "fill": {
+       "eps_r": 2.25,
+       "tan_delta": 0.001
+      }
+     }
+    ]
+   },
+   "quantities": [
+    {
+     "name": "f_TE101_GHz",
+     "units": "GHz",
+     "value": 8.243877215534543,
+     "cross_check": {
+      "method": "mpmath 30 digits",
+      "value": 8.243877215534543,
+      "rel_diff": 0.0
+     }
+    },
+    {
+     "name": "Qc_rect_TE101",
+     "units": "1",
+     "value": 7707.135372789849,
+     "cross_check": {
+      "method": "numerical volume and wall integrals of the TE101 field",
+      "value": 7707.135372789846,
+      "rel_diff": 3.540205242730959e-16
+     },
+     "band_override": "q_factor"
+    },
+    {
+     "name": "Qc_cyl_TM010",
+     "units": "1",
+     "value": 10805.996259953501,
+     "cross_check": {
+      "method": "numerical volume and wall integrals of the TM010 field",
+      "value": 10805.9962599535,
+      "rel_diff": 1.6833148557407365e-16
+     },
+     "band_override": "q_factor"
+    },
+    {
+     "name": "Qd_filled",
+     "units": "1",
+     "value": 1000.0,
+     "cross_check": {
+      "method": "exact for a fully filled cavity (Pozar eq. 6.48)",
+      "value": 1000.0,
+      "rel_diff": 0.0
+     },
+     "band_override": "q_factor"
+    }
+   ],
+   "band": "straight_exact",
+   "sources": [
+    "Pozar 4th ed. sec. 6.3, eqs. 6.46 (Qc of TE10l) and 6.48 (Qd = 1/tan_d)",
+    "Pozar 4th ed. sec. 6.4 (circular cavity Q)"
+   ]
+  }
+ ]
+}

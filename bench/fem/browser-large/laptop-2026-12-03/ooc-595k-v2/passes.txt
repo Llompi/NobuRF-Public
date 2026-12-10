@@ -1,0 +1,4 @@
+Pass	Unknowns	Tets	Largest change in S	Seconds
+0	243,730	39,730	–	116.1
+1	407,324	65,824	0.0591	254.6
+2	595,492	95,896	0.0898	510.5

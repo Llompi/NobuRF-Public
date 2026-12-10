@@ -13,7 +13,7 @@ export interface ProgressView {
   fraction: number | null;
 }
 
-const STAGE_LABELS: Record<Exclude<SolveProgress['stage'], 'solving'>, string> = {
+const STAGE_LABELS: Record<Exclude<SolveProgress['stage'], 'solving' | 'fem'>, string> = {
   'reading-fields': 'Reading the field results from the GPU',
   'far-field': 'Computing the far field',
 };
@@ -30,6 +30,8 @@ export class SolveProgressMeter {
       const energy = p.stage === 'solving' && p.decayDb !== null ? `energy down ${p.decayDb.toFixed(0)} of ${p.targetDb} dB · ` : '';
       return { label, detail: energy + clock, fraction: null };
     }
+    // A FEM solve has no step count: its passes grow the mesh until S settles, so it says which step it is on.
+    if (p.stage === 'fem') return { label: `FEM: ${p.femText ?? 'solving'}`, detail: clock, fraction: null };
     if (p.stage !== 'solving') return { label: STAGE_LABELS[p.stage], detail: clock, fraction: null };
     const run = p.runs > 1 ? `Run ${p.run + 1} of ${p.runs}: ` : '';
     if (p.decayDb === null) return { label: `${run}solving`, detail: clock, fraction: null };

@@ -1,0 +1,1557 @@
+{
+ "schema_version": 1,
+ "stage": "modes2d",
+ "time_convention": "e^{+j omega t}",
+ "length_unit": "mm",
+ "cases": [
+  {
+   "id": "M01-wr90-empty",
+   "stage": "modes2d",
+   "kind": "exact",
+   "title": "Empty WR-90: first eight cutoffs and TE10 beta at 10 GHz",
+   "problem": {
+    "cross_section": {
+     "shape": "rectangle",
+     "a_mm": 22.86,
+     "b_mm": 10.16
+    },
+    "walls": "PEC",
+    "fill": {
+     "eps_r": 1.0,
+     "mu_r": 1.0
+    }
+   },
+   "quantities": [
+    {
+     "name": "cutoff_spectrum_GHz",
+     "kind": "spectrum",
+     "units": "GHz",
+     "values": [
+      {
+       "label": "TE10",
+       "value": 6.557140376202975,
+       "cross_check": {
+        "method": "mpmath 30-digit kc",
+        "value": 6.557140376202975,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE20",
+       "value": 13.11428075240595,
+       "cross_check": {
+        "method": "mpmath 30-digit kc",
+        "value": 13.11428075240595,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE01",
+       "value": 14.753565846456691,
+       "cross_check": {
+        "method": "mpmath 30-digit kc",
+        "value": 14.753565846456693,
+        "rel_diff": 1.2040186473474624e-16
+       }
+      },
+      {
+       "label": "TE11",
+       "value": 16.14508578790973,
+       "cross_check": {
+        "method": "mpmath 30-digit kc",
+        "value": 16.14508578790973,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM11",
+       "value": 16.14508578790973,
+       "cross_check": {
+        "method": "mpmath 30-digit kc",
+        "value": 16.14508578790973,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE30",
+       "value": 19.671421128608923,
+       "cross_check": {
+        "method": "mpmath 30-digit kc",
+        "value": 19.671421128608923,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE21",
+       "value": 19.73960650161645,
+       "cross_check": {
+        "method": "mpmath 30-digit kc",
+        "value": 19.739606501616453,
+        "rel_diff": 1.799789513792777e-16
+       }
+      },
+      {
+       "label": "TM21",
+       "value": 19.73960650161645,
+       "cross_check": {
+        "method": "mpmath 30-digit kc",
+        "value": 19.739606501616453,
+        "rel_diff": 1.799789513792777e-16
+       }
+      }
+     ],
+     "note": "Degenerate TE/TM pairs listed twice; a solver must return both."
+    },
+    {
+     "name": "beta_TE10_at_10GHz",
+     "units": "rad/mm",
+     "f_GHz": 10.0,
+     "value": 0.1582382563130197,
+     "cross_check": {
+      "method": "mpmath 30-digit",
+      "value": 0.15823825631301972,
+      "rel_diff": 1.7540369985323968e-16
+     }
+    }
+   ],
+   "complete_below": {
+    "f_GHz": 22.164441456188804,
+    "count": 8,
+    "note": "Halfway between the last listed cutoff and the next one; any extra mode below it is spurious."
+   },
+   "spurious_check": true,
+   "band": "straight_exact",
+   "sources": [
+    "Pozar, Microwave Engineering, 4th ed., sec. 3.3 (rectangular waveguide TE/TM cutoff)",
+    "WR-90 inner size 22.86 x 10.16 mm (EIA standard)"
+   ]
+  },
+  {
+   "id": "M02-circular-empty",
+   "stage": "modes2d",
+   "kind": "exact",
+   "title": "Empty circular guide, radius 10 mm: first ten cutoffs (curved wall)",
+   "problem": {
+    "cross_section": {
+     "shape": "circle",
+     "radius_mm": 10.0
+    },
+    "walls": "PEC",
+    "fill": {
+     "eps_r": 1.0
+    }
+   },
+   "quantities": [
+    {
+     "name": "cutoff_spectrum_GHz",
+     "kind": "spectrum",
+     "units": "GHz",
+     "values": [
+      {
+       "label": "TE11",
+       "value": 8.784923322365326,
+       "cross_check": {
+        "method": "mpmath besseljzero",
+        "value": 8.784923322365323,
+        "rel_diff": 4.04410323053786e-16
+       }
+      },
+      {
+       "label": "TE11",
+       "value": 8.784923322365326,
+       "cross_check": {
+        "method": "mpmath besseljzero",
+        "value": 8.784923322365323,
+        "rel_diff": 4.04410323053786e-16
+       }
+      },
+      {
+       "label": "TM01",
+       "value": 11.474252783521004,
+       "cross_check": {
+        "method": "mpmath besseljzero",
+        "value": 11.474252783521008,
+        "rel_diff": 3.096248397022251e-16
+       }
+      },
+      {
+       "label": "TE21",
+       "value": 14.572818582659274,
+       "cross_check": {
+        "method": "mpmath besseljzero",
+        "value": 14.572818582659274,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE21",
+       "value": 14.572818582659274,
+       "cross_check": {
+        "method": "mpmath besseljzero",
+        "value": 14.572818582659274,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE01",
+       "value": 18.282391732568907,
+       "cross_check": {
+        "method": "mpmath besseljzero",
+        "value": 18.282391732568907,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM11",
+       "value": 18.282391732568907,
+       "cross_check": {
+        "method": "mpmath besseljzero",
+        "value": 18.282391732568907,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TM11",
+       "value": 18.282391732568907,
+       "cross_check": {
+        "method": "mpmath besseljzero",
+        "value": 18.282391732568907,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE31",
+       "value": 20.045322517684628,
+       "cross_check": {
+        "method": "mpmath besseljzero",
+        "value": 20.045322517684628,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE31",
+       "value": 20.045322517684628,
+       "cross_check": {
+        "method": "mpmath besseljzero",
+        "value": 20.045322517684628,
+        "rel_diff": 0.0
+       }
+      }
+     ],
+     "note": "n >= 1 modes are doubly degenerate (cos and sin); TE01 and TM11 share x = 3.8317."
+    }
+   ],
+   "complete_below": {
+    "f_GHz": 22.274574563620728,
+    "count": 10
+   },
+   "spurious_check": true,
+   "band": "curved_exact",
+   "sources": [
+    "Pozar 4th ed. sec. 3.4, Tables 3.3 and 3.4 (Bessel zeros p_nm, p'_nm)",
+    "Abramowitz and Stegun, Table 9.5"
+   ]
+  },
+  {
+   "id": "M03-coax-ptfe",
+   "stage": "modes2d",
+   "kind": "exact",
+   "title": "Coax a 1.0 / b 2.3 mm, eps_r 2.1, tan_d 2e-4: Z0, eps_eff, TE11 cutoff, losses at 10 GHz",
+   "problem": {
+    "cross_section": {
+     "shape": "coax",
+     "inner_radius_mm": 1.0,
+     "outer_radius_mm": 2.3
+    },
+    "walls": "PEC (lossless) for Z0/eps_eff/cutoff; copper sigma 5.8e7 S/m for alpha_c",
+    "fill": {
+     "eps_r": 2.1,
+     "tan_delta": 0.0002
+    }
+   },
+   "quantities": [
+    {
+     "name": "Z0_ohm",
+     "units": "ohm",
+     "value": 34.46185655989228,
+     "cross_check": {
+      "method": "field-energy capacitance by numerical quadrature",
+      "value": 34.4618565598923,
+      "rel_diff": 4.123647456574064e-16
+     }
+    },
+    {
+     "name": "eps_eff",
+     "units": "1",
+     "value": 2.1,
+     "cross_check": {
+      "method": "homogeneous fill: exactly eps_r",
+      "value": 2.1,
+      "rel_diff": 0.0
+     },
+     "band_override": "homogeneous_eps_eff"
+    },
+    {
+     "name": "fc_TE11_GHz",
+     "units": "GHz",
+     "value": 20.368720591684,
+     "cross_check": {
+      "method": "mpmath findroot on Bessel cross product",
+      "value": 20.368720591683996,
+      "rel_diff": 1.7442007036273934e-16
+     }
+    },
+    {
+     "name": "alpha_d_Np_per_m_at_10GHz",
+     "units": "Np/m",
+     "f_GHz": 10.0,
+     "value": 0.030371679662869102,
+     "cross_check": {
+      "method": "first-order k tan_d / 2",
+      "value": 0.0303716798147275,
+      "rel_diff": 4.9999999693923885e-09
+     }
+    },
+    {
+     "name": "alpha_c_Np_per_m_at_10GHz",
+     "units": "Np/m",
+     "f_GHz": 10.0,
+     "value": 0.08643774752115058,
+     "cross_check": {
+      "method": "numerical wall-loss and Poynting quadratures",
+      "value": 0.08643774752115053,
+      "rel_diff": 4.816571997466274e-16
+     },
+     "band_override": "loss"
+    }
+   ],
+   "band": "curved_exact",
+   "sources": [
+    "Pozar 4th ed. sec. 2.2 and 2.7 (coax Z0; alpha_c = Rs/(2 eta ln(b/a)) (1/a + 1/b)) and sec. 3.5 (coax TE11 from the Bessel cross product)",
+    "Marcuvitz, Waveguide Handbook (1951), sec. 2.4 (coaxial higher modes)"
+   ]
+  },
+  {
+   "id": "M04-slab-loaded-guide",
+   "stage": "modes2d",
+   "kind": "exact",
+   "title": "Half-height WR-90 (22.86 x 5.08 mm) with a full-height eps_r 2.25 slab, 0 < x < 7.62 mm: all modes at 15 GHz and all cutoffs below 19.67 GHz",
+   "problem": {
+    "cross_section": {
+     "shape": "rectangle",
+     "a_mm": 22.86,
+     "b_mm": 5.08,
+     "regions": [
+      {
+       "x_mm": [
+        0,
+        7.62
+       ],
+       "y_mm": [
+        0,
+        5.08
+       ],
+       "eps_r": 2.25
+      }
+     ]
+    },
+    "walls": "PEC",
+    "fill": {
+     "eps_r": 1.0
+    }
+   },
+   "quantities": [
+    {
+     "name": "beta_spectrum_at_15GHz",
+     "kind": "spectrum",
+     "units": "rad/mm",
+     "f_GHz": 15.0,
+     "values": [
+      {
+       "label": "TE10",
+       "value": 0.37409765747474777,
+       "cross_check": {
+        "method": "1D finite-difference eigen, Richardson 1200/2400/4800 cells",
+        "value": 0.37409765761311936,
+        "rel_diff": 3.6988093669531545e-10
+       }
+      },
+      {
+       "label": "TE20",
+       "value": 0.23641331246402372,
+       "cross_check": {
+        "method": "1D finite-difference eigen, Richardson 1200/2400/4800 cells",
+        "value": 0.23641331276906755,
+        "rel_diff": 1.290298842966192e-09
+       }
+      }
+     ],
+     "order": "descending beta",
+     "note": "Every propagating mode at 15 GHz. Modes with y variation cannot propagate below c/(2 b sqrt(eps_r_max)) = 19.67 GHz."
+    },
+    {
+     "name": "cutoff_spectrum_GHz",
+     "kind": "spectrum",
+     "units": "GHz",
+     "values": [
+      {
+       "label": "TE10",
+       "value": 5.7799582091302675,
+       "cross_check": {
+        "method": "1D finite-difference generalized eigen, 4800 cells",
+        "value": 5.7799580564691935,
+        "rel_diff": 2.6412141486283872e-08
+       }
+      },
+      {
+       "label": "TE20",
+       "value": 10.96495770391745,
+       "cross_check": {
+        "method": "1D finite-difference generalized eigen, 4800 cells",
+        "value": 10.964957028763417,
+        "rel_diff": 6.15737928265871e-08
+       }
+      },
+      {
+       "label": "TE30",
+       "value": 17.214450627596104,
+       "cross_check": {
+        "method": "1D finite-difference generalized eigen, 4800 cells",
+        "value": 17.214446925120306,
+        "rel_diff": 2.150795211562287e-07
+       }
+      }
+     ]
+    }
+   ],
+   "complete_below": {
+    "f_GHz": 19.671421128608923,
+    "count": 3,
+    "proof": "The guide is uniform in y, so modes separate into TE_m0 (Ey only) and LSE/LSM-to-x modes with ky = n pi / b, n >= 1. The Rayleigh quotient of the x problem gives k0^2 eps_r_max >= (n pi / b)^2 for those, so below 19.67 GHz only TE_m0 exist, and the scan finds all of them."
+   },
+   "band": "straight_exact",
+   "spurious_check": true,
+   "sources": [
+    "Pozar 4th ed. sec. 3.3, 'TE_m0 modes of a partially loaded waveguide' (transverse resonance)",
+    "Lee, Sun and Cendes, 'Full-wave analysis of dielectric waveguides using tangential vector finite elements', IEEE T-MTT 39(8), 1991 (inhomogeneous guide as the spurious-mode test)"
+   ]
+  },
+  {
+   "id": "M05-stripline-cohn",
+   "stage": "modes2d",
+   "kind": "exact",
+   "title": "Centered zero-thickness stripline, b 3.16 mm, eps_r 2.2: Z0 for W 2.60 and 0.70 mm",
+   "problem": {
+    "cross_section": {
+     "shape": "stripline",
+     "ground_spacing_b_mm": 3.16,
+     "strip_thickness_mm": 0,
+     "strip_widths_mm": [
+      2.6,
+      0.7
+     ],
+     "side_walls": "PEC at x = +-5 b or farther (side-wall effect below 1e-5 relative)"
+    },
+    "fill": {
+     "eps_r": 2.2
+    },
+    "frequency_GHz": 1.0
+   },
+   "quantities": [
+    {
+     "name": "Z0_ohm_W2.60",
+     "units": "ohm",
+     "value": 50.25146997994833,
+     "cross_check": {
+      "method": "scikit-fem P2 Laplace in a PEC box, side walls at +-5 b, edge-graded, Richardson",
+      "value": 50.25150929868053,
+      "rel_diff": 7.824394433569354e-07
+     }
+    },
+    {
+     "name": "Z0_ohm_W0.70",
+     "units": "ohm",
+     "value": 99.11431450017311,
+     "cross_check": {
+      "method": "scikit-fem P2 Laplace in a PEC box, side walls at +-5 b, edge-graded, Richardson",
+      "value": 99.11451205302062,
+      "rel_diff": 1.9931817972635155e-06
+     }
+    },
+    {
+     "name": "eps_eff",
+     "units": "1",
+     "value": 2.2,
+     "cross_check": {
+      "method": "homogeneous TEM: exactly eps_r",
+      "value": 2.2,
+      "rel_diff": 0.0
+     },
+     "band_override": "homogeneous_eps_eff"
+    }
+   ],
+   "band": "edge_singular_exact",
+   "sources": [
+    "S. B. Cohn, 'Characteristic impedance of the shielded-strip transmission line', IRE Trans. MTT 2(2), 1954, pp. 52-57 (exact conformal map, zero thickness): Z0 = eta0 / (4 sqrt(eps_r)) K(k)/K(k'); textbooks round eta0/4 to 30 pi, which is 6.9e-4 high",
+    "Pozar 4th ed. sec. 3.7 (stripline)"
+   ]
+  },
+  {
+   "id": "M06-coupled-stripline-cohn",
+   "stage": "modes2d",
+   "kind": "exact",
+   "title": "Edge-coupled zero-thickness stripline, b 3.16, W 1.50, S 0.50 mm, eps_r 2.2: Z0e and Z0o",
+   "problem": {
+    "cross_section": {
+     "shape": "coupled_stripline",
+     "ground_spacing_b_mm": 3.16,
+     "strip_width_mm": 1.5,
+     "gap_mm": 0.5,
+     "strip_thickness_mm": 0,
+     "strip_y": "midway between the grounds, y = b/2",
+     "side_walls": "PEC at x = +-5 b or farther from the pair's center line"
+    },
+    "fill": {
+     "eps_r": 2.2
+    },
+    "frequency_GHz": 1.0
+   },
+   "quantities": [
+    {
+     "name": "Z0e_ohm",
+     "units": "ohm",
+     "value": 83.11048304157225,
+     "cross_check": {
+      "method": "scikit-fem P2 Laplace, both strips at +1 V",
+      "value": 83.11051664734704,
+      "rel_diff": 4.0435061329045e-07
+     }
+    },
+    {
+     "name": "Z0o_ohm",
+     "units": "ohm",
+     "value": 52.75364431754724,
+     "cross_check": {
+      "method": "scikit-fem P2 Laplace, strips at +1 / -1 V",
+      "value": 52.753623574654114,
+      "rel_diff": 3.932030364144965e-07
+     }
+    }
+   ],
+   "band": "edge_singular_exact",
+   "sources": [
+    "S. B. Cohn, 'Shielded coupled-strip transmission line', IRE Trans. MTT 3(5), 1955, pp. 29-38 (k_e = tanh(pi W/2b) tanh(pi (W+S)/2b), k_o = tanh(pi W/2b) coth(pi (W+S)/2b))",
+    "Pozar 4th ed. sec. 7.6 (coupled line theory)"
+   ]
+  },
+  {
+   "id": "M07-wr90-lossy-fill",
+   "stage": "modes2d",
+   "kind": "exact",
+   "title": "WR-90 filled with eps_r 2.56, tan_d 1e-3, copper walls: complex gamma, alpha_d, alpha_c at 10 GHz",
+   "problem": {
+    "cross_section": {
+     "shape": "rectangle",
+     "a_mm": 22.86,
+     "b_mm": 10.16
+    },
+    "walls": "PEC for gamma; copper 5.8e7 S/m for alpha_c",
+    "fill": {
+     "eps_r": 2.56,
+     "tan_delta": 0.001
+    },
+    "frequency_GHz": 10.0
+   },
+   "quantities": [
+    {
+     "name": "beta_TE10_rad_per_mm",
+     "units": "rad/mm",
+     "value": 0.3058813735785065,
+     "cross_check": {
+      "method": "lossless beta (tan_d^2 term)",
+      "value": 0.3058813183494595,
+      "rel_diff": 1.8055707791640686e-07
+     }
+    },
+    {
+     "name": "alpha_d_TE10_Np_per_m",
+     "units": "Np/m",
+     "value": 0.18381259603856517,
+     "cross_check": {
+      "method": "perturbation k^2 tan_d/(2 beta)",
+      "value": 0.1838126292272364,
+      "rel_diff": 1.8055711057451518e-07
+     },
+     "band_override": "loss"
+    },
+    {
+     "name": "alpha_c_TE10_Np_per_m",
+     "units": "Np/m",
+     "value": 0.013740993989812244,
+     "cross_check": {
+      "method": "numerical wall-loss integral",
+      "value": 0.013740993989812237,
+      "rel_diff": 5.04977580883291e-16
+     },
+     "band_override": "loss"
+    }
+   ],
+   "band": "straight_exact",
+   "sources": [
+    "Pozar 4th ed. sec. 3.3: gamma for a lossy fill (eq. 3.29 form for alpha_d) and eq. 3.96 for TE10 alpha_c"
+   ]
+  },
+  {
+   "id": "M08-microstrip-boxed",
+   "stage": "modes2d",
+   "kind": "independent-numeric",
+   "title": "Boxed microstrip, Pozar Ex. 3.7 line (W 3.91, h 1.27 mm, eps_r 2.2), box 5W x 8h: quasi-static eps_eff and Z0",
+   "problem": {
+    "cross_section": {
+     "shape": "microstrip",
+     "strip_width_mm": 3.91,
+     "substrate_height_mm": 1.27,
+     "strip_thickness_mm": 0,
+     "box_width_mm": 19.55,
+     "box_height_mm": 10.16,
+     "strip_centered": true
+    },
+    "walls": "PEC on all four box walls",
+    "fill": {
+     "substrate_eps_r": 2.2,
+     "above": 1.0
+    },
+    "frequency_GHz": "quasi-static values: solve at 0.1 GHz or below (dispersion < 1e-4 by Kirschning-Jansen)"
+   },
+   "quantities": [
+    {
+     "name": "eps_eff_static",
+     "units": "1",
+     "value": 1.8579143812452745,
+     "cross_check": {
+      "method": "scikit-fem P2 Lagrange on graded mesh, extrapolated",
+      "value": 1.857910435522997,
+      "rel_diff": 2.1237374108335626e-06
+     }
+    },
+    {
+     "name": "Z0_ohm_static",
+     "units": "ohm",
+     "value": 49.16464620770016,
+     "cross_check": {
+      "method": "scikit-fem P2 Lagrange on graded mesh, extrapolated",
+      "value": 49.16502101813047,
+      "rel_diff": 7.623576273184114e-06
+     }
+    }
+   ],
+   "informative": {
+    "kirschning_jansen_dispersion": [
+     {
+      "name": "eps_eff_at_5GHz",
+      "units": "1",
+      "f_GHz": 5.0,
+      "value": 1.8824826583342995,
+      "cross_check": {
+       "method": "none: Kirschning-Jansen is a fit (quoted 0.6 % to 60 GHz) applied to the boxed static value",
+       "value": 1.8824826583342995,
+       "rel_diff": 0.0
+      },
+      "band_override": "closed_form_fit"
+     },
+     {
+      "name": "eps_eff_at_10GHz",
+      "units": "1",
+      "f_GHz": 10.0,
+      "value": 1.91776940990726,
+      "cross_check": {
+       "method": "none: Kirschning-Jansen is a fit (quoted 0.6 % to 60 GHz) applied to the boxed static value",
+       "value": 1.91776940990726,
+       "rel_diff": 0.0
+      },
+      "band_override": "closed_form_fit"
+     },
+     {
+      "name": "eps_eff_at_20GHz",
+      "units": "1",
+      "f_GHz": 20.0,
+      "value": 1.9889749829205887,
+      "cross_check": {
+       "method": "none: Kirschning-Jansen is a fit (quoted 0.6 % to 60 GHz) applied to the boxed static value",
+       "value": 1.9889749829205887,
+       "rel_diff": 0.0
+      },
+      "band_override": "closed_form_fit"
+     }
+    ],
+    "dispersion_note": "Not graded: the 19.55 x 10.16 mm box is multimode above about 7.7 GHz and Kirschning-Jansen is an open-line fit. Report the quasi-TEM eps_eff at 5/10/20 GHz beside it for information.",
+    "hammerstad_jensen_open": {
+     "eps_eff": 1.8811217432088656,
+     "Z0_ohm": 50.04404755670619,
+     "note": "open line, no box; the box lowers eps_eff and Z0"
+    },
+    "fd_levels_q": [
+     10.57659416224131,
+     10.510168695937326,
+     10.477231462582091,
+     10.460831667328085
+    ],
+    "fd_order_q": 1.0060415740107385,
+    "fd_levels_q_air": [
+     5.687320754240476,
+     5.654325249905785,
+     5.637938710753964,
+     5.629773219951401
+    ],
+    "fd_order_q_air": 1.0048996789663238
+   },
+   "band": "edge_singular_numeric",
+   "sources": [
+    "Two independent 2D Laplace solves made for this suite (validation/fem/derive/laplace_microstrip.py)",
+    "Hammerstad and Jensen, IEEE MTT-S Digest 1980, pp. 407-409 (open-line comparison only)",
+    "Kirschning and Jansen, Electronics Letters 18(6), 1982, pp. 272-273"
+   ]
+  },
+  {
+   "id": "M08b-microstrip-boxed-uncertainty",
+   "stage": "modes2d",
+   "kind": "independent-numeric",
+   "title": "Boxed microstrip, Pozar Ex. 3.7 line (W 3.91, h 1.27 mm, eps_r 2.2), box 5W x 8h: quasi-static eps_eff and Z0, with stated reference uncertainty 1e-4",
+   "problem": {
+    "cross_section": {
+     "shape": "microstrip",
+     "strip_width_mm": 3.91,
+     "substrate_height_mm": 1.27,
+     "strip_thickness_mm": 0,
+     "box_width_mm": 19.55,
+     "box_height_mm": 10.16,
+     "strip_centered": true
+    },
+    "walls": "PEC on all four box walls",
+    "fill": {
+     "substrate_eps_r": 2.2,
+     "above": 1.0
+    },
+    "frequency_GHz": "quasi-static values: solve at 0.1 GHz or below (dispersion < 1e-4 by Kirschning-Jansen)"
+   },
+   "quantities": [
+    {
+     "name": "eps_eff_static",
+     "units": "1",
+     "value": 1.8579143812452745,
+     "cross_check": {
+      "method": "scikit-fem P2 Lagrange on graded mesh, extrapolated",
+      "value": 1.857910435522997,
+      "rel_diff": 2.1237374108335626e-06
+     },
+     "uncertainty_rel": 0.0001
+    },
+    {
+     "name": "Z0_ohm_static",
+     "units": "ohm",
+     "value": 49.16464620770016,
+     "cross_check": {
+      "method": "scikit-fem P2 Lagrange on graded mesh, extrapolated",
+      "value": 49.16502101813047,
+      "rel_diff": 7.623576273184114e-06
+     },
+     "uncertainty_rel": 0.0001
+    }
+   ],
+   "informative": {
+    "kirschning_jansen_dispersion": [
+     {
+      "name": "eps_eff_at_5GHz",
+      "units": "1",
+      "f_GHz": 5.0,
+      "value": 1.8824826583342995,
+      "cross_check": {
+       "method": "none: Kirschning-Jansen is a fit (quoted 0.6 % to 60 GHz) applied to the boxed static value",
+       "value": 1.8824826583342995,
+       "rel_diff": 0.0
+      },
+      "band_override": "closed_form_fit"
+     },
+     {
+      "name": "eps_eff_at_10GHz",
+      "units": "1",
+      "f_GHz": 10.0,
+      "value": 1.91776940990726,
+      "cross_check": {
+       "method": "none: Kirschning-Jansen is a fit (quoted 0.6 % to 60 GHz) applied to the boxed static value",
+       "value": 1.91776940990726,
+       "rel_diff": 0.0
+      },
+      "band_override": "closed_form_fit"
+     },
+     {
+      "name": "eps_eff_at_20GHz",
+      "units": "1",
+      "f_GHz": 20.0,
+      "value": 1.9889749829205887,
+      "cross_check": {
+       "method": "none: Kirschning-Jansen is a fit (quoted 0.6 % to 60 GHz) applied to the boxed static value",
+       "value": 1.9889749829205887,
+       "rel_diff": 0.0
+      },
+      "band_override": "closed_form_fit"
+     }
+    ],
+    "dispersion_note": "Not graded: the 19.55 x 10.16 mm box is multimode above about 7.7 GHz and Kirschning-Jansen is an open-line fit. Report the quasi-TEM eps_eff at 5/10/20 GHz beside it for information.",
+    "hammerstad_jensen_open": {
+     "eps_eff": 1.8811217432088656,
+     "Z0_ohm": 50.04404755670619,
+     "note": "open line, no box; the box lowers eps_eff and Z0"
+    },
+    "fd_levels_q": [
+     10.57659416224131,
+     10.510168695937326,
+     10.477231462582091,
+     10.460831667328085
+    ],
+    "fd_order_q": 1.0060415740107385,
+    "fd_levels_q_air": [
+     5.687320754240476,
+     5.654325249905785,
+     5.637938710753964,
+     5.629773219951401
+    ],
+    "fd_order_q_air": 1.0048996789663238
+   },
+   "band": "edge_singular_numeric",
+   "sources": [
+    "Two independent 2D Laplace solves made for this suite (validation/fem/derive/laplace_microstrip.py)",
+    "Hammerstad and Jensen, IEEE MTT-S Digest 1980, pp. 407-409 (open-line comparison only)",
+    "Kirschning and Jansen, Electronics Letters 18(6), 1982, pp. 272-273"
+   ],
+   "added": {
+    "utc": "2026-11-29T10:30Z",
+    "after_first_results": true,
+    "replaces_grade_of": null,
+    "reason": "M08 stated a dispersion allowance of 1e-4 at its solve frequency but no reference uncertainty; the order row then measured that allowance. Values unchanged."
+   }
+  },
+  {
+   "id": "M09-square-pi",
+   "stage": "modes2d",
+   "kind": "exact",
+   "title": "Square [0, pi]^2 mm (Dauge's 2D warm-up): TE cutoffs kc^2 = m^2 + n^2, and the TE+TM union",
+   "problem": {
+    "cross_section": {
+     "shape": "rectangle",
+     "a_mm": 3.141592653589793,
+     "b_mm": 3.141592653589793
+    },
+    "walls": "PEC",
+    "fill": {
+     "eps_r": 1.0
+    },
+    "solve": "cutoff (beta = 0)"
+   },
+   "quantities": [
+    {
+     "name": "te_kc2_spectrum_per_mm2",
+     "kind": "spectrum",
+     "units": "mm^-2",
+     "values": [
+      {
+       "label": "TE",
+       "value": 1.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 1.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE",
+       "value": 1.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 1.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE",
+       "value": 2.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 2.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE",
+       "value": 4.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 4.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE",
+       "value": 4.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 4.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE",
+       "value": 5.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 5.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE",
+       "value": 5.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 5.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE",
+       "value": 8.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 8.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE",
+       "value": 9.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 9.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE",
+       "value": 9.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 9.0,
+        "rel_diff": 0.0
+       }
+      }
+     ]
+    },
+    {
+     "name": "union_kc2_spectrum_per_mm2",
+     "kind": "spectrum",
+     "units": "mm^-2",
+     "values": [
+      {
+       "label": "TE/TM",
+       "value": 1.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 1.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE/TM",
+       "value": 1.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 1.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE/TM",
+       "value": 2.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 2.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE/TM",
+       "value": 2.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 2.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE/TM",
+       "value": 4.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 4.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE/TM",
+       "value": 4.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 4.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE/TM",
+       "value": 5.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 5.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE/TM",
+       "value": 5.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 5.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE/TM",
+       "value": 5.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 5.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE/TM",
+       "value": 5.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 5.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE/TM",
+       "value": 8.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 8.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE/TM",
+       "value": 8.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 8.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE/TM",
+       "value": 9.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 9.0,
+        "rel_diff": 0.0
+       }
+      },
+      {
+       "label": "TE/TM",
+       "value": 9.0,
+       "cross_check": {
+        "method": "integer m^2 + n^2",
+        "value": 9.0,
+        "rel_diff": 0.0
+       }
+      }
+     ],
+     "note": "Use this list if the solver returns TE and TM cutoffs together."
+    }
+   ],
+   "complete_below": {
+    "kc2_per_mm2": 9.5,
+    "count_te": 10,
+    "count_union": 14
+   },
+   "band": "straight_exact",
+   "spurious_check": true,
+   "sources": [
+    "https://perso.univ-rennes1.fr/monique.dauge/benchmax.html"
+   ]
+  },
+  {
+   "id": "M10-lshape-dauge",
+   "stage": "modes2d",
+   "kind": "published",
+   "title": "Dauge 2DomA L-shape (re-entrant corner, singular field): TE cutoffs (Neumann) and the TE+TM union below 11.39",
+   "problem": {
+    "cross_section": {
+     "shape": "polygon",
+     "vertices_mm": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ],
+      [
+       1,
+       1
+      ],
+      [
+       -1,
+       1
+      ],
+      [
+       -1,
+       -1
+      ],
+      [
+       0,
+       -1
+      ]
+     ]
+    },
+    "walls": "PEC",
+    "fill": {
+     "eps_r": 1.0
+    },
+    "solve": "cutoff (beta = 0)"
+   },
+   "quantities": [
+    {
+     "name": "te_kc2_spectrum_per_mm2",
+     "kind": "spectrum",
+     "units": "mm^-2",
+     "values": [
+      {
+       "label": "TE1",
+       "value": 1.47562182408,
+       "cross_check": {
+        "method": "scikit-fem P2, corner-graded mesh",
+        "value": 1.4756371540774986,
+        "rel_diff": 1.0388838961564096e-05
+       }
+      },
+      {
+       "label": "TE2",
+       "value": 3.53403136678,
+       "cross_check": {
+        "method": "scikit-fem P2, corner-graded mesh",
+        "value": 3.534031444356358,
+        "rel_diff": 2.195123647043972e-08
+       }
+      },
+      {
+       "label": "TE3",
+       "value": 9.86960440109,
+       "cross_check": {
+        "method": "scikit-fem P2, corner-graded mesh",
+        "value": 9.869605460928152,
+        "rel_diff": 1.0738405615547348e-07
+       }
+      },
+      {
+       "label": "TE4",
+       "value": 9.86960440109,
+       "cross_check": {
+        "method": "scikit-fem P2, corner-graded mesh",
+        "value": 9.869605461063722,
+        "rel_diff": 1.0739779224580869e-07
+       }
+      },
+      {
+       "label": "TE5",
+       "value": 11.3894793979,
+       "cross_check": {
+        "method": "scikit-fem P2, corner-graded mesh",
+        "value": 11.389481036443543,
+        "rel_diff": 1.4386465661704793e-07
+       }
+      }
+     ],
+     "note": "Dauge: at least 11 correct digits. Eigenvalue 1 has an r^(-1/3) field singularity, so its convergence rate is h^(4/3), not h^2."
+    },
+    {
+     "name": "tm_kc2_spectrum_per_mm2",
+     "kind": "spectrum",
+     "units": "mm^-2",
+     "values": [
+      {
+       "label": "TM1",
+       "value": 9.63972384472,
+       "cross_check": {
+        "method": "scikit-fem P2, corner-graded mesh",
+        "value": 9.639822555807655,
+        "rel_diff": 1.0240032727503042e-05
+       }
+      },
+      {
+       "label": "TM2",
+       "value": 15.1972519265,
+       "cross_check": {
+        "method": "scikit-fem P2, corner-graded mesh",
+        "value": 15.197257578169403,
+        "rel_diff": 3.7188759060052997e-07
+       }
+      },
+      {
+       "label": "TM3",
+       "value": 19.7392088022,
+       "cross_check": {
+        "method": "scikit-fem P2, corner-graded mesh",
+        "value": 19.73922089885609,
+        "rel_diff": 6.12823756538168e-07
+       }
+      }
+     ]
+    },
+    {
+     "name": "union_kc2_spectrum_per_mm2",
+     "kind": "spectrum",
+     "units": "mm^-2",
+     "values": [
+      {
+       "label": "TE1",
+       "value": 1.47562182408,
+       "cross_check": {
+        "method": "scikit-fem P2, corner-graded mesh",
+        "value": 1.4756371540774986,
+        "rel_diff": 1.0388838961564096e-05
+       }
+      },
+      {
+       "label": "TE2",
+       "value": 3.53403136678,
+       "cross_check": {
+        "method": "scikit-fem P2, corner-graded mesh",
+        "value": 3.534031444356358,
+        "rel_diff": 2.195123647043972e-08
+       }
+      },
+      {
+       "label": "TM1",
+       "value": 9.63972384472,
+       "cross_check": {
+        "method": "scikit-fem P2, corner-graded mesh",
+        "value": 9.639822555807655,
+        "rel_diff": 1.0240032727503042e-05
+       }
+      },
+      {
+       "label": "TE3",
+       "value": 9.86960440109,
+       "cross_check": {
+        "method": "scikit-fem P2, corner-graded mesh",
+        "value": 9.869605460928152,
+        "rel_diff": 1.0738405615547348e-07
+       }
+      },
+      {
+       "label": "TE4",
+       "value": 9.86960440109,
+       "cross_check": {
+        "method": "scikit-fem P2, corner-graded mesh",
+        "value": 9.869605461063722,
+        "rel_diff": 1.0739779224580869e-07
+       }
+      },
+      {
+       "label": "TE5",
+       "value": 11.3894793979,
+       "cross_check": {
+        "method": "scikit-fem P2, corner-graded mesh",
+        "value": 11.389481036443543,
+        "rel_diff": 1.4386465661704793e-07
+       }
+      }
+     ]
+    }
+   ],
+   "complete_below": {
+    "kc2_per_mm2": 12.0,
+    "count_te": 5,
+    "count_union": 6
+   },
+   "convergence_order_expected": {
+    "te_1": [
+     1.1,
+     1.6
+    ],
+    "te_5": [
+     1.1,
+     2.4
+    ],
+    "others": [
+     1.6,
+     2.4
+    ],
+    "note": "Dauge: eigenvectors 1 and 5 carry the unbounded corner singularity (asymptotic rate 4/3); for 5 its coefficient is small, so about 2 is seen on practical meshes."
+   },
+   "band": "singular_published",
+   "spurious_check": true,
+   "sources": [
+    "https://perso.univ-rennes1.fr/monique.dauge/benchmax.html",
+    "https://perso.univ-rennes1.fr/monique.dauge/benchmax/resultsDauge.html",
+    "Fox, Henrici and Moler, SIAM J. Numer. Anal. 4(1), 1967 (L-shape Dirichlet 9.6397238440)"
+   ]
+  },
+  {
+   "id": "M11-ring-sector-dauge",
+   "stage": "modes2d",
+   "kind": "published",
+   "title": "Dauge 2DomC annular sector (radii 2 and 3 mm, 45 degrees): TE cutoffs, curved walls, smooth field",
+   "problem": {
+    "cross_section": {
+     "shape": "annular_sector",
+     "inner_radius_mm": 2.0,
+     "outer_radius_mm": 3.0,
+     "angle_deg": [
+      0,
+      45
+     ]
+    },
+    "walls": "PEC",
+    "fill": {
+     "eps_r": 1.0
+    },
+    "solve": "cutoff (beta = 0), TE family"
+   },
+   "quantities": [
+    {
+     "name": "te_kc2_spectrum_per_mm2",
+     "kind": "spectrum",
+     "units": "mm^-2",
+     "values": [
+      {
+       "label": "TE1",
+       "value": 2.55920253252,
+       "cross_check": {
+        "method": "Bessel cross-product roots (scipy), also mpmath",
+        "value": 2.5592025325157834,
+        "rel_diff": 1.6476331958668034e-12
+       }
+      },
+      {
+       "label": "TE2",
+       "value": 9.86016708642,
+       "cross_check": {
+        "method": "Bessel cross-product roots (scipy), also mpmath",
+        "value": 9.860167086416187,
+        "rel_diff": 3.867924448709372e-13
+       }
+      },
+      {
+       "label": "TE3",
+       "value": 9.99151611335,
+       "cross_check": {
+        "method": "Bessel cross-product roots (scipy), also mpmath",
+        "value": 9.991516113347329,
+        "rel_diff": 2.6739092007151025e-13
+       }
+      },
+      {
+       "label": "TE4",
+       "value": 12.7920163189,
+       "cross_check": {
+        "method": "Bessel cross-product roots (scipy), also mpmath",
+        "value": 12.792016318880936,
+        "rel_diff": 1.4902937211139215e-12
+       }
+      },
+      {
+       "label": "TE5",
+       "value": 21.1832931832,
+       "cross_check": {
+        "method": "Bessel cross-product roots (scipy), also mpmath",
+        "value": 21.183293183242647,
+        "rel_diff": 2.013226868527856e-12
+       }
+      }
+     ],
+     "note": "Dauge: 12 correct digits. TM family not listed; grade TE family only."
+    }
+   ],
+   "complete_below": {
+    "kc2_per_mm2": 21.323377603057565,
+    "count_te": 5,
+    "note": "Halfway to the 6th Neumann eigenvalue 21.4635 (nu = 8, second radial root), computed here; Dauge lists five."
+   },
+   "spurious_check": true,
+   "band": "curved_exact",
+   "sources": [
+    "https://perso.univ-rennes1.fr/monique.dauge/benchmax.html"
+   ]
+  },
+  {
+   "id": "M12-checkerboard-dauge",
+   "stage": "modes2d",
+   "kind": "published",
+   "title": "Dauge 2DomE checkerboard [-1, 1]^2 mm, eps 0.5 in two opposite quadrants, 1 in the others: TE cutoffs (material corner singularity)",
+   "problem": {
+    "cross_section": {
+     "shape": "rectangle",
+     "x_mm": [
+      -1,
+      1
+     ],
+     "y_mm": [
+      -1,
+      1
+     ],
+     "regions": [
+      {
+       "x_mm": [
+        0,
+        1
+       ],
+       "y_mm": [
+        0,
+        1
+       ],
+       "eps_r": 0.5
+      },
+      {
+       "x_mm": [
+        -1,
+        0
+       ],
+       "y_mm": [
+        -1,
+        0
+       ],
+       "eps_r": 0.5
+      }
+     ]
+    },
+    "walls": "PEC",
+    "solve": "cutoff (beta = 0), TE family: curl curl E = lambda eps E with E in-plane"
+   },
+   "quantities": [
+    {
+     "name": "te_lambda_spectrum",
+     "kind": "spectrum",
+     "units": "mm^-2",
+     "values": [
+      {
+       "label": "TE1",
+       "value": 3.317548763415,
+       "cross_check": {
+        "method": "scikit-fem P2 of -div(eps^-1 grad Hz) = lambda Hz, center-graded",
+        "value": 3.317548804896023,
+        "rel_diff": 1.2503515703623569e-08
+       }
+      },
+      {
+       "label": "TE2",
+       "value": 3.36632415726,
+       "cross_check": {
+        "method": "scikit-fem P2 of -div(eps^-1 grad Hz) = lambda Hz, center-graded",
+        "value": 3.366326937402281,
+        "rel_diff": 8.258688561771651e-07
+       }
+      },
+      {
+       "label": "TE3",
+       "value": 6.186389562488,
+       "cross_check": {
+        "method": "scikit-fem P2 of -div(eps^-1 grad Hz) = lambda Hz, center-graded",
+        "value": 6.186389762524595,
+        "rel_diff": 3.233494955003825e-08
+       }
+      },
+      {
+       "label": "TE4",
+       "value": 13.92632333103,
+       "cross_check": {
+        "method": "scikit-fem P2 of -div(eps^-1 grad Hz) = lambda Hz, center-graded",
+        "value": 13.92632585301002,
+        "rel_diff": 1.8109446121765496e-07
+       }
+      },
+      {
+       "label": "TE5",
+       "value": 15.08299096123,
+       "cross_check": {
+        "method": "scikit-fem P2 of -div(eps^-1 grad Hz) = lambda Hz, center-graded",
+        "value": 15.082993237549909,
+        "rel_diff": 1.5091966277157448e-07
+       }
+      },
+      {
+       "label": "TE6",
+       "value": 15.77886590819,
+       "cross_check": {
+        "method": "scikit-fem P2 of -div(eps^-1 grad Hz) = lambda Hz, center-graded",
+        "value": 15.778868770316665,
+        "rel_diff": 1.8138988455201266e-07
+       }
+      },
+      {
+       "label": "TE7",
+       "value": 18.64329693686,
+       "cross_check": {
+        "method": "scikit-fem P2 of -div(eps^-1 grad Hz) = lambda Hz, center-graded",
+        "value": 18.6433044366452,
+        "rel_diff": 4.0227783871093065e-07
+       }
+      },
+      {
+       "label": "TE8",
+       "value": 25.79753111031,
+       "cross_check": {
+        "method": "scikit-fem P2 of -div(eps^-1 grad Hz) = lambda Hz, center-graded",
+        "value": 25.797545664190014,
+        "rel_diff": 5.641578626963214e-07
+       }
+      },
+      {
+       "label": "TE9",
+       "value": 29.85240067684,
+       "cross_check": {
+        "method": "scikit-fem P2 of -div(eps^-1 grad Hz) = lambda Hz, center-graded",
+        "value": 29.852423444496647,
+        "rel_diff": 7.626742282922849e-07
+       }
+      },
+      {
+       "label": "TE10",
+       "value": 30.53785871253,
+       "cross_check": {
+        "method": "scikit-fem P2 of -div(eps^-1 grad Hz) = lambda Hz, center-graded",
+        "value": 30.53789540697939,
+        "rel_diff": 1.2016051857905885e-06
+       }
+      }
+     ],
+     "note": "Dauge: 12 correct digits; minimal singularity exponent 0.7837. eps_r < 1 is unphysical for a real board but a valid numerical test; the spectrum is the same whichever diagonal pair holds 0.5."
+    }
+   ],
+   "complete_below": {
+    "lambda_per_mm2": 31.4,
+    "count_te": 10,
+    "note": "The 11th eigenvalue is about 32.24 (independent P2 check)."
+   },
+   "spurious_check": true,
+   "band": "singular_published",
+   "sources": [
+    "https://perso.univ-rennes1.fr/monique.dauge/benchmax.html"
+   ]
+  }
+ ]
+}

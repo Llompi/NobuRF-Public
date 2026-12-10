@@ -1,0 +1,26 @@
+
+ooc-847k-v2: 384 samples, mean read 200 MB/s, mean GPU 21 %, min free RAM Infinity MB
+     2-91     read    1 MB/s gpu  24 % (3)  until: factor: 1.34 GiB written to disk, 0.82 GiB read back
+    91-110    read  168 MB/s gpu  17 % (1)  until: pass 0: 243730 unknowns, 39730 tets, 109.0 s
+   117-302    read   60 MB/s gpu  20 % (7)  until: factor: 2.62 GiB written to disk, 5.41 GiB read back
+   302-352    read  323 MB/s gpu  18 % (1)  until: pass 1: 407324 unknowns, 65824 tets, delta S 0.0591, 238.4 s
+   367-724    read   43 MB/s gpu  24 % (12)  until: factor: 4.57 GiB written to disk, 12.02 GiB read back
+   724-826    read  404 MB/s gpu  17 % (4)  until: pass 2: 595492 unknowns, 95896 tets, delta S 0.0898, 463.7 s
+   826-843    read    - MB/s gpu   - % (0)  until: pass 3: solving 847432 unknowns, 136090 tets (mesh 5.9 s)
+   843-1559   read   72 MB/s gpu  26 % (25)  until: factor: 7.81 GiB written to disk, 36.41 GiB read back
+  1559-1735   read  349 MB/s gpu  18 % (6)  until: pass 3: 847432 unknowns, 136090 tets, delta S 0.0674, 897.4 s
+  1735-1763   read   34 MB/s gpu  18 % (1)  until: pass 4: 1064450 unknowns would exceed the limit of 900000; stopping re
+  1763-2509   read   72 MB/s gpu  24 % (25)  until: factor: 7.81 GiB written to disk, 36.41 GiB read back
+  2509-2685   read  356 MB/s gpu  19 % (6)  until: sweep: 4.5000 GHz, factorized, 921.2 s
+  2685-3837   read  336 MB/s gpu  17 % (39)  until: sweep: 5.2500 GHz, reused factorization, 1152.1 s
+  3837-4751   read  141 MB/s gpu  21 % (32)  until: factor: 7.81 GiB written to disk, 36.41 GiB read back
+  4751-4989   read  341 MB/s gpu  19 % (8)  until: sweep: 6.7500 GHz, factorized, 1152.3 s
+  4989-6046   read  327 MB/s gpu  18 % (36)  until: sweep: 7.5000 GHz, reused factorization, 1056.7 s
+  6046-7024   read  151 MB/s gpu  22 % (33)  until: factor: 7.81 GiB written to disk, 36.41 GiB read back
+  7024-7198   read  365 MB/s gpu  18 % (6)  until: sweep: 4.8750 GHz, factorized, 1151.9 s
+  7198-8220   read  156 MB/s gpu  22 % (35)  until: factor: 7.81 GiB written to disk, 36.41 GiB read back
+  8220-8395   read  322 MB/s gpu  17 % (6)  until: sweep: 6.1500 GHz, factorized, 1197.5 s
+  8395-9414   read  146 MB/s gpu  21 % (34)  until: factor: 7.81 GiB written to disk, 36.41 GiB read back
+  9414-9594   read  375 MB/s gpu  18 % (6)  until: sweep: 4.8250 GHz, factorized, 1198.8 s
+  9594-10721  read  168 MB/s gpu  21 % (39)  until: factor: 7.81 GiB written to disk, 36.41 GiB read back
+ 10721-11252  read  314 MB/s gpu  17 % (17)  until: error: linear solve residual 2.8e-10 after 9 GMRES steps on the float3

@@ -177,9 +177,11 @@ counts as one net.
 
 ## Solve
 
-Press Solve, or Ctrl+Enter. "GPU, else CPU" uses WebGPU when the browser offers it; "CPU only" uses
-the reference solver, which gives the same answer and takes much longer (about 2 minutes for the
-default example with its far field, against about 4 s for the time loop on a laptop GTX 1660 Ti).
+Press Solve, or Ctrl+Enter. The Solver menu picks the method and the device. "FDTD, GPU else CPU"
+uses WebGPU when the browser offers it; "FDTD, CPU only" uses the reference solver, which gives the
+same answer and takes much longer (about 2 minutes for the default example with its far field,
+against about 4 s for the time loop on a laptop GTX 1660 Ti). The two FEM entries solve with the
+finite element method instead ([Solve with FEM](#solve-with-fem), below).
 
 The solve runs in the background, so you can keep editing. The progress bar follows the field
 energy: the run stops once the energy has fallen by the amount set in Solve settings, or at the step
@@ -202,6 +204,64 @@ board.
 If the GPU resets during a solve, which Windows does when one GPU job runs too long, the solve ends
 with a message saying so. Solve again, or switch to "CPU only". If WebGPU cannot fit a large grid,
 the message says so and suggests "CPU only".
+
+### Solve with FEM
+
+"FEM, GPU else CPU" and "FEM, CPU only" solve the board in the frequency domain with second-order
+tetrahedral edge elements, the same solver as `noburf fem` ([fem-driven.md](fem-driven.md)). FEM
+builds its own mesh, so Mesh check is hidden while a FEM entry is picked:
+
+1. The first mesh is sized from the wavelength at the top of the band.
+2. Each pass solves the mesh at the middle of the band, refines it where the error estimate is
+   largest, and solves again. Once S moves by less than 0.02 between two passes, the band is swept
+   and S is checked again where it changes fastest with frequency. The result says "Settled" only
+   when S held still at every frequency it was checked at.
+3. The band is swept on the final mesh: a rational fit picks the frequencies to solve and
+   interpolates between them.
+
+The progress bar names the pass or sweep frequency it is on. A FEM solve gives the S-parameters,
+Smith chart and impedance tabs, and on a four-port pair the Differential tab, which works from S.
+Their facts list the passes, where S was checked and how far it moved there, and the passivity and
+reciprocity checks. Export Touchstone writes the same file as `noburf fem`: if the mesh did not
+settle, its header says where S was still moving. FEM gives no field maps, far field, near-field
+scans or line fit; solve with FDTD for those. "Solve with cuts" and ranking variables always use
+FDTD, on the device the menu picks.
+
+In a browser tab, a FEM solve stops refining before a pass would exceed 450,000 unknowns. The
+float32 factorization is kept in the browser's file storage (OPFS), with 0.75 GiB of it in memory,
+so it can be larger than memory: on the wide-section line example, 425,284 unknowns needed a
+3,433 MiB factor ([the Dec 5 runs](../bench/fem/workbench-ooc-2026-12-05/README.md)). That needs about 4 GiB of storage for the page. A private window, or a nearly full
+disk, offers less; the factor then stays in memory, a warning says so, and refinement also stops
+before a factorization would exceed 2 GiB. In memory, the 5.8 GHz patch stops after its first mesh:
+that mesh (244k unknowns) has a 1.34 GiB factorization and its second (407k) a 2.62 GiB one. The
+solve shows the last mesh that fit, marked "Still moving" if S had not settled, or "Not checked" if
+only the first mesh fit, since S was then never compared with a finer one. If storage runs out
+during a solve, the solve stops and says to free disk space or use a normal window. GMRES refines each solve on the float32
+factorization, to a relative residual of 1e-10 on the passes and 1e-6 in the final sweep. "GPU else CPU"
+sends the factorization's large dense blocks to WebGPU. That needs a cross-origin isolated page,
+which noburf.com/app/ is, in Chrome or Edge; otherwise the factorization runs on one CPU thread,
+and a warning says so. On a laptop GTX 1660 Ti in Edge, the 5.8 GHz patch example's first mesh
+(243,730 unknowns) took 2 minutes and its 12-frequency sweep 21 more, with the same 2 GiB float32
+budget ([the Dec 3 run](../bench/fem/browser-large/laptop-2026-12-03/README.md)). With "FEM, CPU
+only" on a 4-thread cloud machine (Chromium, no GPU), the wide-section line took 56 minutes for three
+passes (115k, 168k, 425k unknowns) and its sweep, with the factor on disk.
+
+FEM refuses, before meshing:
+
+- de-embedded ports (`ports[].deembed`): solve with FDTD;
+- SMA and coax-probe feeds, solid copper, and components with a width: the FEM mesher takes
+  lumped ports, copper sheets and components of zero width;
+- ports with different reference impedances, when every port is excited: the Touchstone file
+  states one;
+
+and, once the first mesh is built, a board whose first mesh is already over a limit. The
+message gives its size or the memory its factorization needs. A band that starts near DC makes the
+absorbing layers thick, because they are sized from the lowest frequency's wavelength, and the
+message states their thickness.
+
+For larger meshes, `fem-large.html` (noburf.com/app/fem-large.html) runs the same solver with a
+memory budget you set and can keep the factorization on disk; `noburf fem` runs it on every CPU
+thread of a computer.
 
 ## Results
 
@@ -230,7 +290,8 @@ After a solve the result tabs open.
   also shows a step TDR from each port. The TDR comes from S11 and S22, so the steps at either end are
   the port connections. A trace that reaches 19 times the reference impedance stops there, marked
   open. If the field does not look like a single uniform line, the tab says so rather than showing a
-  fit.
+  fit. The tab also opens before any solve, for a line or a pair, to show the 2D FEM cross-section
+  (below).
 - Differential: for four or more ports that form pairs of lines. It shows the differential
   insertion loss Sdd21, return loss Sdd11 and mode conversion Scd21, the differential TDR from each
   end, the line's differential and common-mode impedance, the delay and the intra-pair skew. If the
@@ -239,6 +300,30 @@ After a solve the result tabs open.
   flips polarity at every end, and the reference fields set the differential and common-mode
   reference impedances (empty means twice and half the ports' own). The pairing is post-processing,
   so changing it does not make the results stale. See [differential-pairs.md](differential-pairs.md).
+
+### 2D FEM cross-section
+
+The Line tab gives a line's Z0, εeff and loss from a 2D finite-element mode solve of the
+board cut across the line halfway between its ports (for a pair, halfway between the two ends'
+pairs), the same solver as `noburf modes` ([fem.md](fem.md)). It needs no FDTD solve and no WebGPU:
+it starts when you open the tab, runs in a background worker for a few minutes (most of it the
+finer check mesh), and stops and starts again when you edit the project. Once there is a 3D solve,
+the table puts the FDTD line fit beside it, row by row, with the difference in percent.
+
+- For a line: εeff, Z0 (Z_VI, the voltage under the strip over its current, as the FDTD line fit reads it) and the dielectric loss in dB/mm at the
+  frequencies listed under "Report Z at" (the FDTD fit's frequencies), else the band's ends and
+  middle. For a pair: Zdiff = 2 Z_odd, Zcomm = Z_even / 2, and εeff and the loss of the odd and even
+  modes.
+- The conductor loss shows only where it is finite. Copper drawn as a zero-thickness sheet, as the
+  FDTD solve draws it, has a singular edge current, so its loss grows without limit as the mesh
+  refines; the tab says so instead.
+- The mesh error bar is twice what halving every cell moves εeff and Z0 (or Zdiff and Zcomm),
+  checked at the highest frequency. It covers the mesh only, not the material models: each layer
+  keeps its plain εr and tan δ at every frequency, which the notes under the table name.
+- If the band starts below the lowest frequency the 2D mesh can solve, the cross-section starts
+  there and says so.
+- The picture is |E| of the mode over the section (the odd, differential mode for a pair), with
+  the copper in white and the dielectric edges dashed.
 
 Each tab also lists the solver, the mesh, how many steps ran and how far the energy fell. With a
 mesh check, the S-parameters tab lists its results above those.

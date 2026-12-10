@@ -5,7 +5,7 @@ at card size (the plot, not the numbers beside it), then the cut is trimmed to 1
 The openEMS comparison has no screenshot, so its thumbnail comes from the landing page's Figure 2,
 captured as a PNG (the `#accuracy figure .plate` element at 1440 px wide, DPR 2, light theme).
 
-    python3 scripts/guides/thumbs.py --figure-2 <figure-2.png>     # all six
+    python3 scripts/guides/thumbs.py --figure-2 <figure-2.png>     # all seven
     python3 scripts/guides/thumbs.py pcb-emissions                 # just one
 """
 import argparse
@@ -26,6 +26,7 @@ THUMB_SOURCES = {
     "crop-pcb-section": ("assets/guides/folio-result-current.webp", (0.0, 0.0, 1.0, 1.0, False)),
     "trace-section": ("assets/guides/trace-result.webp", (0.0, 0.0, 1.0, 1.0, False)),
     "pcb-emissions": ("assets/guides/emis-result.webp", (0.0, 0.0, 0.6, 1.0, True)),
+    "solve-with-fem": ("assets/guides/fem-line-mesh.webp", (0.04, 0.0, 0.96, 1.0, False)),
     "noburf-vs-openems": (None, (0.01, 0.01, 0.37, 0.99, True)),
 }
 

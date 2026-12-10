@@ -4,7 +4,7 @@ import { buildCpml, DEFAULT_CPML_GRADING, type PmlFaces } from './cpml';
 import { EnergyStop } from './energy_stop';
 import { sourceEndStep, sourceParams } from './source';
 import { CpuFdtd, type StepRecorder } from './fdtd_cpu';
-import { cellWidth, dualWidth, smallestCell, type MeshLines, type Refinement } from './mesh';
+import { cellWidth, dualWidth, smallestCell, type MeshLines, type Refinement } from '../shared/mesh_lines';
 import {
   bandFrequencyHz, bandPoints, divide, lumpedPortWaves, multiply, renormaliseScattering, s11FromZ, scatteringFromWaves, tukeyTaper,
   type Complex, type ScatteringResult,

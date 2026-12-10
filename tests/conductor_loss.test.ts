@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_EXCITATION, DEFAULT_GRID, timestepSec } from '../src/engine/config';
 import { buildCpml, uniformFaces } from '../src/engine/cpml';
 import { applyFaceLoss, CpuFdtd, pecBoxModel } from '../src/engine/fdtd_cpu';
-import { cellWidth, dualWidth } from '../src/engine/mesh';
+import { cellWidth, dualWidth } from '../src/shared/mesh_lines';
 import { faceLossRate, idx3, sheetFaceLoss, surfaceResistanceOhm } from '../src/engine/voxelize';
 import { rasterise } from '../src/project/rasterise';
 import { parseProject } from '../src/project/schema';

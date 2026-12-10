@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_EXCITATION, timestepSec } from '../src/engine/config';
 import { addCoaxFeed } from '../src/engine/coax_feed';
-import {
-  anchoredResponse, constantResponse, DispersionBuilder, djordjevicSarkarExact, djordjevicSarkarResponse, mediumRecord, poleUpdate,
-  relativeValue, type Complex, type DjordjevicSarkar, type MediumResponse,
-} from '../src/engine/dispersion';
+import { anchoredResponse, DispersionBuilder, djordjevicSarkarExact, djordjevicSarkarResponse, mediumRecord, poleUpdate, type DjordjevicSarkar } from '../src/engine/dispersion';
+import { constantResponse, relativeValue, type Complex, type MediumResponse } from '../src/shared/medium_response';
 import { CpuFdtd, pecBoxModel } from '../src/engine/fdtd_cpu';
 import { rasterise } from '../src/project/rasterise';
 import { parseProject, ProjectError } from '../src/project/schema';
