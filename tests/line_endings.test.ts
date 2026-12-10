@@ -36,6 +36,13 @@ describe('line endings', () => {
     expect(converted.map((f) => `${f.path} (${f.index})`)).toEqual([]);
   });
 
+  it('no attribute checks a text file out with CRLF', () => {
+    // A later `*.json eol=crlf` would pass the tests above (they read the committed bytes) and still
+    // write CRLF on checkout, on every OS.
+    const crlf = eolInfo().filter((f) => /\beol=crlf\b/.test(f.attr) && !f.attr.includes('-text'));
+    expect(crlf.map((f) => `${f.path} (${f.attr})`)).toEqual([]);
+  });
+
   it('files pinned by hash keep their bytes on checkout', () => {
     const pinned = ['validation/fem/MANIFEST.json', 'validation/openems/refset/rules.py'];
     const byPath = new Map(eolInfo().map((f) => [f.path, f]));
