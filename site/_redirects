@@ -18,3 +18,7 @@
 /examples https://github.com/Llompi/NobuRF-Public/tree/main/examples 302
 /examples/ https://github.com/Llompi/NobuRF-Public/tree/main/examples 302
 /examples/* https://raw.githubusercontent.com/Llompi/NobuRF-Public/main/examples/:splat 302
+
+# NobuRF Live, the OpenUI bench, is built next to the workbench under /app/; the short link points there.
+/live /app/live.html 302
+/live/ /app/live.html 302
