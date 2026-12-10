@@ -86,7 +86,7 @@ describe('site layout', () => {
   it.each(pages.filter((p) => p !== '404.html'))('%s uses the shared stylesheets and no other', (page) => {
     const stylesheets = [...html(page).matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map((m) => m[1].replace(/^(\.\.\/)+/, ''));
     expect(stylesheets).toContain('assets/site.css');
-    for (const sheet of stylesheets) expect(['assets/site.css', 'assets/fonts.css'].includes(sheet) || sheet.startsWith('https://fonts.googleapis.com/'), sheet).toBe(true);
+    for (const sheet of stylesheets) expect(['assets/site.css', 'assets/fonts.css'].includes(sheet), sheet).toBe(true);
   });
 
   // site.css draws a screenshot larger on a wide screen, which only stays sharp from a file with twice the pixels.

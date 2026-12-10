@@ -1,2 +1,13 @@
+# Text files are stored with LF and checked out with LF on every OS. A Windows clone with the default
+# core.autocrlf=true would otherwise write CRLF, and files checked by SHA-256 (validation/fem/MANIFEST.json,
+# validation/openems/refset/pinned_rules.py, the hashed site assets) would stop matching. tests/line_endings.test.ts.
+* text=auto eol=lf
+
+# Recorded with CRLF and kept byte for byte as recorded: raw laptop logs and openEMS result files.
+bench/fem/browser-large/laptop-2026-12-03/** -text
+docs/validation/data/openems_coaxfeed_*_thirds.* -text
+validation/openems/coax_thirds/compare.json -text
+validation/openems/helix/results/** -text
+
 # rules.py is pinned by sha256 (validation/openems/refset/pinned_rules.py); keep its bytes as committed.
 validation/openems/refset/rules.py -text
