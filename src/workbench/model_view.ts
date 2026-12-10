@@ -78,7 +78,7 @@ function laminateColour(epsR: number): number {
 
 export class ModelView {
   /** Null where the browser gives no WebGL context (WebGL turned off, or a cloud browser without a GPU): the rest of the app still runs. */
-  private readonly renderer: THREE.WebGLRenderer | null;
+  private renderer: THREE.WebGLRenderer | null;
   /** The renderer's canvas, or a blank one in its place without WebGL, so input and capture keep a target. */
   private readonly surface: HTMLCanvasElement;
   private readonly scene = new THREE.Scene();
@@ -139,12 +139,7 @@ export class ModelView {
     this.surface = this.renderer?.domElement ?? document.createElement('canvas');
     host.appendChild(this.surface);
     this.scene.environmentIntensity = 0.3;
-    if (!this.renderer) {
-      const note = document.createElement('p');
-      note.className = 'model-unavailable';
-      note.textContent = 'The 3D view needs WebGL, which this browser has turned off or does not support. You can still edit the project in the inspector, solve it, and read the results in the other tabs. Drawing on the board and the field views need the 3D view.';
-      host.appendChild(note);
-    }
+    if (!this.renderer) this.showUnavailable();
 
     this.camera.up.set(0, 0, 1);
     this.controls = new OrbitControls(this.camera, this.surface);
@@ -166,10 +161,8 @@ export class ModelView {
     this.scene.add(this.mat, this.board, this.overlay);
 
     // Without WebGL there is nothing on screen to click: a click must not pick what the user cannot see.
-    if (this.renderer) {
-      this.surface.addEventListener('pointerdown', (e) => (this.pointerDown = [e.clientX, e.clientY]));
-      this.surface.addEventListener('pointerup', (e) => this.onPointerUp(e));
-    }
+    this.surface.addEventListener('pointerdown', (e) => (this.pointerDown = [e.clientX, e.clientY]));
+    this.surface.addEventListener('pointerup', (e) => this.renderer && this.onPointerUp(e));
 
     this.draw = new DrawTool({
       element: host, camera: this.camera, overlay: this.overlay,
@@ -201,16 +194,23 @@ export class ModelView {
    * Baking the room light and compiling the first shaders held the main thread for over a second
    * on a slow GPU, before the page had painted. They now wait for the first paint and the first
    * project, and `compileAsync` compiles in parallel where the browser can (KHR_parallel_shader_compile).
-   * Whatever happens, the view starts drawing: a failure here only costs the speed-up.
+   * Baking the room light is the first GPU work, so a GL that cannot compile its shaders fails there:
+   * the view then turns off as it does without WebGL. A failed or slow compile only costs the speed-up.
    */
   private async warmUp(): Promise<void> {
     if (!this.renderer) return;
     const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
     try {
       await new Promise((painted) => requestAnimationFrame(() => setTimeout(painted, 0)));
-      const pmrem = new THREE.PMREMGenerator(this.renderer);
-      this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-      pmrem.dispose();
+      try {
+        const pmrem = new THREE.PMREMGenerator(this.renderer);
+        this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        pmrem.dispose();
+      } catch (error) {
+        console.warn('The 3D view is off: WebGL 2 is present but failed to start.', error);
+        this.turnOff();
+        return;
+      }
       await Promise.race([this.firstProjectShown, wait(5000)]);
       // three polls for the compile forever if the context is lost meanwhile, so the wait is capped.
       await Promise.race([this.renderer.compileAsync(this.scene, this.camera), wait(3000)]);
@@ -220,6 +220,21 @@ export class ModelView {
       this.warm = true;
       this.dirty = true;
     }
+  }
+
+  /** A GL that started but cannot draw: drop it, so drawing, picking and orbit stop as they do without WebGL. */
+  private turnOff(): void {
+    this.renderer?.dispose();
+    this.renderer = null;
+    this.controls.enabled = false;
+    this.showUnavailable();
+  }
+
+  private showUnavailable(): void {
+    const note = document.createElement('p');
+    note.className = 'model-unavailable';
+    note.textContent = 'The 3D view needs WebGL, which this browser has turned off or does not support. You can still edit the project in the inspector, solve it, and read the results in the other tabs. Drawing on the board and the field views need the 3D view.';
+    this.host.appendChild(note);
   }
 
   private lights: { key: THREE.DirectionalLight; rim: THREE.DirectionalLight };
@@ -949,7 +964,8 @@ function createRenderer(): THREE.WebGLRenderer | null {
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.setClearColor(0x000000, 0);
     return renderer;
-  } catch {
+  } catch (error) {
+    console.warn('The 3D view is off: WebGL 2 is present but failed to start.', error);
     return null;
   }
 }
