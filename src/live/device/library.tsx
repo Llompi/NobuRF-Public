@@ -11,7 +11,7 @@ import { z } from 'zod/v4';
 import { pinToPart } from './scene3d';
 import { SHEET_ID, showCard, usePhone } from './phone';
 import { deviceStore, useDevice, type Lens } from './state';
-import { cardTitleNow, fixedTitle, moveIsMade, MOVE_LABEL, type MoveKind } from './moves';
+import { cardTitleNow, fixedTitle, nextPressPhase, type PressPhase, moveIsMade, MOVE_LABEL, type MoveKind } from './moves';
 import { runCheck } from '../check';
 import { PartInfo } from './part_info';
 import { useRailPanel } from './drag_panel';
@@ -141,13 +141,15 @@ const Callout = defineComponent({
     const away = useContext(AwayContext);
     // A fix this card offered, made after it came up, retitles it with what the fix did (as Bench does).
     const [since, setSince] = useState(() => deviceStore.get().log[0]?.id ?? 0);
-    // Pressed when the card came up: once the thumb lets go, a strain card's words about the bend no longer hold.
-    const [pressedAtStart, setPressedAtStart] = useState(() => !!deviceStore.get().device.press);
-    useEffect(() => { setSince(deviceStore.get().log[0]?.id ?? 0); setPressedAtStart(!!deviceStore.get().device.press); }, [target, props.text]);
+    // The press this card has seen: once that thumb lets go (or presses again), a strain card's words about the bend no
+    // longer hold. A typed bend ask adds its press just after the card mounts, so the card watches rather than reads once.
+    const pressedNow = useDevice((s) => !!s.device.press);
+    const [press, setPress] = useState<PressPhase>(() => (deviceStore.get().device.press ? 'pressed' : 'none'));
+    useEffect(() => { setSince(deviceStore.get().log[0]?.id ?? 0); setPress(deviceStore.get().device.press ? 'pressed' : 'none'); }, [target, props.text]);
+    useEffect(() => { setPress((p) => nextPressPhase(p, pressedNow)); }, [pressedNow]);
     const newest = useDevice((s) => s.log[0]);
     const ghzNow = useDevice((s) => s.antennaGHz);
-    const pressedNow = useDevice((s) => !!s.device.press);
-    const done = cardTitleNow({ text: props.text, fixes: props.fixes ?? [], newest: newest && newest.id > since ? newest : null, pressGone: pressedAtStart && !pressedNow && reading?.unit === 'µε', inBandNow: inBand(ghzNow) });
+    const done = cardTitleNow({ text: props.text, fixes: props.fixes ?? [], newest: newest && newest.id > since ? newest : null, press: reading?.unit === 'µε' ? press : 'none', inBandNow: inBand(ghzNow) });
     const fixesKey = (props.fixes ?? []).join(',');
     useEffect(() => (gone || away ? undefined : claimFixes(target, (props.fixes ?? []).slice(0, 2))), [target, fixesKey, gone, away]); // eslint-disable-line react-hooks/exhaustive-deps
     useSyncExternalStore(onFixOwners, fixOwnersVersion);
@@ -363,7 +365,7 @@ export const BENCH_PROMPT_OPTIONS = {
   preamble: [
     'You are NobuRF Live. On screen is a small wireless sensor in a case, in 3D: a 90 x 56 mm FR-4 board with a 2.4 GHz patch antenna at the left end, a radio chip (mcu, 0.6 W), a regulator (reg, 0.9 W), a coin cell (bat) and a USB connector (usb), a vent in each end wall, four corner screws.',
     'Live coarse solvers run on it as the person edits: heat spreading in the board, airflow through the case, board bending under a press, and the antenna estimate. Answer each ask with a screen, not prose: pick the lens that shows it, pin callouts on what matters, offer design moves.',
-    'Physics to steer by: the regulator runs hottest; a fan or wider vents cool it; four copper layers spread heat. A thumb pressing the middle of the board bends it most (the case is open, no lid); a screw near the press or a thicker board stiffens it, but the antenna sits on the same board, so a thicker board pulls the antenna down out of the 2.4 GHz band and it then needs retuning. A press alone leaves the antenna estimate where it was: never say bending pulls the antenna off band. The strain on a trace is not the peak strain of the board: call a trace the most strained trace, never the highest strain.',
+    'Physics to steer by: the regulator runs hottest; a fan or wider vents cool it; four copper layers spread heat. A thumb pressing the middle of the board bends it most (the case is open, no lid); a screw near the press or a thicker board stiffens it, but the antenna sits on the same board, so a thicker board pulls the antenna down out of the 2.4 GHz band and it then needs retuning. A press alone leaves the antenna estimate where it was: never say bending pulls the antenna off band. The strain on a trace is not the peak strain of the board: never call the strain on a trace the highest strain.',
     'The person may load their own KiCad board or 3D solids; the device description that comes with each ask is the truth, so use its part ids. Write in US English, sentence case, no dashes as punctuation. Keep words few: the screen should show, not tell.',
   ].join(' '),
   examples: [

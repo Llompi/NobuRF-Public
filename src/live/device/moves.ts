@@ -154,9 +154,17 @@ export function fixedTitle(kind: MoveKind, inBandNow: boolean): string | null {
  * device changes, those words may no longer hold, so the card says what changed and lets its live number speak:
  * its own fix retitles it with what the fix did, a thumb letting go says so, and any other later change names itself.
  */
-export function cardTitleNow(o: { text: string; fixes: readonly string[]; newest: { label: string; move: { kind: string } } | null; pressGone: boolean; inBandNow: boolean }): string {
+/** What a card has seen of the press: none, the press it came up with (or that came just after), that press let go, a new one. */
+export type PressPhase = 'none' | 'pressed' | 'released' | 'again';
+export function nextPressPhase(p: PressPhase, pressedNow: boolean): PressPhase {
+  if (pressedNow) return p === 'none' ? 'pressed' : p === 'released' ? 'again' : p;
+  return p === 'pressed' || p === 'again' ? 'released' : p;
+}
+
+export function cardTitleNow(o: { text: string; fixes: readonly string[]; newest: { label: string; move: { kind: string } } | null; press: PressPhase; inBandNow: boolean }): string {
   if (o.newest && o.fixes.includes(o.newest.move.kind)) return fixedTitle(o.newest.move.kind as MoveKind, o.inBandNow) ?? o.newest.label;
-  if (o.pressGone) return 'Thumb off, the board is flat';
+  if (o.press === 'released') return 'Thumb off, the board is flat';
+  if (o.press === 'again') return 'Pressed again';
   // Move labels are offers ("Use a 2.4 mm board"); a card says they were made. Swaps and moves already read as done.
   if (o.newest) return /^\S+ed\b/.test(o.newest.label) ? o.newest.label : `Applied: ${o.newest.label}`;
   return o.text;

@@ -200,13 +200,23 @@ describe('a screen tells the truth after its own fix and after a let-go', () => 
     expect(fixedTitle('retune_antenna', false)).toBe('Antenna retuned');
     expect(fixedTitle('move_part', true)).toBeNull();
   });
+  it('a card follows the press it saw: one added just after it mounts counts, a new one after release is not the old one', async () => {
+    const { nextPressPhase } = await import('../src/live/device/moves');
+    let p = nextPressPhase('none', true);
+    expect(p).toBe('pressed');
+    p = nextPressPhase(p, false);
+    expect(p).toBe('released');
+    expect(nextPressPhase(p, true)).toBe('again');
+    expect(nextPressPhase('none', false)).toBe('none');
+  });
   it('a card stops repeating words its numbers no longer back: later changes and a released press name themselves', async () => {
     const { cardTitleNow } = await import('../src/live/device/moves');
-    const base = { text: 'Lower strain, still bending', fixes: ['add_screw'], newest: null, pressGone: false, inBandNow: true };
+    const base = { text: 'Lower strain, still bending', fixes: ['add_screw'], newest: null, press: 'pressed' as const, inBandNow: true };
     expect(cardTitleNow(base)).toBe('Lower strain, still bending');
     expect(cardTitleNow({ ...base, newest: { label: 'Use a 2.4 mm board', move: { kind: 'thicker_board' } } })).toBe('Applied: Use a 2.4 mm board');
     expect(cardTitleNow({ ...base, newest: { label: 'Add a screw by the press', move: { kind: 'add_screw' } } })).toBe('A screw holds the board');
-    expect(cardTitleNow({ ...base, pressGone: true })).toBe('Thumb off, the board is flat');
+    expect(cardTitleNow({ ...base, press: 'released' })).toBe('Thumb off, the board is flat');
+    expect(cardTitleNow({ ...base, press: 'again' })).toBe('Pressed again');
     expect(cardTitleNow({ ...base, text: 'Warmest spot on the board', fixes: ['fan'], newest: { label: 'Swapped in TLV62569 buck', move: { kind: 'swap' } } })).toBe('Swapped in TLV62569 buck');
   });
 });
