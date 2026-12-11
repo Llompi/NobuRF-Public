@@ -720,6 +720,3 @@ body.theme-pop.bench-page {
   .device-tag-text small { display: none; }
 }
 
-/* A screen made in another single view: its cards step back until that view comes back (Bench .bench-away). */
-.bench .callout { transition: opacity 0.25s ease; }
-.bench-away .callout { opacity: 0 !important; pointer-events: none; }

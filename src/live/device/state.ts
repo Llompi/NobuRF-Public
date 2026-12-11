@@ -34,10 +34,6 @@ export interface LogEntry { id: number; label: string; move: Move; before: Devic
 const sim = new DeviceSim(demoDevice());
 let state: DeviceState = { device: sim.device, lens: 'device', selected: null, readings: null, frame: 0, antennaGHz: antennaGHz(sim.device), log: [], allShows: { heat: true, radio: true, air: true, flex: true } };
 let nextId = 1;
-/** The demo press the Flex lens added (JSON), while it is still the press on the board: lifted when the lens leaves Flex. */
-let autoPress: string | null = null;
-/** A press the person made or changed, or took away, is theirs: it is no longer the automatic one. */
-const syncAuto = (press: Device['press']) => { if (autoPress !== null && JSON.stringify(press) !== autoPress) autoPress = null; };
 /** Whether the screen on its way answers a gesture; the lenses that look for one thing keep themselves then. */
 let answeringGesture = false;
 const FOCUS_LENSES: readonly string[] = ['radio', 'heat', 'air', 'flex'];
@@ -52,7 +48,6 @@ export const deviceStore = {
   get: () => state,
   subscribe(l: () => void) { listeners.add(l); return () => listeners.delete(l); },
   setDevice(next: Device) {
-    syncAuto(next.press);
     sim.set(next);
     const ghz = next.antenna === state.device.antenna ? state.antennaGHz : antennaGHz(next);
     state = { ...state, device: next, antennaGHz: ghz };
@@ -74,7 +69,6 @@ export const deviceStore = {
   /** A new board or a new part from a file: the device changes and the move list starts from here. */
   load(next: Device, label: string) {
     // A new board starts afresh (the screen and the talk restart too), so there is nothing to take back past it.
-    autoPress = null;
     if (next.board.lengthMm !== state.device.board.lengthMm || next.board.widthMm !== state.device.board.widthMm || next.art !== state.device.art) undoStack.length = 0;
     else remember();
     sim.set(next);
@@ -90,7 +84,6 @@ export const deviceStore = {
     // A checkpoint whose change never happened (a tap with no drag) is skipped.
     while (prev && JSON.stringify(prev.device) === now) prev = undoStack.pop();
     if (!prev) return false;
-    syncAuto(prev.device.press);
     sim.set(prev.device);
     state = { ...state, device: prev.device, antennaGHz: antennaGHz(prev.device), log: prev.log };
     emit();
@@ -98,7 +91,6 @@ export const deviceStore = {
   },
   reset() {
     undoStack.length = 0;
-    autoPress = null;
     sim.set(demoDevice());
     state = { ...state, device: sim.device, antennaGHz: antennaGHz(sim.device), log: [], selected: null, lens: 'device' };
     emit();
@@ -110,22 +102,9 @@ export const deviceStore = {
   },
   setLens(lens: Lens) {
     if (lens === state.lens) return;
-    const leaving = state.lens === 'flex';
+    // No view adds a load of its own: Flex stays flat until a thumb presses (its hint says to hold), so every bend
+    // on screen is one the person made.
     state = { ...state, lens };
-    // The Flex lens needs a load to show anything: a thumb pressing the middle of the case.
-    if (lens === 'flex' && !state.device.press) {
-      const b = state.device.board;
-      const press = { xMm: b.lengthMm * 0.55, yMm: b.widthMm * 0.5, newtons: 20 };
-      deviceStore.update((d) => ({ ...d, press }));
-      autoPress = JSON.stringify(press); // after the update, which treats any press change as the person's
-      return;
-    }
-    // That demo press is lifted on the way out, unless the person has pressed since.
-    if (leaving && autoPress !== null && JSON.stringify(state.device.press) === autoPress) {
-      autoPress = null;
-      deviceStore.update((d) => ({ ...d, press: null }));
-      return;
-    }
     emit();
   },
   /**
@@ -135,6 +114,12 @@ export const deviceStore = {
    */
   screenLens(lens: Lens) {
     if (answeringGesture && FOCUS_LENSES.includes(state.lens)) return;
+    // A screen about bending that was asked for in words needs a load to show: a thumb on the middle of the board.
+    // (The Flex view itself adds none; a hold is how a person presses.)
+    if (lens === 'flex' && !state.device.press) {
+      const b = state.device.board;
+      deviceStore.update((d) => ({ ...d, press: { xMm: b.lengthMm * 0.55, yMm: b.widthMm * 0.5, newtons: 20 } }));
+    }
     deviceStore.setLens(lens);
   },
   /** The bench says whether the screen on its way answers a hand gesture (true) or a typed ask (false). */

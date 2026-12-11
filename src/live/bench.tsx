@@ -9,14 +9,14 @@ import { Renderer } from '@openuidev/react-lang';
 import { DeviceScene, enableTilt, tiltNeedsTap } from './device/scene3d';
 import { benchLibrary, BENCH_PROMPT_OPTIONS, LENS_TITLE } from './device/library';
 import { composeBenchOffline } from './device/offline';
-import { deviceStore, strainOn, useDevice, type Lens } from './device/state';
+import { deviceStore, useDevice, type Lens } from './device/state';
 import { askModel, byoKey, type Turn } from './model_client';
 import { KeyPanel } from './keys';
 import { importKicad } from './device/kicad';
 import { importMesh, MESH_EXTENSIONS } from './device/meshes';
 import { isPhone, SHEET_ID, usePhone } from './device/phone';
 import { gestureAsk, gestures } from './device/gestures';
-import { traceLengthMm } from './device/traces';
+import { traceLengthMm, traceStrain } from './device/traces';
 import { hovered } from './device/suggest';
 import { replay } from './replay';
 import { benchPort } from './agent/port';
@@ -87,8 +87,10 @@ if (import.meta.env.DEV) Object.assign(window, { deviceStore, __replay: replay }
 
 function deviceContext(): string {
   const { device: d, readings: r, antennaGHz, log } = deviceStore.get();
+  // Strain on every trace read once off the bend field now (not last frame's readings), only under a press.
+  const strain = d.press ? (() => { const b = deviceStore.sim.fields().board; return traceStrain(d, b.strainMicro, b.nx, b.ny, b.dMm); })() : null;
   const parts = d.parts.map((p) => `${p.id} at (${p.xMm.toFixed(0)}, ${p.yMm.toFixed(0)}) mm${r ? ` ${r.partTempC[p.id].toFixed(1)} °C` : ''}`).join('; ');
-  return `(Device now: board ${d.board.thicknessMm} mm, ${d.board.copperLayers} copper layers; ${parts}; air in ${d.inletMps} m/s; ${d.hasAntenna === false ? 'no antenna on this board' : `antenna best match ${antennaGHz.toFixed(3)} GHz`}; ${d.press ? `press ${d.press.newtons} N at (${d.press.xMm.toFixed(0)}, ${d.press.yMm.toFixed(0)})` : 'no press'}; traces: ${d.traces?.length ? d.traces.map((t) => `${t.id} (${t.label}, ${t.wMm} mm wide, ${traceLengthMm(d, t).toFixed(0)} mm long${d.press ? `, ${Math.round(strainOn(d, t.id))} µε peak strain` : ''})`).join('; ') : 'none named'}; moves so far: ${log.map((e) => e.label).join(', ') || 'none'})${isPhone() ? '\n(Screen: a phone in portrait. Pin one or two callouts at most, keep each text to six words, and give at most three NextSteps.)' : ''}`;
+  return `(Device now: board ${d.board.thicknessMm} mm, ${d.board.copperLayers} copper layers; ${parts}; air in ${d.inletMps} m/s; ${d.hasAntenna === false ? 'no antenna on this board' : `antenna best match ${antennaGHz.toFixed(3)} GHz`}; ${d.press ? `press ${d.press.newtons} N at (${d.press.xMm.toFixed(0)}, ${d.press.yMm.toFixed(0)})` : 'no press'}; traces: ${d.traces?.length ? d.traces.map((t) => `${t.id} (${t.label}, ${t.wMm} mm wide, ${traceLengthMm(d, t).toFixed(0)} mm long${strain ? `, ${Math.round(strain[t.id] ?? 0)} µε peak strain` : ''})`).join('; ') : 'none named'}; moves so far: ${log.map((e) => e.label).join(', ') || 'none'})${isPhone() ? '\n(Screen: a phone in portrait. Pin one or two callouts at most, keep each text to six words, and give at most three NextSteps.)' : ''}`;
 }
 
 /** The device's parts, hottest first, for the keyword screens. */
@@ -171,6 +173,11 @@ export function BenchApp() {
     for (const t of Object.keys(THEMES)) document.body.classList.toggle(`theme-${t}`, t === theme);
   }, [theme]);
   const busy = useRef(false);
+  // A new view starts without the last chapter's "Picked the regulator": a switch made while nothing is being
+  // answered clears the gesture line (an answer that changes the view keeps its own).
+  const lastLens = useRef(lens);
+  const showing = useRef(false);
+  useEffect(() => { if (lens !== lastLens.current && !busy.current && !showing.current) setCaption(null); lastLens.current = lens; }, [lens]);
   const picker = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [toast, setToast] = useState<{ title: string; notes: string[]; bad?: boolean } | null>(null);
@@ -276,7 +283,7 @@ export function BenchApp() {
   // A driver that is not a hand (your own AI, through src/live/agent): asks like a gesture, or shows a screen it composed.
   useEffect(() => benchPort.register({
     ask: async (text, c) => { setCaption(c ?? text); while (busy.current) await new Promise((r) => setTimeout(r, 100)); await submit(text); },
-    show: (program, c) => { deviceStore.answering(false); setCaption(c ?? null); setError(null); setOffline(false); setResponse(program); setTurns([...turnsRef.current, { role: 'user' as const, content: `(Your AI composed this screen.)\n\n${deviceContext()}` }, { role: 'assistant' as const, content: program }].slice(-8)); },
+    show: (program, c) => { showing.current = true; setTimeout(() => { showing.current = false; }, 1000); deviceStore.answering(false); setCaption(c ?? null); setError(null); setOffline(false); setResponse(program); setTurns([...turnsRef.current, { role: 'user' as const, content: `(Your AI composed this screen.)\n\n${deviceContext()}` }, { role: 'assistant' as const, content: program }].slice(-8)); },
     clear: () => { setResponse(null); setTurns([]); setCaption(null); pending.current = null; },
     screen: () => response,
     busy: () => busy.current,

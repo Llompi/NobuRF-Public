@@ -4,7 +4,7 @@
  * design moves on them; the app owns every number and every move, so the
  * screen is the answer and nothing on it is the model's arithmetic.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { createLibrary, defineComponent } from '@openuidev/react-lang';
 import { z } from 'zod/v4';
@@ -110,6 +110,9 @@ function claimFixes(target: string, fixes: readonly string[]): () => void {
   return () => { for (const m of mine) if (fixOwners.get(m) === target) fixOwners.delete(m); bumpFixes(); };
 }
 
+/** Whether the screen these cards belong to was made in another view than the one on now (see Bench). */
+const AwayContext = createContext(false);
+
 const Callout = defineComponent({
   name: 'Callout',
   description: 'A card pinned in 3D to one target on the device, with its live reading (the app adds the number). target: a part id from the device description in the ask (on the demo board: mcu radio chip, reg regulator, bat battery, usb connector), a trace id from the device description (power and RF traces: bat-reg, usb-reg, reg-mcu, feed on the demo board), antenna, inlet or outlet vent, press (where a thumb presses the board), hottest (the hottest spot). text: what to look at in at most five words, no numbers. fixes: one or two design moves to offer here; each move belongs on one callout only.',
@@ -134,8 +137,10 @@ const Callout = defineComponent({
     // × puts a card away; a card for another target comes back. A put-away card lets go of its fixes, so another card can offer them.
     const [gone, setGone] = useState(false);
     useEffect(() => { setGone(false); }, [target]);
+    // A screen made in another view: the card steps back (gone from the page, its fixes too) until that view returns.
+    const away = useContext(AwayContext);
     const fixesKey = (props.fixes ?? []).join(',');
-    useEffect(() => (gone ? undefined : claimFixes(target, (props.fixes ?? []).slice(0, 2))), [target, fixesKey, gone]); // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => (gone || away ? undefined : claimFixes(target, (props.fixes ?? []).slice(0, 2))), [target, fixesKey, gone, away]); // eslint-disable-line react-hooks/exhaustive-deps
     useSyncExternalStore(onFixOwners, fixOwnersVersion);
     const mine = (props.fixes ?? []).slice(0, 2).filter((m) => fixOwners.get(m) === target);
     const phone = usePhone();
@@ -155,7 +160,7 @@ const Callout = defineComponent({
         </div>
     );
     // On a phone the part keeps a tag with its live number, and the card moves to the sheet at the bottom.
-    if (gone) return null;
+    if (gone || away) return null;
     return (
       <div className="callout" ref={el} style={{ visibility: 'hidden' }} data-target={target}>
         {!phone && <svg className="callout-leader" aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0" /></svg>}
@@ -215,7 +220,9 @@ export function ReadingsPanel() {
               .map((p) => ({ p, d: after.partTempC[p.id] - e.before!.partTempC[p.id] }))
               .filter(({ d }) => Math.abs(d) >= 0.5)
               .sort((a, b) => Math.abs(b.d) - Math.abs(a.d)) : [];
-            for (const { p, d } of moved.slice(0, SHOWN_DELTAS)) deltas.push(`${p.label} ${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(1)} °C`);
+            // A swapped part's label is already the new one's; the line names what was swapped in, so the delta says "It".
+            const self = (p: { id: string }) => e.move.kind === 'swap_part' && e.move.part === p.id;
+            for (const { p, d } of moved.slice(0, SHOWN_DELTAS)) deltas.push(`${self(p) ? 'It' : p.label} ${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(1)} °C`);
             if (moved.length > SHOWN_DELTAS) deltas.push(`${moved.length - SHOWN_DELTAS} more parts`);
             const dg = afterGHz - e.beforeGHz;
             if (e.before && hasAntenna && Math.abs(dg) >= 0.002) deltas.push(`Antenna ${dg > 0 ? '+' : '−'}${Math.abs(dg * 1000).toFixed(0)} MHz`);
@@ -301,14 +308,21 @@ const Bench = defineComponent({
   props: z.object({ title: z.string(), lens: z.enum(LENSES), children: z.array(z.union([Callout.ref, Readings.ref, FullSolve.ref, NextSteps.ref, PartInfo.ref])) }),
   component: ({ props, renderNode }) => {
     // The screen's lens applies only when the person is not already looking for one thing while asking by hand (see screenLens).
-    useEffect(() => { if (LENSES.includes(props.lens)) deviceStore.screenLens(props.lens as Lens); }, [props.lens]);
+    // The view this screen came up in: its own lens, or the view a hand gesture was made in (that view keeps itself).
+    const [home, setHome] = useState<Lens | null>(null);
+    useEffect(() => {
+      if (LENSES.includes(props.lens)) deviceStore.screenLens(props.lens as Lens);
+      setHome(deviceStore.get().lens);
+    }, [props.lens, props.title]);
     // Each view owns its answers: switch to another single view and this screen's cards step back (they return with
     // their view), so a flex card never reads out a trace length under a radio headline.
     const lens = useDevice((s) => s.lens);
-    const away = props.lens !== 'all' && lens !== 'all' && lens !== 'device' && lens !== props.lens;
+    const single = (l: Lens | null) => !!l && l !== 'all' && l !== 'device';
+    const away = single(home) && single(lens) && lens !== home;
     // A fix made after this screen came up retitles it with what the fix did (the newest one wins).
     const [since, setSince] = useState(() => deviceStore.get().log[0]?.id ?? 0);
-    useEffect(() => { setSince(deviceStore.get().log[0]?.id ?? 0); }, [props.title]);
+    const programKey = JSON.stringify(props);
+    useEffect(() => { setSince(deviceStore.get().log[0]?.id ?? 0); }, [programKey]);
     const newest = useDevice((s) => s.log[0]);
     const ghzNow = useDevice((s) => s.antennaGHz);
     const fixed = newest && newest.id > since ? fixedTitle(newest.move.kind, inBand(ghzNow)) : null;
@@ -316,7 +330,7 @@ const Bench = defineComponent({
     return (
       <div className={`bench${away ? ' bench-away' : ''}`}>
         <h1 className="bench-title" key={away ? `away-${lens}` : title}>{title}</h1>
-        {renderNode(props.children)}
+        <AwayContext.Provider value={away}>{renderNode(props.children)}</AwayContext.Provider>
       </div>
     );
   },

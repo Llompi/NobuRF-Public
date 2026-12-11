@@ -85,14 +85,11 @@ describe('a press is a thumb that lets go', () => {
     expect(suggestionFor(d, null, 2.0, { kind: 'antenna' })).toEqual({ hint: 'Let go of the press first' });
     expect(menuFor(d, null, 2.0, { kind: 'antenna' })).toEqual([]);
   });
-  it('the Flex lens press is lifted on leaving flex, unless the person pressed', async () => {
+  it('the Flex lens adds no press of its own; a press the person made stays across views', async () => {
     const { deviceStore } = await import('../src/live/device/state');
     deviceStore.reset();
     deviceStore.setLens('flex');
-    expect(deviceStore.get().device.press).not.toBeNull();
-    deviceStore.setLens('air');
     expect(deviceStore.get().device.press).toBeNull();
-    deviceStore.setLens('flex');
     deviceStore.update((d) => ({ ...d, press: { xMm: 30, yMm: 20, newtons: 12 } }));
     deviceStore.setLens('heat');
     expect(deviceStore.get().device.press).toEqual({ xMm: 30, yMm: 20, newtons: 12 });
