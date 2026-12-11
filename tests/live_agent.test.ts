@@ -1,6 +1,9 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
-import { createLiveMcp, originAllowed } from '../server/live_mcp';
+import { mkdtempSync, readFileSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createLiveMcp, livePageUrl, liveToken, originAllowed, tokenMatches } from '../server/live_mcp';
 import { runTool, ToolError, type AgentEnv } from '../src/live/agent/actions';
 import { benchPort } from '../src/live/agent/port';
 import { driverName, TOOLS } from '../src/live/agent/protocol';
@@ -160,17 +163,19 @@ describe('agent tools on the device', () => {
   });
 });
 
+const KEY = 'k3yForTheLiveTab_0123456789';
+
 describe('the MCP server', () => {
   const servers: Array<ReturnType<typeof createLiveMcp>> = [];
   afterAll(async () => { for (const s of servers) await s.close(); });
   const start = async () => {
-    const s = createLiveMcp({ port: 0, waitForTabMs: 200, callTimeoutMs: 2000, log: () => {} });
+    const s = createLiveMcp({ port: 0, token: KEY, waitForTabMs: 200, callTimeoutMs: 2000, log: () => {} });
     servers.push(s);
     return { s, port: await s.ready };
   };
   /** A stand-in tab; got collects what the server sends it from the first message on. */
-  const tab = (port: number, origin = 'http://localhost:5173') => new Promise<WebSocket & { got: Array<Record<string, unknown>> }>((resolve, reject) => {
-    const ws = Object.assign(new WebSocket(`ws://127.0.0.1:${port}/live`, { origin }), { got: [] as Array<Record<string, unknown>> });
+  const tab = (port: number, origin = 'http://localhost:5173', key = KEY) => new Promise<WebSocket & { got: Array<Record<string, unknown>> }>((resolve, reject) => {
+    const ws = Object.assign(new WebSocket(`ws://127.0.0.1:${port}/live?key=${key}`, { origin }), { got: [] as Array<Record<string, unknown>> });
     ws.on('message', (d) => ws.got.push(JSON.parse(String(d))));
     ws.once('open', () => resolve(ws));
     ws.once('error', reject);
@@ -188,13 +193,38 @@ describe('the MCP server', () => {
     expect(originAllowed('https://localhost.evil.example')).toBe(false);
   });
 
+  it('only a tab that brings the key connects, even from an allowed dev-server page', async () => {
+    const { s, port } = await start();
+    await expect(tab(port, 'http://localhost:5173', '')).rejects.toThrow(/401/);
+    await expect(tab(port, 'http://localhost:5173', 'k3yForTheLiveTab_012345678X')).rejects.toThrow(/401/);
+    await expect(tab(port, 'http://localhost:5173', 'short')).rejects.toThrow(/401/);
+    expect(s.tabConnected()).toBe(false);
+    const ws = await tab(port);
+    expect(s.tabConnected()).toBe(true);
+    ws.close();
+    expect(tokenMatches(`/live?key=${KEY}`, KEY)).toBe(true);
+    expect(tokenMatches('/live', KEY)).toBe(false);
+    expect(() => createLiveMcp({ token: 'weak', log: () => {} })).toThrow(/key/);
+  });
+
+  it('keeps one key per machine in a file only its owner can read, and puts it in the page address', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'noburf-live-')), 'sub', 'live-agent-token');
+    const a = liveToken(file);
+    expect(a).toMatch(/^[A-Za-z0-9_-]{24}$/);
+    expect(liveToken(file)).toBe(a);
+    expect(readFileSync(file, 'utf8').trim()).toBe(a);
+    if (process.platform !== 'win32') expect(statSync(file).mode & 0o777).toBe(0o600);
+    expect(livePageUrl(a)).toBe(`http://localhost:5173/live.html?agent=${a}`);
+    expect(livePageUrl(a, 9000)).toBe(`http://localhost:5173/live.html?agent=${a}&port=9000`);
+  });
+
   it('lists the tools and says how to open the page when no tab is connected', async () => {
     const { s } = await start();
     const list = await s.handle({ id: 1, method: 'tools/list' }) as { tools: unknown[] };
     expect(list.tools).toHaveLength(TOOLS.length);
     const r = await s.handle({ id: 2, method: 'tools/call', params: { name: 'look', arguments: {} } }) as { isError: boolean; content: Array<{ text: string }> };
     expect(r.isError).toBe(true);
-    expect(r.content[0].text).toMatch(/live\.html\?agent/);
+    expect(r.content[0].text).toContain(`live.html?agent=${KEY}`);
   });
 
   it('relays a call to the tab and its answer back, tells the tab who drives, and refuses a page from another site', async () => {

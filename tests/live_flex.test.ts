@@ -30,3 +30,19 @@ describe('board flex (Kirchhoff plate)', () => {
     for (let k = 0; k < whole.length; k++) expect(Math.abs(sliced[k] - whole[k])).toBeLessThan(peak * 1e-6);
   });
 });
+
+describe('strain readings settle as the grid is refined', () => {
+  it('peak strain under a press changes by under 10 % from a 1 mm to a 0.5 mm grid', async () => {
+    const { demoDevice, DeviceSim } = await import('../src/live/device/device');
+    const peak = (dMm: number) => {
+      const d = demoDevice();
+      d.press = { xMm: 50, yMm: 28, newtons: 20 };
+      const s = new DeviceSim(d, dMm);
+      for (let i = 0; i < 60; i++) s.tick(1, 1, 1e9);
+      return s.readings().maxStrainMicro;
+    };
+    const a = peak(1), b = peak(0.5);
+    expect(a).toBeGreaterThan(0);
+    expect(Math.abs(b - a) / a).toBeLessThan(0.1);
+  }, 120_000);
+});

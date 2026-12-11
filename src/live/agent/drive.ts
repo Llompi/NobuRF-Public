@@ -45,7 +45,7 @@ const SAY: Partial<Record<ToolName, string>> = {
   show_screen: 'Composing the screen', undo: 'Taking back a change', start_over: 'Starting over',
 };
 
-export function start(port: number = AGENT_PORT) {
+export function start(port: number = AGENT_PORT, key = '') {
   const el = (tag: string, cls: string, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
 
   // Who is driving, what it is doing, and a way to stop it.
@@ -150,7 +150,7 @@ export function start(port: number = AGENT_PORT) {
 
   const connect = () => {
     if (stopped) return;
-    const sock = new WebSocket(`ws://127.0.0.1:${port}/live`);
+    const sock = new WebSocket(`ws://127.0.0.1:${port}/live?key=${encodeURIComponent(key)}`);
     ws = sock;
     // Replies go back on the socket the call came in on, never on a newer one.
     const send = (m: FromTab) => { if (sock.readyState === WebSocket.OPEN) sock.send(JSON.stringify(m)); };
@@ -193,6 +193,12 @@ export function start(port: number = AGENT_PORT) {
       setTimeout(connect, 2000);
     };
   };
+  // An address without the server's key cannot connect: say where to get it instead of knocking on the door.
+  if (!/^[A-Za-z0-9_-]{20,64}$/.test(key)) {
+    set('off', 'This address has no key: ask your AI for its NobuRF Live link');
+    stopBtn.hidden = true;
+    return;
+  }
   stopBtn.addEventListener('click', () => {
     if (stopped) { stopped = false; set('waiting', `MCP server on port ${port}`); connect(); return; }
     stopped = true;

@@ -105,6 +105,9 @@ export interface DeviceReadings {
 
 /** Radius of a screw head and washer holding the board (M2.5/M3 pan head, about 5 mm across), mm. */
 export const SCREW_HEAD_MM = 2.5;
+/** Ring around a screw head left out of strain readings, mm: a fixed width (not one grid cell), so the readings
+ *  settle as the grid is refined instead of creeping toward the clamp's edge. */
+export const SUPPORT_RING_MM = 2;
 /** Contact pad of a thumb pressing the board, mm across. */
 export const THUMB_MM = 10;
 
@@ -206,7 +209,7 @@ export class DeviceSim {
       this.deflect = this.flexJob.deflectMm();
       this.strain = surfaceStrain(this.plate, this.deflect);
       // Under a screw head the board is clamped, not bent: its surface strain there is not a reading of the design.
-      for (const sc of this.device.screws) forDisk(this.plate.nx, this.plate.ny, this.dMm, sc.xMm, sc.yMm, SCREW_HEAD_MM + this.dMm, (k) => { this.strain[k] = 0; });
+      for (const sc of this.device.screws) forDisk(this.plate.nx, this.plate.ny, this.dMm, sc.xMm, sc.yMm, SCREW_HEAD_MM + SUPPORT_RING_MM, (k) => { this.strain[k] = 0; });
       if (done) this.flexJob = null;
     }
   }
@@ -266,7 +269,9 @@ export class DeviceSim {
       forDisk(g.nx, g.ny, this.dMm, d.press.xMm, d.press.yMm, THUMB_MM / 2, (k) => under.push(k));
       for (const k of under) p[k] = d.press.newtons / under.length / (this.dMm * 1e-3) ** 2;
     }
-    if (d.press) this.flexJob = startFlex(this.plate, p, this.deflect, 1e-7, 3000);
+    // CG on the plate's biharmonic needs iterations growing with the square of the grid's long side: a cap fixed for
+    // the demo board left bigger boards (or finer grids) at half their bend while reporting done.
+    if (d.press) this.flexJob = startFlex(this.plate, p, this.deflect, 1e-7, Math.max(3000, Math.ceil(0.5 * Math.max(g.nx, g.ny) ** 2)));
     else { this.flexJob = null; this.deflect = new Float64Array(g.nx * g.ny); this.strain = new Float32Array(g.nx * g.ny); }
   }
 

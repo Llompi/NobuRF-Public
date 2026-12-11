@@ -111,7 +111,7 @@ export function partLensReading(lens: FocusLens, d: Device, p: Part, f: { board:
     if (d.hasAntenna === false) return null;
     if (feedsAntenna(d, p)) return { ...bandReading(ghz), label: `drives the antenna, ${bandReading(ghz).label}` };
     const gap = gapToAntenna(d, p);
-    return { label: gap < NEAR_ANTENNA_MM ? 'close enough to detune it' : 'clear of the antenna', value: gap, unit: 'mm from antenna', digits: 0 };
+    return { label: gap < NEAR_ANTENNA_MM ? 'near the antenna' : 'clear of the antenna', value: gap, unit: 'mm from antenna', digits: 0 };
   }
   return null;
 }

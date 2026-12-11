@@ -2,22 +2,28 @@
  * NobuRF Live MCP server: lets your own AI (Claude Desktop, Claude Code, any
  * MCP client) drive the NobuRF Live tab open in your browser, while you watch.
  *
- *   MCP client --stdio--> this server --WebSocket, 127.0.0.1 only--> live.html?agent
+ *   MCP client --stdio--> this server --WebSocket, 127.0.0.1 only--> live.html?agent=<key>
  *
  * The server is a relay with no state of its own: each tool call goes to the
  * tab, which acts on the device the way a hand does and answers with what
- * changed (src/live/agent). Only pages from this machine or noburf.com may
+ * changed (src/live/agent). Only a tab that brings this server's key, from this machine or noburf.com, may
  * connect as the tab. Setup: docs/live-agent.md. Start it with
  *   node <repo>/scripts/live/mcp.mjs        (or npm run live:mcp)
  * Logs go to stderr; stdout carries MCP.
  */
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { WebSocketServer, WebSocket } from 'ws';
 import { serveMcpStdio, type McpRequest } from '../src/design/mcp_stdio';
 import { AGENT_PORT, PROTOCOL_VERSION, TOOLS, TOOL_NAMES, type FromTab, type ToServerTab, type ToolName } from '../src/live/agent/protocol';
 
 export interface LiveMcpOptions {
   port?: number;
-  /** Where the page is opened, named in the help text when no tab is connected. */
+  /** The key a tab must bring (?agent=<key> in its address): without it any page on a dev-server port could take over. */
+  token: string;
+  /** Where the page is opened, named in the help text when no tab is connected (default: the dev server with the key). */
   pageUrl?: string;
   /** Extra page origins allowed to connect as the tab (besides this machine and noburf.com). */
   origins?: string[];
@@ -41,6 +47,36 @@ export function originAllowed(origin: string | undefined, extra: string[] = []):
   return LOCAL_ORIGIN.test(origin) || SITE_ORIGINS.includes(origin) || extra.includes(origin);
 }
 
+const TOKEN_SHAPE = /^[A-Za-z0-9_-]{20,64}$/;
+
+/**
+ * This machine's NobuRF Live key: made once (random, 144 bits) and kept in ~/.noburf/live-agent-token, readable by
+ * you only, so the page address with it stays the same across runs and can be bookmarked. NOBURF_LIVE_TOKEN overrides it.
+ */
+export function liveToken(file = join(homedir(), '.noburf', 'live-agent-token')): string {
+  try {
+    const kept = readFileSync(file, 'utf8').trim();
+    if (TOKEN_SHAPE.test(kept)) return kept;
+  } catch { /* none yet */ }
+  const token = randomBytes(18).toString('base64url');
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  writeFileSync(file, `${token}\n`, { mode: 0o600 });
+  chmodSync(file, 0o600);
+  return token;
+}
+
+/** The key a connecting tab brought, compared in constant time. */
+export function tokenMatches(url: string | undefined, token: string): boolean {
+  const got = new URL(url ?? '/', 'http://127.0.0.1').searchParams.get('key') ?? '';
+  const a = Buffer.from(got), b = Buffer.from(token);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** The Live page address that carries the key (and the port, when it is not the default). */
+export function livePageUrl(token: string, port = AGENT_PORT, base = 'http://localhost:5173/live.html'): string {
+  return `${base}?agent=${token}${port === AGENT_PORT ? '' : `&port=${port}`}`;
+}
+
 /** MCP versions this server speaks; a client asking for another gets the newest. */
 const MCP_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
@@ -48,9 +84,10 @@ type Content = { type: 'text'; text: string };
 type ToolResult = { content: Content[]; isError?: boolean };
 const text = (t: string, isError = false): ToolResult => ({ content: [{ type: 'text', text: t }], ...(isError ? { isError } : {}) });
 
-export function createLiveMcp(opts: LiveMcpOptions = {}) {
+export function createLiveMcp(opts: LiveMcpOptions) {
+  if (!TOKEN_SHAPE.test(opts.token)) throw new Error('the NobuRF Live key must be 20 to 64 letters, digits, - or _');
   const log = opts.log ?? ((m: string) => process.stderr.write(`[noburf-live] ${m}\n`));
-  const pageUrl = opts.pageUrl ?? 'http://localhost:5173/live.html?agent';
+  const pageUrl = opts.pageUrl ?? livePageUrl(opts.token, opts.port ?? AGENT_PORT);
   const extra = opts.origins ?? [];
   let client = '';
   let tab: WebSocket | null = null;
@@ -62,10 +99,11 @@ export function createLiveMcp(opts: LiveMcpOptions = {}) {
     host: '127.0.0.1',
     port: opts.port ?? AGENT_PORT,
     path: '/live',
-    verifyClient: ({ origin }: { origin?: string }) => {
-      const ok = originAllowed(origin, extra);
-      if (!ok) log(`refused a page from ${origin}`);
-      return ok;
+    verifyClient: ({ origin, req }: { origin?: string; req: { url?: string } }) => {
+      if (!originAllowed(origin, extra)) { log(`refused a page from ${origin}`); return false; }
+      // Every Vite project uses these ports: the key is what says this page is the one the person opened for their AI.
+      if (!tokenMatches(req.url, opts.token)) { log(`refused a page from ${origin ?? 'a local program'} without this server's key`); return false; }
+      return true;
     },
   });
   const ready = new Promise<number>((resolve, reject) => {
@@ -110,7 +148,7 @@ export function createLiveMcp(opts: LiveMcpOptions = {}) {
 
   async function call(tool: ToolName, args: Record<string, unknown>): Promise<ToolResult> {
     if (!(await waitForTab(opts.waitForTabMs ?? 4000))) {
-      return text(`No NobuRF Live tab is connected. Ask the person to open ${pageUrl} in their browser (keep ?agent in the address), then try again. The tab shows "Waiting for your AI" until it connects.`, true);
+      return text(`No NobuRF Live tab is connected. Ask the person to open ${pageUrl} in their browser (the key in that address lets only that tab connect; a tab opened without it cannot), then try again. The tab shows "Waiting for your AI" until it connects.`, true);
     }
     const ws = tab!;
     const id = nextId++;
@@ -140,7 +178,7 @@ export function createLiveMcp(opts: LiveMcpOptions = {}) {
           protocolVersion: MCP_VERSIONS.includes(req.params?.protocolVersion as string) ? req.params!.protocolVersion : MCP_VERSIONS[0],
           capabilities: { tools: {} },
           serverInfo: { name: 'noburf-live', version: '0.1.0' },
-          instructions: "These tools drive NobuRF Live, a wireless sensor board in its case simulated live (heat, airflow, flex, antenna) in a tab the person is watching. Every change animates on screen with your cursor, so make one change per call and let the person follow. Start with look. The bench composes cards about each change; use show_screen (after card_language) to compose them yourself.",
+          instructions: "These tools drive NobuRF Live, a wireless sensor board in its case simulated live (heat, airflow, flex, antenna) in a tab the person is watching. Every change animates on screen with your cursor, so make one change per call and let the person follow. Start with look; if no tab is connected, ask the person to open ${pageUrl}. The bench composes cards about each change; use show_screen (after card_language) to compose them yourself.",
         };
       }
       case 'ping':
@@ -171,9 +209,12 @@ export function createLiveMcp(opts: LiveMcpOptions = {}) {
 /** Run as the stdio MCP server (scripts/live/mcp.mjs calls this). */
 export async function runMain(): Promise<void> {
   const port = Number(process.env.NOBURF_LIVE_PORT) || AGENT_PORT;
+  const token = process.env.NOBURF_LIVE_TOKEN || liveToken();
+  const pageUrl = livePageUrl(token, port, process.env.NOBURF_LIVE_URL);
   const server = createLiveMcp({
     port,
-    pageUrl: process.env.NOBURF_LIVE_URL ?? `http://localhost:5173/live.html?agent${port === AGENT_PORT ? '' : `=${port}`}`,
+    token,
+    pageUrl,
     origins: (process.env.NOBURF_LIVE_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   });
   try {
@@ -182,7 +223,7 @@ export async function runMain(): Promise<void> {
     process.stderr.write(`[noburf-live] ${(e as Error).message}\n`);
     process.exit(1);
   }
-  process.stderr.write(`[noburf-live] waiting for a NobuRF Live tab on ws://127.0.0.1:${port}/live\n`);
+  process.stderr.write(`[noburf-live] waiting for a NobuRF Live tab on ws://127.0.0.1:${port}/live\n[noburf-live] open ${pageUrl}\n`);
   await serveMcpStdio(server.handle);
   await server.close();
 }

@@ -9,14 +9,18 @@ the fields re-settle, and the cards on screen answer it the way they answer
 your own hand.
 
 ```
-your AI --stdio MCP--> scripts/live/mcp.mjs --WebSocket, 127.0.0.1 only--> live.html?agent
+your AI --stdio MCP--> scripts/live/mcp.mjs --WebSocket, 127.0.0.1 only--> live.html?agent=<key>
 ```
 
-The link stays on your machine: the server listens on 127.0.0.1 only, the tab
-connects only when its address has `?agent`, and only the NobuRF dev or
-preview server on your machine (ports 5173 to 5179, 4173) or noburf.com is
-accepted as the tab. The server keeps no state; every number comes from the
-tab. As with your own gestures, if you gave the page a model key, the bench
+The link stays on your machine. The server listens on 127.0.0.1 only. A tab
+connects only when its address carries the server's key (`?agent=<key>`): the
+server makes the key once, keeps it in `~/.noburf/live-agent-token` (readable
+by you only), and refuses any page without it, so another dev page on the same
+ports cannot take over and feed your AI made-up readings. On top of the key,
+only pages from the NobuRF dev or preview server (ports 5173 to 5179, 4173) or
+noburf.com are accepted. Anything that can read your files can read the key,
+so this guards against web pages, not against programs already on your
+machine. The server keeps no state; every number comes from the tab. As with your own gestures, if you gave the page a model key, the bench
 sends its model the ask and a description of the board to compose its cards.
 
 ## Set it up
@@ -28,10 +32,7 @@ npm install
 npm run dev:web          # serves http://localhost:5173
 ```
 
-Open **http://localhost:5173/live.html?agent** in Chrome, Edge or Firefox. A
-badge at the bottom right says *Waiting for your AI*.
-
-Then add the server to your AI. Use the full path to this repository.
+Add the server to your AI. Use the full path to this repository.
 
 **Claude Code**
 
@@ -55,6 +56,13 @@ claude mcp add noburf-live -- node /path/to/NobuRF/scripts/live/mcp.mjs
 
 Restart Claude Desktop. Any other MCP client: run `node
 /path/to/NobuRF/scripts/live/mcp.mjs` as a stdio server.
+
+Then ask your AI to open NobuRF Live. Its first call answers with the page
+address and key, like `http://localhost:5173/live.html?agent=Xk2…`; open that
+in Chrome, Edge or Firefox. The key stays the same from run to run, so you can
+bookmark the address. (Or run `node scripts/live/mcp.mjs` yourself once: it
+prints the address, then stop it with Ctrl+C.) An address without the key
+shows *This address has no key* and does not connect.
 
 Once your AI starts the server, the badge reads *Claude is driving* (or your
 client's name). **Stop** on the badge disconnects it, stops a change halfway
@@ -96,8 +104,9 @@ hand's gesture does; the answer includes that screen.
 
 | Variable | Default | |
 | --- | --- | --- |
-| `NOBURF_LIVE_PORT` | 8788 | port on 127.0.0.1; open the page with `?agent=<port>` to match |
-| `NOBURF_LIVE_URL` | `http://localhost:5173/live.html?agent` | the address your AI tells you to open when no tab is connected |
+| `NOBURF_LIVE_PORT` | 8788 | port on 127.0.0.1; the page address then adds `&port=<port>` |
+| `NOBURF_LIVE_URL` | `http://localhost:5173/live.html` | the page your AI tells you to open (the key is added to it) |
+| `NOBURF_LIVE_TOKEN` | the key in `~/.noburf/live-agent-token` | use this key instead (20 to 64 letters, digits, `-` or `_`) |
 | `NOBURF_LIVE_ORIGINS` | none | more page origins allowed to connect, comma-separated (e.g. `http://localhost:3000` or a preview deploy) |
 
 One tab at a time: a newer tab (a reload, a second window) takes over, and the

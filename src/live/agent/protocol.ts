@@ -4,7 +4,7 @@
  *   your AI (Claude Desktop, Claude Code, any MCP client)
  *     --stdio MCP--> server/live_mcp.ts --WebSocket on 127.0.0.1--> the Live tab (src/live/agent/link.ts)
  *
- * The tab connects only when its URL has ?agent, and only to this machine.
+ * The tab connects only when its URL carries the server's key (?agent=<key>), and only to this machine.
  * Each tool call becomes one Call; the tab acts on the device the way a hand
  * would (the same store, moves and gestures), and answers with a Reply that
  * says what changed. The server is a relay: every number comes from the tab.
