@@ -36,6 +36,15 @@ describe('line endings', () => {
     expect(converted.map((f) => `${f.path} (${f.index})`)).toEqual([]);
   });
 
+  it('every file checks out as LF text or as its committed bytes', () => {
+    // An allow-list of what `git ls-files --eol` can print. A later `*.json eol=crlf` writes CRLF on every
+    // OS, and a rule that unsets eol (`-eol`, `!eol`, `eol=native`) falls back to core.autocrlf, which is
+    // CRLF on Windows. Both would pass the tests above, which read the committed bytes.
+    const ok = new Set(['attr/-text', 'attr/text eol=lf', 'attr/text=auto eol=lf']);
+    const others = eolInfo().filter((f) => !ok.has(f.attr));
+    expect(others.map((f) => `${f.path} (${f.attr})`)).toEqual([]);
+  });
+
   it('files pinned by hash keep their bytes on checkout', () => {
     const pinned = ['validation/fem/MANIFEST.json', 'validation/openems/refset/rules.py'];
     const byPath = new Map(eolInfo().map((f) => [f.path, f]));
