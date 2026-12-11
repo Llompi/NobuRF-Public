@@ -148,3 +148,16 @@ export function fixedTitle(kind: MoveKind, inBandNow: boolean): string | null {
     default: return null;
   }
 }
+
+/**
+ * What a callout says now. The model wrote its words for the device as it was when the screen came up; once the
+ * device changes, those words may no longer hold, so the card says what changed and lets its live number speak:
+ * its own fix retitles it with what the fix did, a thumb letting go says so, and any other later change names itself.
+ */
+export function cardTitleNow(o: { text: string; fixes: readonly string[]; newest: { label: string; move: { kind: string } } | null; pressGone: boolean; inBandNow: boolean }): string {
+  if (o.newest && o.fixes.includes(o.newest.move.kind)) return fixedTitle(o.newest.move.kind as MoveKind, o.inBandNow) ?? o.newest.label;
+  if (o.pressGone) return 'Thumb off, the board is flat';
+  // Move labels are offers ("Use a 2.4 mm board"); a card says they were made. Swaps and moves already read as done.
+  if (o.newest) return /^\S+ed\b/.test(o.newest.label) ? o.newest.label : `Applied: ${o.newest.label}`;
+  return o.text;
+}
