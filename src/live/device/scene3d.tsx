@@ -1086,6 +1086,8 @@ export function DeviceScene() {
     let strainOnly = false;
     /** Smallest and largest value on the color scale of the lens on show. */
     const scale = { lo: 0, hi: 0, gain: 0 };
+    /** Held tops of the heat and strain color scales, and the view (and press) they were set in. */
+    const scaleHold = { heat: { key: '', hi: -Infinity }, flex: { key: '', hi: -Infinity } };
     /** One lens's data over the board, at the given opacity. */
     function drawField(fields: DeviceFields, which: Lens, alpha: number) {
       if (alpha <= 0 || which === 'device') return;
@@ -1103,6 +1105,12 @@ export function DeviceScene() {
         let lo = Infinity, hi = -Infinity;
         for (let k = 0; k < b.nx * b.ny; k++) { const v = src[k]; if (v < lo) lo = v; if (v > hi) hi = v; }
         if (heat) lo = d.airC;
+        // The top of the scale holds while you stay in the view (and, for strain, under the same press), so a fix
+        // that cools or stiffens reads as cooler or calmer colors, not as the same picture rescaled.
+        const hold = heat ? 'heat' : 'flex', holdKey = heat ? lensShown : `${lensShown}|${d.press ? 1 : 0}`;
+        if (scaleHold[hold].key !== holdKey) scaleHold[hold] = { key: holdKey, hi: -Infinity };
+        hi = Math.max(hi, scaleHold[hold].hi);
+        scaleHold[hold].hi = hi;
         const span = Math.max(hi - lo, heat ? 5 : 50);
         if (which === lensShown || (heat && lensShown === 'all')) { scale.lo = lo; scale.hi = lo + span; }
         for (let j = 0; j < b.ny; j++) for (let i = 0; i < b.nx; i++) {
@@ -1189,7 +1197,7 @@ export function DeviceScene() {
     }
 
     /** How much of the bend is on show, 0 to 1, easing in and out with the Flex lens. */
-    let flexAmt = 0, bentFlat = false, pressRef = 0;
+    let flexAmt = 0, bentFlat = false, pressRef = 0, pressKey = '', pressBoardKey = '';
     function bend(fields: DeviceFields, lensNow: Lens) {
       const b = fields.board;
       if (b.nx !== shownNx || b.ny !== shownNy) return;
@@ -1200,8 +1208,15 @@ export function DeviceScene() {
       for (let k = 0; k < b.deflectMm.length; k++) max = Math.max(max, Math.abs(b.deflectMm[k]));
       // Exaggerate so a fraction of a millimeter reads. The scale is set by the first press and then held,
       // so a stiffer board visibly bends less.
-      if (max < 1e-6 || !d.press) pressRef = 0;
-      else if (pressRef === 0) pressRef = max;
+      // Held until the press itself changes (lifted, moved or harder): a re-solve after a thicker board can pass
+      // through a flat frame, and must not re-zoom the bend to look the same.
+      const pk = d.press ? `${d.press.xMm},${d.press.yMm},${d.press.newtons}` : '';
+      // The reference is the largest bend seen under this press on the board it was made on (the solve settles over
+      // a few frames, so the first frame alone would be too small and later stiffer boards would be zoomed back up).
+      const bk = `${pk}|${d.board.thicknessMm}|${d.board.copperLayers}`;
+      if (pk !== pressKey) { pressKey = pk; pressRef = 0; pressBoardKey = bk; }
+      if (!d.press) pressRef = 0;
+      else if (bk === pressBoardKey) pressRef = Math.max(pressRef, max);
       const gain = pressRef > 0 ? Math.min(BEND_SHOWN_MM / pressRef, (BEND_SHOWN_MM * 1.5) / max) : 0;
       scale.gain = gain;
       let moving = 0;

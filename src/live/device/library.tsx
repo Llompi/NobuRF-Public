@@ -139,6 +139,12 @@ const Callout = defineComponent({
     useEffect(() => { setGone(false); }, [target]);
     // A screen made in another view: the card steps back (gone from the page, its fixes too) until that view returns.
     const away = useContext(AwayContext);
+    // A fix this card offered, made after it came up, retitles it with what the fix did (as Bench does).
+    const [since, setSince] = useState(() => deviceStore.get().log[0]?.id ?? 0);
+    useEffect(() => { setSince(deviceStore.get().log[0]?.id ?? 0); }, [target, props.text]);
+    const newest = useDevice((s) => s.log[0]);
+    const ghzNow = useDevice((s) => s.antennaGHz);
+    const done = newest && newest.id > since && (props.fixes ?? []).includes(newest.move.kind as never) ? fixedTitle(newest.move.kind, inBand(ghzNow)) : null;
     const fixesKey = (props.fixes ?? []).join(',');
     useEffect(() => (gone || away ? undefined : claimFixes(target, (props.fixes ?? []).slice(0, 2))), [target, fixesKey, gone, away]); // eslint-disable-line react-hooks/exhaustive-deps
     useSyncExternalStore(onFixOwners, fixOwnersVersion);
@@ -148,7 +154,7 @@ const Callout = defineComponent({
     const card = (
         <div className={`callout-card${surgeClass}`} data-target={target}>
           <button type="button" className="callout-close" aria-label="Dismiss this card" onClick={() => setGone(true)}>×</button>
-          <p className="callout-text">{props.text}</p>
+          <p className="callout-text">{done ?? props.text}</p>
           {reading && (
             <p className={`callout-reading ${reading.state ?? ''}`}>
               <span className="big"><Tween value={reading.value} digits={reading.digits} /></span> <span className="unit">{reading.unit}</span>
