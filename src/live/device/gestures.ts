@@ -10,8 +10,12 @@ import { focusLens } from './lens_read';
 
 export type Gesture =
   | { kind: 'press'; xMm: number; yMm: number; newtons: number }
+  /** A USB cable plugged into the port, pushing down on the connector. */
+  | { kind: 'plug'; id: string; newtons: number }
   | { kind: 'drag'; id: string; fromMm: [number, number]; toMm: [number, number] }
   | { kind: 'tap'; id: string }
+  /** The ground pour's inner edge dragged toward or away from the patch: its gap before and after, mm. */
+  | { kind: 'pour'; fromGapMm: number; toGapMm: number }
   | { kind: 'reroute'; id: string; fromLenMm: number; toLenMm: number; /** Peak strain on the trace before and after, µε (only under a press). */ fromStrainMicro?: number; toStrainMicro?: number };
 
 const listeners = new Set<(g: Gesture) => void>();
@@ -39,6 +43,37 @@ export function whereOnBoard(d: Device, x: number, y: number): string {
   const nearest = [...d.parts].sort((a, b) => Math.hypot(a.xMm + a.wMm / 2 - x, a.yMm + a.dMm / 2 - y) - Math.hypot(b.xMm + b.wMm / 2 - x, b.yMm + b.dMm / 2 - y))[0];
   const close = nearest && Math.hypot(nearest.xMm + nearest.wMm / 2 - x, nearest.yMm + nearest.dMm / 2 - y) < Math.max(nearest.wMm, nearest.dMm);
   return close ? `by the ${nearest.label.toLowerCase()}` : `toward the ${side} edge`;
+}
+
+/** The farthest a dragged pour edge can be pulled back from the patch, mm. */
+export const POUR_GAP_MAX_MM = 15;
+
+/**
+ * How far a board point sits out from the patch outline, mm, measured the way the pour's edge is drawn: along a
+ * side it is the distance to that side, off a corner the larger of the two. Inside the patch it goes negative.
+ * The pour's inner edge is every point exactly its gap out.
+ */
+export function outFromPatchMm(d: Device, x: number, y: number): number {
+  const a = d.antenna;
+  const dx = Math.max(a.xMm - x, x - (a.xMm + a.lMm)), dy = Math.max(a.yMm - y, y - (a.yMm + a.wMm));
+  return dx > 0 || dy > 0 ? Math.max(dx, dy, 0) : Math.max(dx, dy);
+}
+
+/** Whether a board point is on the pour's inner edge, within tolMm: that edge is the handle that sets the gap. */
+export function onPourEdge(d: Device, x: number, y: number, tolMm = 1): boolean {
+  const g = d.antennaPour?.gapMm;
+  if (g === undefined || g === null || d.hasAntenna === false) return false;
+  return Math.abs(outFromPatchMm(d, x, y) - Math.max(0, g)) <= tolMm;
+}
+
+/**
+ * The gap a pour-edge drag sets with the pointer at (x, y): how far out from the patch the pointer is, less how far
+ * off the edge it was when grabbed (so the edge does not jump to the pointer), held to 0..POUR_GAP_MAX_MM and
+ * rounded to 0.1 mm.
+ */
+export function pourGapForDrag(d: Device, x: number, y: number, grabOffsetMm = 0): number {
+  const g = Math.min(POUR_GAP_MAX_MM, Math.max(0, outFromPatchMm(d, x, y) - grabOffsetMm));
+  return Math.round(g * 10) / 10;
 }
 
 /** The lens a gesture was made in: it says what the person is looking for. */
@@ -97,7 +132,8 @@ export const viewLine = (lens: GestureLens) => (lens === 'all' ? '' : ` I am loo
  * also says which view it was made in, so the answer stays in that view.
  */
 export function gestureAsk(g: Gesture, d: Device, lensIn: string = 'all'): { caption: string; ask: string } {
-  const lens: GestureLens = focusLens(lensIn) ?? 'all';
+  // A pour by the patch matters only to the antenna, so its drag is answered in the Radio view whichever is on show.
+  const lens: GestureLens = g.kind === 'pour' ? 'radio' : focusLens(lensIn) ?? 'all';
   const { caption, ask } = askFor(g, d, lens);
   // In the plain Device view a tap asks what the thing is and does, in words anyone gets.
   if (lensIn === 'device' && g.kind === 'tap') return { caption, ask: `${ask.split(':')[0]}: what is it, what does it do in this device, and which view shows what matters about it?` };
@@ -110,6 +146,15 @@ function askFor(g: Gesture, d: Device, lens: GestureLens): { caption: string; as
     return {
       caption: `Pressed the board ${where}, ${mm(g.newtons)} N`,
       ask: `I just pressed the board ${where}, at (${mm(g.xMm)}, ${mm(g.yMm)}) mm with ${mm(g.newtons)} N. ${PRESS[lens]}`,
+    };
+  }
+  if (g.kind === 'plug') {
+    const why = lens === 'radio' ? 'Does that push pull the antenna off its tune?'
+      : lens === 'heat' || lens === 'air' ? 'Does that push matter here? If it barely does, say so and point to Flex for the bend.'
+      : 'What does that bend by the connector, and which holds it better: a screw by the connector or a thicker board?';
+    return {
+      caption: `Plugged in a USB cable: it pushes the port, ${mm(g.newtons)} N`,
+      ask: `A USB cable was just plugged into the ${g.id} connector and pushes down on it with ${mm(g.newtons)} N. ${why}`,
     };
   }
   if (g.kind === 'reroute') {
@@ -125,6 +170,13 @@ function askFor(g: Gesture, d: Device, lens: GestureLens): { caption: string; as
     return {
       caption: `Rerouted ${lowerFirst(name)} (${mm(g.fromLenMm)} to ${mm(g.toLenMm)} mm)`,
       ask: `I just rerouted the trace ${g.id} (${name}) by hand: it was ${mm(g.fromLenMm)} mm long, now ${mm(g.toLenMm)} mm.${strain} ${why}`,
+    };
+  }
+  if (g.kind === 'pour') {
+    const gap = (v: number) => v.toFixed(1);
+    return {
+      caption: `Moved the pour edge: gap ${gap(g.fromGapMm)} to ${gap(g.toGapMm)} mm`,
+      ask: `I just dragged the ground pour beside the patch antenna from ${gap(g.fromGapMm)} mm to ${gap(g.toGapMm)} mm from the patch. How far does that pull the antenna's tuning, and is it still in band?`,
     };
   }
   if (g.kind === 'tap' && VENT_NAME[g.id]) {

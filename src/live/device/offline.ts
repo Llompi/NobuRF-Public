@@ -3,6 +3,8 @@
  * (heat, air, flex, radio) and answered in OpenUI Lang with the same library,
  * so the page works with no key. The page says when this answered.
  */
+import type { Device } from './device';
+import { pourMatters } from './pour';
 const SCREENS: Array<{ match: RegExp; program: string }> = [
   {
     match: /ev(e)?rything|all of it|all at once|overview|whole (device|thing|board)|on top|big picture|full picture|summary|all the physics/i,
@@ -13,6 +15,15 @@ const SCREENS: Array<{ match: RegExp; program: string }> = [
       'c3 = Callout("inlet", "Air comes in here", ["wider_vents"])',
       'r = Readings()',
       'n = NextSteps(["What if I press the board?", "What runs hot?"])',
+    ].join('\n'),
+  },
+  {
+    match: /usb cable|plugged in|plug in/i,
+    program: [
+      'root = Bench("A cable bends the board", "flex", [c1, c2, r])',
+      'c1 = Callout("press", "The cable pushes here", ["add_screw", "thicker_board"])',
+      'c2 = Callout("antenna", "Etched on the same board", ["retune_antenna"])',
+      'r = Readings()',
     ].join('\n'),
   },
   {
@@ -125,17 +136,30 @@ const PRESS_IN: Record<string, string> = {
 const inView = (program: string, view: string | null) => (view ? program.replace(/^(root = Bench\("[^"]*", )"\w+"/m, `$1"${view}"`) : program);
 
 /**
+ * A radio (or everything) screen on a board whose copper pour pulls the antenna well into its margin points at the
+ * pour too: its callout reads the gap and the pull, and offers to pull the copper back. Near copper is common and
+ * often fine, so this comes up only past the pourMatters line.
+ */
+function withPour(program: string, d?: Device): string {
+  if (!d || !pourMatters(d) || !/^root = Bench\("[^"]*", "(radio|all)"/m.test(program)) return program;
+  return program
+    .replace(/^(root = Bench\("[^"]*", "\w+", \[)/m, '$1cp, ')
+    .replace(/^(root = .*)$/m, '$1\ncp = Callout("pour", "Copper close to antenna", ["pour_back"])');
+}
+
+/**
  * parts: the device's parts, hottest first, when it is not the demo board; the
  * demo's part ids in the canned screens are swapped for the hottest ones, and
  * callouts on parts the board lacks are dropped. A gesture made in Radio, Heat,
- * Air or Flex gets a screen in that view.
+ * Air or Flex gets a screen in that view. d: the device now, so a radio screen
+ * can point at a copper pour that pulls the antenna well down.
  */
-export function composeBenchOffline(ask: string, parts?: Array<{ id: string; label: string; kind?: string }>): string {
+export function composeBenchOffline(ask: string, parts?: Array<{ id: string; label: string; kind?: string }>, d?: Device): string {
   const about = partScreen(ask, parts) ?? ventScreen(ask) ?? antennaScreen(ask);
   if (about) return about;
   const view = viewOf(ask);
   const pressed = /^I just pressed the board/.test(ask) && view ? PRESS_IN[view] : undefined;
-  const program = inView(pressed ?? (/hot|heat|temp|cool|warm|therm/i.test(ask) ? HEAT : SCREENS.find((s) => s.match.test(ask))?.program ?? HEAT), view);
+  const program = withPour(inView(pressed ?? (/hot|heat|temp|cool|warm|therm/i.test(ask) ? HEAT : SCREENS.find((s) => s.match.test(ask))?.program ?? HEAT), view), d);
   if (!parts || ['reg', 'mcu', 'bat'].every((id) => parts.some((p) => p.id === id))) return program;
   // On another board the canned words would be wrong, so a swapped callout says which part it is.
   const swap: Record<string, { id: string; label: string } | undefined> = { reg: parts[0], mcu: parts[1], bat: parts[2] };

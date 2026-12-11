@@ -298,7 +298,7 @@ export async function runTool(tool: ToolName, args: Record<string, unknown>, env
     }
 
     case 'card_language':
-      return { language: env.cardLanguage(), targets: { parts: d.parts.map((p) => p.id), traces: (d.traces ?? []).map((t) => t.id), other: ['antenna', 'inlet', 'outlet', 'press', 'hottest'] } };
+      return { language: env.cardLanguage(), targets: { parts: d.parts.map((p) => p.id), traces: (d.traces ?? []).map((t) => t.id), other: ['antenna', 'inlet', 'outlet', 'press', 'hottest', ...(d.antennaPour ? ['pour'] : [])] } };
 
     case 'show_screen': {
       const program = str(args.program, 'program');

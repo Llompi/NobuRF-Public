@@ -8,6 +8,7 @@
 import type { Device, DeviceFields, DeviceReadings, Part } from './device';
 import { traceLengthMm } from './traces';
 import { RADIO_BAND } from './moves';
+import { pourReading } from './pour';
 
 /** The lenses that look for one thing. The rest (All, and a plain device view) let the screen choose. */
 export type FocusLens = 'radio' | 'heat' | 'air' | 'flex';
@@ -141,7 +142,8 @@ const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCa
  * Heat and All, the air reaching it in Air, the strain under it in Flex, how it
  * sits with the antenna in Radio; the antenna's band in Radio and All, else
  * that lens's field over the patch; a vent the air through it; a press the peak
- * strain; a trace its strain or length (the band for the feed in Radio).
+ * strain; a trace its strain or length (the band for the feed in Radio); a
+ * copper pour by the antenna its gap and how far it pulls the antenna down.
  */
 export function readingAt(target: string, lensIn: string, d: Device, r: DeviceReadings | null, f: { board: BoardField; air: AirField } | null, ghz: number): LensReading | null {
   const lens = focusLens(lensIn);
@@ -149,6 +151,7 @@ export function readingAt(target: string, lensIn: string, d: Device, r: DeviceRe
     if (d.hasAntenna === false) return null;
     return lens && lens !== 'radio' && f ? antennaLensReading(lens, d, f, ghz) : bandReading(ghz);
   }
+  if (target === 'pour') return pourReading(d);
   if (!r || !f) return null;
   if (target === 'press') return { label: d.press ? 'peak strain' : 'strain (no press now)', value: r.maxStrainMicro, unit: 'µε', digits: 0 };
   if (target === 'inlet' || target === 'outlet') return ventReading(d, f.air, target);

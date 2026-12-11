@@ -7,6 +7,7 @@
  * a slice of work, so the scene keeps drawing while answers settle.
  */
 import { addSolid, boxSetup, speedMps, startFlow, stepFlow, type FlowState } from '../physics/airflow';
+import { startAirHeat, sweepAirHeat, type AirHeatState } from '../physics/air_heat';
 import { demoTraces, traceConductance, traceStrain, type Trace } from './traces';
 import { airFilmCoefficient, emptyGrid, hottest, relax, sheetConductance, type HeatSource, type ThermalBoard, type ThermalGrid } from '../physics/thermal';
 import { FR4_PLATE, startFlex, surfaceStrain, type FlexJob, type Plate } from '../physics/flex';
@@ -45,8 +46,8 @@ export interface Device {
   /** Air speed through the inlet, m/s (a small fan is 1 to 3 m/s; a vent alone about 0.2). */
   inletMps: number;
   screws: Array<{ xMm: number; yMm: number }>;
-  /** A press on the board, newtons at a point, or null. */
-  press: { xMm: number; yMm: number; newtons: number } | null;
+  /** A press on the board, newtons at a point, or null. by 'usb': a plugged-in cable pushing down on the USB connector. */
+  press: { xMm: number; yMm: number; newtons: number; by?: 'usb' } | null;
   airC: number;
   /** False when the board has no patch antenna (an imported board without one): the radio parts of the bench step aside. */
   hasAntenna?: boolean;
@@ -56,7 +57,14 @@ export interface Device {
   art?: string;
   /** Named power and RF traces the physics reads (heat along them, strain on them); see traces.ts. */
   traces?: Trace[];
+  /** A ground pour on the patch's own layer, stitched to the ground plane, held gapMm back from the patch on every side
+   *  and reaching reachMm out (default POUR_REACH_MM in moves.ts), clipped at the board's edge; null or absent = none. */
+  antennaPour?: { gapMm: number; reachMm?: number; sides?: PourSides } | null;
 }
+
+/** Per side of the patch (left/right face its radiating edges), a gap that overrides gapMm and a reach that overrides
+ *  reachMm; null = no copper on that side. Set from a real board's zones (pour_import.ts). */
+export type PourSides = Record<'left' | 'right' | 'bottom' | 'top', { gapMm: number; reachMm: number } | null>;
 
 /** A small wireless sensor board: a 2.4 GHz patch at one end, a radio chip and a regulator, a coin cell. */
 export function demoDevice(): Device {
@@ -71,7 +79,8 @@ export function demoDevice(): Device {
     antenna: { lMm: 29.0, wMm: 38.0, hMm: 1.6, epsR: 4.4, tanDelta: 0.02, feedXMm: 8.1, feedYMm: 0, xMm: 4, yMm: 9 },
     caseMarginMm: 6,
     inlet: { yMm: 28, openMm: 20 },
-    outlet: { yMm: 28, openMm: 20 },
+    // Below the USB connector (y 36-45), so the port's hole and the vent stay apart on the end wall.
+    outlet: { yMm: 24, openMm: 20 },
     inletMps: 0.3,
     screws: [{ xMm: 4, yMm: 4 }, { xMm: 86, yMm: 4 }, { xMm: 4, yMm: 52 }, { xMm: 86, yMm: 52 }],
     press: null,
@@ -82,6 +91,28 @@ export function demoDevice(): Device {
 
 /** Parts taller than this stand in the air layer the 2D flow models. */
 export const BLOCKS_AIR_MM = 2;
+/**
+ * Depth of the air layer the 2D flow stands for, mm: the case walls rise about 9 mm over the board's top face
+ * (scene3d.tsx draws them so). The heat the air picks up spreads through this depth.
+ */
+export const AIR_LAYER_MM = 9;
+/**
+ * The air grid spans the case's length in about this many cells, whatever the board's grid: a case-sized flow settles
+ * in a set number of lattice steps per cell it crosses, so the demo case's 2 mm cells settle a wake behind a moved part
+ * about eight times sooner than 1 mm cells (half the cells to cross, a quarter of the cells per step), and still
+ * resolve a part a few mm across. A small board gets finer cells, so its narrow gaps between parts stay open.
+ */
+export const AIR_CELLS_ALONG = 51;
+/** The air grid's coarsest cell, mm (a big board keeps parts resolved at the cost of more cells). */
+export const AIR_CELL_MAX_MM = 2;
+/** The finest the air grid goes when a coarser one breaks down, mm. */
+export const AIR_CELL_MIN_MM = 0.5;
+/** Air cell size for a device, mm. */
+export function airCellMm(d: Device): number {
+  return Math.min(AIR_CELL_MAX_MM, (d.board.lengthMm + 2 * d.caseMarginMm) / AIR_CELLS_ALONG);
+}
+/** Film coefficient of the board's underside, W/(m²·K): still air in the case below the board. */
+const H_UNDERSIDE = 6;
 /** Lattice inlet speed used for every real inlet speed (results scale with it). */
 const U_LATTICE = 0.08;
 
@@ -89,7 +120,7 @@ export interface DeviceFields {
   /** Board grid (1 mm cells by default): temperature °C, deflection mm, strain µε. */
   board: { nx: number; ny: number; dMm: number; tempC: Float32Array; deflectMm: Float64Array; strainMicro: Float32Array };
   /** Case grid: air speed m/s and its x, y components (lattice units, for drawing directions). */
-  air: { nx: number; ny: number; dMm: number; originMm: [number, number]; speed: Float32Array; ux: Float32Array; uy: Float32Array; solid: Uint8Array };
+  air: { nx: number; ny: number; dMm: number; originMm: [number, number]; speed: Float32Array; ux: Float32Array; uy: Float32Array; solid: Uint8Array; tempC: Float32Array };
   antenna: PatchModel;
 }
 
@@ -127,6 +158,9 @@ export class DeviceSim {
   private dMm: number;
   private thermal!: { board: ThermalBoard; grid: ThermalGrid };
   private flow!: FlowState;
+  private airHeat!: AirHeatState;
+  /** Air cell size in use, mm: airCellMm(device), halved if the flow ever breaks down on it. */
+  private airCell = 2;
   private plate!: Plate;
   private deflect!: Float64Array;
   private strain!: Float32Array;
@@ -148,7 +182,11 @@ export class DeviceSim {
     this.thermal.board.sheetConductanceWPerK = sheetConductance(device.board.thicknessMm, device.board.copperLayers);
     this.thermal.board.airC = device.airC;
     if (JSON.stringify([old.traces, old.parts, old.antenna]) !== JSON.stringify([device.traces, device.parts, device.antenna])) this.thermal.board.extraG = this.traceG();
-    if (JSON.stringify([old.parts, old.inlet, old.outlet, old.inletMps]) !== JSON.stringify([device.parts, device.inlet, device.outlet, device.inletMps])) this.resetFlow(true);
+    if (JSON.stringify([old.parts, old.inlet, old.outlet, old.inletMps]) !== JSON.stringify([device.parts, device.inlet, device.outlet, device.inletMps])) {
+      // A move can open the gap that made the air grid refine: start again from the case's own cell size.
+      if (this.airCell !== airCellMm(device)) { this.airCell = airCellMm(device); this.airOfKey = ''; }
+      this.resetFlow(true);
+    }
     if (JSON.stringify([old.screws, old.press, old.board]) !== JSON.stringify([device.screws, device.press, device.board])) this.flexDirty = true;
     this.antennaModel = patchModel(device.antenna);
   }
@@ -158,6 +196,7 @@ export class DeviceSim {
     const board: ThermalBoard = { lengthMm: d.board.lengthMm, widthMm: d.board.widthMm, sheetConductanceWPerK: sheetConductance(d.board.thicknessMm, d.board.copperLayers), airC: d.airC };
     this.thermal = { board, grid: emptyGrid(board, this.dMm) };
     board.extraG = this.traceG();
+    this.airCell = airCellMm(d);
     this.resetFlow(false);
     this.flexDirty = true;
     this.deflect = new Float64Array(this.thermal.grid.nx * this.thermal.grid.ny);
@@ -173,17 +212,21 @@ export class DeviceSim {
 
   private resetFlow(keepVelocities: boolean): void {
     const d = this.device;
-    const nx = Math.round((d.board.lengthMm + 2 * d.caseMarginMm) / this.dMm);
-    const ny = Math.round((d.board.widthMm + 2 * d.caseMarginMm) / this.dMm);
-    const cell = (mm: number) => Math.round((mm + d.caseMarginMm) / this.dMm);
+    const a = this.airCell;
+    const nx = Math.round((d.board.lengthMm + 2 * d.caseMarginMm) / a);
+    const ny = Math.round((d.board.widthMm + 2 * d.caseMarginMm) / a);
+    const cell = (mm: number) => Math.round((mm + d.caseMarginMm) / a);
     const opening = (v: Device['inlet']): [number, number] => (v ? [Math.max(1, cell(v.yMm - v.openMm / 2)), Math.min(ny - 1, cell(v.yMm + v.openMm / 2))] : [0, 0]);
-    const setup = boxSetup(nx, ny, this.dMm, opening(d.inlet), opening(d.outlet), d.inlet && d.outlet ? U_LATTICE : 0, 0.53);
+    const setup = boxSetup(nx, ny, a, opening(d.inlet), opening(d.outlet), d.inlet && d.outlet ? U_LATTICE : 0, 0.53);
     // Parts block the air only over the board: one that overhangs the edge (an edge-mount connector) must not seal a vent,
     // because the gap between board and case wall is where the air goes round.
     const clipX = (mm: number) => Math.min(Math.max(mm, 0), d.board.lengthMm), clipY = (mm: number) => Math.min(Math.max(mm, 0), d.board.widthMm);
     for (const p of d.parts) if (p.heightMm >= BLOCKS_AIR_MM) addSolid(setup, cell(clipX(p.xMm)), cell(clipY(p.yMm)), cell(clipX(p.xMm + p.wMm)), cell(clipY(p.yMm + p.dMm)));
+    // A vent cell with a part just inside it is shut by that part.
+    for (const [j0, j1, i, inner] of [[...setup.inlet, 0, 1], [...setup.outlet, nx - 1, nx - 2]]) for (let j = j0; j < j1; j++) if (setup.solid[j * nx + inner]) setup.solid[j * nx + i] = 1;
     const prev = keepVelocities ? this.flow : null;
     this.flow = startFlow(setup);
+    this.airHeat = startAirHeat({ nx, ny, dM: a * 1e-3, layerM: AIR_LAYER_MM * 1e-3, solid: setup.solid, inlet: setup.inlet, outlet: setup.outlet }, d.airC, keepVelocities ? this.airHeat : null);
     if (prev && prev.f.length === this.flow.f.length) {
       // Keep the settled flow where the cell is still open air: a vent change re-settles in a few hundred steps, not thousands.
       for (let k = 0; k < setup.solid.length; k++) if (!setup.solid[k] && !prev.setup.solid[k]) for (let q = 0; q < 9; q++) this.flow.f[k * 9 + q] = prev.f[k * 9 + q];
@@ -199,8 +242,16 @@ export class DeviceSim {
    */
   tick(flowSteps = 20, heatSweeps = 30, flexBudgetMs = Infinity): void {
     const d = this.device;
-    if (d.inlet && d.outlet && d.inletMps > 0) stepFlow(this.flow, flowSteps);
-    const h = this.filmMap();
+    const moving = !!(d.inlet && d.outlet && d.inletMps > 0);
+    if (moving) {
+      stepFlow(this.flow, flowSteps);
+      // A gap a few cells wide that the fan must push all its air through (a part across the vent) can outrun what the
+      // lattice can carry, and the flow breaks down. Then halve the cells (down to AIR_CELL_MIN_MM) and start over.
+      if (!this.flowFinite() && this.airCell / 2 >= AIR_CELL_MIN_MM) { this.airCell /= 2; this.airOfKey = ''; this.resetFlow(false); stepFlow(this.flow, flowSteps); }
+    }
+    // If even the finest cells cannot carry it, the board is cooled as in still air rather than by a broken flow.
+    const flowing = moving && this.flowFinite();
+    const h = this.filmMap(flowing, heatSweeps);
     const sources: HeatSource[] = d.parts.filter((p) => p.watts > 0).map((p) => ({ xMm: p.xMm, yMm: p.yMm, wMm: p.wMm, hMm: p.dMm, watts: p.watts }));
     relax(this.thermal.grid, this.thermal.board, sources, h, heatSweeps);
     if (this.flexDirty) { this.solveFlex(); this.flexDirty = false; }
@@ -214,17 +265,59 @@ export class DeviceSim {
     }
   }
 
-  /** Film coefficient per board cell, both faces: forced air on top where the flow reaches, still air below. */
-  private filmMap(): Float32Array {
-    const d = this.device, g = this.thermal.grid;
-    const speed = d.inlet && d.outlet && d.inletMps > 0 ? speedMps(this.flow, d.inletMps) : null;
+  /**
+   * Film coefficient per board cell, both faces (forced air on top where the flow reaches, still air below), and the
+   * air each cell sees: with air moving, the top face sees the air layer's own temperature, which this sweeps forward
+   * airSweeps times from the board as it is; the underside sees the room. Still air: the room on both faces.
+   */
+  private filmMap(moving: boolean, airSweeps: number): Float32Array {
+    const d = this.device, g = this.thermal.grid, a = this.flow.setup;
+    const speed = moving ? speedMps(this.flow, d.inletMps) : null;
     const out = new Float32Array(g.nx * g.ny);
-    const off = Math.round(d.caseMarginMm / this.dMm);
-    for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) {
-      const v = speed ? speed[(j + off) * this.flow.setup.nx + i + off] : 0;
-      out[j * g.nx + i] = airFilmCoefficient(v, d.board.lengthMm) + 6;
+    // The air cell over each board cell (the air grid is coarser and starts at the case wall).
+    const airOf = this.airCellOfBoard();
+    const n = a.nx * a.ny, cellArea = (g.dMm * 1e-3) ** 2;
+    const boardG = new Float32Array(n), boardGT = new Float32Array(n), tops = new Float32Array(g.nx * g.ny);
+    for (let k = 0; k < g.nx * g.ny; k++) {
+      const ka = airOf[k], top = airFilmCoefficient(speed ? speed[ka] : 0, d.board.lengthMm);
+      out[k] = top + H_UNDERSIDE;
+      tops[k] = top;
+      boardG[ka] += top * cellArea; boardGT[ka] += top * cellArea * g.t[k];
+    }
+    if (!speed) { this.thermal.board.ambientC = undefined; return out; }
+    const scale = d.inletMps / a.uIn;
+    const ux = new Float32Array(n), uy = new Float32Array(n);
+    for (let k = 0; k < n; k++) { ux[k] = this.flow.ux[k] * scale; uy[k] = this.flow.uy[k] * scale; }
+    sweepAirHeat(this.airHeat, ux, uy, boardG, boardGT, d.airC, airSweeps);
+    const amb = (this.thermal.board.ambientC ??= new Float32Array(g.nx * g.ny));
+    for (let k = 0; k < g.nx * g.ny; k++) {
+      const top = tops[k];
+      amb[k] = (top * this.airHeat.t[airOf[k]] + H_UNDERSIDE * d.airC) / (top + H_UNDERSIDE);
     }
     return out;
+  }
+
+  private flowFinite(): boolean {
+    const u = this.flow.ux;
+    for (let k = 0; k < u.length; k++) if (!Number.isFinite(u[k])) return false;
+    return true;
+  }
+
+  private airOfKey = '';
+  private airOf = new Int32Array(0);
+  private airCellOfBoard(): Int32Array {
+    const d = this.device, g = this.thermal.grid, a = this.flow.setup;
+    const key = `${g.nx},${g.ny},${g.dMm},${a.nx},${a.ny},${d.caseMarginMm}`;
+    if (key !== this.airOfKey) {
+      this.airOfKey = key;
+      this.airOf = new Int32Array(g.nx * g.ny);
+      for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) {
+        const ia = Math.min(a.nx - 1, Math.floor(((i + 0.5) * g.dMm + d.caseMarginMm) / a.dMm));
+        const ja = Math.min(a.ny - 1, Math.floor(((j + 0.5) * g.dMm + d.caseMarginMm) / a.dMm));
+        this.airOf[j * g.nx + i] = ja * a.nx + ia;
+      }
+    }
+    return this.airOf;
   }
 
   /** The last flex solve's setup (everything but the force) and the force it was solved at. */
@@ -240,7 +333,7 @@ export class DeviceSim {
   private solveFlex(): void {
     const d = this.device, g = this.thermal.grid;
     // Plate bending is linear in the load: a press that only changes force scales the last answer.
-    const key = d.press ? JSON.stringify([g.nx, g.ny, d.board.thicknessMm, d.screws, Math.round(d.press.xMm / this.dMm), Math.round(d.press.yMm / this.dMm)]) : '';
+    const key = d.press ? JSON.stringify([g.nx, g.ny, d.board.thicknessMm, d.screws, Math.round(d.press.xMm / this.dMm), Math.round(d.press.yMm / this.dMm), d.press.by ?? '']) : '';
     if (d.press && key === this.flexKey && this.flexAtN > 0 && !this.flexJob) {
       const k = d.press.newtons / this.flexAtN;
       if (k !== 1) {
@@ -265,8 +358,16 @@ export class DeviceSim {
     if (d.press) {
       // A thumb loads a pad about THUMB_MM across, not a point (a point load's strain also grows without bound
       // as the grid is refined): the force is shared evenly over the nodes under it.
+      // A cable pushing on the USB connector loads the connector's whole footprint (its shell is soldered down there).
       const under: number[] = [];
-      forDisk(g.nx, g.ny, this.dMm, d.press.xMm, d.press.yMm, THUMB_MM / 2, (k) => under.push(k));
+      const port = d.press.by === 'usb' ? d.parts.find((q) => q.id === 'usb') : undefined;
+      if (port) {
+        for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) {
+          const x = i * this.dMm, y = j * this.dMm;
+          if (x >= port.xMm && x <= port.xMm + port.wMm && y >= port.yMm && y <= port.yMm + port.dMm) under.push(j * g.nx + i);
+        }
+      }
+      if (!under.length) forDisk(g.nx, g.ny, this.dMm, d.press.xMm, d.press.yMm, THUMB_MM / 2, (k) => under.push(k));
       for (const k of under) p[k] = d.press.newtons / under.length / (this.dMm * 1e-3) ** 2;
     }
     // CG on the plate's biharmonic needs iterations growing with the square of the grid's long side: a cap fixed for
@@ -279,7 +380,7 @@ export class DeviceSim {
     const g = this.thermal.grid, f = this.flow, d = this.device;
     return {
       board: { nx: g.nx, ny: g.ny, dMm: g.dMm, tempC: g.t, deflectMm: this.deflect, strainMicro: this.strain },
-      air: { nx: f.setup.nx, ny: f.setup.ny, dMm: this.dMm, originMm: [-d.caseMarginMm, -d.caseMarginMm], speed: d.inlet && d.outlet ? speedMps(f, d.inletMps) : new Float32Array(f.ux.length), ux: f.ux, uy: f.uy, solid: f.setup.solid },
+      air: { nx: f.setup.nx, ny: f.setup.ny, dMm: f.setup.dMm, originMm: [-d.caseMarginMm, -d.caseMarginMm], speed: d.inlet && d.outlet ? speedMps(f, d.inletMps) : new Float32Array(f.ux.length), ux: f.ux, uy: f.uy, solid: f.setup.solid, tempC: this.airHeat.t },
       antenna: this.antennaModel,
     };
   }

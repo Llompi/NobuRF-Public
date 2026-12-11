@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { demoDevice, type DeviceReadings } from '../src/live/device/device';
 import { applyMove } from '../src/live/device/moves';
-import { menuFor, suggestionFor, targetId } from '../src/live/device/suggest';
+import { menuFor, offerMove, sourceFix, suggestionFor, targetId } from '../src/live/device/suggest';
+import { swapPart } from '../src/live/device/catalog';
 
 const readings = (over: Partial<DeviceReadings>): DeviceReadings => ({ partTempC: {}, traceStrainMicro: {}, maxStrainMicro: 0, ...over } as DeviceReadings);
 
@@ -39,5 +40,31 @@ describe('suggestions as you point', () => {
     expect(targetId({ kind: 'board', xMm: 1, yMm: 1 })).toBe('press');
     expect(targetId({ kind: 'part', id: 'reg' })).toBe('reg');
     expect(targetId(null)).toBeNull();
+  });
+});
+
+describe('fix the heat at its source', () => {
+  const lib = () => {
+    let d = demoDevice();
+    d = swapPart(d, 'mcu', 'esp32-c3', 'tx')!; d = swapPart(d, 'reg', 'ams1117-3.3')!;
+    return d;
+  };
+  it('a hot regulator is never offered a different part: picking parts is the designer\'s call', () => {
+    const d = lib();
+    const r = { partTempC: { reg: 67, mcu: 74 } } as unknown as DeviceReadings;
+    expect(sourceFix(d, 'reg')).toBeNull();
+    expect(menuFor(d, r, 2.44, { kind: 'part', id: 'reg' }, 'heat').some((o) => o.move === 'swap_part')).toBe(false);
+  });
+  it('a radio sending nonstop is offered its lowest-power mode, and the menu leads with it', () => {
+    const d = lib();
+    const r = { partTempC: { reg: 67, mcu: 74 } } as unknown as DeviceReadings;
+    expect(suggestionFor(d, r, 2.44, { kind: 'part', id: 'mcu' }, 'heat')).toMatchObject({ move: 'set_mode', label: 'Switch to Wi-Fi listening', args: { mode: 'rx' } });
+    expect(menuFor(d, r, 2.44, { kind: 'part', id: 'mcu' }, 'heat')[0].move).toBe('set_mode');
+    const quiet = applyMove(d, { kind: 'set_mode', part: 'mcu', mode: 'rx' });
+    expect(sourceFix(quiet, 'mcu')).toBeNull();
+    expect(offerMove({ move: 'set_mode', label: '', args: { part: 'mcu', mode: 'rx' } })).toEqual({ kind: 'set_mode', part: 'mcu', mode: 'rx' });
+  });
+  it('parts not from the library get no source fix', () => {
+    expect(sourceFix(demoDevice(), 'reg')).toBeNull();
   });
 });

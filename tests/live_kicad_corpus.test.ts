@@ -39,8 +39,8 @@ describe('KiCad corpus import', () => {
       expect(Number.isFinite(v), k).toBe(true);
     }
   };
-  // Known app bug: on sonde_xilinx the edge-mount D-sub J1 (y -5.7..48.4 mm) spans the whole case at the left wall,
-  // seals the inlet vent, and the air solver writes NaN into 40 cells from the first tick (airPeakMps = NaN).
+  // On sonde_xilinx the edge-mount D-sub J1 (y -5.7..48.4 mm) stands across the inlet vent, leaving the fan a gap a
+  // few mm wide: on the case's default 1.8 mm air cells the flow breaks down there, and DeviceSim must halve its cells.
   const BLOCKED_INLET = 'sonde_xilinx.kicad_pcb';
   it.each(files.filter((f) => f !== BLOCKED_INLET))('%s: 20 ticks of the live sim give finite readings', finiteAfterTicks, 60000);
   it(`${BLOCKED_INLET}: 20 ticks of the live sim give finite readings with an edge connector across the inlet`, () => finiteAfterTicks(BLOCKED_INLET), 60000);

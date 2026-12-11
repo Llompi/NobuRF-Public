@@ -17,7 +17,9 @@ import { importMesh, MESH_EXTENSIONS } from './device/meshes';
 import { isPhone, SHEET_ID, usePhone } from './device/phone';
 import { gestureAsk, gestures } from './device/gestures';
 import { traceLengthMm, traceStrain } from './device/traces';
-import { hovered } from './device/suggest';
+import { hovered, offerMove } from './device/suggest';
+import { pourPullMHz } from './device/pour';
+import { Challenge, challenge, libraryBoard, useChallenge } from './device/challenge';
 import { replay } from './replay';
 import { benchPort } from './agent/port';
 import { PartsButton, SaveButton } from './device/parts_panel';
@@ -77,20 +79,20 @@ function tapFirstFix(): boolean {
 function applyHovered(): string | null {
   const { card, suggestion } = hovered;
   if (card?.isConnected && !card.disabled) { const label = card.textContent ?? ''; card.click(); return label; }
-  if (suggestion && 'move' in suggestion && deviceStore.apply({ kind: suggestion.move })) return suggestion.label;
+  if (suggestion && 'move' in suggestion && deviceStore.apply(offerMove(suggestion), suggestion.label)) return suggestion.label;
   return null;
 }
 
 /** What the device looks like now, in words the model can act on. */
 // Dev builds expose the store, so browser checks can read the physics.
-if (import.meta.env.DEV) Object.assign(window, { deviceStore, __replay: replay });
+if (import.meta.env.DEV) Object.assign(window, { deviceStore, __replay: replay, __libraryBoard: () => deviceStore.load(libraryBoard(), 'Library parts'), __challenge: challenge });
 
 function deviceContext(): string {
   const { device: d, readings: r, antennaGHz, log } = deviceStore.get();
   // Strain on every trace read once off the bend field now (not last frame's readings), only under a press.
   const strain = d.press ? (() => { const b = deviceStore.sim.fields().board; return traceStrain(d, b.strainMicro, b.nx, b.ny, b.dMm); })() : null;
   const parts = d.parts.map((p) => `${p.id} at (${p.xMm.toFixed(0)}, ${p.yMm.toFixed(0)}) mm${r ? ` ${r.partTempC[p.id].toFixed(1)} °C` : ''}`).join('; ');
-  return `(Device now: board ${d.board.thicknessMm} mm, ${d.board.copperLayers} copper layers; ${parts}; air in ${d.inletMps} m/s; ${d.hasAntenna === false ? 'no antenna on this board' : `antenna best match ${antennaGHz.toFixed(3)} GHz`}; ${d.press ? `press ${d.press.newtons} N at (${d.press.xMm.toFixed(0)}, ${d.press.yMm.toFixed(0)})` : 'no press'}; traces: ${d.traces?.length ? d.traces.map((t) => `${t.id} (${t.label}, ${t.wMm} mm wide, ${traceLengthMm(d, t).toFixed(0)} mm long${strain ? `, ${Math.round(strain[t.id] ?? 0)} µε peak strain` : ''})`).join('; ') : 'none named'}; moves so far: ${log.map((e) => e.label).join(', ') || 'none'})${isPhone() ? '\n(Screen: a phone in portrait. Pin one or two callouts at most, keep each text to six words, and give at most three NextSteps.)' : ''}`;
+  return `(Device now: board ${d.board.thicknessMm} mm, ${d.board.copperLayers} copper layers; ${parts}; air in ${d.inletMps} m/s; ${d.hasAntenna === false ? 'no antenna on this board' : `antenna best match ${antennaGHz.toFixed(3)} GHz${d.antennaPour ? `, copper pour ${d.antennaPour.gapMm.toFixed(1)} mm from the patch pulling it down ${Math.round(pourPullMHz(d))} MHz` : ''}`}; ${d.press ? `press ${d.press.newtons} N at (${d.press.xMm.toFixed(0)}, ${d.press.yMm.toFixed(0)})` : 'no press'}; traces: ${d.traces?.length ? d.traces.map((t) => `${t.id} (${t.label}, ${t.wMm} mm wide, ${traceLengthMm(d, t).toFixed(0)} mm long${strain ? `, ${Math.round(strain[t.id] ?? 0)} µε peak strain` : ''})`).join('; ') : 'none named'}; moves so far: ${log.map((e) => e.label).join(', ') || 'none'})${isPhone() ? '\n(Screen: a phone in portrait. Pin one or two callouts at most, keep each text to six words, and give at most three NextSteps.)' : ''}`;
 }
 
 /** The device's parts, hottest first, for the keyword screens. */
@@ -130,6 +132,9 @@ async function trickle(text: string, onText: (t: string) => void): Promise<void>
   }
 }
 
+/** The fix-it challenge (74 °C, cool it below 40) is opt-in with ?challenge; a visit opens on the free bench. */
+const challengeMode = () => new URLSearchParams(location.search).has('challenge');
+
 export function BenchApp() {
   const prompt = useMemo(() => benchLibrary.prompt(BENCH_PROMPT_OPTIONS), []);
   // The conversation lives in a ref, so a queued gesture ask sees the turn that just finished.
@@ -164,6 +169,9 @@ export function BenchApp() {
   }, [allOpen]);
   const phone = usePhone();
   const [menuOpen, setMenuOpen] = useState(false);
+  const chall = useChallenge();
+  // A visit opens on the free bench (every view, the gestures, the AI); ?challenge starts the fix-it challenge.
+  useEffect(() => { if (challengeMode()) challenge.start(); }, []);
   const [tilting, setTilting] = useState(false);
   // On a phone, tilting it turns the view a little (Android straight away; iOS asks after a tap in the menu).
   useEffect(() => { if (phone && !tiltNeedsTap) void enableTilt().then(setTilting); }, [phone]);
@@ -206,6 +214,8 @@ export function BenchApp() {
   async function take(files: FileList | null) {
     for (const f of Array.from(files ?? [])) {
       try {
+        // Your own board or part: the challenge was about the demo sensor, so it steps aside.
+        challenge.leave();
         const notes = await importFile(f);
         // A new board makes the old screen and conversation about a device that is gone: start the talk afresh.
         if (/\.(kicad_pcb|json)$/i.test(f.name)) { setResponse(null); setTurns([]); setCaption(null); pending.current = null; }
@@ -248,7 +258,7 @@ export function BenchApp() {
         await trickle(answer, setResponse);
       } else if (!reply) {
         setOffline(true);
-        answer = composeBenchOffline(words, hottestParts());
+        answer = composeBenchOffline(words, hottestParts(), deviceStore.get().device);
         await trickle(answer, setResponse);
       } else {
         setOffline(false);
@@ -258,7 +268,7 @@ export function BenchApp() {
     } catch (e) {
       setError(`The model did not answer (${(e as Error).message}), so this screen was picked from keywords instead.`);
       setOffline(true);
-      answer = composeBenchOffline(words, hottestParts());
+      answer = composeBenchOffline(words, hottestParts(), deviceStore.get().device);
       setResponse(answer);
     } finally {
       // Keep turns paired: if the ask never made it into the history, its answer stays out too.
@@ -275,6 +285,8 @@ export function BenchApp() {
   // Gestures are the questions: a press, a part dropped somewhere new, a tap on a part.
   useEffect(() => gestures.onSay((text) => setCaption(text)), []);
   useEffect(() => gestures.on((g) => {
+    // The challenge answers on its own card; the AI's screens come back once it's done or skipped.
+    if (challenge.active()) return;
     const { caption: c, ask: a } = gestureAsk(g, deviceStore.get().device, deviceStore.get().lens);
     setCaption(c);
     if (busy.current) pending.current = a; else void submit(a, true);
@@ -315,11 +327,11 @@ export function BenchApp() {
   const onSubmit = (e: FormEvent) => { e.preventDefault(); setCaption(ask.trim() || null); setTyping(false); void submit(ask); };
 
   return (
-    <div className="bench-app" style={{ ['--lens-rgb' as string]: LENS_RGB[lens] }} data-lens={lens}>
+    <div className={`bench-app${chall !== 'off' ? ` challenge-on challenge-${chall}` : ''}`} style={{ ['--lens-rgb' as string]: LENS_RGB[lens] }} data-lens={lens}>
       <DeviceScene />
       <div className="bench-vignette" aria-hidden="true" />
       <header className="bench-bar">
-        <h1 className="wordmark"><img src={helixMark} width="13" height="19" alt="" />NobuRF <span>Live</span></h1>
+        <h1 className="wordmark"><img src={helixMark} width="13" height="19" alt="" />NobuRF <span>Live</span><small className="prealpha" title="Early preview: rough estimates, changing fast">Pre-alpha</small></h1>
         <nav className="lens-switch" aria-label="Lens">
           {(Object.keys(LENS_LABEL) as Lens[]).map((l) => (
             <button key={l} type="button" className={`lens-${l}${lens === l ? ' on' : ''}`} aria-pressed={lens === l}
@@ -352,13 +364,14 @@ export function BenchApp() {
         <input ref={picker} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { void take(e.target.files); e.target.value = ''; }} />
         {phone && tiltNeedsTap && !tilting && <button type="button" className="menu-key" onClick={() => void enableTilt().then(setTilting)}>Tilt the phone to look around</button>}
         {phone && <button type="button" className="menu-key" onClick={() => setKeyOpen(true)}>{keyed ? `Model: ${byoKey.model()}` : 'Screens come from keywords. Add a model key'}</button>}
-        <button type="button" className="link reset" onClick={() => { deviceStore.reset(); setResponse(null); setTurns([]); setCaption(null); pending.current = null; }}>Start over</button>
+        <button type="button" className="link reset" onClick={() => { deviceStore.reset(); if (challengeMode()) challenge.start(); setResponse(null); setTurns([]); setCaption(null); pending.current = null; }}>Start over</button>
         </div>
       </header>
       {phone && <div id={SHEET_ID} ref={sheet} className="bench-sheet empty" aria-label="Cards" />}
       <div className="bench-layer">
-        {lens === 'device' && <DeviceIntro withTitle={response === null} />}
-        {lens !== 'device' && response === null && (
+        {chall !== 'off' && <Challenge />}
+        {chall === 'off' && lens === 'device' && <DeviceIntro withTitle={response === null} />}
+        {chall === 'off' && lens !== 'device' && response === null && (
           <div className="device-intro-head lens-intro" key={lens}>
             <h1 className="bench-title device-intro-title">{LENS_TITLE[lens]}</h1>
             <p className="device-intro-line">{LENS_HINT[lens]}</p>

@@ -89,7 +89,7 @@ function App() {
   return (
     <>
       <header className="live-bar">
-        <h1 className="wordmark"><img src={helixMark} width="13" height="19" alt="" />NobuRF <span>Live</span></h1>
+        <h1 className="wordmark"><img src={helixMark} width="13" height="19" alt="" />NobuRF <span>Live</span><small className="prealpha" title="Early preview: rough estimates, changing fast">Pre-alpha</small></h1>
         <p className="live-tagline">Shape a patch antenna by eye. Estimates redraw as you drag; the full solve runs when you ask</p>
         <a className="source-link" href="https://github.com/Llompi/NobuRF-Public" target="_blank" rel="noopener">Source</a>
       </header>

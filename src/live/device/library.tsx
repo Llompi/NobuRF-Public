@@ -11,7 +11,7 @@ import { z } from 'zod/v4';
 import { pinToPart } from './scene3d';
 import { SHEET_ID, showCard, usePhone } from './phone';
 import { deviceStore, useDevice, type Lens } from './state';
-import { cardTitleNow, fixedTitle, nextPressPhase, type PressPhase, moveIsMade, MOVE_LABEL, type MoveKind } from './moves';
+import { cardTitleNow, fixedTitle, moveLabel, nextPressPhase, type PressPhase, moveIsMade, type MoveKind } from './moves';
 import { runCheck } from '../check';
 import { PartInfo } from './part_info';
 import { useRailPanel } from './drag_panel';
@@ -20,7 +20,7 @@ import { clampGeometry, geometryKey, live, useLive } from '../store';
 import type { PatchGeometry } from '../patch_estimate';
 
 const LENSES = ['all', 'radio', 'heat', 'air', 'flex'] as const;
-const MOVES = ['fan', 'wider_vents', 'copper_pour', 'thicker_board', 'add_screw', 'retune_antenna'] as const;
+const MOVES = ['fan', 'wider_vents', 'copper_pour', 'thicker_board', 'add_screw', 'retune_antenna', 'pour_back'] as const;
 
 /** A number that glides to its new value instead of jumping. */
 export function Tween({ value, digits = 1 }: { value: number; digits?: number }) {
@@ -79,7 +79,7 @@ function FixButton({ move }: { move: MoveKind }) {
   if (move === 'retune_antenna' && !tapped && inBand(ghz)) return null;
   return (
     <button type="button" className={`fix${made ? ' done' : ''}`} onClick={() => { setTapped(true); if (!deviceStore.apply({ kind: move })) setTapped(false); }} disabled={made}>
-      {made ? 'Applied' : MOVE_LABEL[move]}
+      {made ? 'Applied' : moveLabel(move, device)}
     </button>
   );
 }
@@ -115,7 +115,7 @@ const AwayContext = createContext(false);
 
 const Callout = defineComponent({
   name: 'Callout',
-  description: 'A card pinned in 3D to one target on the device, with its live reading (the app adds the number). target: a part id from the device description in the ask (on the demo board: mcu radio chip, reg regulator, bat battery, usb connector), a trace id from the device description (power and RF traces: bat-reg, usb-reg, reg-mcu, feed on the demo board), antenna, inlet or outlet vent, press (where a thumb presses the board), hottest (the hottest spot). text: what to look at in at most five words, no numbers. fixes: one or two design moves to offer here; each move belongs on one callout only.',
+  description: 'A card pinned in 3D to one target on the device, with its live reading (the app adds the number). target: a part id from the device description in the ask (on the demo board: mcu radio chip, reg regulator, bat battery, usb connector), a trace id from the device description (power and RF traces: bat-reg, usb-reg, reg-mcu, feed on the demo board), antenna, inlet or outlet vent, press (where a thumb presses the board), hottest (the hottest spot), pour (the edge of a copper pour by the antenna, when the device description lists one; it reads the gap and the pull on the antenna). text: what to look at in at most five words, no numbers. fixes: one or two design moves to offer here; each move belongs on one callout only.',
   props: z.object({ target: z.string(), text: z.string(), fixes: z.array(z.enum(MOVES)).optional() }),
   component: ({ props }) => {
     const el = useRef<HTMLDivElement>(null);
@@ -366,6 +366,7 @@ export const BENCH_PROMPT_OPTIONS = {
     'You are NobuRF Live. On screen is a small wireless sensor in a case, in 3D: a 90 x 56 mm FR-4 board with a 2.4 GHz patch antenna at the left end, a radio chip (mcu, 0.6 W), a regulator (reg, 0.9 W), a coin cell (bat) and a USB connector (usb), a vent in each end wall, four corner screws.',
     'Live coarse solvers run on it as the person edits: heat spreading in the board, airflow through the case, board bending under a press, and the antenna estimate. Answer each ask with a screen, not prose: pick the lens that shows it, pin callouts on what matters, offer design moves.',
     'Physics to steer by: the regulator runs hottest; a fan or wider vents cool it; four copper layers spread heat. A thumb pressing the middle of the board bends it most (the case is open, no lid); a screw near the press or a thicker board stiffens it, but the antenna sits on the same board, so a thicker board pulls the antenna down out of the 2.4 GHz band and it then needs retuning. A press alone leaves the antenna estimate where it was: never say bending pulls the antenna off band. The strain on a trace is not the peak strain of the board: never call the strain on a trace the highest strain.',
+    'The device description may list a copper pour on the antenna\'s own layer, a gap back from the patch: copper that close pulls the antenna down a little, which many shipping products live with, so the question is how close is too close, not whether copper may be there; when the pull eats into the band, pin a callout on pour and offer pour_back (pull the copper back), never a part swap.',
     'The person may load their own KiCad board or 3D solids; the device description that comes with each ask is the truth, so use its part ids. Write in US English, sentence case, no dashes as punctuation. Keep words few: the screen should show, not tell.',
   ].join(' '),
   examples: [

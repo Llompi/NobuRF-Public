@@ -16,6 +16,20 @@ describe('device moves', () => {
     const tuned = antennaGHz(applyMove(thick, { kind: 'retune_antenna' }));
     expect(Math.abs(tuned - RADIO_CENTER_GHZ)).toBeLessThan(RADIO_BAND[1] - RADIO_BAND[0]);
   });
+  it('a ground pour close to the patch pulls the antenna down, and fades past a few substrate heights (physics in tests/live_pour.test.ts)', () => {
+    const d = demoDevice();
+    const at = (gapMm: number | null) => antennaGHz({ ...d, antennaPour: gapMm === null ? null : { gapMm } });
+    expect(at(0.3)).toBeLessThan(at(0.6));
+    expect(at(0.6)).toBeLessThan(at(null));
+    expect(Math.abs(at(10 * d.antenna.hMm) - at(null))).toBeLessThan(0.003);
+  });
+  it('retuning with a pour nearby lands the antenna back in the band', () => {
+    const near = { ...demoDevice(), antennaPour: { gapMm: 0.2 } };
+    expect(antennaGHz(near)).toBeLessThan(RADIO_BAND[0]);
+    const tuned = antennaGHz(applyMove(near, { kind: 'retune_antenna' }));
+    expect(tuned).toBeGreaterThan(RADIO_BAND[0]);
+    expect(tuned).toBeLessThan(RADIO_BAND[1]);
+  });
   it('a screw by the press cuts the deflection', () => {
     const d = { ...demoDevice(), press: { xMm: 50, yMm: 28, newtons: 20 } };
     expect(settle(applyMove(d, { kind: 'add_screw' })).maxDeflectMm).toBeLessThan(settle(d).maxDeflectMm * 0.6);

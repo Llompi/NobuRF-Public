@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoDevice } from '../src/live/device/device';
-import { gestureAsk, gestures, whereOnBoard } from '../src/live/device/gestures';
+import { gestureAsk, gestures, onPourEdge, outFromPatchMm, POUR_GAP_MAX_MM, pourGapForDrag, whereOnBoard } from '../src/live/device/gestures';
 import { composeBenchOffline } from '../src/live/device/offline';
 import { deviceStore } from '../src/live/device/state';
 
@@ -86,6 +86,42 @@ describe('undo past a new board', () => {
     expect(deviceStore.undo()).toBe(false);
     expect(deviceStore.get().device.board.lengthMm).toBe(120);
     deviceStore.reset();
+  });
+});
+
+describe('dragging the pour edge', () => {
+  const d = { ...demoDevice(), antennaPour: { gapMm: 2 } };
+  const a = d.antenna, midY = a.yMm + a.wMm / 2, midX = a.xMm + a.lMm / 2;
+  it('measures out from the patch the way the edge is drawn: along a side, off a corner, and negative inside', () => {
+    expect(outFromPatchMm(d, a.xMm - 3, midY)).toBeCloseTo(3);
+    expect(outFromPatchMm(d, midX, a.yMm + a.wMm + 4)).toBeCloseTo(4);
+    expect(outFromPatchMm(d, a.xMm - 2, a.yMm - 5)).toBeCloseTo(5);
+    expect(outFromPatchMm(d, a.xMm + 1, midY)).toBeCloseTo(-1);
+  });
+  it('the edge is the handle on every side, and only there', () => {
+    expect(onPourEdge(d, a.xMm - 2, midY)).toBe(true);
+    expect(onPourEdge(d, a.xMm + a.lMm + 2.5, midY)).toBe(true);
+    expect(onPourEdge(d, midX, a.yMm - 1.5)).toBe(true);
+    expect(onPourEdge(d, a.xMm - 6, midY)).toBe(false);
+    expect(onPourEdge(d, midX, midY)).toBe(false);
+    expect(onPourEdge({ ...d, antennaPour: null }, a.xMm - 2, midY)).toBe(false);
+    expect(onPourEdge({ ...d, antennaPour: undefined }, a.xMm - 2, midY)).toBe(false);
+    expect(onPourEdge({ ...d, hasAntenna: false }, a.xMm - 2, midY)).toBe(false);
+  });
+  it('the gap follows the pointer out from the patch, keeps where it was grabbed, and stays within 0 to 15 mm', () => {
+    expect(pourGapForDrag(d, a.xMm - 4, midY)).toBe(4);
+    expect(pourGapForDrag(d, midX, a.yMm + a.wMm + 6.04)).toBe(6);
+    // Grabbed 0.5 mm outside the edge: the edge keeps that offset instead of jumping to the pointer.
+    expect(pourGapForDrag(d, a.xMm - 4, midY, 0.5)).toBe(3.5);
+    expect(pourGapForDrag(d, midX, midY)).toBe(0);
+    expect(pourGapForDrag(d, a.xMm - 40, midY)).toBe(POUR_GAP_MAX_MM);
+    expect(POUR_GAP_MAX_MM).toBe(15);
+  });
+  it('letting go asks about the tuning, in the Radio view whichever view it was dragged in', () => {
+    const { caption, ask } = gestureAsk({ kind: 'pour', fromGapMm: 3, toGapMm: 0.5 }, d, 'heat');
+    expect(caption).toBe('Moved the pour edge: gap 3.0 to 0.5 mm');
+    expect(ask).toMatch(/from 3\.0 mm to 0\.5 mm from the patch.*in band\? I am looking at the radio view/);
+    expect(composeBenchOffline(ask)).toMatch(/"radio"/);
   });
 });
 

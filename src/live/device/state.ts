@@ -5,7 +5,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { demoDevice, DeviceSim, type Device, type DeviceReadings } from './device';
-import { antennaGHz, applyMove, MOVE_LABEL, type Move } from './moves';
+import { antennaGHz, applyMove, moveLabel, type Move } from './moves';
 import { traceStrain } from './traces';
 
 /** device: the plain device with no fields drawn (where a visit starts); the rest show one solve each, or all. */
@@ -49,7 +49,7 @@ export const deviceStore = {
   subscribe(l: () => void) { listeners.add(l); return () => listeners.delete(l); },
   setDevice(next: Device) {
     sim.set(next);
-    const ghz = next.antenna === state.device.antenna ? state.antennaGHz : antennaGHz(next);
+    const ghz = next.antenna === state.device.antenna && JSON.stringify(next.antennaPour ?? null) === JSON.stringify(state.device.antennaPour ?? null) ? state.antennaGHz : antennaGHz(next);
     state = { ...state, device: next, antennaGHz: ghz };
     emit();
   },
@@ -57,7 +57,7 @@ export const deviceStore = {
     deviceStore.setDevice(fn(structuredClone(state.device)));
   },
   /** Make a design move and remember what things read just before it. */
-  apply(move: Move, label = MOVE_LABEL[move.kind]) {
+  apply(move: Move, label = moveLabel(move.kind, state.device)) {
     const before = state.readings, beforeGHz = state.antennaGHz;
     const next = applyMove(structuredClone(state.device), move);
     if (JSON.stringify(next) === JSON.stringify(state.device)) return false;

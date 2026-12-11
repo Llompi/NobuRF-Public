@@ -9,13 +9,14 @@ import type { Part } from './device';
 
 /** What each kind of part does, in plain words. */
 const ROLE: Partial<Record<Part['kind'], string>> = {
-  battery: 'powers it',
+  // The board runs from USB; a coin cell can't feed a Wi-Fi radio (hundreds of mA), it keeps the clock while unplugged.
+  battery: 'keeps the clock when unplugged',
   regulator: 'turns 5 V into 3.3 V',
   chip: 'measures and talks Wi-Fi',
   connector: 'charges it',
 };
 /** Plainer names for the demo's parts. */
-const NAME: Record<string, string> = { reg: 'Power regulator', usb: 'USB-C port', mcu: 'Radio chip', bat: 'Coin battery' };
+const NAME: Record<string, string> = { reg: 'Power regulator', usb: 'USB-C port', mcu: 'Radio chip', bat: 'Coin cell' };
 
 function Tag({ target, name, role }: { target: string; name: string; role?: string }) {
   const el = useRef<HTMLDivElement>(null);

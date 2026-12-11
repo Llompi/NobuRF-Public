@@ -666,7 +666,8 @@ body.theme-pop.bench-page {
 .pi-caveat { flex-basis: 100%; font-size: 11.5px; color: rgb(var(--lens-rgb)); }
 .pi-why { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 3px; font-size: 12.5px; color: var(--text); }
 .pi-swaps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
-.pi-sources-toggle { font-size: 11.5px; }
+.pi-sources-toggle, .pi-others-toggle { font-size: 11.5px; }
+.pi-others-toggle { display: block; margin-bottom: 4px; }
 .pi-sources { margin: 4px 0 0; padding-left: 16px; font-size: 11px; color: var(--text-muted); display: grid; gap: 3px; }
 .pi-sources a { color: #a8d4f5; }
 
@@ -720,3 +721,46 @@ body.theme-pop.bench-page {
   .device-tag-text small { display: none; }
 }
 
+
+/* The fix-it challenge: one big number, one goal, one "tap it", then a card of fixes. */
+.challenge-on .gesture-hints, .challenge-on .lens-switch, .challenge-on .lens-legend-note { visibility: hidden; }
+.challenge-on .bench-ask { pointer-events: none; }
+.challenge-fresh .bench-tool, .challenge-fresh .menu-toggle, .challenge-fresh .bench-menu { visibility: hidden; }
+.challenge-head { position: absolute; top: 70px; left: var(--space-5); max-width: 560px; pointer-events: auto; }
+.challenge-temp { margin: 0; font: 600 112px/0.95 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: -0.04em; color: #c8234f; font-variant-numeric: tabular-nums; transition: color 600ms ease; animation: rise 560ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+.challenge-unit { margin-left: 6px; font-size: 0.42em; letter-spacing: 0; vertical-align: 0.95em; }
+.challenge.won .challenge-temp { color: #127a52; }
+.challenge-head .challenge-goal { position: static; max-width: none; margin: 10px 0 0; }
+.challenge-line { margin: 10px 0 0; max-width: 460px; font-size: 17px; line-height: 1.45; color: var(--ink-soft, #39435c); }
+.challenge-skip { margin-top: 12px; font-size: 13px; }
+.challenge-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; animation: rise 560ms 200ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+.challenge-more span { font: 600 14px/1 'IBM Plex Sans', system-ui, sans-serif; color: #39435c; margin-right: 2px; }
+.challenge-more button { padding: 9px 14px; border-radius: 999px; border: 2px solid #121a33; background: #fff; color: #121a33; font: 600 15px/1 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; box-shadow: 3px 3px 0 rgb(var(--lens-rgb, 90 140 255)); }
+.challenge-invite { position: absolute; top: 0; left: 0; z-index: 2; will-change: transform; width: 52px; height: 52px; margin: -26px 0 0 -26px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto;
+  font: 600 16px/1 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; }
+.challenge-ring { position: absolute; inset: 0; border-radius: 50%; border: 3px solid #121a33; box-shadow: 0 0 0 3px #fff, 0 0 0 9px rgb(255 120 150 / 0.55); animation: challenge-pulse 1.6s ease-in-out infinite; }
+.challenge-invite::before { content: 'Tap it'; position: absolute; left: 62px; top: 9px; padding: 8px 13px; border-radius: 999px; background: #121a33; color: #fff; box-shadow: 3px 3px 0 rgb(255 120 150); }
+@keyframes challenge-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+.challenge-card { position: absolute; right: var(--space-5); top: 96px; width: 400px; pointer-events: auto; padding: 20px 22px; border-radius: 18px; background: #fff; border: 2px solid #121a33; box-shadow: 6px 6px 0 rgb(255 120 150); color: #121a33; animation: card-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1.1) both; }
+.challenge-card h2 { margin: 0 0 12px; font: 600 24px/1.2 'Source Serif 4', Georgia, serif; }
+.challenge-card ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.challenge-card li { display: grid; gap: 5px; }
+.challenge-card .fix { justify-self: start; padding: 11px 16px; border-radius: 999px; border: 2px solid #121a33; background: #fff; color: #121a33; font: 600 17px/1.1 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; box-shadow: 3px 3px 0 rgb(255 120 150); }
+.challenge-card .fix:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 rgb(255 120 150); }
+.challenge-card .fix:disabled { cursor: default; box-shadow: none; }
+.challenge-why { font-size: 15px; line-height: 1.4; color: #39435c; }
+.challenge-delta { font: 600 18px/1.2 'IBM Plex Mono', ui-monospace, monospace; color: #121a33; }
+.challenge-card li.made .fix { opacity: 0.55; }
+@media (max-width: 640px) {
+  .challenge-head { top: 60px; left: 14px; right: 14px; }
+  .challenge-temp { font-size: 72px; }
+  .challenge-head .challenge-goal { display: block; font-size: 26px; }
+  .challenge-line { font-size: 15px; }
+  .challenge-card { left: 10px; right: 10px; top: auto; bottom: 12px; width: auto; padding: 14px 16px; }
+  .challenge-card .fix { font-size: 16px; }
+}
+
+/* Pre-alpha stamp beside the wordmark: a tilted ink stamp, not a button. */
+.wordmark .prealpha { margin-left: 6px; padding: 1px 6px; border: 1.5px solid currentColor; border-radius: 4px; color: #b3264a; font: 700 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.08em; text-transform: uppercase; transform: rotate(-4deg); opacity: 0.85; white-space: nowrap; }
+.theme-pop .bench-bar .wordmark .prealpha { color: #b3264a; background: #fff; box-shadow: 2px 2px 0 #121a33; border-color: #121a33; opacity: 1; }
+@media (max-width: 720px) { .bench-bar .wordmark .prealpha { font-size: 9px; margin-left: 4px; } }

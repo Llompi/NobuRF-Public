@@ -25,6 +25,11 @@ export interface ThermalBoard {
    * conducts along its path and only the board's own sheet carries heat off its side.
    */
   extraG?: Float32Array;
+  /**
+   * Air temperature each cell's faces see, °C, row-major (both faces together, weighted by their film
+   * coefficients; see air_heat.ts). Absent: every cell sees airC.
+   */
+  ambientC?: Float32Array;
 }
 
 /** A rectangular heat source on the board, mm from the board's lower-left corner. */
@@ -81,6 +86,7 @@ export function relax(grid: ThermalGrid, board: ThermalBoard, sources: HeatSourc
   const area = d * d;
   const g = board.sheetConductanceWPerK; // conductance between neighbors: k t · (d / d)
   const e = board.extraG && board.extraG.length === nx * ny ? board.extraG : null;
+  const amb = board.ambientC && board.ambientC.length === nx * ny ? board.ambientC : null;
   const q = new Float32Array(nx * ny);
   for (const s of sources) {
     // Spread each source's watts over the cells its footprint covers (at least one).
@@ -114,7 +120,7 @@ export function relax(grid: ThermalGrid, board: ThermalBoard, sources: HeatSourc
             if (j < ny - 1) { sum += t[k + nx]; gsum += g; }
             sum *= g;
           }
-          const target = (sum + hk * board.airC + q[k]) / (gsum + hk);
+          const target = (sum + hk * (amb ? amb[k] : board.airC) + q[k]) / (gsum + hk);
           const next = t[k] + omega * (target - t[k]);
           maxChange = Math.max(maxChange, Math.abs(next - t[k]));
           t[k] = next;

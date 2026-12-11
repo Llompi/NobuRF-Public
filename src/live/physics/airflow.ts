@@ -12,7 +12,6 @@
 const EX = [0, 1, 0, -1, 0, 1, -1, -1, 1];
 const EY = [0, 0, 1, 0, -1, 1, 1, -1, -1];
 const W = [4 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 36, 1 / 36, 1 / 36, 1 / 36];
-const OPP = [0, 3, 4, 1, 2, 7, 8, 5, 6];
 
 export interface FlowSetup {
   nx: number;
@@ -67,40 +66,54 @@ export function startFlow(setup: FlowSetup): FlowState {
 const CS = 0.1; // Smagorinsky constant (lattice units, as in Hou et al. 1996)
 
 /** Advance the flow by `steps` lattice steps. */
-const feq = new Float64Array(9);
-
 export function stepFlow(s: FlowState, steps: number): void {
   const { nx, ny, solid, tau, uIn, inlet } = s.setup;
+  const cs2x18 = 18 * CS * CS, tau2 = tau * tau;
+  const w0 = 4 / 9, w1 = 1 / 9, w2 = 1 / 36;
+  // Where each direction streams to from cell k: k + OFF[q] (no wrap: edge cells are solid walls or set by the vents).
+  const OFF = [0, 1, nx, -1, -nx, nx + 1, nx - 1, -nx - 1, -nx + 1];
+  const { rho: R, ux: UX, uy: UY } = s;
   for (let step = 0; step < steps; step++) {
     let f = s.f;
     const next = s.next;
-    // Collide (with local eddy viscosity) and stream, bouncing back off solids.
+    // Collide (with local eddy viscosity) and stream, bouncing back off solids. The nine directions are written out:
+    // this loop is most of a frame's physics, and the unrolled form runs about twice as fast as a loop over q (it sums in a
+    // different order, so it matches that form to rounding, not bit for bit).
     for (let j = 0; j < ny; j++) {
       for (let i = 0; i < nx; i++) {
         const k = j * nx + i;
         if (solid[k]) continue;
         const b = k * 9;
-        let rho = 0, mx = 0, my = 0;
-        for (let q = 0; q < 9; q++) { const v = f[b + q]; rho += v; mx += v * EX[q]; my += v * EY[q]; }
-        let ux = mx / rho, uy = my / rho;
-        s.rho[k] = rho; s.ux[k] = ux; s.uy[k] = uy;
-        const usq = ux * ux + uy * uy;
-        let pxx = 0, pyy = 0, pxy = 0;
-        for (let q = 0; q < 9; q++) {
-          const eu = EX[q] * ux + EY[q] * uy;
-          feq[q] = W[q] * rho * (1 + 3 * eu + 4.5 * eu * eu - 1.5 * usq);
-          const neq = f[b + q] - feq[q];
-          pxx += EX[q] * EX[q] * neq; pyy += EY[q] * EY[q] * neq; pxy += EX[q] * EY[q] * neq;
-        }
+        const f0 = f[b], f1 = f[b + 1], f2 = f[b + 2], f3 = f[b + 3], f4 = f[b + 4], f5 = f[b + 5], f6 = f[b + 6], f7 = f[b + 7], f8 = f[b + 8];
+        const rho = f0 + f1 + f2 + f3 + f4 + f5 + f6 + f7 + f8;
+        const ux = (f1 - f3 + f5 - f6 - f7 + f8) / rho, uy = (f2 - f4 + f5 + f6 - f7 - f8) / rho;
+        R[k] = rho; UX[k] = ux; UY[k] = uy;
+        const usq = 1.5 * (ux * ux + uy * uy);
+        const e0 = w0 * rho * (1 - usq);
+        const e1 = w1 * rho * (1 + 3 * ux + 4.5 * ux * ux - usq), e3 = w1 * rho * (1 - 3 * ux + 4.5 * ux * ux - usq);
+        const e2 = w1 * rho * (1 + 3 * uy + 4.5 * uy * uy - usq), e4 = w1 * rho * (1 - 3 * uy + 4.5 * uy * uy - usq);
+        const a = ux + uy, c = -ux + uy;
+        const e5 = w2 * rho * (1 + 3 * a + 4.5 * a * a - usq), e7 = w2 * rho * (1 - 3 * a + 4.5 * a * a - usq);
+        const e6 = w2 * rho * (1 + 3 * c + 4.5 * c * c - usq), e8 = w2 * rho * (1 - 3 * c + 4.5 * c * c - usq);
+        const n0 = f0 - e0, n1 = f1 - e1, n2 = f2 - e2, n3 = f3 - e3, n4 = f4 - e4, n5 = f5 - e5, n6 = f6 - e6, n7 = f7 - e7, n8 = f8 - e8;
+        const diag = n5 + n6 + n7 + n8;
+        const pxx = n1 + n3 + diag, pyy = n2 + n4 + diag, pxy = n5 - n6 + n7 - n8;
         const qn = Math.sqrt(pxx * pxx + pyy * pyy + 2 * pxy * pxy);
-        const tauEff = 0.5 * (tau + Math.sqrt(tau * tau + 18 * CS * CS * qn / rho));
-        for (let q = 0; q < 9; q++) {
-          const post = f[b + q] - (f[b + q] - feq[q]) / tauEff;
-          const ti = i + EX[q], tj = j + EY[q];
-          if (ti < 0 || ti >= nx || tj < 0 || tj >= ny) continue;
-          const tk = tj * nx + ti;
-          if (solid[tk]) next[b + OPP[q]] = post; else next[tk * 9 + q] = post;
-        }
+        const g = 1 / (0.5 * (tau + Math.sqrt(tau2 + cs2x18 * qn / rho)));
+        const post0 = f0 - n0 * g, post1 = f1 - n1 * g, post2 = f2 - n2 * g, post3 = f3 - n3 * g, post4 = f4 - n4 * g;
+        const post5 = f5 - n5 * g, post6 = f6 - n6 * g, post7 = f7 - n7 * g, post8 = f8 - n8 * g;
+        next[b] = post0;
+        // Stream each direction to its neighbor, or bounce it back where the neighbor is solid. Interior fluid cells
+        // have every neighbor on the grid (walls ring the box); a vent cell on the edge skips what would leave it.
+        const edge = i === 0 || j === 0 || i === nx - 1 || j === ny - 1;
+        if ((!edge || (i < nx - 1))) { const tk = k + OFF[1]; if (solid[tk]) next[b + 3] = post1; else next[tk * 9 + 1] = post1; }
+        if ((!edge || (j < ny - 1))) { const tk = k + OFF[2]; if (solid[tk]) next[b + 4] = post2; else next[tk * 9 + 2] = post2; }
+        if ((!edge || (i > 0))) { const tk = k + OFF[3]; if (solid[tk]) next[b + 1] = post3; else next[tk * 9 + 3] = post3; }
+        if ((!edge || (j > 0))) { const tk = k + OFF[4]; if (solid[tk]) next[b + 2] = post4; else next[tk * 9 + 4] = post4; }
+        if ((!edge || (i < nx - 1 && j < ny - 1))) { const tk = k + OFF[5]; if (solid[tk]) next[b + 7] = post5; else next[tk * 9 + 5] = post5; }
+        if ((!edge || (i > 0 && j < ny - 1))) { const tk = k + OFF[6]; if (solid[tk]) next[b + 8] = post6; else next[tk * 9 + 6] = post6; }
+        if ((!edge || (i > 0 && j > 0))) { const tk = k + OFF[7]; if (solid[tk]) next[b + 5] = post7; else next[tk * 9 + 7] = post7; }
+        if ((!edge || (i < nx - 1 && j > 0))) { const tk = k + OFF[8]; if (solid[tk]) next[b + 6] = post8; else next[tk * 9 + 8] = post8; }
       }
     }
     // Inlet: the set velocity, at the density just inside. Outlet: ambient pressure
@@ -114,8 +127,11 @@ export function stepFlow(s: FlowState, steps: number): void {
       for (let q = 0; q < 9; q++) { const v = next[k * 9 + q]; rho += v; mx += v * EX[q]; my += v * EY[q]; }
       return { rho, ux: mx / rho, uy: my / rho };
     };
-    for (let j = inlet[0]; j < inlet[1]; j++) setEq(j * nx, moments(j * nx + 1).rho, uIn, 0);
+    // A vent cell with a solid cell just inside it (a part across the opening) has no air to take its state from:
+    // it stays shut, as the part shuts it.
+    for (let j = inlet[0]; j < inlet[1]; j++) if (!solid[j * nx + 1]) setEq(j * nx, moments(j * nx + 1).rho, uIn, 0);
     for (let j = s.setup.outlet[0]; j < s.setup.outlet[1]; j++) {
+      if (solid[j * nx + nx - 2]) continue;
       const m = moments(j * nx + nx - 2);
       setEq(j * nx + nx - 1, 1, m.ux, m.uy);
     }

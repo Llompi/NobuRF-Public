@@ -10,12 +10,14 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { farField, fieldMap } from '../patch_estimate';
 import { cardRect, nudgeIntoView, pickSpots, type Quad, type Soft } from './card_layout';
+import { antennaEfficiency, pourReport } from './moves';
 import { deviceStore, strainOn, useDevice, type Lens } from './state';
 import type { Device, DeviceFields } from './device';
 import { meshRegistry } from './meshes';
-import { gestures, VENT_NAME } from './gestures';
+import { gestures, onPourEdge, outFromPatchMm, pourGapForDrag, VENT_NAME } from './gestures';
+import { pourAnchor } from './pour';
 import { airThroughVent, antennaLensReading, focusLens, partLensReading } from './lens_read';
-import { hovered, menuFor, suggestionFor, targetId, type PointerTarget } from './suggest';
+import { hovered, menuFor, offerMove, suggestionFor, targetId, type PointerTarget } from './suggest';
 import { grabBend, nearestTrace, traceLengthMm, tracePath } from './traces';
 import { boardArt, type BoardArt } from './kicad';
 import { isPhone } from './phone';
@@ -58,7 +60,7 @@ function cssRamp(stops: Stops, gamma = 1): string {
 const LEGEND: Record<Lens, { title: string; bar: string }> = {
   device: { title: '', bar: '' },
   heat: { title: 'Board temperature', bar: cssRamp(HEAT) },
-  air: { title: 'Air speed', bar: cssRamp(AIR) },
+  air: { title: 'Air warmth', bar: cssRamp(HEAT) },
   flex: { title: 'Board strain', bar: cssRamp(STRAIN, 0.6) },
   radio: { title: 'Patch current', bar: cssRamp(CURRENT) },
   all: { title: 'Everything: heat scale shown', bar: cssRamp(HEAT) },
@@ -86,6 +88,7 @@ function anchorPoint(d: Device, target: string, out: THREE.Vector3): boolean {
   // 'at:x,y': a spot on the board, mm (the video director points the cursor at one).
   if (target.startsWith('at:')) { const [x, y] = target.slice(3).split(',').map(Number); if (!Number.isFinite(x) || !Number.isFinite(y)) return false; out.set(x, y, 0); return true; }
   if (target === 'press') { if (!d.press) return false; out.set(d.press.xMm, d.press.yMm, 2); return true; }
+  if (target === 'pour') { const p = pourAnchor(d); if (!p) return false; out.set(...p); return true; }
   if (target === 'hottest') { const h = deviceStore.get().readings?.hottest; if (!h) return false; out.set(h.xMm, h.yMm, 3); return true; }
   if (target === 'inlet') { if (!d.inlet) return false; out.set(-d.caseMarginMm, d.inlet.yMm, 6); return true; }
   if (target === 'outlet') { if (!d.outlet) return false; out.set(d.board.lengthMm + d.caseMarginMm, d.outlet.yMm, 6); return true; }
@@ -306,7 +309,7 @@ const CASE_H = 18.5;
 const CASE_Y0 = -8.5; // deep enough that the largest drawn bend (1.5 × BEND_SHOWN_MM) stays above the floor
 /** How far the largest deflection is drawn, mm, when a press is first applied. */
 const BEND_SHOWN_MM = 3.5;
-const FADE_MS = 300;
+const FADE_MS = 650;
 const INTRO_MS = 1500;
 
 const easeOut = (u: number) => 1 - (1 - u) ** 3;
@@ -501,6 +504,15 @@ export function DeviceScene() {
     controls.maxPolarAngle = Math.PI * 0.49;
     /** Until the person touches the scene the camera is ours: one opening move, then a slow sway. */
     let directed = true;
+    /** Where the directed camera looks and how close (1 = the whole board), eased toward focusWant each frame. */
+    const focusWant = { x: 0, z: 0, zoom: 1 }, focusNow = { x: 0, z: 0, zoom: 1 };
+    const focusPt = new THREE.Vector3();
+    /** Lead the eye: ease the camera onto a part, trace or 'at:x,y' spot (null: back to the whole board). Directed camera only. */
+    const focusOn = (what: string | null, zoom = 1.8) => {
+      if (!what || !anchorPoint(d, what, focusPt)) { focusWant.x = 0; focusWant.z = 0; focusWant.zoom = 1; return; }
+      focusWant.x = focusPt.x - d.board.lengthMm / 2; focusWant.z = -(focusPt.y - d.board.widthMm / 2); focusWant.zoom = zoom;
+    };
+    if (import.meta.env.DEV) (window as unknown as { __focus: typeof focusOn }).__focus = focusOn;
 
     scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x0a0c10, 0.35));
     const key = new THREE.DirectionalLight(0xffffff, 1.25);
@@ -541,7 +553,7 @@ export function DeviceScene() {
     const texCanvas = document.createElement('canvas');
     const baseCanvas = document.createElement('canvas');
     const silkCanvas = document.createElement('canvas');
-    /** The trace the hand is rerouting, drawn brighter. */
+    /** The trace the hand is rerouting, drawn brighter ('pour' for the pour's edge under the pointer or in the hand). */
     let heldTrace: string | null = null;
     /** Traces wired to the part under the pointer, as ',id,id,': they light up with it, so you see what a change there touches. */
     let linked = '';
@@ -740,9 +752,50 @@ export function DeviceScene() {
     arrow.add(arrowTip, arrowStem);
     pressGroup.add(pressRing, pressPulse, arrow);
 
+    // A USB cable's plug: slides into the connector when a cable is what pushes the board, and back out when unplugged.
+    const plug = new THREE.Group();
+    plug.visible = false;
+    // The metal shell reaches from the connector's mouth out through the case's port hole; the molded body stays outside.
+    const SHELL_MM = 6.5;
+    const plugShell = new THREE.Mesh(new THREE.BoxGeometry(SHELL_MM, 2.2, 6.6), new THREE.MeshStandardMaterial({ color: 0xc9ced6, metalness: 0.9, roughness: 0.3 }));
+    plugShell.position.x = SHELL_MM / 2;
+    const plugBody = new THREE.Mesh(new THREE.BoxGeometry(14, 5.2, 9.4), new THREE.MeshStandardMaterial({ color: 0x20242b, roughness: 0.55 }));
+    plugBody.position.x = SHELL_MM + 7;
+    const cable = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 26, 20), new THREE.MeshStandardMaterial({ color: 0x20242b, roughness: 0.6 }));
+    cable.rotation.z = Math.PI / 2;
+    cable.position.x = SHELL_MM + 14 + 13;
+    plug.add(plugShell, plugBody, cable);
+    scene.add(plug);
+    let plugIn = 0;
+
     // ----------------------------------------------------------------- case
     const caseGroup = new THREE.Group();
     scene.add(caseGroup);
+    /** The case can fade away and back (the video opens on the bare board): 1 = drawn as usual. */
+    const caseFade = { want: 1, now: 1 };
+    let caseBase: Array<{ m: THREE.Material; opacity: number; transparent: boolean }> | null = null;
+    const fadeCase = () => {
+      const k = calm ? 1 : 0.06;
+      if (Math.abs(caseFade.want - caseFade.now) < 1e-3 && caseBase === null) return;
+      caseFade.now += (caseFade.want - caseFade.now) * k;
+      if (Math.abs(caseFade.want - caseFade.now) < 1e-3) caseFade.now = caseFade.want;
+      caseBase ??= [glass, caseLine, slatMat, trayMat].map((m) => ({ m, opacity: m.opacity, transparent: m.transparent }));
+      for (const b of caseBase) {
+        const t = b.transparent || caseFade.now < 0.999;
+        if (b.m.transparent !== t) { b.m.transparent = t; b.m.needsUpdate = true; }
+        b.m.opacity = b.opacity * caseFade.now;
+      }
+      for (const o of caseGroup.children) if (o.type !== 'Mesh' || !(o as THREE.Mesh).geometry.type.startsWith('Cylinder')) o.visible = caseFade.now > 0.01 || !!o.userData.vent;
+      if (caseFade.now === 1 && caseFade.want === 1) caseBase = null;
+    };
+    /** The antenna's efficiency with the copper as it is now, kept per antenna and pour (the pour solve is ~100 ms). */
+    let effKey = '', effVal: number | null = null;
+    const effNow = () => { const k = JSON.stringify([d.antenna, d.antennaPour]); if (k !== effKey) { effKey = k; effVal = antennaEfficiency(d); } return effVal; };
+    if (import.meta.env.DEV) (window as unknown as { __pourReport: () => ReturnType<typeof pourReport> }).__pourReport = () => pourReport(deviceStore.get().device);
+    if (import.meta.env.DEV) (window as unknown as { __pour: (gapMm: number | null) => void }).__pour = (gapMm) => deviceStore.update((x) => ({ ...x, antennaPour: gapMm === null ? null : { gapMm } }));
+    // The pour's cost as numbers (shiftMHz, bandwidthMHz and efficiency as [without, with], efficiency a 0-1 share).
+    if (import.meta.env.DEV) (window as unknown as { __caseShown: (v: number) => void }).__caseShown = (v: number) => { caseFade.want = Math.min(1, Math.max(0, v)); if (calm) fadeCase(); };
+
     const glass = new THREE.MeshPhysicalMaterial({ color: 0xa9d2ea, transparent: true, opacity: 0.07, roughness: 0.08, metalness: 0, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.6 });
     const caseLine = new THREE.LineBasicMaterial({ color: BLUEPRINT ? 0xf2f8ff : POP ? 0x16224d : 0x86cdea, transparent: true, opacity: BLUEPRINT ? 0.85 : POP ? 0.9 : 0.42 });
     const slatMat = new THREE.MeshStandardMaterial({ color: 0x4a5866, metalness: 0.9, roughness: 0.35 });
@@ -771,7 +824,9 @@ export function DeviceScene() {
         // A connector gets a hole only where it sits at this end of the board, facing the wall.
         const nearEnd = (p: Device['parts'][number]) => (side > 0 ? d.board.lengthMm - (p.xMm + p.wMm) : p.xMm) <= d.caseMarginMm + 2;
         const ports = d.parts.filter((p) => p.kind === 'connector' && Math.sign(p.xMm + p.wMm / 2 - d.board.lengthMm / 2) === side && nearEnd(p))
-          .map((p) => ({ z0: -(p.yMm + p.dMm - d.board.widthMm / 2) - 0.6, z1: -(p.yMm - d.board.widthMm / 2) + 0.6, y0: d.board.thicknessMm / 2 - 0.4, y1: d.board.thicknessMm / 2 + p.heightMm + 0.5 }));
+          // A recessed port: the hole fits a cable plug's molded body (about 10 x 5.5 mm), so the plug reaches the connector.
+          .map((p) => { const zc = -(p.yMm + p.dMm / 2 - d.board.widthMm / 2), yc = d.board.thicknessMm / 2 + p.heightMm / 2, hw = Math.max(p.dMm / 2 + 0.6, 5.3), hh = Math.max(p.heightMm / 2 + 0.5, 3.0);
+            return { z0: zc - hw, z1: zc + hw, y0: yc - hh, y1: yc + hh }; });
         const vz = vent ? [-(vent.yMm - d.board.widthMm / 2) - vent.openMm / 2, -(vent.yMm - d.board.widthMm / 2) + vent.openMm / 2] : null;
         // Walk the wall's length between every opening edge; each stretch is solid, a vent, or a port.
         const cuts = [-W / 2, W / 2, ...(vz ?? []), ...ports.flatMap((q) => [q.z0, q.z1])].map((z) => Math.min(W / 2, Math.max(-W / 2, z))).sort((m, n) => m - n);
@@ -1017,6 +1072,23 @@ export function DeviceScene() {
         ctx.fillStyle = '#06140f';
         ctx.beginPath(); ctx.arc(x * s, toY(y), 0.15 * s, 0, 7); ctx.fill();
       }
+      // A ground pour crept up to the patch: copper on the same layer, its edge a set gap from the patch outline.
+      const pour = ant ? d.antennaPour : null;
+      if (pour) {
+        const g = Math.max(0, pour.gapMm), reach = 7;
+        const ox = a.xMm - g - reach, oy = a.yMm - g - reach, ow = a.lMm + 2 * (g + reach), oh = a.wMm + 2 * (g + reach);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(ox * s, toY(oy + oh), ow * s, oh * s);
+        ctx.rect((a.xMm - g) * s, toY(a.yMm + a.wMm + g), (a.lMm + 2 * g) * s, (a.wMm + 2 * g) * s);
+        ctx.fillStyle = 'rgba(222,168,104,0.62)';
+        ctx.fill('evenodd');
+        // The inner edge is a handle: it lights up under the pointer and in the hand.
+        ctx.strokeStyle = lit('pour') ? '#ffffff' : '#f6d3a2';
+        ctx.lineWidth = (lit('pour') ? 0.4 : 0.18) * s;
+        ctx.strokeRect((a.xMm - g) * s, toY(a.yMm + a.wMm + g), (a.lMm + 2 * g) * s, (a.wMm + 2 * g) * s);
+        ctx.restore();
+      }
       // The patch: bare copper with a soft sheen and a crisp edge.
       const px = a.xMm * s, py = toY(a.yMm + a.wMm), pw = a.lMm * s, ph = a.wMm * s;
       if (ant) {
@@ -1087,7 +1159,12 @@ export function DeviceScene() {
     /** Smallest and largest value on the color scale of the lens on show. */
     const scale = { lo: 0, hi: 0, gain: 0 };
     /** Held tops of the heat and strain color scales, and the view (and press) they were set in. */
-    const scaleHold = { heat: { key: '', hi: -Infinity }, flex: { key: '', hi: -Infinity } };
+    const scaleHold = { heat: { key: '', hi: -Infinity }, flex: { key: '', hi: -Infinity }, air: { hi: -Infinity } };
+    /** The air grid's warmth as an image, one pixel a cell (the air grid is coarser than the board's and spans the case). */
+    const airCanvas = document.createElement('canvas'), airCtx = airCanvas.getContext('2d')!;
+    let airImg: ImageData | null = null;
+    /** The Air lens's warmth scale, °C above the room at its top (0 when the Air lens has not drawn): streaks share it. */
+    let airSpan = 0;
     /** One lens's data over the board, at the given opacity. */
     function drawField(fields: DeviceFields, which: Lens, alpha: number) {
       if (alpha <= 0 || which === 'device') return;
@@ -1143,8 +1220,46 @@ export function DeviceScene() {
       if (which === 'air') {
         ctx.fillStyle = 'rgba(3,8,14,0.62)';
         ctx.fillRect(0, 0, texCanvas.width, texCanvas.height);
+        drawAirWarmth(fields.air, which === lensShown);
       }
       ctx.globalAlpha = 1;
+    }
+
+    /**
+     * The air's warmth over the board: room-temperature air stays clear and warmer air glows on the heat ramp, so the
+     * plume off a hot part and the warm pocket behind a part blocking the stream show where they are. The scale starts
+     * at the room and its top follows the air's warmth smoothly; it spans at least 10 °C, so air a few
+     * degrees warm (normal in a vented case) stays faint and only air that is really trapped or heated glows. Air above the top of the scale shows at its top color.
+     */
+    function drawAirWarmth(a: DeviceFields['air'], setsScale: boolean) {
+      const moving = !!(d.inlet && d.outlet && d.inletMps > 0);
+      if (setsScale) { scale.lo = d.airC; scale.hi = moving ? scale.hi : d.airC; }
+      if (!moving) { airSpan = 0; return; }
+      if (!airImg || airImg.width !== a.nx || airImg.height !== a.ny) { airCanvas.width = a.nx; airCanvas.height = a.ny; airImg = airCtx.createImageData(a.nx, a.ny); }
+      // The top of the scale is the 95th percentile of the open air, not its peak: the warmest air sits in a few cells
+      // pressed against a hot part, and scaling to those would leave the plume and the pocket behind a part too faint.
+      const warm: number[] = [];
+      for (let k = 0; k < a.nx * a.ny; k++) if (!a.solid[k]) warm.push(a.tempC[k]);
+      warm.sort((x, y) => x - y);
+      let hi = warm.length ? warm[Math.floor(0.95 * (warm.length - 1))] : d.airC;
+      // The top eases toward that (about a second at full frame rate) instead of holding its highest: right after a
+      // move the flow swings before it settles, and a held peak from that swing would leave the settled picture faint.
+      const hold = scaleHold.air;
+      hold.hi = Number.isFinite(hold.hi) ? hold.hi + (hi - hold.hi) * 0.05 : hi;
+      hi = hold.hi;
+      const span = Math.max(hi - d.airC, 10), data = airImg.data;
+      if (setsScale) scale.hi = d.airC + span;
+      airSpan = span;
+      for (let j = 0; j < a.ny; j++) for (let i = 0; i < a.nx; i++) {
+        const k = j * a.nx + i, o = ((a.ny - 1 - j) * a.nx + i) * 4, t = clamp01((a.tempC[k] - d.airC) / span);
+        const [r, g, bb] = ramp(HEAT, t);
+        data[o] = r; data[o + 1] = g; data[o + 2] = bb; data[o + 3] = a.solid[k] ? 0 : 240 * Math.min(1, t * 1.4);
+      }
+      airCtx.putImageData(airImg, 0, 0);
+      const s = texPerMm(d.board), W = d.board.widthMm;
+      texCtx.imageSmoothingEnabled = true;
+      texCtx.imageSmoothingQuality = 'high';
+      texCtx.drawImage(airCanvas, a.originMm[0] * s, (W - a.originMm[1] - a.ny * a.dMm) * s, a.nx * a.dMm * s, a.ny * a.dMm * s);
     }
 
     function drawPatchCurrent(alpha: number) {
@@ -1171,6 +1286,53 @@ export function DeviceScene() {
       ctx.strokeRect(a.xMm * s, (W - a.yMm - a.wMm) * s, a.lMm * s, a.wMm * s);
     }
 
+    /**
+     * A pour by the patch is part of the radio picture, so the Radio lens keeps it on show over its dimmed board:
+     * the copper, its inner edge, and the gap as a dimension beside the patch on the side with more board.
+     */
+    function drawPourOver(alpha: number) {
+      const gap = d.hasAntenna === false ? undefined : d.antennaPour?.gapMm;
+      if (gap === undefined || gap === null) return;
+      const ctx = texCtx, W = d.board.widthMm, L = d.board.lengthMm, s = texPerMm(d.board), a = d.antenna;
+      const g = Math.max(0, gap), reach = 7, toY = (mm: number) => (W - mm) * s;
+      const ex = (a.xMm - g) * s, ey = toY(a.yMm + a.wMm + g), ew = (a.lMm + 2 * g) * s, eh = (a.wMm + 2 * g) * s;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.rect((a.xMm - g - reach) * s, toY(a.yMm + a.wMm + g + reach), (a.lMm + 2 * (g + reach)) * s, (a.wMm + 2 * (g + reach)) * s);
+      ctx.rect(ex, ey, ew, eh);
+      ctx.fillStyle = 'rgba(222,168,104,0.42)';
+      ctx.fill('evenodd');
+      ctx.strokeStyle = lit('pour') ? '#ffffff' : '#f6d3a2';
+      ctx.lineWidth = (lit('pour') ? 0.4 : 0.24) * s;
+      ctx.strokeRect(ex, ey, ew, eh);
+      // The dimension, off a non-radiating side (the feed comes in at a radiating one) where there is more board:
+      // a line across the gap at the patch's middle, a tick at the patch and one at the pour.
+      const front = a.yMm >= W - a.yMm - a.wMm, dir = front ? -1 : 1;
+      const y0 = toY(front ? a.yMm : a.yMm + a.wMm), y1 = y0 - dir * g * s, x = (a.xMm + a.lMm / 2) * s;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.14 * s;
+      ctx.beginPath();
+      ctx.moveTo(x, y0); ctx.lineTo(x, y1);
+      for (const y of [y0, y1]) { ctx.moveTo(x - 0.9 * s, y); ctx.lineTo(x + 0.9 * s, y); }
+      ctx.stroke();
+      // The number just past the pour's edge, on the copper, kept on the board and dark-rimmed so it reads.
+      const label = `gap ${g.toFixed(1)} mm`, size = 2.2 * s, pad = 0.8 * s;
+      ctx.font = `700 ${size}px ui-monospace, "IBM Plex Mono", Menlo, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(label).width;
+      const tx = Math.min(L * s - pad - tw / 2, Math.max(pad + tw / 2, x));
+      const ty = Math.min(W * s - pad - size / 2, Math.max(pad + size / 2, y1 - dir * (pad + size / 2)));
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(6,12,20,0.9)';
+      ctx.lineWidth = 0.7 * s;
+      ctx.strokeText(label, tx, ty);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(label, tx, ty);
+      ctx.restore();
+    }
+
     /** The lens on show and the one it is fading in from. */
     let lensShown: Lens = lensRef.current, lensFrom: Lens = lensShown, fadeStart = -1e9;
     const GLOW: Record<Lens, number> = { device: 0.22, heat: 0.3, flex: 0.45, radio: 0.4, air: 0.12, all: 0.32 };
@@ -1190,6 +1352,8 @@ export function DeviceScene() {
         texCtx.globalAlpha = patch;
         texCtx.drawImage(baseCanvas, x, y, w, h, x, y, w, h);
       }
+      const pourOn = lensMix((l) => (l === 'radio' ? 1 : 0));
+      if (pourOn > 0) drawPourOver(pourOn);
       texCtx.globalAlpha = 1;
       texCtx.drawImage(silkCanvas, 0, 0);
       topMat.emissiveIntensity = GLOW[lensFrom] + (GLOW[lensShown] - GLOW[lensFrom]) * mix;
@@ -1253,7 +1417,21 @@ export function DeviceScene() {
       if (ghost) ghost.visible = flexAmt > 0.05 && Math.abs(shown.reduce((m, v) => Math.max(m, Math.abs(v)), 0)) > 0.2;
     }
 
+    function placePlug() {
+      const port = d.parts.find((q) => q.id === 'usb');
+      const want = d.press?.by === 'usb' && port ? 1 : 0;
+      plugIn += (want - plugIn) * 0.12;
+      plug.visible = !!port && plugIn > 0.01;
+      if (!plug.visible || !port) return;
+      const L = d.board.lengthMm, W = d.board.widthMm, cx = port.xMm + port.wMm / 2, cy = port.yMm + port.dMm / 2;
+      // Out past the board's edge, then home: the shell's tip 5 mm inside the connector's mouth (its +x face).
+      const mouth = port.xMm + port.wMm - 5;
+      plug.position.set(mouth + (1 - plugIn) * 22 - L / 2, d.board.thicknessMm / 2 + port.heightMm / 2 - shownAt(cx, cy), -(cy - W / 2));
+    }
+
     function markPress(now: number) {
+      placePlug();
+      fadeCase();
       if (!pressGroup.visible || !d.press) return;
       const L = d.board.lengthMm, W = d.board.widthMm;
       pressGroup.position.set(d.press.xMm - L / 2, d.board.thicknessMm / 2 + 0.25 - shownAt(d.press.xMm, d.press.yMm), -(d.press.yMm - W / 2));
@@ -1294,7 +1472,11 @@ export function DeviceScene() {
         if (shift) for (let n = TRAIL - 1; n > 0; n--) { hx[o + n] = hx[o + n - 1]; hy[o + n] = hy[o + n - 1]; }
         hx[o] += vx * mmPerFrame;
         hy[o] += vy * mmPerFrame;
-        const [r, g, bb] = ramp(AIR, fast);
+        // In the Air lens a streak takes on the warmth of the air it is in, on the floor's scale: the stream stays blue
+        // and air that has passed a hot part, or sits in a pocket behind one, reads warm along its whole streak.
+        const cw = cc >= 0 && airSpan > 0 && lensNow === 'air' ? clamp01((f.tempC[cc] - d.airC) / airSpan) : 0;
+        let [r, g, bb] = ramp(AIR, fast);
+        if (cw > 0) { const [wr, wg, wb] = ramp(HEAT, 0.5 + 0.5 * cw); r += (wr - r) * cw; g += (wg - g) * cw; bb += (wb - bb) * cw; }
         const lum = Math.min(1, age[k] / 14) * Math.min(1, Math.max(0, life[k]) / 18) * (0.25 + 0.75 * fast) / 255;
         const y3 = pz[k];
         let q = k * SEG * 6;
@@ -1320,6 +1502,8 @@ export function DeviceScene() {
     const ndc = new THREE.Vector2();
     const hitPoint = new THREE.Vector3();
     let dragging: { pointer: number; id: string; dx: number; dy: number; from: [number, number] } | null = null;
+    /** The pour's edge in the hand: how far off the edge it was grabbed, and the gap it started at, mm. */
+    let pourDrag: { pointer: number; offset: number; from: number } | null = null;
     const boardPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -d.board.thicknessMm / 2);
     const aim = (e: PointerEvent) => {
       const r = renderer.domElement.getBoundingClientRect();
@@ -1337,7 +1521,7 @@ export function DeviceScene() {
       }
       return at;
     };
-    const takeOver = () => { directed = false; };
+    const takeOver = () => { if (directed) controls.target.copy(target); directed = false; };
     /** What the pointer is on: a part, a trace, the patch antenna, the bare board, or nothing. */
     const onPatch = (at: { x: number; y: number }) => {
       const a = d.antenna;
@@ -1364,7 +1548,9 @@ export function DeviceScene() {
     /** The move worth offering on a target: the fix a model card already pinned there wins over the built-in rules. */
     const offerFor = (target: PointerTarget) => {
       const id = targetId(target);
-      const card = id ? [...document.querySelectorAll<HTMLButtonElement>(`[data-target="${CSS.escape(id)}"] .fix:not(:disabled)`)].find((b) => b.offsetParent !== null) ?? null : null;
+      // A datasheet card's other-part buttons are a list to browse, not a fix to offer: picking a part is the designer's call.
+      const card = id ? [...document.querySelectorAll<HTMLButtonElement>(`[data-target="${CSS.escape(id)}"] .fix:not(:disabled)`)]
+        .find((b) => b.offsetParent !== null && !b.closest('.pi-swaps')) ?? null : null;
       const st = deviceStore.get();
       return { card, suggestion: card ? { hint: card.textContent ?? '' } : suggestionFor(st.device, st.readings, st.antennaGHz, target, st.lens) };
     };
@@ -1459,7 +1645,11 @@ export function DeviceScene() {
       const tip = hoverRef.current;
       if (!tip) return;
       lastHover = e;
-      const { at, part, trace, vent, onBoard, target } = targetAt(e);
+      const { at, part, trace: under, vent, onBoard, target: hit } = targetAt(e);
+      // The pour's inner edge is a handle (it wins over the feed that crosses it): drag it to set the gap.
+      const edge = !part && !vent && !!at && onBoard && onPourEdge(d, at.x, at.y);
+      const trace = edge ? null : under;
+      const target: PointerTarget = edge && at ? { kind: 'board', xMm: at.x, yMm: at.y } : hit;
       const st = deviceStore.get(), f = deviceStore.sim.fields(), b = f.board, lensNow = lensRef.current;
       const cell = (x: number, y: number) => { const i = Math.floor(x / b.dMm), j = Math.floor(y / b.dMm); return i >= 0 && j >= 0 && i < b.nx && j < b.ny ? j * b.nx + i : -1; };
       let name = '', value = '';
@@ -1482,12 +1672,14 @@ export function DeviceScene() {
         if (at) { const i = Math.floor((at.x - a.originMm[0]) / a.dMm), j = Math.floor((at.y - a.originMm[1]) / a.dMm); if (i >= 0 && j >= 0 && i < a.nx && j < a.ny && !a.solid[j * a.nx + i]) value = `${a.speed[j * a.nx + i].toFixed(2)} m/s air`; }
       } else if (part && st.readings) value = `${st.readings.partTempC[part.id].toFixed(1)} °C`;
       else if (onBoard && at) { const k = cell(at.x, at.y); if (k >= 0) value = `${b.tempC[k].toFixed(1)} °C`; }
+      if (edge) { name = 'Ground pour edge'; value = `gap ${(d.antennaPour?.gapMm ?? 0).toFixed(1)} mm · ${st.antennaGHz.toFixed(2)} GHz ${effNow() === null ? '' : ` · ${Math.round(100 * effNow()!)} % efficient`}`; }
       setCursor(target);
+      if (edge) renderer.domElement.style.cursor = 'grab';
       setWand(target);
       const offer = offerFor(target);
       hovered.target = target; hovered.card = offer.card; hovered.suggestion = offer.suggestion;
       // The trace under the pointer glows, so it reads as something to grab.
-      const glow = trace?.id ?? null;
+      const glow = edge ? 'pour' : trace?.id ?? null;
       const owner = part?.id ?? (target?.kind === 'antenna' ? 'antenna' : null);
       const wired = owner ? `,${(d.traces ?? []).filter((t) => t.from === owner || t.to === owner).map((t) => t.id).join(',')},` : '';
       if ((glow !== heldTrace || wired !== linked) && !rerouting) { heldTrace = glow; linked = wired; paintBase(); }
@@ -1495,7 +1687,7 @@ export function DeviceScene() {
       tip.hidden = false;
       tip.textContent = '';
       // What a press does here, in two words, above the reading.
-      const verb = !target ? '' : target.kind === 'part' ? 'Drag to move' : target.kind === 'trace' ? 'Drag to reroute' : target.kind === 'antenna' || target.kind === 'vent' ? 'Click to ask' : 'Hold to press';
+      const verb = edge ? 'Drag to set the gap' : !target ? '' : target.kind === 'part' ? 'Drag to move' : target.kind === 'trace' ? 'Drag to reroute' : target.kind === 'antenna' || target.kind === 'vent' ? 'Click to ask' : 'Hold to press';
       if (verb) { const v = document.createElement('small'); v.textContent = verb; tip.appendChild(v); }
       if (name) { const n = document.createElement('strong'); n.textContent = name; tip.appendChild(n); }
       if (value) { const v = document.createElement('span'); v.textContent = value; tip.appendChild(v); }
@@ -1509,12 +1701,12 @@ export function DeviceScene() {
       const r = renderer.domElement.getBoundingClientRect();
       tip.style.transform = `translate(${e.clientX - r.left + 18}px, ${e.clientY - r.top + 20}px)`;
     };
-    const hoverTick = setInterval(() => { if (lastHover && hoverRef.current && !hoverRef.current.hidden && !dragging && !pressing && !rerouting) showHover(lastHover); }, 300);
+    const hoverTick = setInterval(() => { if (lastHover && hoverRef.current && !hoverRef.current.hidden && !dragging && !pressing && !rerouting && !pourDrag) showHover(lastHover); }, 300);
     const hideHover = () => {
       lastHover = null;
       if (hoverRef.current) hoverRef.current.hidden = true;
-      if (!dragging && !rerouting && !pressing) renderer.domElement.style.cursor = '';
-      if ((heldTrace || linked) && !rerouting) { heldTrace = null; linked = ''; paintBase(); }
+      if (!dragging && !rerouting && !pressing && !pourDrag) renderer.domElement.style.cursor = '';
+      if ((heldTrace || linked) && !rerouting && !pourDrag) { heldTrace = null; linked = ''; paintBase(); }
       hovered.target = null; hovered.card = null; hovered.suggestion = null;
       setWand(null);
     };
@@ -1533,10 +1725,11 @@ export function DeviceScene() {
       if (offer.card) { const b = offer.card; items.push({ label: b.textContent ?? '', lead: true, run: () => { b.click(); gestures.say(`Applied: ${b.textContent}`); } }); }
       for (const it of menuFor(st.device, st.readings, st.antennaGHz, target, st.lens)) {
         if (items.some((x) => x.label === it.label)) continue;
-        items.push({ label: it.label, lead: items.length === 0, run: () => { if (deviceStore.apply({ kind: it.move })) gestures.say(`Applied: ${it.label}`); } });
+        items.push({ label: it.label, lead: items.length === 0, run: () => { if (deviceStore.apply(offerMove(it), it.label)) gestures.say(`Applied: ${it.label}`); } });
       }
       if (target.kind === 'board') items.push({ label: 'Press here', run: () => pressAt({ x: target.xMm, y: target.yMm }) });
-      if (st.device.press) items.push({ label: 'Let go of the press', run: letGo });
+      if (target.kind === 'part' && target.id === 'usb' && st.device.press?.by !== 'usb') items.push({ label: 'Plug in a cable', lead: items.length === 0, run: plugUsb });
+      if (st.device.press) items.push({ label: st.device.press.by === 'usb' ? 'Unplug the cable' : 'Let go of the press', run: letGo });
       else items.push({ label: 'Ask about it', run: () => gestures.emit({ kind: 'tap', id: targetId(target)! }) });
       m.textContent = '';
       for (const it of items) {
@@ -1565,9 +1758,22 @@ export function DeviceScene() {
     const letGo = () => {
       if (!deviceStore.get().device.press) return;
       deviceStore.checkpoint();
+      const wasCable = deviceStore.get().device.press?.by === 'usb';
       deviceStore.update((dev) => ({ ...dev, press: null }));
-      gestures.say('Let go: the board springs back');
+      gestures.say(wasCable ? 'Unplugged: the board springs back' : 'Let go: the board springs back');
     };
+    /** A USB cable plugged into the port pushes down on the connector: asked about like a press. */
+    const plugUsb = (newtons = 10) => {
+      const port = deviceStore.get().device.parts.find((q) => q.id === 'usb');
+      if (!port) return;
+      closeMenu();
+      deviceStore.checkpoint();
+      deviceStore.update((dev) => ({ ...dev, press: { xMm: port.xMm + port.wMm / 2, yMm: port.yMm + port.dMm / 2, newtons, by: 'usb' } }));
+      deviceStore.sim.refineFlex();
+      gestures.emit({ kind: 'plug', id: port.id, newtons });
+    };
+    if (import.meta.env.DEV) (window as unknown as { __plugUsb: typeof plugUsb; __unplug: typeof letGo }).__plugUsb = plugUsb;
+    if (import.meta.env.DEV) (window as unknown as { __unplug: typeof letGo }).__unplug = letGo;
     /** Shift-click or "Press here": a 20 N press at once, asked about like a held one. */
     const pressAt = (at: { x: number; y: number }) => {
       deviceStore.checkpoint();
@@ -1605,6 +1811,18 @@ export function DeviceScene() {
         renderer.domElement.style.cursor = 'grabbing';
         deviceStore.checkpoint();
         deviceStore.select(p.id);
+        try { renderer.domElement.setPointerCapture(e.pointerId); } catch { /* the pointer may already be gone */ }
+        return;
+      }
+      // The pour's inner edge: drag it toward or away from the patch to set the gap.
+      const pour = d.antennaPour;
+      if (pour && at && inBoard(at) && !e.shiftKey && onPourEdge(d, at.x, at.y)) {
+        pourDrag = { pointer: e.pointerId, offset: outFromPatchMm(d, at.x, at.y) - pour.gapMm, from: pour.gapMm };
+        heldTrace = 'pour';
+        paintBase();
+        controls.enabled = false;
+        renderer.domElement.style.cursor = 'grabbing';
+        deviceStore.checkpoint();
         try { renderer.domElement.setPointerCapture(e.pointerId); } catch { /* the pointer may already be gone */ }
         return;
       }
@@ -1677,6 +1895,13 @@ export function DeviceScene() {
         }
         return;
       }
+      if (pourDrag && e.pointerId === pourDrag.pointer) {
+        const at = toBoardMm(e);
+        if (!at) return;
+        const gapMm = pourGapForDrag(d, at.x, at.y, pourDrag.offset);
+        if (gapMm !== d.antennaPour?.gapMm) deviceStore.update((dev) => (dev.antennaPour ? { ...dev, antennaPour: { ...dev.antennaPour, gapMm, sides: undefined } } : dev));
+        return;
+      }
       if (!e.buttons && !dragging && !pressing) showHover(e);
       if (pressing && e.pointerId === pressing.id) {
         // Moving the press means a new bend solve, so follow the finger a few times a second, not every event.
@@ -1710,6 +1935,17 @@ export function DeviceScene() {
         const target = onPatch ? 'antenna' : trace?.id;
         if (target && e.type === 'pointerup') gestures.emit({ kind: 'tap', id: target });
         cancelHold();
+      }
+      if (pourDrag) {
+        if (e.pointerId !== pourDrag.pointer) return;
+        // Let go of the pour's edge: if the gap changed, ask what that did to the tuning.
+        const to = deviceStore.get().device.antennaPour?.gapMm;
+        if (e.type === 'pointerup' && to !== undefined && to !== pourDrag.from) gestures.emit({ kind: 'pour', fromGapMm: pourDrag.from, toGapMm: to });
+        pourDrag = null;
+        heldTrace = null;
+        paintBase();
+        controls.enabled = true;
+        return;
       }
       // A second finger lifting ends nothing but its own gesture.
       if (pressing && e.pointerId !== pressing.id) return;
@@ -1756,7 +1992,7 @@ export function DeviceScene() {
     let boardKey = JSON.stringify([d.board, d.caseMarginMm, d.art]);
     let partsKey = JSON.stringify([d.parts, d.screws, d.antenna]);
     let caseKey = JSON.stringify([d.inlet, d.outlet]);
-    let traceKey = JSON.stringify(d.traces ?? null);
+    let traceKey = JSON.stringify([d.traces ?? null, d.antennaPour ?? null]);
     const unsub = deviceStore.subscribe(() => {
       const next = deviceStore.get().device;
       if (next === d) return;
@@ -1764,8 +2000,8 @@ export function DeviceScene() {
       const bk = JSON.stringify([d.board, d.caseMarginMm, d.art]);
       if (bk !== boardKey) { boardKey = bk; buildBoard(); partsKey = JSON.stringify([d.parts, d.screws, d.antenna]); caseKey = JSON.stringify([d.inlet, d.outlet]); return; }
       const pk = JSON.stringify([d.parts, d.screws, d.antenna]);
-      if (pk !== partsKey) { partsKey = pk; traceKey = JSON.stringify(d.traces ?? null); buildParts(); buildCase(); }
-      const tk = JSON.stringify(d.traces ?? null);
+      if (pk !== partsKey) { partsKey = pk; traceKey = JSON.stringify([d.traces ?? null, d.antennaPour ?? null]); buildParts(); buildCase(); }
+      const tk = JSON.stringify([d.traces ?? null, d.antennaPour ?? null]);
       if (tk !== traceKey) { traceKey = tk; paintBase(); }
       const ck = JSON.stringify([d.inlet, d.outlet]);
       if (ck !== caseKey) { caseKey = ck; buildCase(); }
@@ -1880,6 +2116,10 @@ export function DeviceScene() {
         cam.az = START.az + (REST.az - START.az) * u + sway;
         cam.polar = START.polar + (REST.polar - START.polar) * u;
         cam.dist = START.dist + (REST.dist - START.dist) * u;
+        const k = calm ? 1 : 0.05;
+        focusNow.x += (focusWant.x - focusNow.x) * k; focusNow.z += (focusWant.z - focusNow.z) * k; focusNow.zoom += (focusWant.zoom - focusNow.zoom) * k;
+        target.set(focusNow.x, 2, focusNow.z);
+        cam.dist /= focusNow.zoom;
         placeCamera();
       } else controls.update();
       if (tiltOn && (Math.abs(tilt.a) > 1e-4 || Math.abs(tilt.p) > 1e-4)) { orbitBy(tilt.a, tilt.p); tiltShown.a = tilt.a; tiltShown.p = tilt.p; }
@@ -1927,7 +2167,11 @@ export function DeviceScene() {
         let lo = 'low', hi = 'peak', note = '';
         if (lensShown === 'heat' || lensShown === 'all') { lo = `${scale.lo.toFixed(0)} °C`; hi = `${scale.hi.toFixed(0)} °C`; }
         else if (lensShown === 'flex') { lo = '0'; hi = `${scale.hi.toFixed(0)} µε`; note = scale.gain > 0 ? `Bend drawn ${scale.gain >= 10 ? scale.gain.toFixed(0) : scale.gain.toFixed(1)}× larger` : ''; }
-        else if (lensShown === 'air') { lo = '0'; hi = `${Math.max(0.2, d.inletMps * 2).toFixed(1)} m/s`; }
+        else if (lensShown === 'air') {
+          const moving = !!(d.inlet && d.outlet && d.inletMps > 0);
+          lo = `${scale.lo.toFixed(0)} °C`; hi = moving ? `${scale.hi.toFixed(0)} °C` : '';
+          note = moving ? 'Streaks move with the air, colored by its warmth' : 'No air moving';
+        }
         else note = 'Beam: far-field gain';
         const text = `${lo}|${hi}|${note}`;
         if (text !== legendText) { legendText = text; legendLo.current.textContent = lo; legendHi.current.textContent = hi; legendNote.current.textContent = note; }

@@ -6,6 +6,8 @@
  */
 import { redesign } from '../analysis';
 import { bestMatchGHz, patchModel } from '../patch_estimate';
+import { pourCostLimit } from '../claims';
+import { pourCost, pourEffect, type PourCost, type PourLayout, type PourSide } from '../physics/pour';
 import type { Device, Part } from './device';
 import { addPart, powerParts, setMode, swapPart } from './catalog';
 
@@ -13,7 +15,7 @@ import { addPart, powerParts, setMode, swapPart } from './catalog';
 export const RADIO_BAND: [number, number] = [2.4, 2.4835];
 export const RADIO_CENTER_GHZ = (RADIO_BAND[0] + RADIO_BAND[1]) / 2;
 
-export type MoveKind = 'fan' | 'wider_vents' | 'copper_pour' | 'thicker_board' | 'add_screw' | 'retune_antenna' | 'move_part' | 'set_power' | 'swap_part' | 'add_part' | 'set_mode';
+export type MoveKind = 'fan' | 'wider_vents' | 'copper_pour' | 'thicker_board' | 'add_screw' | 'retune_antenna' | 'pour_back' | 'move_part' | 'set_power' | 'swap_part' | 'add_part' | 'set_mode';
 
 export const MOVE_LABEL: Record<MoveKind, string> = {
   fan: 'Add a small fan',
@@ -22,12 +24,19 @@ export const MOVE_LABEL: Record<MoveKind, string> = {
   thicker_board: 'Use a 2.4 mm board',
   add_screw: 'Add a screw by the press',
   retune_antenna: 'Retune the antenna',
+  pour_back: 'Pull the copper back',
   move_part: 'Move it',
   set_power: 'Set its power',
   swap_part: 'Swap the part',
   add_part: 'Add a part',
   set_mode: 'Change its mode',
 };
+
+/** A move's words for this device: the screw sits by the connector when a USB cable is what pushes. */
+export function moveLabel(kind: MoveKind, d?: { press: { by?: 'usb' } | null } | null): string {
+  if (kind === 'add_screw' && d?.press?.by === 'usb') return 'Add a screw by the connector';
+  return MOVE_LABEL[kind];
+}
 
 export interface Move { kind: MoveKind; part?: string; xMm?: number; yMm?: number; watts?: number; catalogId?: string; mode?: string }
 
@@ -53,6 +62,9 @@ export function moveBlocked(d: Device, kind: MoveKind): string | null {
   return kind === 'retune_antenna' && d.press ? 'Let go of the press first' : null;
 }
 
+/** How far pour_back holds a nearby pour from the patch, in substrate heights. */
+export const POUR_BACK_HEIGHTS = 3;
+
 /** Apply a move. Unknown or impossible moves return the device unchanged. */
 export function applyMove(d: Device, m: Move): Device {
   switch (m.kind) {
@@ -72,18 +84,33 @@ export function applyMove(d: Device, m: Move): Device {
       return { ...d, board: { ...d.board, thicknessMm: 2.4 }, antenna: { ...d.antenna, hMm: 2.4 } };
     case 'add_screw': {
       if (!d.press) return d;
+      // A pushed USB connector gets its screw just inboard of the connector, where boards put a standoff.
+      const port = d.press.by === 'usb' ? d.parts.find((q) => q.id === 'usb') : undefined;
+      if (port) return { ...d, screws: [...d.screws, { xMm: Math.max(2, port.xMm - 4), yMm: port.yMm + port.dMm / 2 }] };
       const x = Math.min(Math.max(2, d.press.xMm + 6), d.board.lengthMm - 2);
       return { ...d, screws: [...d.screws, { xMm: x, yMm: d.press.yMm }] };
     }
     case 'retune_antenna': {
       if (d.hasAntenna === false || moveBlocked(d, m.kind)) return d;
       const a = d.antenna;
-      const g = redesign(a, a, RADIO_CENTER_GHZ, 1, RADIO_BAND);
+      // Aim so the patch lands on the band center with any nearby pour still pulling it down.
+      const g = redesign(a, a, RADIO_CENTER_GHZ / pourShift(d), 1, RADIO_BAND);
       // Keep the patch's center where it was, and on the board.
       const xMm = Math.max(1, a.xMm + (a.lMm - g.lMm) / 2), yMm = Math.max(1, a.yMm + (a.wMm - g.wMm) / 2);
       const antenna = { ...a, ...g, xMm, yMm: Math.min(yMm, d.board.widthMm - g.wMm - 1) };
       remember(retuned, JSON.stringify(antenna));
       return { ...d, antenna };
+    }
+    case 'pour_back': {
+      // Hold the pour back to a few substrate heights, where its pull on the patch has mostly faded.
+      const p = d.antennaPour;
+      if (!p || d.hasAntenna === false) return d;
+      const min = POUR_BACK_HEIGHTS * d.antenna.hMm;
+      const gapMm = Math.max(p.gapMm, min);
+      // A real board's per-side gaps move back too; a side already far enough stays where it is.
+      const sides = p.sides && (Object.fromEntries(Object.entries(p.sides).map(([k, s]) => [k, s && { ...s, gapMm: Math.max(s.gapMm, min) }])) as typeof p.sides);
+      const next = { ...p, gapMm, ...(sides ? { sides } : {}) };
+      return JSON.stringify(next) === JSON.stringify(p) ? d : { ...d, antennaPour: next };
     }
     case 'move_part': {
       const p = d.parts.find((x) => x.id === m.part);
@@ -130,7 +157,68 @@ export function moveIsMade(d: Device, kind: MoveKind): boolean {
 
 /** The antenna's best-match frequency now, from the estimate. */
 export function antennaGHz(d: Device): number {
-  return bestMatchGHz(patchModel(d.antenna));
+  return bestMatchGHz(patchModel(d.antenna)) * pourShift(d);
+}
+
+/** How far a pour reaches out from its edge when the device does not say, mm (what the board view draws). */
+export const POUR_REACH_MM = 7;
+
+/**
+ * Where the pour sits around the patch: on each side, its gap and how wide it is, clipped at the board's edge
+ * (the demo patch sits 4 mm from the left edge, so a 1 mm gap leaves 3 mm of copper there). null = no copper there.
+ */
+export function pourLayout(d: Device): PourLayout | null {
+  const g = d.antennaPour?.gapMm;
+  if (g === undefined || g === null || d.hasAntenna === false) return null;
+  const a = d.antenna, gap = Math.max(0, g), reach = d.antennaPour?.reachMm ?? POUR_REACH_MM;
+  const given = d.antennaPour?.sides;
+  const side = (k: keyof PourLayout, room: number): PourSide | null => {
+    const s = given ? given[k] : { gapMm: gap, reachMm: reach };
+    if (!s) return null;
+    const w = Math.min(s.reachMm, room - s.gapMm);
+    return w > 0 ? { gapMm: Math.max(0, s.gapMm), widthMm: w } : null;
+  };
+  return {
+    left: side('left', a.xMm), right: side('right', d.board.lengthMm - a.xMm - a.lMm),
+    bottom: side('bottom', a.yMm), top: side('top', d.board.widthMm - a.yMm - a.wMm),
+  };
+}
+
+/**
+ * A stitched ground pour near the patch: the factor on the antenna's frequency (1 = no pour). From two 2D field
+ * solves across the patch's edges (physics/pour.ts): the pour's capacitance at the radiating edges reads as extra
+ * length, and beside the other edges it shifts the effective permittivity.
+ */
+export function pourShift(d: Device): number {
+  const layout = pourLayout(d);
+  if (!layout) return 1;
+  return pourEffect(d.antenna, patchModel(d.antenna).leMm, layout).factor;
+}
+
+/**
+ * What the pour near the antenna does, as numbers for the engineer to weigh (not a verdict): the frequency it moves
+ * the antenna by, and the bandwidth and radiation efficiency without and with it. The cost is left out (cost null,
+ * with the reason) on boards thicker than the solver comparison backs (claims.ts pourCostLimit). null without a pour.
+ */
+export type PourReport = { shiftMHz: number } & (PourCost | { cost: null; why: string });
+export function pourReport(d: Device): PourReport | null {
+  const layout = pourLayout(d);
+  if (!layout) return null;
+  const m = patchModel(d.antenna);
+  const e = pourEffect(d.antenna, m.leMm, layout);
+  const shiftMHz = bestMatchGHz(m) * (e.factor - 1) * 1000;
+  const hOverLambdaD = (d.antenna.hMm * m.f10GHz * Math.sqrt(d.antenna.epsR)) / 299.792458;
+  if (hOverLambdaD > pourCostLimit()) return { shiftMHz, cost: null, why: pourCostLimit() > 0 ? `bandwidth and efficiency are not estimated on a board this thick (${hOverLambdaD.toFixed(3)} λ)` : 'bandwidth and efficiency are not estimated yet: the estimate missed the full solver on some compared boards' };
+  return { shiftMHz, ...pourCost(m, e) };
+}
+
+/** The antenna's radiation efficiency now (0-1), from the cavity estimate's Q, with any nearby pour's cost included;
+ *  null where a pour's cost isn't backed by the solver comparison (pourReport says why). */
+export function antennaEfficiency(d: Device): number | null {
+  const r = pourReport(d);
+  if (r) return 'efficiency' in r ? r.efficiency[1] : null;
+  const m = patchModel(d.antenna);
+  return 1 / (1 / m.qRad + 1 / m.qCopper + 1 / m.qDielectric) / m.qRad;
 }
 
 /**
@@ -145,6 +233,7 @@ export function fixedTitle(kind: MoveKind, inBandNow: boolean): string | null {
     case 'fan': return 'A fan moves the air';
     case 'wider_vents': return 'Wider vents let air through';
     case 'copper_pour': return 'Copper spreads the heat';
+    case 'pour_back': return 'Copper pulled back';
     default: return null;
   }
 }

@@ -78,6 +78,8 @@ export function PartInfoPanel({ part: id }: { part: string }) {
   const ghz = useDevice((s) => s.antennaGHz);
   useDevice((s) => s.readings);
   const [showSources, setShowSources] = useState(false);
+  // A library part's other parts stay folded until asked for: picking a part is the designer's call, so the card doesn't offer one.
+  const [showOthers, setShowOthers] = useState(false);
   const rail = useRailPanel(id);
   const p = device.parts.find((x) => x.id === id);
   if (!p || rail.gone) return null;
@@ -115,7 +117,10 @@ export function PartInfoPanel({ part: id }: { part: string }) {
         <p className="pi-power"><span className="big">{fmtW(work.watts)}</span> <span className="unit">heat</span><span className="pi-how">{work.how}</span>{work.caveats.map((x) => <span key={x} className="pi-caveat">{x}</span>)}</p>
       )}
       {(() => { const rest = whyItMatters(device, p, temp, strain, lens).filter((l) => l !== lead); return rest.length > 0 && <ul className="pi-why">{rest.map((l) => <li key={l}>{l}</li>)}</ul>; })()}
-      {alts.length > 0 && (
+      {alts.length > 0 && c && !showOthers && (
+        <button type="button" className="link pi-others-toggle" aria-expanded={false} onClick={() => setShowOthers(true)}>Check another part</button>
+      )}
+      {alts.length > 0 && (!c || showOthers) && (
         <div className="pi-swaps" aria-label="Swap for">
           {alts.map((a) => <button key={a.id} type="button" className="fix" onClick={() => swap(a)}>{a.name}</button>)}
         </div>

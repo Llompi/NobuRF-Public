@@ -5,6 +5,7 @@
  * screws, and the patch kept on the board. Parts' power is a guess from the
  * reference and value; the screen says so and lets the person change it.
  */
+import { poursAroundPatch } from './pour_import';
 import type { Device, Part, PartKind } from './device';
 
 type SExpr = string | SExpr[];
@@ -197,6 +198,9 @@ export function importKicad(text: string, base: Device): KicadImport {
     press: null,
   };
   if (!screws.length) notes.push('No mounting holes inside the outline, so a screw was put in each corner.');
+  const sides = at ? poursAroundPatch(antenna, art) : null;
+  device.antennaPour = sides ? { gapMm: Math.min(...Object.values(sides).flatMap((s) => (s ? [s.gapMm] : []))), sides } : null;
+  if (sides) notes.push('Ground pours on the front copper near the antenna are read from the board\'s zones; the radio estimate counts them.');
   return { device, notes };
 }
 
