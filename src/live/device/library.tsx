@@ -11,7 +11,7 @@ import { z } from 'zod/v4';
 import { pinToPart } from './scene3d';
 import { SHEET_ID, showCard, usePhone } from './phone';
 import { deviceStore, useDevice, type Lens } from './state';
-import { moveIsMade, MOVE_LABEL, type MoveKind } from './moves';
+import { fixedTitle, moveIsMade, MOVE_LABEL, type MoveKind } from './moves';
 import { runCheck } from '../check';
 import { PartInfo } from './part_info';
 import { useRailPanel } from './drag_panel';
@@ -219,7 +219,8 @@ export function ReadingsPanel() {
             if (moved.length > SHOWN_DELTAS) deltas.push(`${moved.length - SHOWN_DELTAS} more parts`);
             const dg = afterGHz - e.beforeGHz;
             if (e.before && hasAntenna && Math.abs(dg) >= 0.002) deltas.push(`Antenna ${dg > 0 ? '+' : '−'}${Math.abs(dg * 1000).toFixed(0)} MHz`);
-            if (e.before && e.before.maxStrainMicro > 0) {
+            // Strain compares only while a thumb still presses: letting go zeroes it, which no move did.
+            if (e.before && e.before.maxStrainMicro > 0 && after.maxStrainMicro > 0) {
               const ds = after.maxStrainMicro / e.before.maxStrainMicro - 1;
               if (Math.abs(ds) >= 0.05) deltas.push(`Strain ${ds > 0 ? '+' : '−'}${Math.abs(ds * 100).toFixed(0)} %`);
             }
@@ -291,6 +292,9 @@ const NextSteps = defineComponent({
   component: () => null,
 });
 
+/** The headline a view shows before anything is asked in it (and when the screen on show was made in another view). */
+export const LENS_TITLE: Record<Lens, string> = { device: '', all: 'Everything at once', radio: 'How the antenna sends', heat: 'Where it runs hot', air: 'How air moves through it', flex: 'Where a thumb bends it' };
+
 const Bench = defineComponent({
   name: 'Bench',
   description: 'The screen: the device in 3D seen through one lens. title: at most four plain words saying what the change means for the device, an outcome a non-engineer gets (like Cooler with a buck, Thumb bends the board, Antenna out of tune), never which hand move was made (not Regulator moved, not Trace rerouted), no jargon, no period. lens: all (every field layered at once: heat on the board, strain where a press bends it, antenna current and beam, airflow), radio (antenna current and beam), heat (board temperature), air (airflow through the case), flex (board bending under a press). children: one or two callouts, then Readings, then FullSolve when the antenna matters.',
@@ -298,9 +302,20 @@ const Bench = defineComponent({
   component: ({ props, renderNode }) => {
     // The screen's lens applies only when the person is not already looking for one thing while asking by hand (see screenLens).
     useEffect(() => { if (LENSES.includes(props.lens)) deviceStore.screenLens(props.lens as Lens); }, [props.lens]);
+    // Each view owns its answers: switch to another single view and this screen's cards step back (they return with
+    // their view), so a flex card never reads out a trace length under a radio headline.
+    const lens = useDevice((s) => s.lens);
+    const away = props.lens !== 'all' && lens !== 'all' && lens !== 'device' && lens !== props.lens;
+    // A fix made after this screen came up retitles it with what the fix did (the newest one wins).
+    const [since, setSince] = useState(() => deviceStore.get().log[0]?.id ?? 0);
+    useEffect(() => { setSince(deviceStore.get().log[0]?.id ?? 0); }, [props.title]);
+    const newest = useDevice((s) => s.log[0]);
+    const ghzNow = useDevice((s) => s.antennaGHz);
+    const fixed = newest && newest.id > since ? fixedTitle(newest.move.kind, inBand(ghzNow)) : null;
+    const title = away ? LENS_TITLE[lens] : fixed ?? props.title;
     return (
-      <div className="bench">
-        <h1 className="bench-title" key={props.title}>{props.title}</h1>
+      <div className={`bench${away ? ' bench-away' : ''}`}>
+        <h1 className="bench-title" key={away ? `away-${lens}` : title}>{title}</h1>
         {renderNode(props.children)}
       </div>
     );

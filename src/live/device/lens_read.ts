@@ -86,6 +86,8 @@ export function feedsAntenna(d: Device, p: Part): boolean {
 }
 
 export type LensReading = { label: string; value: number; unit: string; digits: number; state?: 'good' | 'bad' };
+/** Strain is good or bad only under a press: with no thumb on the board, 0 µε says nothing about the design. */
+const pressState = (d: Device, s: number): LensReading['state'] => (!d.press ? undefined : s > 1000 ? 'bad' : 'good');
 
 export const inBand = (ghz: number) => ghz >= RADIO_BAND[0] && ghz <= RADIO_BAND[1];
 export const bandReading = (ghz: number): LensReading => ({ label: inBand(ghz) ? 'estimate in band' : 'estimate out of band', value: ghz, unit: 'GHz', digits: 2, state: inBand(ghz) ? 'good' : 'bad' });
@@ -101,7 +103,7 @@ export function partLensReading(lens: FocusLens, d: Device, p: Part, f: { board:
   }
   if (lens === 'flex') {
     const s = strainUnder(d, p, f.board.strainMicro, f.board.nx, f.board.ny, f.board.dMm);
-    return { label: d.press ? 'strain under it' : 'strain (no press now)', value: s, unit: 'µε', digits: 0, state: s > 1000 ? 'bad' : 'good' };
+    return { label: d.press ? 'strain under it' : 'strain (no press now)', value: s, unit: 'µε', digits: 0, state: pressState(d, s) };
   }
   if (lens === 'radio') {
     if (d.hasAntenna === false) return null;
@@ -119,7 +121,7 @@ export function antennaLensReading(lens: string, d: Device, f: { board: BoardFie
   if (lens === 'air') return { label: 'air over the patch', value: airNear(rect, f.air, 0), unit: 'm/s', digits: 2 };
   if (lens === 'flex') {
     const s = strainUnder(d, rect, f.board.strainMicro, f.board.nx, f.board.ny, f.board.dMm);
-    return { label: d.press ? 'strain under the patch' : 'strain (no press now)', value: s, unit: 'µε', digits: 0, state: s > 1000 ? 'bad' : 'good' };
+    return { label: d.press ? 'strain under the patch' : 'strain (no press now)', value: s, unit: 'µε', digits: 0, state: pressState(d, s) };
   }
   return bandReading(ghz);
 }
@@ -146,7 +148,7 @@ export function readingAt(target: string, lensIn: string, d: Device, r: DeviceRe
     return lens && lens !== 'radio' && f ? antennaLensReading(lens, d, f, ghz) : bandReading(ghz);
   }
   if (!r || !f) return null;
-  if (target === 'press') return { label: 'peak strain', value: r.maxStrainMicro, unit: 'µε', digits: 0, state: r.maxStrainMicro > 1000 ? 'bad' : 'good' };
+  if (target === 'press') return { label: d.press ? 'peak strain' : 'strain (no press now)', value: r.maxStrainMicro, unit: 'µε', digits: 0, state: pressState(d, r.maxStrainMicro) };
   if (target === 'inlet' || target === 'outlet') return ventReading(d, f.air, target);
   if (target === 'hottest') return { label: 'hottest spot', value: r.hottest.c, unit: '°C', digits: 1, state: r.hottest.c > 70 ? 'bad' : 'good' };
   const trace = d.traces?.find((x) => x.id === target);
@@ -154,7 +156,7 @@ export function readingAt(target: string, lensIn: string, d: Device, r: DeviceRe
     if (lens === 'radio' && (trace.to === 'antenna' || trace.from === 'antenna')) return d.hasAntenna === false ? null : bandReading(ghz);
     const s = r.traceStrainMicro[trace.id] ?? 0;
     return d.press || lens === 'flex'
-      ? { label: `strain on ${lowerFirst(trace.label)}`, value: s, unit: 'µε', digits: 0, state: s > 1000 ? 'bad' : 'good' }
+      ? { label: d.press ? `strain on ${lowerFirst(trace.label)}` : 'strain (no press now)', value: s, unit: 'µε', digits: 0, state: pressState(d, s) }
       : { label: trace.label, value: traceLengthMm(d, trace), unit: 'mm long', digits: 0 };
   }
   const t = r.partTempC[target];

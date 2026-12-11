@@ -75,7 +75,7 @@ export const TOOLS = [
   },
   {
     name: 'set_lens',
-    description: 'Look through one lens: all (every field layered), radio (antenna current and beam), heat (board temperature), air (airflow through the case), flex (bending under a press).',
+    description: 'Look through one lens: device (the plain view: what each part is, no fields), all (every field layered), radio (antenna current and beam), heat (board temperature), air (airflow through the case), flex (bending under a press).',
     inputSchema: { type: 'object', properties: { lens: { type: 'string', enum: [...LENSES] } }, required: ['lens'], additionalProperties: false },
   },
   {

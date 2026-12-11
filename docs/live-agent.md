@@ -80,7 +80,7 @@ Things to ask:
 | `reroute_trace` | redraws a named trace through new bend points |
 | `make_move` | fan, wider_vents, copper_pour, thicker_board, add_screw, retune_antenna; taps the card's button when a card offers it |
 | `set_power` | how many watts a part turns into heat |
-| `set_lens` | all, radio, heat, air or flex |
+| `set_lens` | device (plain view, parts labeled), all, radio, heat, air or flex |
 | `point_at` | points at a part, trace or the antenna and asks the bench about it, like tapping it |
 | `ask_bench` | asks the bench in words, like typing behind `/` |
 | `card_language` | the OpenUI Lang reference for the bench cards |

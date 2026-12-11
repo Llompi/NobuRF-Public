@@ -132,3 +132,19 @@ export function moveIsMade(d: Device, kind: MoveKind): boolean {
 export function antennaGHz(d: Device): number {
   return bestMatchGHz(patchModel(d.antenna));
 }
+
+/**
+ * What a fix made on this screen did, in the same plain words as a headline. A screen that said "Antenna out of tune"
+ * must not still say so once its own retune put the antenna back in band.
+ */
+export function fixedTitle(kind: MoveKind, inBandNow: boolean): string | null {
+  switch (kind) {
+    case 'retune_antenna': return inBandNow ? 'Antenna back in band' : 'Antenna retuned';
+    case 'thicker_board': return 'Stiffer 2.4 mm board';
+    case 'add_screw': return 'A screw holds the board';
+    case 'fan': return 'A fan moves the air';
+    case 'wider_vents': return 'Wider vents let air through';
+    case 'copper_pour': return 'Copper spreads the heat';
+    default: return null;
+  }
+}

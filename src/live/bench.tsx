@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Renderer } from '@openuidev/react-lang';
 import { DeviceScene, enableTilt, tiltNeedsTap } from './device/scene3d';
-import { benchLibrary, BENCH_PROMPT_OPTIONS } from './device/library';
+import { benchLibrary, BENCH_PROMPT_OPTIONS, LENS_TITLE } from './device/library';
 import { composeBenchOffline } from './device/offline';
 import { deviceStore, strainOn, useDevice, type Lens } from './device/state';
 import { askModel, byoKey, type Turn } from './model_client';
@@ -34,7 +34,6 @@ const LENS_RGB: Record<Lens, string> = { device: '120 140 190', all: '150 200 25
 
 const LENS_LABEL: Record<Lens, string> = { device: 'Device', all: 'All', radio: 'Radio', heat: 'Heat', air: 'Air', flex: 'Flex' };
 /** What each view shows before any gesture, and the first thing to try in it (no model needed). */
-const LENS_TITLE: Record<Lens, string> = { device: '', all: 'Everything at once', radio: 'How the antenna sends', heat: 'Where it runs hot', air: 'How air moves through it', flex: 'Where a thumb bends it' };
 const LENS_HINT: Record<Lens, string> = {
   device: '',
   all: 'Heat, signal, airflow and bending, layered. Click All again to pick which.',

@@ -1438,9 +1438,12 @@ export function DeviceScene() {
     };
 
     /** What the lens shows under the pointer: a part's or trace's name, that lens's number there, and the fix worth making (F). */
+    // The pointer resting on a part: its reading follows the physics (a fix made with F changes it under the hand).
+    let lastHover: PointerEvent | null = null;
     const showHover = (e: PointerEvent) => {
       const tip = hoverRef.current;
       if (!tip) return;
+      lastHover = e;
       const { at, part, trace, vent, onBoard, target } = targetAt(e);
       const st = deviceStore.get(), f = deviceStore.sim.fields(), b = f.board, lensNow = lensRef.current;
       const cell = (x: number, y: number) => { const i = Math.floor(x / b.dMm), j = Math.floor(y / b.dMm); return i >= 0 && j >= 0 && i < b.nx && j < b.ny ? j * b.nx + i : -1; };
@@ -1491,7 +1494,9 @@ export function DeviceScene() {
       const r = renderer.domElement.getBoundingClientRect();
       tip.style.transform = `translate(${e.clientX - r.left + 18}px, ${e.clientY - r.top + 20}px)`;
     };
+    const hoverTick = setInterval(() => { if (lastHover && hoverRef.current && !hoverRef.current.hidden && !dragging && !pressing && !rerouting) showHover(lastHover); }, 300);
     const hideHover = () => {
+      lastHover = null;
       if (hoverRef.current) hoverRef.current.hidden = true;
       if (!dragging && !rerouting && !pressing) renderer.domElement.style.cursor = '';
       if ((heldTrace || linked) && !rerouting) { heldTrace = null; linked = ''; paintBase(); }
@@ -1921,6 +1926,7 @@ export function DeviceScene() {
       ro.disconnect();
       controls.dispose();
       renderer.domElement.removeEventListener('pointerleave', hideHover);
+      clearInterval(hoverTick);
       renderer.domElement.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('keydown', onMenuKey);
       document.removeEventListener('pointerdown', onDocDown, true);

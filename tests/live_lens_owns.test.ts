@@ -180,3 +180,22 @@ describe('suggestions and the menu follow the lens', () => {
     expect(suggestionFor(d, hot, 2.44, { kind: 'part', id: 'reg' })).toMatchObject({ move: 'copper_pour' });
   });
 });
+
+describe('a screen tells the truth after its own fix and after a let-go', () => {
+  it('with no press, strain readings are neither good nor bad, and say there is no press', () => {
+    const { d, r, f } = settled(false);
+    const press = readingAt('press', 'flex', d, r, f, 2.44)!;
+    expect(press.state).toBeUndefined();
+    expect(press.label).toMatch(/no press now/);
+    const trace = readingAt('reg-mcu', 'flex', d, r, f, 2.44)!;
+    expect(trace.state).toBeUndefined();
+    const pressed = settled(true);
+    expect(readingAt('press', 'flex', pressed.d, pressed.r, pressed.f, 2.44)!.state).toBeDefined();
+  });
+  it('a retune that lands in band retitles the screen as back in band, and only then', async () => {
+    const { fixedTitle } = await import('../src/live/device/moves');
+    expect(fixedTitle('retune_antenna', true)).toBe('Antenna back in band');
+    expect(fixedTitle('retune_antenna', false)).toBe('Antenna retuned');
+    expect(fixedTitle('move_part', true)).toBeNull();
+  });
+});
