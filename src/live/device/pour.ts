@@ -42,6 +42,7 @@ export function pourAnchor(d: Device): [number, number, number] | null {
 export function pourReading(d: Device): LensReading | null {
   if (!d.antennaPour || d.hasAntenna === false) return null;
   // Copper beside the long edges can push the antenna up a little; say which way it moved.
-  const pull = Math.round(pourPullMHz(d));
-  return { label: `gap · ${pull > 0 ? `−${pull}` : `+${-pull}`} MHz`, value: Math.max(0, d.antennaPour.gapMm), unit: 'mm', digits: 1 };
+  // Rounded to 10 MHz: the solver comparison backs the pull to about ±1 %, not to the megahertz.
+  const pull = 10 * Math.round(pourPullMHz(d) / 10);
+  return { label: pull === 0 ? 'gap · about 0 MHz' : `gap · about ${pull > 0 ? `−${pull}` : `+${-pull}`} MHz`, value: Math.max(0, d.antennaPour.gapMm), unit: 'mm', digits: 1 };
 }

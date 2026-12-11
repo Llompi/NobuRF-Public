@@ -398,6 +398,13 @@ export class DeviceSim {
     let maxStrainMicro = 0, maxDeflectMm = 0;
     for (let k = 0; k < this.strain.length; k++) { maxStrainMicro = Math.max(maxStrainMicro, this.strain[k]); maxDeflectMm = Math.max(maxDeflectMm, Math.abs(this.deflect[k])); }
     const air = this.device.inlet && this.device.outlet ? speedMps(this.flow, this.device.inletMps) : new Float32Array(1);
-    return { partTempC, hottest: hottest(g), maxStrainMicro, maxDeflectMm, airPeakMps: Math.max(...air), traceStrainMicro: traceStrain(this.device, this.strain, g.nx, g.ny, g.dMm) };
+    return { partTempC, hottest: hottest(g), maxStrainMicro, maxDeflectMm, airPeakMps: peakFinite(air), traceStrainMicro: traceStrain(this.device, this.strain, g.nx, g.ny, g.dMm) };
   }
+}
+
+/** The largest finite value (0 if none): a flow that broke down must not print NaN, and a loop avoids spreading a big array into Math.max. */
+function peakFinite(v: ArrayLike<number>): number {
+  let m = 0;
+  for (let i = 0; i < v.length; i++) if (Number.isFinite(v[i]) && v[i] > m) m = v[i];
+  return m;
 }

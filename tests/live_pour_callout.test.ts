@@ -36,7 +36,7 @@ describe('the pour callout target', () => {
     expect(pull).toBeGreaterThan(20);
     for (const lens of ['all', 'radio', 'heat']) {
       const r = readingAt('pour', lens, d, null, null, antennaGHz(d));
-      expect(r).toEqual({ label: `gap · −${Math.round(pull)} MHz`, value: 0.3, unit: 'mm', digits: 1 });
+      expect(r).toEqual({ label: `gap · about −${10 * Math.round(pull / 10)} MHz`, value: 0.3, unit: 'mm', digits: 1 });
     }
   });
   it('has no reading and no pin without a pour or an antenna', () => {

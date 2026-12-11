@@ -1672,7 +1672,7 @@ export function DeviceScene() {
         if (at) { const i = Math.floor((at.x - a.originMm[0]) / a.dMm), j = Math.floor((at.y - a.originMm[1]) / a.dMm); if (i >= 0 && j >= 0 && i < a.nx && j < a.ny && !a.solid[j * a.nx + i]) value = `${a.speed[j * a.nx + i].toFixed(2)} m/s air`; }
       } else if (part && st.readings) value = `${st.readings.partTempC[part.id].toFixed(1)} °C`;
       else if (onBoard && at) { const k = cell(at.x, at.y); if (k >= 0) value = `${b.tempC[k].toFixed(1)} °C`; }
-      if (edge) { name = 'Ground pour edge'; value = `gap ${(d.antennaPour?.gapMm ?? 0).toFixed(1)} mm · ${st.antennaGHz.toFixed(2)} GHz ${effNow() === null ? '' : ` · ${Math.round(100 * effNow()!)} % efficient`}`; }
+      if (edge) { name = 'Ground pour edge'; value = `gap ${(d.antennaPour?.gapMm ?? 0).toFixed(1)} mm · ${st.antennaGHz.toFixed(2)} GHz${effNow() === null ? '' : ` · ${Math.round(100 * effNow()!)} % efficient`}`; }
       setCursor(target);
       if (edge) renderer.domElement.style.cursor = 'grab';
       setWand(target);

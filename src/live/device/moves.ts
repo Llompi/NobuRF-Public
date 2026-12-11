@@ -162,6 +162,8 @@ export function antennaGHz(d: Device): number {
 
 /** How far a pour reaches out from its edge when the device does not say, mm (what the board view draws). */
 export const POUR_REACH_MM = 7;
+/** Copper closer than this touches the patch: the gap model no longer holds, so gaps are held at or above it. */
+export const POUR_GAP_MIN_MM = 0.1;
 
 /**
  * Where the pour sits around the patch: on each side, its gap and how wide it is, clipped at the board's edge
@@ -170,13 +172,13 @@ export const POUR_REACH_MM = 7;
 export function pourLayout(d: Device): PourLayout | null {
   const g = d.antennaPour?.gapMm;
   if (g === undefined || g === null || d.hasAntenna === false) return null;
-  const a = d.antenna, gap = Math.max(0, g), reach = d.antennaPour?.reachMm ?? POUR_REACH_MM;
+  const a = d.antenna, gap = Math.max(POUR_GAP_MIN_MM, g), reach = d.antennaPour?.reachMm ?? POUR_REACH_MM;
   const given = d.antennaPour?.sides;
   const side = (k: keyof PourLayout, room: number): PourSide | null => {
     const s = given ? given[k] : { gapMm: gap, reachMm: reach };
     if (!s) return null;
     const w = Math.min(s.reachMm, room - s.gapMm);
-    return w > 0 ? { gapMm: Math.max(0, s.gapMm), widthMm: w } : null;
+    return w > 0 ? { gapMm: Math.max(POUR_GAP_MIN_MM, s.gapMm), widthMm: w } : null;
   };
   return {
     left: side('left', a.xMm), right: side('right', d.board.lengthMm - a.xMm - a.lMm),

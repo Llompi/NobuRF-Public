@@ -68,11 +68,11 @@ export function onPourEdge(d: Device, x: number, y: number, tolMm = 1): boolean 
 
 /**
  * The gap a pour-edge drag sets with the pointer at (x, y): how far out from the patch the pointer is, less how far
- * off the edge it was when grabbed (so the edge does not jump to the pointer), held to 0..POUR_GAP_MAX_MM and
+ * off the edge it was when grabbed (so the edge does not jump to the pointer), held to 0.1..POUR_GAP_MAX_MM (touching copper is not a gap) and
  * rounded to 0.1 mm.
  */
 export function pourGapForDrag(d: Device, x: number, y: number, grabOffsetMm = 0): number {
-  const g = Math.min(POUR_GAP_MAX_MM, Math.max(0, outFromPatchMm(d, x, y) - grabOffsetMm));
+  const g = Math.min(POUR_GAP_MAX_MM, Math.max(0.1, outFromPatchMm(d, x, y) - grabOffsetMm));
   return Math.round(g * 10) / 10;
 }
 

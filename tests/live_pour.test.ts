@@ -147,3 +147,18 @@ describe('the pour estimate against the full solver', () => {
     expect(pourClaim()).toMatch(/full NobuRF solver on \d+ stitched pours/);
   });
 });
+
+describe('pour edge cases', () => {
+  it('a thickness that does not land on the line grid (an imported 1/3 mm step) still gives a finite shift', () => {
+    const d = demoDevice();
+    for (const h of [1.5999999, 1.6 + 1 / 3]) {
+      const odd = { ...d, board: { ...d.board, thicknessMm: h }, antenna: { ...d.antenna, hMm: h }, antennaPour: { gapMm: 1 } };
+      expect(Number.isFinite(pourShift(odd))).toBe(true);
+    }
+  });
+  it('copper closer than 0.1 mm is held at 0.1 mm: touching copper is not a gap', () => {
+    const d = { ...demoDevice(), antennaPour: { gapMm: 0 } };
+    const l = pourLayout(d)!;
+    for (const s of [l.left, l.right, l.bottom, l.top]) if (s) expect(s.gapMm).toBeGreaterThanOrEqual(0.1);
+  });
+});

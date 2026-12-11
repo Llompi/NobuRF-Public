@@ -119,7 +119,9 @@ export function solveSection(s: Section, res: Resolution = DEFAULT_RESOLUTION): 
   const zs = lines([0, s.hMm, s.hMm + far], fine, coarse, res.growth);
   const nx = xs.length, nz = zs.length;
   // Node state: fixed value or free. Copper is a sheet at z = h.
-  const kh = zs.findIndex((z) => Math.abs(z - s.hMm) < 1e-9);
+  // The copper's z line: the nearest one, since lines() rounds positions and an imported thickness may not land exactly.
+  let kh = 0;
+  for (let k = 1; k < nz; k++) if (Math.abs(zs[k] - s.hMm) < Math.abs(zs[kh] - s.hMm)) kh = k;
   const fixed = new Float64Array(nx * nz).fill(NaN);
   for (let i = 0; i < nx; i++) { fixed[i] = 0; fixed[(nz - 1) * nx + i] = 0; }
   const on = (x: number, [p, q]: [number, number]) => x >= p - 1e-9 && x <= q + 1e-9;
@@ -265,7 +267,7 @@ export function pourEffect(patch: { lMm: number; wMm: number; hMm: number; epsR:
   const Wm = W * 1e-3;
   // The TM10 mode's horizontal dipole moment of the charge in the patch's plane, at 1 V on the edges (F m). Over a
   // ground plane the patch radiates like this moment and its image; the pour's charge lies in the same plane with
-  // the opposite sign, so it takes part of the moment away. From a cut along the resonant length (per metre of
+  // the opposite sign, so it takes part of the moment away. From a cut along the resonant length (per meter of
   // width, the mode's cos(pi x / L) potential) plus the line's own side fringes, which carry the same profile.
   const shape = (2 * (L * 1e-3) ** 2) / Math.PI ** 2; // integral of |cos(pi x / L)| (x - L/2) over the patch, m^2
   const cPlate = (EPS0 * epsR * W) / h; // the cut's own parallel-plate share of the line's capacitance, F/m
@@ -275,7 +277,7 @@ export function pourEffect(patch: { lMm: number; wMm: number; hMm: number; epsR:
   let p1 = p0;
   if (ends.length) {
     const cut1 = solve({ ...along, pours: ends, ghosts: [] });
-    // The mode's extra end energy over the line's capacitance per metre of length per metre of width: extra length.
+    // The mode's extra end energy over the line's capacitance per meter of length per meter of width: extra length.
     dLendsMm = ((cut1.capacitance - cut0.capacitance) / (cLinePerM / Wm)) * 1e3;
     p1 += Wm * (Math.abs(cut1.momentFMm) - Math.abs(cut0.momentFMm)) * 1e-3;
   }

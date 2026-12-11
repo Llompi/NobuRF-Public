@@ -108,12 +108,12 @@ describe('dragging the pour edge', () => {
     expect(onPourEdge({ ...d, antennaPour: undefined }, a.xMm - 2, midY)).toBe(false);
     expect(onPourEdge({ ...d, hasAntenna: false }, a.xMm - 2, midY)).toBe(false);
   });
-  it('the gap follows the pointer out from the patch, keeps where it was grabbed, and stays within 0 to 15 mm', () => {
+  it('the gap follows the pointer out from the patch, keeps where it was grabbed, and stays within 0.1 to 15 mm (touching copper is not a gap)', () => {
     expect(pourGapForDrag(d, a.xMm - 4, midY)).toBe(4);
     expect(pourGapForDrag(d, midX, a.yMm + a.wMm + 6.04)).toBe(6);
     // Grabbed 0.5 mm outside the edge: the edge keeps that offset instead of jumping to the pointer.
     expect(pourGapForDrag(d, a.xMm - 4, midY, 0.5)).toBe(3.5);
-    expect(pourGapForDrag(d, midX, midY)).toBe(0);
+    expect(pourGapForDrag(d, midX, midY)).toBe(0.1);
     expect(pourGapForDrag(d, a.xMm - 40, midY)).toBe(POUR_GAP_MAX_MM);
     expect(POUR_GAP_MAX_MM).toBe(15);
   });
