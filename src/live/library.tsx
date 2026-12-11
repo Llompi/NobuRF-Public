@@ -79,7 +79,7 @@ const Note = defineComponent({
 
 const Check = defineComponent({
   name: 'CheckWithNobuRF',
-  description: 'Button that runs the real NobuRF field solve on this patch in the background and shows how far the estimate was off. Every answer ends with it.',
+  description: 'Button that runs the full NobuRF field solve on this patch in the background and shows how far the estimate was off. Every answer ends with it.',
   props: z.object({}),
   component: () => <CheckWithNobuRF />,
 });

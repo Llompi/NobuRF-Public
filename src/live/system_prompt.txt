@@ -21,7 +21,7 @@ Row(children: (Patch | CurrentMap | NearField | FarField | ReturnLoss | Readout 
 
 ### Design
 Patch(epsR: number, heightMm: number, targetGHz?: number, tanDelta?: number, lengthMm?: number, widthMm?: number, feedInsetMm?: number) — The editable rectangular probe-fed patch the whole screen is about. Exactly one per answer, first. Give the substrate and the target frequency; leave the sizes out and the app sizes the patch for the target with its estimate and places the probe for 50 ohm. Give lengthMm, widthMm, feedInsetMm (mm) only to keep or set a specific patch, e.g. the one on screen.
-CheckWithNobuRF() — Button that runs the real NobuRF field solve on this patch in the background and shows how far the estimate was off. Every answer ends with it.
+CheckWithNobuRF() — Button that runs the full NobuRF field solve on this patch in the background and shows how far the estimate was off. Every answer ends with it.
 - Every answer has exactly one Patch, first, and ends with CheckWithNobuRF.
 - For a new design give only epsR, heightMm and targetGHz: do not compute sizes yourself.
 - When the ask changes the patch on screen (its sizes come with the ask), repeat those sizes and change only what was asked.

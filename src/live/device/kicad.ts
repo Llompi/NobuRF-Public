@@ -167,7 +167,7 @@ export function importKicad(text: string, base: Device): KicadImport {
       heightMm: c.heightMm, watts: c.watts,
     });
   }
-  if (parts.some((p) => p.watts > 0)) notes.push('Power per part is a guess from its name. Set the real figures where you know them.');
+  if (parts.some((p) => p.watts > 0)) notes.push('Power per part is a guess from its name. Set the actual figures where you know them.');
   else notes.push('No part here is known to draw power, so the heat view stays cool until you set some.');
 
   // A board with an antenna footprint gets the bench's 2.4 GHz patch centered there, on this board's thickness;

@@ -106,7 +106,7 @@ export function Spec({ fMinGHz, fMaxGHz }: { fMinGHz: number; fMaxGHz: number })
   const eff = radiationEfficiency(model);
   return (
     <Panel title={`Must cover ${fMinGHz.toFixed(3)} to ${fMaxGHz.toFixed(3)} GHz`} className="spec"
-      note={<>Covered means |S11| under {MATCH_DB} dB across the whole band. The estimate reads 2 to 5 % high on thin boards, so check the winner with the real solve.</>}>
+      note={<>Covered means |S11| under {MATCH_DB} dB across the whole band. The estimate reads 2 to 5 % high on thin boards, so check the winner with the full solve.</>}>
       <div className="spec-head">
         <span className={cov.pass ? 'chip pass' : 'chip fail'}>{cov.pass ? 'Covers it' : 'Falls short'}</span>
         <span className="number">Matched {cov.matchedPct.toFixed(1)} % wide, needs {cov.neededPct.toFixed(1)} %. Covers {(cov.covered * 100).toFixed(0)} % of the band. Radiates {(eff * 100).toFixed(0)} % of the power it takes.</span>
@@ -149,7 +149,7 @@ export function Tolerance({ epsRSpread, etchMm }: { epsRSpread?: number; etchMm?
   const covered = band ? corners.filter((c) => coverage(c.model, band[0], band[1], 601).pass).length : null;
   const lo = model.f10GHz * 0.9, hi = model.f10GHz * 1.1;
   return (
-    <Panel title="Will a real board land in band" className="tolerance"
+    <Panel title="Will a built board land in band" className="tolerance"
       note={<>Corners of εr ± {dEps} and copper etched ± {etch} mm on every edge. Gray: the corners. Blue: as drawn.</>}>
       <p className="tol-head number">Tuning moves <strong>± {spreadMHz.toFixed(0)} MHz</strong> across the corners{band ? <> and {covered} of 4 still cover the band.</> : '.'}</p>
       <S11Chart lo={lo} hi={hi} band={band} label={`Return loss at the tolerance corners, ±${spreadMHz.toFixed(0)} MHz`}

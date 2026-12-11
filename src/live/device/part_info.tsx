@@ -101,7 +101,7 @@ export function PartInfoPanel({ part: id }: { part: string }) {
           {c.specs.slice(0, 3).map((s) => <div key={s.label}><dt>{s.label}</dt><dd>{s.text}<Source url={s.cite.url} title={`${s.cite.doc}, ${s.cite.where}`} /></dd></div>)}
         </dl>
       ) : (
-        <p className="pi-what">{p.watts > 0 ? `${fmtW(p.watts)} assumed, not from a datasheet.` : 'No datasheet behind it.'}{alts.length > 0 && ' Pick a real one:'}</p>
+        <p className="pi-what">{p.watts > 0 ? `${fmtW(p.watts)} assumed, not from a datasheet.` : 'No datasheet behind it.'}{alts.length > 0 && ' Pick a catalog part:'}</p>
       )}
       {c?.modes && (
         <div className="pi-modes" role="radiogroup" aria-label="Mode">

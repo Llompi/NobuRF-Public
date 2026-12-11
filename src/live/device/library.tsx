@@ -285,7 +285,7 @@ export function FullSolvePanel() {
 
 const FullSolve = defineComponent({
   name: 'FullSolve',
-  description: 'Panel with a button that runs the real NobuRF full-wave solve of the antenna on screen in the browser and shows how far the live estimate was off. Include it whenever the ask is about the antenna, tuning or trusting the numbers.',
+  description: 'Panel with a button that runs the NobuRF full-wave solve of the antenna on screen in the browser and shows how far the live estimate was off. Include it whenever the ask is about the antenna, tuning or trusting the numbers.',
   props: z.object({}),
   component: () => <PhoneSheet><FullSolvePanel /></PhoneSheet>,
 });

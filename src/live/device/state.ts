@@ -118,6 +118,8 @@ export const deviceStore = {
     // (The Flex view itself adds none; a hold is how a person presses.)
     if (lens === 'flex' && !state.device.press) {
       const b = state.device.board;
+      // Its own undo step, so Z takes this press away and not the person's last change with it.
+      deviceStore.checkpoint();
       deviceStore.update((d) => ({ ...d, press: { xMm: b.lengthMm * 0.55, yMm: b.widthMm * 0.5, newtons: 20 } }));
     }
     deviceStore.setLens(lens);

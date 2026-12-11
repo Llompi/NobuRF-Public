@@ -190,7 +190,9 @@ describe('a screen tells the truth after its own fix and after a let-go', () => 
     const trace = readingAt('reg-mcu', 'flex', d, r, f, 2.44)!;
     expect(trace.state).toBeUndefined();
     const pressed = settled(true);
-    expect(readingAt('press', 'flex', pressed.d, pressed.r, pressed.f, 2.44)!.state).toBeDefined();
+    // No sourced strain limit: neutral under a press too. Only the radio band carries a verdict.
+    expect(readingAt('press', 'flex', pressed.d, pressed.r, pressed.f, 2.44)!.state).toBeUndefined();
+    expect(readingAt('antenna', 'radio', pressed.d, pressed.r, pressed.f, 2.30)!.state).toBe('bad');
   });
   it('a retune that lands in band retitles the screen as back in band, and only then', async () => {
     const { fixedTitle } = await import('../src/live/device/moves');

@@ -67,7 +67,7 @@ export function CheckWithNobuRF() {
           <button type="button" onClick={() => { running?.cancel(); live.setCheck({ status: 'idle' }); }}>Stop</button>
         </div>
       ) : (
-        <button type="button" className="primary" onClick={runCheck}>{check.status === 'done' && !stale ? 'Solve again' : 'Run the real solve'}</button>
+        <button type="button" className="primary" onClick={runCheck}>{check.status === 'done' && !stale ? 'Solve again' : 'Run the full solve'}</button>
       )}
       {check.status === 'done' && (
         <p className={stale ? 'check-result stale' : 'check-result'}>

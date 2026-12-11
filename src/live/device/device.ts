@@ -103,6 +103,22 @@ export interface DeviceReadings {
   traceStrainMicro: Record<string, number>;
 }
 
+/** Radius of a screw head and washer holding the board (M2.5/M3 pan head, about 5 mm across), mm. */
+export const SCREW_HEAD_MM = 2.5;
+/** Contact pad of a thumb pressing the board, mm across. */
+export const THUMB_MM = 10;
+
+/** Calls f with every node index within rMm of (xMm, yMm) on an nx by ny grid of dMm cells; at least the nearest node. */
+function forDisk(nx: number, ny: number, dMm: number, xMm: number, yMm: number, rMm: number, f: (k: number) => void): void {
+  const i0 = Math.round(xMm / dMm), j0 = Math.round(yMm / dMm), n = Math.ceil(rMm / dMm);
+  let any = false;
+  for (let j = j0 - n; j <= j0 + n; j++) for (let i = i0 - n; i <= i0 + n; i++) {
+    if (i < 0 || j < 0 || i >= nx || j >= ny || Math.hypot(i * dMm - xMm, j * dMm - yMm) > rMm) continue;
+    f(j * nx + i); any = true;
+  }
+  if (!any && i0 >= 0 && j0 >= 0 && i0 < nx && j0 < ny) f(j0 * nx + i0);
+}
+
 export class DeviceSim {
   device: Device;
   private dMm: number;
@@ -189,6 +205,8 @@ export class DeviceSim {
       const done = this.flexJob.run(flexBudgetMs);
       this.deflect = this.flexJob.deflectMm();
       this.strain = surfaceStrain(this.plate, this.deflect);
+      // Under a screw head the board is clamped, not bent: its surface strain there is not a reading of the design.
+      for (const sc of this.device.screws) forDisk(this.plate.nx, this.plate.ny, this.dMm, sc.xMm, sc.yMm, SCREW_HEAD_MM + this.dMm, (k) => { this.strain[k] = 0; });
       if (done) this.flexJob = null;
     }
   }
@@ -231,11 +249,10 @@ export class DeviceSim {
     }
     this.flexKey = key;
     this.flexAtN = d.press?.newtons ?? 0;
+    // A screw holds the board over its head's footprint, not at a point: every node within SCREW_HEAD_MM of its axis
+    // (at least the nearest one). A point support would put a strain spike there that grows as the grid gets finer.
     const pinned = new Uint8Array(g.nx * g.ny);
-    for (const s of d.screws) {
-      const i0 = Math.round(s.xMm / this.dMm), j0 = Math.round(s.yMm / this.dMm);
-      for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) if (i >= 0 && j >= 0 && i < g.nx && j < g.ny) pinned[j * g.nx + i] = 1;
-    }
+    for (const s of d.screws) forDisk(g.nx, g.ny, this.dMm, s.xMm, s.yMm, SCREW_HEAD_MM, (k) => { pinned[k] = 1; });
     // A thicker board is stiffer (bending stiffness goes as h^3): carry the old bend over scaled, so the warm start
     // does not read the old, bigger bend through the new thickness (strain would jump up before it settles down).
     const hOld = this.plate?.hMm, hNew = d.board.thicknessMm;
@@ -243,8 +260,11 @@ export class DeviceSim {
     this.plate = { nx: g.nx, ny: g.ny, dMm: this.dMm, hMm: d.board.thicknessMm, ...FR4_PLATE, pinned };
     const p = new Float64Array(g.nx * g.ny);
     if (d.press) {
-      const i = Math.round(d.press.xMm / this.dMm), j = Math.round(d.press.yMm / this.dMm);
-      if (i >= 0 && j >= 0 && i < g.nx && j < g.ny) p[j * g.nx + i] = d.press.newtons / (this.dMm * 1e-3) ** 2;
+      // A thumb loads a pad about THUMB_MM across, not a point (a point load's strain also grows without bound
+      // as the grid is refined): the force is shared evenly over the nodes under it.
+      const under: number[] = [];
+      forDisk(g.nx, g.ny, this.dMm, d.press.xMm, d.press.yMm, THUMB_MM / 2, (k) => under.push(k));
+      for (const k of under) p[k] = d.press.newtons / under.length / (this.dMm * 1e-3) ** 2;
     }
     if (d.press) this.flexJob = startFlex(this.plate, p, this.deflect, 1e-7, 3000);
     else { this.flexJob = null; this.deflect = new Float64Array(g.nx * g.ny); this.strain = new Float32Array(g.nx * g.ny); }

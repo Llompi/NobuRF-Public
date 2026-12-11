@@ -62,7 +62,7 @@ export function suggestionFor(d: Device, r: DeviceReadings | null, ghz: number, 
       if (hot) return first(d, LENS_MOVES.air);
       return p && p.heightMm >= BLOCKS_AIR_MM ? { hint: 'It stands in the stream: drag it aside' } : null;
     }
-    if (L === 'flex') return d.press && r && r.maxStrainMicro > 1000 ? first(d, LENS_MOVES.flex) : null;
+    if (L === 'flex') return d.press && r && r.maxStrainMicro > 0 ? first(d, LENS_MOVES.flex) : null;
     return hot ? first(d, LENS_MOVES.heat) : null;
   }
   if (t.kind === 'trace') {
@@ -73,7 +73,7 @@ export function suggestionFor(d: Device, r: DeviceReadings | null, ghz: number, 
   // The bare board.
   if (L === 'radio') return retune(d, ghz);
   if (L === 'heat' || L === 'air') return r && r.hottest && r.hottest.c >= HOT_C ? first(d, LENS_MOVES[L]) : null;
-  if (d.press && r && r.maxStrainMicro > 1000) return first(d, LENS_MOVES.flex);
+  if (d.press && r && r.maxStrainMicro > 0) return first(d, LENS_MOVES.flex);
   return null;
 }
 
