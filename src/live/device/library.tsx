@@ -141,13 +141,13 @@ const Callout = defineComponent({
     const away = useContext(AwayContext);
     // A fix this card offered, made after it came up, retitles it with what the fix did (as Bench does).
     const [since, setSince] = useState(() => deviceStore.get().log[0]?.id ?? 0);
-    // Pressed when the card came up: once the thumb lets go, the words about the bend no longer hold.
+    // Pressed when the card came up: once the thumb lets go, a strain card's words about the bend no longer hold.
     const [pressedAtStart, setPressedAtStart] = useState(() => !!deviceStore.get().device.press);
     useEffect(() => { setSince(deviceStore.get().log[0]?.id ?? 0); setPressedAtStart(!!deviceStore.get().device.press); }, [target, props.text]);
     const newest = useDevice((s) => s.log[0]);
     const ghzNow = useDevice((s) => s.antennaGHz);
     const pressedNow = useDevice((s) => !!s.device.press);
-    const done = cardTitleNow({ text: props.text, fixes: props.fixes ?? [], newest: newest && newest.id > since ? newest : null, pressGone: pressedAtStart && !pressedNow, inBandNow: inBand(ghzNow) });
+    const done = cardTitleNow({ text: props.text, fixes: props.fixes ?? [], newest: newest && newest.id > since ? newest : null, pressGone: pressedAtStart && !pressedNow && reading?.unit === 'µε', inBandNow: inBand(ghzNow) });
     const fixesKey = (props.fixes ?? []).join(',');
     useEffect(() => (gone || away ? undefined : claimFixes(target, (props.fixes ?? []).slice(0, 2))), [target, fixesKey, gone, away]); // eslint-disable-line react-hooks/exhaustive-deps
     useSyncExternalStore(onFixOwners, fixOwnersVersion);
