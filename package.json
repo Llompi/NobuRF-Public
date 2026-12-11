@@ -32,17 +32,24 @@
     "design": "node --import tsx --import ./src/node/register_raw_imports.mjs scripts/design.ts",
     "workbench": "node scripts/workbench_run.mjs",
     "weeds": "tsx scripts/weeds.ts",
-    "record": "node --import tsx --import ./src/node/register_raw_imports.mjs scripts/record.ts"
+    "record": "node --import tsx --import ./src/node/register_raw_imports.mjs scripts/record.ts",
+    "live:mcp": "node scripts/live/mcp.mjs"
   },
   "engines": {
     "node": ">=20.3"
   },
   "dependencies": {
+    "@openuidev/react-lang": "^1.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "three": "^0.187.0",
-    "ws": "^8.23.0"
+    "ws": "^8.23.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
     "@types/ws": "^8.18.2",
     "@webgpu/types": "^0.1.74",

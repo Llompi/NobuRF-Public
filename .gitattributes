@@ -11,3 +11,5 @@ validation/openems/helix/results/** -text
 
 # rules.py is pinned by sha256 (validation/openems/refset/pinned_rules.py); keep its bytes as committed.
 validation/openems/refset/rules.py -text
+# Third-party KiCad boards kept byte for byte as published (some ship CRLF; the importer must read both).
+tests/fixtures/live/kicad/*.kicad_pcb -text
