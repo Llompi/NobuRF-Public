@@ -14,7 +14,9 @@
  * temperature and leaves through the outlet with what it picked up; the case
  * walls and the parts standing in the air are insulated. A part standing in
  * the air layer hands the heat from the board under it to the open cells
- * around its outline, so no heat is lost from the books.
+ * around its outline, so no heat is lost from the books. The first-order
+ * upwind scheme's energy balance and its warm wake are checked in
+ * tests/live_air_heat.test.ts.
  */
 
 /** Air near room temperature: density kg/m³, specific heat J/(kg·K), conductivity W/(m·K). */
