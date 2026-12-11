@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoDevice, DeviceSim } from '../src/live/device/device';
-import { antennaGHz, applyMove, placePart, RADIO_BAND, RADIO_CENTER_GHZ } from '../src/live/device/moves';
+import { antennaGHz, applyMove, moveIsMade, placePart, RADIO_BAND, RADIO_CENTER_GHZ } from '../src/live/device/moves';
 
 const settle = (d: ReturnType<typeof demoDevice>) => { const s = new DeviceSim(d); for (let i = 0; i < 120; i++) s.tick(20, 40); return s.readings(); };
 
@@ -53,5 +53,48 @@ describe('press force', () => {
     for (let k = 0; k < sa.length; k++) { peakA = Math.max(peakA, sa[k]); peakB = Math.max(peakB, sb[k]); }
     expect(peakA).toBeGreaterThan(0);
     expect(Math.abs(peakA / peakB - 1)).toBeLessThan(0.01);
+  });
+});
+
+describe('moveIsMade', () => {
+  it('tells a made move from one still to make, without rerunning the retune', () => {
+    const d = demoDevice();
+    expect(moveIsMade(d, 'fan')).toBe(false);
+    expect(moveIsMade(applyMove(d, { kind: 'fan' }), 'fan')).toBe(true);
+    const tuned = applyMove(applyMove(d, { kind: 'thicker_board' }), { kind: 'retune_antenna' });
+    expect(moveIsMade(tuned, 'retune_antenna')).toBe(true);
+    // A later change to the antenna makes the retune worth doing again.
+    expect(moveIsMade({ ...tuned, antenna: { ...tuned.antenna, hMm: 1.6 } }, 'retune_antenna')).toBe(false);
+    const t0 = performance.now();
+    for (let i = 0; i < 100; i++) moveIsMade(tuned, 'retune_antenna');
+    expect(performance.now() - t0).toBeLessThan(50);
+  });
+});
+
+describe('a press is a thumb that lets go', () => {
+  it('retune is refused while pressed and the device is unchanged', async () => {
+    const { moveBlocked } = await import('../src/live/device/moves');
+    const d = { ...applyMove(demoDevice(), { kind: 'thicker_board' }), press: { xMm: 50, yMm: 30, newtons: 20 } };
+    expect(moveBlocked(d, 'retune_antenna')).toBe('Let go of the press first');
+    expect(JSON.stringify(applyMove(structuredClone(d), { kind: 'retune_antenna' }))).toBe(JSON.stringify(d));
+    expect(moveBlocked({ ...d, press: null }, 'retune_antenna')).toBeNull();
+  });
+  it('the antenna suggestion says let go while pressed', async () => {
+    const { suggestionFor, menuFor } = await import('../src/live/device/suggest');
+    const d = { ...demoDevice(), press: { xMm: 50, yMm: 30, newtons: 20 } };
+    expect(suggestionFor(d, null, 2.0, { kind: 'antenna' })).toEqual({ hint: 'Let go of the press first' });
+    expect(menuFor(d, null, 2.0, { kind: 'antenna' })).toEqual([]);
+  });
+  it('the Flex lens press is lifted on leaving flex, unless the person pressed', async () => {
+    const { deviceStore } = await import('../src/live/device/state');
+    deviceStore.reset();
+    deviceStore.setLens('flex');
+    expect(deviceStore.get().device.press).not.toBeNull();
+    deviceStore.setLens('air');
+    expect(deviceStore.get().device.press).toBeNull();
+    deviceStore.setLens('flex');
+    deviceStore.update((d) => ({ ...d, press: { xMm: 30, yMm: 20, newtons: 12 } }));
+    deviceStore.setLens('heat');
+    expect(deviceStore.get().device.press).toEqual({ xMm: 30, yMm: 20, newtons: 12 });
   });
 });

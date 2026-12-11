@@ -7,12 +7,13 @@
 import { redesign } from '../analysis';
 import { bestMatchGHz, patchModel } from '../patch_estimate';
 import type { Device, Part } from './device';
+import { addPart, powerParts, setMode, swapPart } from './catalog';
 
 /** The radio band the demo antenna must cover (2.4 GHz Wi-Fi and Bluetooth). */
 export const RADIO_BAND: [number, number] = [2.4, 2.4835];
 export const RADIO_CENTER_GHZ = (RADIO_BAND[0] + RADIO_BAND[1]) / 2;
 
-export type MoveKind = 'fan' | 'wider_vents' | 'copper_pour' | 'thicker_board' | 'add_screw' | 'retune_antenna' | 'move_part' | 'set_power';
+export type MoveKind = 'fan' | 'wider_vents' | 'copper_pour' | 'thicker_board' | 'add_screw' | 'retune_antenna' | 'move_part' | 'set_power' | 'swap_part' | 'add_part' | 'set_mode';
 
 export const MOVE_LABEL: Record<MoveKind, string> = {
   fan: 'Add a small fan',
@@ -23,9 +24,12 @@ export const MOVE_LABEL: Record<MoveKind, string> = {
   retune_antenna: 'Retune the antenna',
   move_part: 'Move it',
   set_power: 'Set its power',
+  swap_part: 'Swap the part',
+  add_part: 'Add a part',
+  set_mode: 'Change its mode',
 };
 
-export interface Move { kind: MoveKind; part?: string; xMm?: number; yMm?: number; watts?: number }
+export interface Move { kind: MoveKind; part?: string; xMm?: number; yMm?: number; watts?: number; catalogId?: string; mode?: string }
 
 const overlaps = (a: { xMm: number; yMm: number; wMm: number; dMm: number }, b: { xMm: number; yMm: number; wMm: number; dMm: number }) =>
   a.xMm < b.xMm + b.wMm && b.xMm < a.xMm + a.wMm && a.yMm < b.yMm + b.dMm && b.yMm < a.yMm + a.dMm;
@@ -39,6 +43,14 @@ export function placePart(d: Device, part: Part, xMm: number, yMm: number): { xM
   if (overlaps(next, { xMm: a.xMm - 2, yMm: a.yMm - 2, wMm: a.lMm + 4, dMm: a.wMm + 4 })) return null;
   if (d.parts.some((p) => p.id !== part.id && overlaps(next, p))) return null;
   return { xMm: x, yMm: y };
+}
+
+/**
+ * Why a move cannot be made right now, or null when it can. A press is a thumb
+ * that lets go, so the antenna is not retuned against a temporary bend.
+ */
+export function moveBlocked(d: Device, kind: MoveKind): string | null {
+  return kind === 'retune_antenna' && d.press ? 'Let go of the press first' : null;
 }
 
 /** Apply a move. Unknown or impossible moves return the device unchanged. */
@@ -64,12 +76,14 @@ export function applyMove(d: Device, m: Move): Device {
       return { ...d, screws: [...d.screws, { xMm: x, yMm: d.press.yMm }] };
     }
     case 'retune_antenna': {
-      if (d.hasAntenna === false) return d;
+      if (d.hasAntenna === false || moveBlocked(d, m.kind)) return d;
       const a = d.antenna;
       const g = redesign(a, a, RADIO_CENTER_GHZ, 1, RADIO_BAND);
       // Keep the patch's center where it was, and on the board.
       const xMm = Math.max(1, a.xMm + (a.lMm - g.lMm) / 2), yMm = Math.max(1, a.yMm + (a.wMm - g.wMm) / 2);
-      return { ...d, antenna: { ...a, ...g, xMm, yMm: Math.min(yMm, d.board.widthMm - g.wMm - 1) } };
+      const antenna = { ...a, ...g, xMm, yMm: Math.min(yMm, d.board.widthMm - g.wMm - 1) };
+      remember(retuned, JSON.stringify(antenna));
+      return { ...d, antenna };
     }
     case 'move_part': {
       const p = d.parts.find((x) => x.id === m.part);
@@ -79,12 +93,39 @@ export function applyMove(d: Device, m: Move): Device {
     }
     case 'set_power': {
       if (m.watts === undefined || !(m.watts >= 0) || !d.parts.some((p) => p.id === m.part)) return d;
+      // A catalog part's power comes from its datasheet and the board; swap it or change its mode instead.
+      if (d.parts.find((p) => p.id === m.part)?.catalogId) return d;
       const watts = Math.min(10, Math.round(m.watts * 100) / 100);
-      return { ...d, parts: d.parts.map((p) => (p.id === m.part ? { ...p, watts } : p)) };
+      // A catalog regulator carries what the chips draw, so it follows a chip's new power.
+      return powerParts({ ...d, parts: d.parts.map((p) => (p.id === m.part ? { ...p, watts } : p)) });
     }
+    case 'swap_part':
+      return (m.part && m.catalogId && swapPart(d, m.part, m.catalogId, m.mode)) || d;
+    case 'add_part':
+      return (m.catalogId && addPart(d, m.catalogId)) || d;
+    case 'set_mode':
+      return (m.part && m.mode && setMode(d, m.part, m.mode)) || d;
     default:
       return d;
   }
+}
+
+/** Antennas a retune produced, so a button can tell it was made without running the redesign again. */
+const retuned = new Set<string>();
+function remember(set: Set<string>, key: string): void {
+  if (set.size > 64) set.delete(set.values().next().value as string);
+  set.add(key);
+}
+
+/**
+ * Whether making the move now would change nothing, so its button shows as
+ * applied. Cheap enough to run on every render: the retune's redesign takes
+ * about 0.1 s and is not exactly idempotent, so a retuned antenna is
+ * recognized by having come out of a retune instead of by running it again.
+ */
+export function moveIsMade(d: Device, kind: MoveKind): boolean {
+  if (kind === 'retune_antenna') return d.hasAntenna === false || retuned.has(JSON.stringify(d.antenna));
+  return JSON.stringify(applyMove(structuredClone(d), { kind })) === JSON.stringify(d);
 }
 
 /** The antenna's best-match frequency now, from the estimate. */

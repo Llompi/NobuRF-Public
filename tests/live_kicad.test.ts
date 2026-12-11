@@ -48,3 +48,22 @@ describe('importKicad limits', () => {
     expect(() => importKicad(big, demoDevice())).toThrow(/up to/);
   });
 });
+
+describe('KiCad copper art', () => {
+  it('keeps the board\'s tracks, vias and pads, in bench mm on the board', async () => {
+    const { boardArt } = await import('../src/live/device/kicad');
+    const text = readFileSync('tests/fixtures/live/kicad/pic_programmer.kicad_pcb', 'utf8');
+    const { device } = importKicad(text, demoDevice());
+    const art = boardArt(device.art)!;
+    expect(art.traces.length / 6).toBe((text.match(/\(segment\b/g) ?? []).length);
+    expect(art.vias.length / 4).toBe((text.match(/\(via\b/g) ?? []).length);
+    expect(art.pads.length / 6).toBeGreaterThan(200);
+    const { lengthMm: L, widthMm: W } = device.board;
+    for (let i = 0; i < art.traces.length; i += 6) for (const [x, y] of [[art.traces[i], art.traces[i + 1]], [art.traces[i + 2], art.traces[i + 3]]]) {
+      expect(x).toBeGreaterThanOrEqual(-0.5); expect(x).toBeLessThanOrEqual(L + 0.5);
+      expect(y).toBeGreaterThanOrEqual(-0.5); expect(y).toBeLessThanOrEqual(W + 0.5);
+    }
+    // The device itself stays small: the art is looked up by id, not carried in it.
+    expect(JSON.stringify(device).length).toBeLessThan(20_000);
+  });
+});

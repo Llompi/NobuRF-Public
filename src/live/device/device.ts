@@ -7,8 +7,9 @@
  * a slice of work, so the scene keeps drawing while answers settle.
  */
 import { addSolid, boxSetup, speedMps, startFlow, stepFlow, type FlowState } from '../physics/airflow';
+import { demoTraces, traceConductance, traceStrain, type Trace } from './traces';
 import { airFilmCoefficient, emptyGrid, hottest, relax, sheetConductance, type HeatSource, type ThermalBoard, type ThermalGrid } from '../physics/thermal';
-import { FR4_PLATE, solveFlex, surfaceStrain, type Plate } from '../physics/flex';
+import { FR4_PLATE, startFlex, surfaceStrain, type FlexJob, type Plate } from '../physics/flex';
 import { patchModel, type PatchGeometry, type PatchModel } from '../patch_estimate';
 
 export type PartKind = 'chip' | 'regulator' | 'battery' | 'connector' | 'mesh';
@@ -25,6 +26,10 @@ export interface Part {
   /** Height above the board, mm (tall parts block the air). */
   heightMm: number;
   watts: number;
+  /** A part from the curated library (catalog.ts): its specs, sources and power come from there. */
+  catalogId?: string;
+  /** A catalog radio's mode (sending, listening), which sets its current. */
+  mode?: string;
 }
 
 export interface Device {
@@ -47,6 +52,10 @@ export interface Device {
   hasAntenna?: boolean;
   /** Silkscreen name on the board. */
   name?: string;
+  /** An imported board's copper (tracks, vias, pads, pours), by id: see boardArt in kicad.ts. */
+  art?: string;
+  /** Named power and RF traces the physics reads (heat along them, strain on them); see traces.ts. */
+  traces?: Trace[];
 }
 
 /** A small wireless sensor board: a 2.4 GHz patch at one end, a radio chip and a regulator, a coin cell. */
@@ -67,11 +76,12 @@ export function demoDevice(): Device {
     screws: [{ xMm: 4, yMm: 4 }, { xMm: 86, yMm: 4 }, { xMm: 4, yMm: 52 }, { xMm: 86, yMm: 52 }],
     press: null,
     airC: 25,
+    traces: demoTraces(),
   };
 }
 
 /** Parts taller than this stand in the air layer the 2D flow models. */
-const BLOCKS_AIR_MM = 2;
+export const BLOCKS_AIR_MM = 2;
 /** Lattice inlet speed used for every real inlet speed (results scale with it). */
 const U_LATTICE = 0.08;
 
@@ -89,6 +99,8 @@ export interface DeviceReadings {
   maxStrainMicro: number;
   maxDeflectMm: number;
   airPeakMps: number;
+  /** Peak strain along each named trace, µε. */
+  traceStrainMicro: Record<string, number>;
 }
 
 export class DeviceSim {
@@ -116,6 +128,7 @@ export class DeviceSim {
     if (!sameBoard) { this.rebuild(); return; }
     this.thermal.board.sheetConductanceWPerK = sheetConductance(device.board.thicknessMm, device.board.copperLayers);
     this.thermal.board.airC = device.airC;
+    if (JSON.stringify([old.traces, old.parts, old.antenna]) !== JSON.stringify([device.traces, device.parts, device.antenna])) this.thermal.board.extraG = this.traceG();
     if (JSON.stringify([old.parts, old.inlet, old.outlet, old.inletMps]) !== JSON.stringify([device.parts, device.inlet, device.outlet, device.inletMps])) this.resetFlow(true);
     if (JSON.stringify([old.screws, old.press, old.board]) !== JSON.stringify([device.screws, device.press, device.board])) this.flexDirty = true;
     this.antennaModel = patchModel(device.antenna);
@@ -125,12 +138,18 @@ export class DeviceSim {
     const d = this.device;
     const board: ThermalBoard = { lengthMm: d.board.lengthMm, widthMm: d.board.widthMm, sheetConductanceWPerK: sheetConductance(d.board.thicknessMm, d.board.copperLayers), airC: d.airC };
     this.thermal = { board, grid: emptyGrid(board, this.dMm) };
+    board.extraG = this.traceG();
     this.resetFlow(false);
     this.flexDirty = true;
     this.deflect = new Float64Array(this.thermal.grid.nx * this.thermal.grid.ny);
     this.strain = new Float32Array(this.deflect.length);
     this.flexKey = '';
     this.antennaModel = patchModel(d.antenna);
+  }
+
+  private traceG(): Float32Array | undefined {
+    const g = this.thermal.grid;
+    return traceConductance(this.device, g.nx, g.ny, g.dMm);
   }
 
   private resetFlow(keepVelocities: boolean): void {
@@ -152,14 +171,26 @@ export class DeviceSim {
     }
   }
 
-  /** Run a slice of work: some flow steps, heat sweeps fed by the current air, and the flex solve when it changed. */
-  tick(flowSteps = 20, heatSweeps = 30): void {
+  /** A bend solve in progress, run a slice per tick so the page keeps drawing. */
+  private flexJob: FlexJob | null = null;
+
+  /**
+   * Run a slice of work: some flow steps, heat sweeps fed by the current air, and the flex solve when it changed.
+   * flexBudgetMs caps the time the bend solve may take in this tick; the board bends in over the next frames.
+   */
+  tick(flowSteps = 20, heatSweeps = 30, flexBudgetMs = Infinity): void {
     const d = this.device;
     if (d.inlet && d.outlet && d.inletMps > 0) stepFlow(this.flow, flowSteps);
     const h = this.filmMap();
     const sources: HeatSource[] = d.parts.filter((p) => p.watts > 0).map((p) => ({ xMm: p.xMm, yMm: p.yMm, wMm: p.wMm, hMm: p.dMm, watts: p.watts }));
     relax(this.thermal.grid, this.thermal.board, sources, h, heatSweeps);
     if (this.flexDirty) { this.solveFlex(); this.flexDirty = false; }
+    if (this.flexJob) {
+      const done = this.flexJob.run(flexBudgetMs);
+      this.deflect = this.flexJob.deflectMm();
+      this.strain = surfaceStrain(this.plate, this.deflect);
+      if (done) this.flexJob = null;
+    }
   }
 
   /** Film coefficient per board cell, both faces: forced air on top where the flow reaches, still air below. */
@@ -189,7 +220,7 @@ export class DeviceSim {
     const d = this.device, g = this.thermal.grid;
     // Plate bending is linear in the load: a press that only changes force scales the last answer.
     const key = d.press ? JSON.stringify([g.nx, g.ny, d.board.thicknessMm, d.screws, Math.round(d.press.xMm / this.dMm), Math.round(d.press.yMm / this.dMm)]) : '';
-    if (d.press && key === this.flexKey && this.flexAtN > 0) {
+    if (d.press && key === this.flexKey && this.flexAtN > 0 && !this.flexJob) {
       const k = d.press.newtons / this.flexAtN;
       if (k !== 1) {
         for (let i = 0; i < this.deflect.length; i++) this.deflect[i] *= k;
@@ -205,14 +236,18 @@ export class DeviceSim {
       const i0 = Math.round(s.xMm / this.dMm), j0 = Math.round(s.yMm / this.dMm);
       for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) if (i >= 0 && j >= 0 && i < g.nx && j < g.ny) pinned[j * g.nx + i] = 1;
     }
+    // A thicker board is stiffer (bending stiffness goes as h^3): carry the old bend over scaled, so the warm start
+    // does not read the old, bigger bend through the new thickness (strain would jump up before it settles down).
+    const hOld = this.plate?.hMm, hNew = d.board.thicknessMm;
+    if (hOld && hOld !== hNew) { const k = (hOld / hNew) ** 3; for (let i = 0; i < this.deflect.length; i++) this.deflect[i] *= k; }
     this.plate = { nx: g.nx, ny: g.ny, dMm: this.dMm, hMm: d.board.thicknessMm, ...FR4_PLATE, pinned };
     const p = new Float64Array(g.nx * g.ny);
     if (d.press) {
       const i = Math.round(d.press.xMm / this.dMm), j = Math.round(d.press.yMm / this.dMm);
       if (i >= 0 && j >= 0 && i < g.nx && j < g.ny) p[j * g.nx + i] = d.press.newtons / (this.dMm * 1e-3) ** 2;
     }
-    this.deflect = d.press ? solveFlex(this.plate, p, this.deflect, 1e-7, 3000) : new Float64Array(g.nx * g.ny);
-    this.strain = d.press ? surfaceStrain(this.plate, this.deflect) : new Float32Array(g.nx * g.ny);
+    if (d.press) this.flexJob = startFlex(this.plate, p, this.deflect, 1e-7, 3000);
+    else { this.flexJob = null; this.deflect = new Float64Array(g.nx * g.ny); this.strain = new Float32Array(g.nx * g.ny); }
   }
 
   fields(): DeviceFields {
@@ -237,6 +272,6 @@ export class DeviceSim {
     let maxStrainMicro = 0, maxDeflectMm = 0;
     for (let k = 0; k < this.strain.length; k++) { maxStrainMicro = Math.max(maxStrainMicro, this.strain[k]); maxDeflectMm = Math.max(maxDeflectMm, Math.abs(this.deflect[k])); }
     const air = this.device.inlet && this.device.outlet ? speedMps(this.flow, this.device.inletMps) : new Float32Array(1);
-    return { partTempC, hottest: hottest(g), maxStrainMicro, maxDeflectMm, airPeakMps: Math.max(...air) };
+    return { partTempC, hottest: hottest(g), maxStrainMicro, maxDeflectMm, airPeakMps: Math.max(...air), traceStrainMicro: traceStrain(this.device, this.strain, g.nx, g.ny, g.dMm) };
   }
 }

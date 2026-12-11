@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 const BRIDGE = `http://localhost:${process.env.BRIDGE_PORT ?? 8787}`;
@@ -39,6 +40,9 @@ const liveModel = {
 
 export default defineConfig({
   plugins: [isolateFemPage, liveModel],
+  // @openuidev/react-lang auto-mounts its devtools widget in development, which loads it from cdn.jsdelivr.net.
+  // The site makes no outside request (and says so), so the widget is replaced by an empty one.
+  resolve: { alias: { '@openuidev/devtools': fileURLToPath(new URL('./src/live/no_devtools.ts', import.meta.url)) } },
   server: {
     port: 5173,
     // The browser talks to the bridge through Vite, so the page works from a

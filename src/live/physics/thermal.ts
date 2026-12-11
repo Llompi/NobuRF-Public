@@ -19,6 +19,12 @@ export interface ThermalBoard {
   sheetConductanceWPerK: number;
   /** Air temperature, °C. */
   airC: number;
+  /**
+   * Extra sheet conductance per cell, W/K (named traces; see traceConductance).
+   * Two neighbours link through the harmonic mean of their totals, so a trace
+   * conducts along its path and only the board's own sheet carries heat off its side.
+   */
+  extraG?: Float32Array;
 }
 
 /** A rectangular heat source on the board, mm from the board's lower-left corner. */
@@ -74,6 +80,7 @@ export function relax(grid: ThermalGrid, board: ThermalBoard, sources: HeatSourc
   const d = grid.dMm * 1e-3;
   const area = d * d;
   const g = board.sheetConductanceWPerK; // conductance between neighbors: k t · (d / d)
+  const e = board.extraG && board.extraG.length === nx * ny ? board.extraG : null;
   const q = new Float32Array(nx * ny);
   for (const s of sources) {
     // Spread each source's watts over the cells its footprint covers (at least one).
@@ -92,11 +99,22 @@ export function relax(grid: ThermalGrid, board: ThermalBoard, sources: HeatSourc
           const k = j * nx + i;
           const hk = (typeof hBoth === 'number' ? hBoth : hBoth[k]) * area;
           let sum = 0, gsum = 0;
-          if (i > 0) { sum += t[k - 1]; gsum += g; }
-          if (i < nx - 1) { sum += t[k + 1]; gsum += g; }
-          if (j > 0) { sum += t[k - nx]; gsum += g; }
-          if (j < ny - 1) { sum += t[k + nx]; gsum += g; }
-          const target = (g * sum + hk * board.airC + q[k]) / (gsum + hk);
+          if (e) {
+            // Harmonic mean of the two cells' sheet conductances, inlined (this loop runs every frame).
+            const a = g + e[k];
+            let b: number, gl: number;
+            if (i > 0) { b = g + e[k - 1]; gl = (2 * a * b) / (a + b); sum += gl * t[k - 1]; gsum += gl; }
+            if (i < nx - 1) { b = g + e[k + 1]; gl = (2 * a * b) / (a + b); sum += gl * t[k + 1]; gsum += gl; }
+            if (j > 0) { b = g + e[k - nx]; gl = (2 * a * b) / (a + b); sum += gl * t[k - nx]; gsum += gl; }
+            if (j < ny - 1) { b = g + e[k + nx]; gl = (2 * a * b) / (a + b); sum += gl * t[k + nx]; gsum += gl; }
+          } else {
+            if (i > 0) { sum += t[k - 1]; gsum += g; }
+            if (i < nx - 1) { sum += t[k + 1]; gsum += g; }
+            if (j > 0) { sum += t[k - nx]; gsum += g; }
+            if (j < ny - 1) { sum += t[k + nx]; gsum += g; }
+            sum *= g;
+          }
+          const target = (sum + hk * board.airC + q[k]) / (gsum + hk);
           const next = t[k] + omega * (target - t[k]);
           maxChange = Math.max(maxChange, Math.abs(next - t[k]));
           t[k] = next;

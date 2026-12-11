@@ -9,9 +9,15 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { farField, fieldMap } from '../patch_estimate';
-import { deviceStore, useDevice, type Lens } from './state';
+import { cardRect, nudgeIntoView, pickSpots, type Quad, type Soft } from './card_layout';
+import { deviceStore, strainOn, useDevice, type Lens } from './state';
 import type { Device, DeviceFields } from './device';
 import { meshRegistry } from './meshes';
+import { gestures, VENT_NAME } from './gestures';
+import { airThroughVent, antennaLensReading, focusLens, partLensReading } from './lens_read';
+import { hovered, menuFor, suggestionFor, targetId, type PointerTarget } from './suggest';
+import { grabBend, nearestTrace, traceLengthMm, tracePath } from './traces';
+import { boardArt, type BoardArt } from './kicad';
 import { isPhone } from './phone';
 
 // ------------------------------------------------------------------ colors
@@ -50,6 +56,7 @@ function cssRamp(stops: Stops, gamma = 1): string {
 }
 
 const LEGEND: Record<Lens, { title: string; bar: string }> = {
+  device: { title: '', bar: '' },
   heat: { title: 'Board temperature', bar: cssRamp(HEAT) },
   air: { title: 'Air speed', bar: cssRamp(AIR) },
   flex: { title: 'Board strain', bar: cssRamp(STRAIN, 0.6) },
@@ -59,7 +66,8 @@ const LEGEND: Record<Lens, { title: string; bar: string }> = {
 
 // ---------------------------------------------------------- anchor registry
 
-type Anchor = { el: HTMLElement; target: string; x: number; y: number; shown: boolean; s: number; z: number };
+/** manual: where the person dragged the card, its top-left from the pin, px. reach: how far out the layout set it. */
+type Anchor = { el: HTMLElement; target: string; x: number; y: number; shown: boolean; s: number; z: number; manual?: [number, number]; reach?: number; rect?: number[] };
 const anchors = new Set<Anchor>();
 /** Pin a DOM element to a part id ('antenna', 'board', a part's id, or 'inlet'). Returns the unpin function. */
 export function pinToPart(el: HTMLElement, target: string): () => void {
@@ -67,29 +75,237 @@ export function pinToPart(el: HTMLElement, target: string): () => void {
   anchors.add(a);
   return () => anchors.delete(a);
 }
+// Dev builds let the video director pin its cursor to a part or a board spot.
+if (import.meta.env.DEV) (window as unknown as { __pinToPart: typeof pinToPart }).__pinToPart = pinToPart;
+if (import.meta.env.DEV) (window as unknown as { __anchors: typeof anchors }).__anchors = anchors;
 
 /** Where a target sits on the flat board, as (x mm, y mm, height mm) in out; false if there is no such target. */
 function anchorPoint(d: Device, target: string, out: THREE.Vector3): boolean {
   if (target === 'antenna') { if (d.hasAntenna === false) return false; out.set(d.antenna.xMm + d.antenna.lMm / 2, d.antenna.yMm + d.antenna.wMm / 2, 1); return true; }
   if (target === 'board') { out.set(d.board.lengthMm / 2, d.board.widthMm, 0); return true; }
+  // 'at:x,y': a spot on the board, mm (the video director points the cursor at one).
+  if (target.startsWith('at:')) { const [x, y] = target.slice(3).split(',').map(Number); if (!Number.isFinite(x) || !Number.isFinite(y)) return false; out.set(x, y, 0); return true; }
   if (target === 'press') { if (!d.press) return false; out.set(d.press.xMm, d.press.yMm, 2); return true; }
   if (target === 'hottest') { const h = deviceStore.get().readings?.hottest; if (!h) return false; out.set(h.xMm, h.yMm, 3); return true; }
   if (target === 'inlet') { if (!d.inlet) return false; out.set(-d.caseMarginMm, d.inlet.yMm, 6); return true; }
   if (target === 'outlet') { if (!d.outlet) return false; out.set(d.board.lengthMm + d.caseMarginMm, d.outlet.yMm, 6); return true; }
   for (const p of d.parts) if (p.id === target) { out.set(p.xMm + p.wMm / 2, p.yMm + p.dMm / 2, p.heightMm + 1); return true; }
+  const tr = d.traces?.find((t) => t.id === target), path = tr && tracePath(d, tr);
+  if (path) {
+    // The middle of the trace by length.
+    let half = traceLengthMm(d, tr!) / 2;
+    for (let i = 0; i + 1 < path.length; i++) {
+      const seg = Math.hypot(path[i + 1][0] - path[i][0], path[i + 1][1] - path[i][1]);
+      if (half <= seg && seg > 0) { const u = half / seg; out.set(path[i][0] + (path[i + 1][0] - path[i][0]) * u, path[i][1] + (path[i + 1][1] - path[i][1]) * u, 0.3); return true; }
+      half -= seg;
+    }
+  }
   return false;
+}
+
+function layoutCards(all: Set<Anchor>, viewW: number, viewH: number, soft: Soft[] = []): void {
+  const shown: Array<{ a: Anchor; card: HTMLElement }> = [];
+  for (const a of all) {
+    const card = a.shown ? a.el.querySelector<HTMLElement>(':scope > .callout-card') : null;
+    if (card) shown.push({ a, card });
+  }
+  if (shown.length === 0) return;
+  // The page's own panels (headline, readings, full solve, ask bar) count as cards already placed.
+  const origin = shown[0].a.el.offsetParent?.getBoundingClientRect() ?? { left: 0, top: 0 };
+  const fixed = [...document.querySelectorAll<HTMLElement>('.bench-title, .rail-panel, .next-steps, .bench-ask')].map((e) => {
+    const r = e.getBoundingClientRect();
+    return [r.left - origin.left, r.top - origin.top, r.right - origin.left, r.bottom - origin.top];
+  });
+  const sized = shown.map(({ a, card }) => ({ x: a.x, y: a.y, w: card.offsetWidth * a.s, h: card.offsetHeight * a.s, quad: (a.el.dataset.quad as Quad) || 'ur', reach: a.reach }));
+  // Cards the person dragged stay where they were put; the others make room for them.
+  const held = shown.flatMap(({ a }, i) => (a.manual ? [[a.x + a.manual[0], a.y + a.manual[1], a.x + a.manual[0] + sized[i].w, a.y + a.manual[1] + sized[i].h]] : []));
+  const free = shown.map((_, i) => i).filter((i) => !shown[i].a.manual);
+  const spots = pickSpots(free.map((i) => sized[i]), viewW, viewH, [...fixed, ...held], soft);
+  shown.forEach(({ a, card }, i) => {
+    const c = sized[i];
+    let quad = (a.el.dataset.quad as Quad) || 'ur', rect: number[];
+    if (a.manual) {
+      // A dragged card stays where it was put, but never off the screen.
+      const r = [a.x + a.manual[0], a.y + a.manual[1], a.x + a.manual[0] + c.w, a.y + a.manual[1] + c.h], [dx, dy] = nudgeIntoView(r, viewW, viewH);
+      rect = [r[0] + dx, r[1] + dy, r[2] + dx, r[3] + dy];
+    }
+    else {
+      const spot = spots[free.indexOf(i)];
+      quad = spot.quad; a.reach = spot.reach;
+      if (a.el.dataset.quad !== quad) a.el.dataset.quad = quad;
+      // When no spot fits (a pin near the screen's edge), slide the card back on screen rather than cut it off.
+      const r = cardRect(quad, c.x, c.y, c.w, c.h, spot.reach), [dx, dy] = nudgeIntoView(r, viewW, viewH);
+      rect = [r[0] + dx, r[1] + dy, r[2] + dx, r[3] + dy];
+    }
+    a.rect = rect;
+    const base = cardRect(quad, c.x, c.y, c.w, c.h);
+    const nx = `${Math.round(rect[0] - base[0])}px`, ny = `${Math.round(rect[1] - base[1])}px`;
+    if (card.style.getPropertyValue('--nudge-x') !== nx) card.style.setProperty('--nudge-x', nx);
+    if (card.style.getPropertyValue('--nudge-y') !== ny) card.style.setProperty('--nudge-y', ny);
+    // The leader runs from the pin to the nearest point of the card, wherever the card sits.
+    const line = a.el.querySelector<SVGLineElement>(':scope > .callout-leader line');
+    if (line) {
+      const lx = Math.min(Math.max(a.x, rect[0]), rect[2]) - a.x, ly = Math.min(Math.max(a.y, rect[1]), rect[3]) - a.y;
+      line.setAttribute('x2', String(Math.round(lx))); line.setAttribute('y2', String(Math.round(ly)));
+    }
+  });
+}
+
+/** Drag a card by its body (not its buttons) to put it anywhere; it stays there, its leader following. */
+function dragCards(relayout: () => void): () => void {
+  let drag: { a: Anchor; sx: number; sy: number; m0: [number, number]; id: number } | null = null;
+  const down = (e: PointerEvent) => {
+    const t = e.target instanceof Element ? e.target : null;
+    const card = t?.closest<HTMLElement>('.callout > .callout-card');
+    if (!card || t!.closest('button, a, input, select') || e.button !== 0) return;
+    if (drag) return;
+    const a = [...anchors].find((x) => x.el === card.parentElement);
+    if (!a?.rect) return;
+    relayout();
+    drag = { a, sx: e.clientX, sy: e.clientY, m0: [a.rect![0] - a.x, a.rect![1] - a.y], id: e.pointerId };
+    card.classList.add('dragging');
+    try { card.setPointerCapture(e.pointerId); } catch { /* the pointer may already be gone */ }
+    e.preventDefault();
+  };
+  const move = (e: PointerEvent) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.a.manual = [drag.m0[0] + e.clientX - drag.sx, drag.m0[1] + e.clientY - drag.sy];
+    relayout();
+  };
+  const up = (e: PointerEvent) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.a.el.querySelector('.callout-card')?.classList.remove('dragging');
+    drag = null;
+  };
+  document.addEventListener('pointerdown', down);
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
+  return () => {
+    document.removeEventListener('pointerdown', down);
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', up);
+  };
 }
 
 // ------------------------------------------------------------------ helpers
 
+/** An imported board's pours, under the mask on the base layer. */
+function drawPours(ctx: CanvasRenderingContext2D, art: BoardArt, s: number, toY: (mm: number) => number): void {
+  for (const pour of art.pours) {
+    ctx.fillStyle = pour.back ? 'rgba(40,120,92,0.10)' : 'rgba(52,140,108,0.2)';
+    ctx.beginPath();
+    for (let i = 0; i < pour.pts.length; i += 2) (i ? ctx.lineTo : ctx.moveTo).call(ctx, pour.pts[i] * s, toY(pour.pts[i + 1]));
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+/**
+ * An imported board's tracks, pads and vias in a light ink on their own layer, drawn over the lens's colors the way
+ * the silkscreen is, so the routing still reads under a heat or strain map. Back-layer tracks are fainter.
+ */
+function drawCopper(ctx: CanvasRenderingContext2D, art: BoardArt, s: number, toY: (mm: number) => number): void {
+  ctx.lineCap = 'round';
+  for (const back of [1, 0]) {
+    ctx.strokeStyle = back ? 'rgba(246,232,206,0.38)' : 'rgba(250,238,214,0.85)';
+    for (let i = 0; i < art.traces.length; i += 6) {
+      if (art.traces[i + 5] !== back) continue;
+      ctx.lineWidth = Math.max(0.8, art.traces[i + 4] * s);
+      ctx.beginPath();
+      ctx.moveTo(art.traces[i] * s, toY(art.traces[i + 1]));
+      ctx.lineTo(art.traces[i + 2] * s, toY(art.traces[i + 3]));
+      ctx.stroke();
+    }
+  }
+  ctx.fillStyle = 'rgba(255,244,220,0.72)';
+  for (let i = 0; i < art.pads.length; i += 6) {
+    const w = art.pads[i + 2] * s, h = art.pads[i + 3] * s;
+    ctx.save();
+    ctx.translate(art.pads[i] * s, toY(art.pads[i + 1]));
+    ctx.rotate(-art.pads[i + 4]);
+    ctx.beginPath();
+    if (art.pads[i + 5]) ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, 7);
+    else ctx.rect(-w / 2, -h / 2, w, h);
+    ctx.fill();
+    ctx.restore();
+  }
+  for (let i = 0; i < art.vias.length; i += 4) {
+    const x = art.vias[i] * s, y = toY(art.vias[i + 1]);
+    ctx.fillStyle = 'rgba(255,244,220,0.95)';
+    ctx.beginPath(); ctx.arc(x, y, (art.vias[i + 2] / 2) * s, 0, 7); ctx.fill();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); ctx.arc(x, y, (art.vias[i + 3] / 2) * s, 0, 7); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+}
+
+/** Copper for the built-in demo board: buses between its parts (front), a few return paths (back), pads and stitching vias. */
+function demoArt(d: Device): BoardArt {
+  const traces: number[] = [], vias: number[] = [], pads: number[] = [];
+  const byId = (id: string) => d.parts.find((p) => p.id === id);
+  const mid = (p: Device['parts'][number]) => [p.xMm + p.wMm / 2, p.yMm + p.dMm / 2];
+  // A bus of n tracks from part p to part q: out, a 45° jog, in; the jog's ends get a via on back-layer runs.
+  const bus = (pid: string, qid: string, n: number, pitch: number, w: number, back: 0 | 1) => {
+    const p = byId(pid), q = byId(qid);
+    if (!p || !q) return;
+    const [x0, y0] = mid(p), [x1, y1] = mid(q);
+    for (let k = 0; k < n; k++) {
+      const off = (k - (n - 1) / 2) * pitch;
+      const dx = x1 - x0, dy = y1 - y0, diag = Math.min(Math.abs(dx), Math.abs(dy)) * 0.6;
+      const mx = x0 + Math.sign(dx) * (Math.abs(dx) - diag) * 0.5;
+      const pts = [[x0, y0 + off], [mx, y0 + off], [mx + Math.sign(dx) * diag, y0 + off + Math.sign(dy) * diag], [x1, y1 + off * 0.6]];
+      for (let i = 0; i + 1 < pts.length; i++) traces.push(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], w, back);
+      if (back) for (const [x, y] of [pts[0], pts[pts.length - 1]]) vias.push(x, y, 0.7, 0.3);
+    }
+  };
+  // Signal buses are drawing only; the power and RF traces are the device's own (traces.ts), which the physics reads.
+  bus('mcu', 'usb', 4, 0.7, 0.25, 0);
+  bus('mcu', 'bat', 2, 1.1, 0.3, 1);
+  bus('usb', 'bat', 2, 1.6, 0.4, 1);
+  // Short fan-out stubs with vias around the chip.
+  const mcu = byId('mcu');
+  if (mcu) for (let k = 0; k < 6; k++) {
+    const up = k % 2 === 0, x = mcu.xMm + 1 + (k * (mcu.wMm - 2)) / 5, y0 = up ? mcu.yMm + mcu.dMm + 0.6 : mcu.yMm - 0.6, y1 = up ? y0 + 2.6 : y0 - 2.6;
+    traces.push(x, y0, x + (up ? 1.2 : -1.2), y1, 0.25, 0);
+    vias.push(x + (up ? 1.2 : -1.2), y1, 0.6, 0.25);
+  }
+  // Pads along both long sides of each chip.
+  for (const p of d.parts) {
+    if (p.kind === 'battery' || p.kind === 'mesh') continue;
+    const n = Math.max(3, Math.round(p.dMm / 1.3));
+    for (let i = 0; i < n; i++) for (const side of [0, 1]) pads.push(side ? p.xMm + p.wMm + 0.55 : p.xMm - 0.55, p.yMm + ((i + 0.5) * p.dMm) / n, 1.1, 0.55, 0, 0);
+  }
+  // Stitching vias over the ground pour, off the patch and the parts.
+  const a = d.antenna, L = d.board.lengthMm, W = d.board.widthMm;
+  const rnd = mulberry(11);
+  for (let k = 0; k < 120 && vias.length < 4 * 90; k++) {
+    const x = 2 + rnd() * (L - 4), y = 2 + rnd() * (W - 4);
+    if (d.hasAntenna !== false && x > a.xMm - 3 && x < a.xMm + a.lMm + 3 && y > a.yMm - 3 && y < a.yMm + a.wMm + 3) continue;
+    if (d.parts.some((p) => x > p.xMm - 1.5 && x < p.xMm + p.wMm + 1.5 && y > p.yMm - 1.5 && y < p.yMm + p.dMm + 1.5)) continue;
+    vias.push(x, y, 0.72, 0.3);
+  }
+  return { traces: new Float32Array(traces), vias: new Float32Array(vias), pads: new Float32Array(pads), pours: [] };
+}
+
+/** Board texture resolution, px per mm: 8 on a small board, less on a big one so the texture stays under TEX_BUDGET_PX. */
 const TEX_PER_MM = 8;
+const TEX_BUDGET_PX = 420_000;
+/** The demo board's area, mm²: the work per frame the bench is tuned for. */
+const DEMO_AREA_MM2 = 90 * 56;
+const texPerMm = (b: { lengthMm: number; widthMm: number }) => Math.min(TEX_PER_MM, Math.sqrt(TEX_BUDGET_PX / (b.lengthMm * b.widthMm)));
 /** Air tracers: each one a head and a short trail of where it has been. */
 const PARTICLES = 1100;
 const TRAIL = 8;
+/** Time the bend solve may take per frame, ms: a press or a thicker board bends in over a few frames instead of freezing the page. */
+const FLEX_BUDGET_MS = 6;
+/** Most of a frame the live solves may take, so drawing keeps an even 60 fps on a laptop GPU. */
+const SIM_BUDGET_MS = 6;
 const CASE_H = 18.5;
 const CASE_Y0 = -8.5; // deep enough that the largest drawn bend (1.5 × BEND_SHOWN_MM) stays above the floor
 /** How far the largest deflection is drawn, mm, when a press is first applied. */
-const BEND_SHOWN_MM = 5;
+const BEND_SHOWN_MM = 3.5;
 const FADE_MS = 300;
 const INTRO_MS = 1500;
 
@@ -238,6 +454,8 @@ export function DeviceScene() {
   const legendHi = useRef<HTMLSpanElement>(null);
   const legendNote = useRef<HTMLSpanElement>(null);
   const lens = useDevice((s) => s.lens);
+  const hoverRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const lensRef = useRef<Lens>(lens);
   lensRef.current = lens;
 
@@ -323,6 +541,12 @@ export function DeviceScene() {
     const texCanvas = document.createElement('canvas');
     const baseCanvas = document.createElement('canvas');
     const silkCanvas = document.createElement('canvas');
+    /** The trace the hand is rerouting, drawn brighter. */
+    let heldTrace: string | null = null;
+    /** Traces wired to the part under the pointer, as ',id,id,': they light up with it, so you see what a change there touches. */
+    let linked = '';
+    const lit = (id: string) => id === heldTrace || linked.includes(`,${id},`);
+    const copperCanvas = document.createElement('canvas');
     const fieldCanvas = document.createElement('canvas');
     const currentCanvas = document.createElement('canvas');
     const texCtx = texCanvas.getContext('2d')!;
@@ -334,6 +558,9 @@ export function DeviceScene() {
     const boardGroup = new THREE.Group();
     scene.add(boardGroup);
     let top: THREE.Mesh, skirt: THREE.Mesh, outline: THREE.LineLoop;
+    /** The flat board's edge, dashed, shown under a bend so the eye reads the bend as drawn larger than life. */
+    let ghost: THREE.LineLoop | null = null;
+    const ghostMat = new THREE.LineDashedMaterial({ color: BLUEPRINT ? 0xffffff : 0x182848, dashSize: 1.6, gapSize: 1.2, transparent: true, opacity: 0.55, depthTest: false });
     /** Board nodes around the edge, as indices into the field grid. */
     let perimeter: Array<[number, number]> = [];
     /** The deflection as drawn, mm (already exaggerated), per field node. */
@@ -380,11 +607,15 @@ export function DeviceScene() {
       const og = new THREE.BufferGeometry();
       og.setAttribute('position', new THREE.BufferAttribute(op, 3));
       outline = new THREE.LineLoop(og, outlineMat);
-      boardGroup.add(top, bottom, skirt, outline);
+      ghost = new THREE.LineLoop(og.clone(), ghostMat);
+      ghost.computeLineDistances();
+      ghost.visible = false;
+      ghost.renderOrder = 5;
+      boardGroup.add(top, bottom, skirt, outline, ghost);
       shown = new Float32Array(nx * ny);
       shownNx = nx; shownNy = ny;
       bentFlat = false;
-      for (const c of [texCanvas, baseCanvas, silkCanvas]) { c.width = Math.round(L * TEX_PER_MM); c.height = Math.round(W * TEX_PER_MM); }
+      for (const c of [texCanvas, baseCanvas, silkCanvas, copperCanvas]) { const k = texPerMm(d.board); c.width = Math.round(L * k); c.height = Math.round(W * k); }
       // A canvas that changed size needs a new GPU texture, or the old one's pixels show through.
       texture.dispose();
       fieldCanvas.width = nx;
@@ -516,6 +747,8 @@ export function DeviceScene() {
     const caseLine = new THREE.LineBasicMaterial({ color: BLUEPRINT ? 0xf2f8ff : POP ? 0x16224d : 0x86cdea, transparent: true, opacity: BLUEPRINT ? 0.85 : POP ? 0.9 : 0.42 });
     const slatMat = new THREE.MeshStandardMaterial({ color: 0x4a5866, metalness: 0.9, roughness: 0.35 });
     const trayMat = new THREE.MeshStandardMaterial({ color: 0x12161c, roughness: 0.62, metalness: 0.2 });
+    /** Draws nothing: the vents' pick boxes. */
+    const ventHitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
     function buildCase() {
       disposeTree(caseGroup);
       const L = d.board.lengthMm + 2 * d.caseMarginMm, W = d.board.widthMm + 2 * d.caseMarginMm;
@@ -532,17 +765,44 @@ export function DeviceScene() {
       // Long walls.
       wall(L, 1, 0, -W / 2);
       wall(L, 1, 0, W / 2);
-      // End walls with their vent openings left out.
+      // End walls with their vent openings left out, and a port cut where a connector faces the wall (a USB-C hole).
       const endWall = (x: number, vent: Device['inlet']) => {
-        if (!vent) { wall(1, W, x, 0); return; }
-        const zc = -(vent.yMm - d.board.widthMm / 2), half = vent.openMm / 2;
-        const lowLen = W / 2 + (zc - half), highLen = W / 2 - (zc + half);
-        if (lowLen > 0) wall(1, lowLen, x, -W / 2 + lowLen / 2);
-        if (highLen > 0) wall(1, highLen, x, W / 2 - highLen / 2);
+        const side = Math.sign(x);
+        // A connector gets a hole only where it sits at this end of the board, facing the wall.
+        const nearEnd = (p: Device['parts'][number]) => (side > 0 ? d.board.lengthMm - (p.xMm + p.wMm) : p.xMm) <= d.caseMarginMm + 2;
+        const ports = d.parts.filter((p) => p.kind === 'connector' && Math.sign(p.xMm + p.wMm / 2 - d.board.lengthMm / 2) === side && nearEnd(p))
+          .map((p) => ({ z0: -(p.yMm + p.dMm - d.board.widthMm / 2) - 0.6, z1: -(p.yMm - d.board.widthMm / 2) + 0.6, y0: d.board.thicknessMm / 2 - 0.4, y1: d.board.thicknessMm / 2 + p.heightMm + 0.5 }));
+        const vz = vent ? [-(vent.yMm - d.board.widthMm / 2) - vent.openMm / 2, -(vent.yMm - d.board.widthMm / 2) + vent.openMm / 2] : null;
+        // Walk the wall's length between every opening edge; each stretch is solid, a vent, or a port.
+        const cuts = [-W / 2, W / 2, ...(vz ?? []), ...ports.flatMap((q) => [q.z0, q.z1])].map((z) => Math.min(W / 2, Math.max(-W / 2, z))).sort((m, n) => m - n);
+        const piece = (za: number, zb: number, ya: number, yb: number) => {
+          if (zb - za < 0.05 || yb - ya < 0.05) return;
+          const g = new THREE.BoxGeometry(1, yb - ya, zb - za);
+          const m = new THREE.Mesh(g, glass);
+          m.position.set(x, (ya + yb) / 2, (za + zb) / 2);
+          m.renderOrder = 3;
+          const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), caseLine);
+          e.position.copy(m.position);
+          caseGroup.add(m, e);
+        };
+        for (let k = 0; k + 1 < cuts.length; k++) {
+          const za = cuts[k], zb = cuts[k + 1], zm = (za + zb) / 2;
+          if (vz && zm > vz[0] && zm < vz[1]) continue;
+          const port = ports.find((q) => zm > q.z0 && zm < q.z1);
+          if (!port) { piece(za, zb, y0, y0 + h); continue; }
+          piece(za, zb, y0, port.y0);
+          piece(za, zb, port.y1, y0 + h);
+        }
+        if (!vent || !vz) return;
+        // An unseen box over the opening, so the vent can be pointed at and tapped.
+        const hit = new THREE.Mesh(new THREE.BoxGeometry(5, h, vz[1] - vz[0]), ventHitMat);
+        hit.position.set(x, y0 + h / 2, (vz[0] + vz[1]) / 2);
+        hit.userData.vent = side < 0 ? 'inlet' : 'outlet';
+        caseGroup.add(hit);
         // Slats across the opening.
         for (let k = 1; k < 5; k++) {
           const slat = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.7, vent.openMm), slatMat);
-          slat.position.set(x, y0 + (k * h) / 5, zc);
+          slat.position.set(x, y0 + (k * h) / 5, (vz[0] + vz[1]) / 2);
           slat.rotation.z = 0.35;
           caseGroup.add(slat);
         }
@@ -658,7 +918,7 @@ export function DeviceScene() {
     // -------------------------------------------------------------- texture
     /** The bare board: solder mask, routed copper under it, bright pads, the patch. Redrawn only when the layout changes. */
     function paintBase() {
-      const W = d.board.widthMm, L = d.board.lengthMm, s = TEX_PER_MM, a = d.antenna;
+      const W = d.board.widthMm, L = d.board.lengthMm, s = texPerMm(d.board), a = d.antenna;
       const toY = (mm: number) => (W - mm) * s;
       const ctx = baseCanvas.getContext('2d')!;
       const cw = baseCanvas.width, ch = baseCanvas.height;
@@ -691,17 +951,43 @@ export function DeviceScene() {
         ctx.stroke();
       };
       const byId = (id: string) => d.parts.find((p) => p.id === id);
-      const mcu = byId('mcu'), reg = byId('reg'), bat = byId('bat'), usb = byId('usb');
+      const mcu = byId('mcu'), usb = byId('usb');
       const mid = (p: NonNullable<typeof mcu>) => [p.xMm + p.wMm / 2, p.yMm + p.dMm / 2] as const;
       const link = (p: typeof mcu, q: typeof mcu, n: number, pitch: number, w: number) => {
         if (!p || !q) return;
         const [px, py] = mid(p), [qx, qy] = mid(q);
         for (let k = 0; k < n; k++) route(px, py, qx, qy, k, n, pitch, w);
       };
-      link(mcu, reg, 3, 0.9, 0.35);
-      link(mcu, usb, 4, 0.7, 0.25);
-      link(reg, bat, 2, 1.4, 0.7);
-      link(reg, usb, 2, 1.2, 0.5);
+      const art = boardArt(d.art);
+      const cu = copperCanvas.getContext('2d')!;
+      cu.clearRect(0, 0, copperCanvas.width, copperCanvas.height);
+      if (art) { drawPours(ctx, art, s, toY); drawCopper(cu, art, s, toY); }
+      else {
+        link(mcu, usb, 4, 0.7, 0.25);
+        // The named power traces under the mask; the one in the hand glows.
+        for (const t of d.traces ?? []) {
+          if (t.to === 'antenna') continue;
+          const pts = tracePath(d, t);
+          if (!pts) continue;
+          ctx.strokeStyle = lit(t.id) ? '#7fe0c0' : '#1f6a54';
+          ctx.lineWidth = t.wMm * s;
+          ctx.beginPath();
+          pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * s, toY(y)) : ctx.moveTo(x * s, toY(y))));
+          ctx.stroke();
+        }
+        // The demo board gets the same light copper ink as an imported one, so its routing reads under the lenses.
+        drawCopper(cu, demoArt(d), s, toY);
+      }
+      // The named power and RF traces sit on top in bright copper with a dark edge, so they read as things to grab.
+      cu.lineCap = 'round'; cu.lineJoin = 'round';
+      for (const t of d.traces ?? []) {
+        const pts = tracePath(d, t);
+        if (!pts) continue;
+        const line = () => { cu.beginPath(); pts.forEach(([x, y], i) => (i ? cu.lineTo(x * s, toY(y)) : cu.moveTo(x * s, toY(y)))); cu.stroke(); };
+        if (lit(t.id)) { cu.strokeStyle = 'rgba(255,255,255,0.9)'; cu.lineWidth = (t.wMm + 1.6) * s; line(); }
+        cu.strokeStyle = 'rgba(18,26,51,0.9)'; cu.lineWidth = (t.wMm + 0.8) * s; line();
+        cu.strokeStyle = lit(t.id) ? '#ffffff' : '#ffe3bd'; cu.lineWidth = t.wMm * s; line();
+      }
       // The feed line from the radio chip to the patch, exposed copper.
       const copper = ctx.createLinearGradient(a.xMm * s, toY(a.yMm + a.wMm), (a.xMm + a.lMm) * s, toY(a.yMm));
       copper.addColorStop(0, '#d79a5e');
@@ -709,19 +995,20 @@ export function DeviceScene() {
       copper.addColorStop(0.5, '#c98347');
       copper.addColorStop(0.8, '#e3ab72');
       copper.addColorStop(1, '#b87440');
-      if (mcu && ant) {
-        ctx.strokeStyle = '#c98a52';
-        ctx.lineWidth = 0.55 * s;
+      // The RF feed into the patch, exposed copper.
+      for (const t of ant ? d.traces ?? [] : []) {
+        if (t.to !== 'antenna') continue;
+        const pts = tracePath(d, t);
+        if (!pts) continue;
+        ctx.strokeStyle = lit(t.id) ? '#ffd9a8' : '#c98a52';
+        ctx.lineWidth = t.wMm * s;
         ctx.beginPath();
-        ctx.moveTo(mcu.xMm * s, toY(mcu.yMm + mcu.dMm / 2));
-        ctx.lineTo((a.xMm + a.lMm + 2) * s, toY(mcu.yMm + mcu.dMm / 2));
-        ctx.lineTo((a.xMm + a.lMm) * s, toY(a.yMm + a.wMm / 2 + a.feedYMm));
-        ctx.lineTo((a.xMm + a.feedXMm) * s, toY(a.yMm + a.wMm / 2 + a.feedYMm));
+        pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * s, toY(y)) : ctx.moveTo(x * s, toY(y))));
         ctx.stroke();
       }
       // Stitching vias, kept off the patch and the parts.
       const rnd = mulberry(7);
-      for (let k = 0; k < 150; k++) {
+      for (let k = 0; k < (art ? 0 : 150); k++) {
         const x = 2 + rnd() * (L - 4), y = 2 + rnd() * (W - 4);
         if (ant && x > a.xMm - 3 && x < a.xMm + a.lMm + 3 && y > a.yMm - 3 && y < a.yMm + a.wMm + 3) continue;
         if (d.parts.some((p) => x > p.xMm - 1.5 && x < p.xMm + p.wMm + 1.5 && y > p.yMm - 1.5 && y < p.yMm + p.dMm + 1.5)) continue;
@@ -750,7 +1037,7 @@ export function DeviceScene() {
       }
       // Pads under the parts and rings around the screws.
       ctx.fillStyle = '#d9c6a0';
-      for (const p of d.parts) {
+      for (const p of art ? [] : d.parts) {
         if (p.kind === 'battery') { ctx.beginPath(); ctx.arc((p.xMm + p.wMm / 2) * s, toY(p.yMm + p.dMm / 2), (p.wMm / 2 + 1.6) * s, 0, 7); ctx.fillStyle = '#0a241d'; ctx.fill(); ctx.fillStyle = '#d9c6a0'; continue; }
         const n = Math.max(3, Math.round(p.dMm / 1.3));
         for (let i = 0; i < n; i++) for (const side of [0, 1]) {
@@ -801,14 +1088,15 @@ export function DeviceScene() {
     const scale = { lo: 0, hi: 0, gain: 0 };
     /** One lens's data over the board, at the given opacity. */
     function drawField(fields: DeviceFields, which: Lens, alpha: number) {
-      if (alpha <= 0) return;
+      if (alpha <= 0 || which === 'device') return;
       if (which === 'all') {
-        drawField(fields, 'heat', alpha);
-        if (d.press) { strainOnly = true; drawField(fields, 'flex', alpha); strainOnly = false; }
-        drawPatchCurrent(alpha);
+        const on = deviceStore.get().allShows;
+        if (on.heat) drawField(fields, 'heat', alpha);
+        if (d.press && on.flex) { strainOnly = true; drawField(fields, 'flex', alpha); strainOnly = false; }
+        if (on.radio) drawPatchCurrent(alpha);
         return;
       }
-      const ctx = texCtx, W = d.board.widthMm, s = TEX_PER_MM, b = fields.board;
+      const ctx = texCtx, W = d.board.widthMm, s = texPerMm(d.board), b = fields.board;
       ctx.globalAlpha = alpha;
       if ((which === 'heat' || which === 'flex') && fieldImg) {
         const src = which === 'heat' ? b.tempC : b.strainMicro, data = fieldImg.data, heat = which === 'heat';
@@ -853,7 +1141,7 @@ export function DeviceScene() {
 
     function drawPatchCurrent(alpha: number) {
       if (d.hasAntenna === false) return;
-      const ctx = texCtx, W = d.board.widthMm, s = TEX_PER_MM, a = d.antenna, fields = deviceStore.sim.fields();
+      const ctx = texCtx, W = d.board.widthMm, s = texPerMm(d.board), a = d.antenna, fields = deviceStore.sim.fields();
         const key = JSON.stringify([a, d.board]);
         if (currentKey !== key) {
           currentKey = key;
@@ -877,12 +1165,24 @@ export function DeviceScene() {
 
     /** The lens on show and the one it is fading in from. */
     let lensShown: Lens = lensRef.current, lensFrom: Lens = lensShown, fadeStart = -1e9;
-    const GLOW: Record<Lens, number> = { heat: 0.3, flex: 0.45, radio: 0.4, air: 0.12, all: 0.32 };
+    const GLOW: Record<Lens, number> = { device: 0.22, heat: 0.3, flex: 0.45, radio: 0.4, air: 0.12, all: 0.32 };
     function paint(fields: DeviceFields, mix: number) {
       texCtx.globalAlpha = 1;
       texCtx.drawImage(baseCanvas, 0, 0);
       if (mix < 1) drawField(fields, lensFrom, 1 - mix);
       drawField(fields, lensShown, mix);
+      // Copper ink over the lens colors (not over the Radio lens, whose picture is the patch's current), and the patch
+      // itself over the Heat, Air and Flex colors so the antenna never vanishes under them.
+      const lensMix = (f: (l: Lens) => number) => f(lensFrom) + (f(lensShown) - f(lensFrom)) * mix;
+      const ink = lensMix((l) => (l === 'radio' ? 0 : 1));
+      if (ink > 0) { texCtx.globalAlpha = ink; texCtx.drawImage(copperCanvas, 0, 0); }
+      const patch = d.hasAntenna === false ? 0 : lensMix((l) => (l === 'heat' || l === 'air' || l === 'flex' ? 0.92 : 0));
+      if (patch > 0) {
+        const s = texPerMm(d.board), a = d.antenna, x = (a.xMm - 0.3) * s, y = (d.board.widthMm - a.yMm - a.wMm - 0.3) * s, w = (a.lMm + 0.6) * s, h = (a.wMm + 0.6) * s;
+        texCtx.globalAlpha = patch;
+        texCtx.drawImage(baseCanvas, x, y, w, h, x, y, w, h);
+      }
+      texCtx.globalAlpha = 1;
       texCtx.drawImage(silkCanvas, 0, 0);
       topMat.emissiveIntensity = GLOW[lensFrom] + (GLOW[lensShown] - GLOW[lensFrom]) * mix;
       texture.needsUpdate = true;
@@ -893,7 +1193,7 @@ export function DeviceScene() {
     function bend(fields: DeviceFields, lensNow: Lens) {
       const b = fields.board;
       if (b.nx !== shownNx || b.ny !== shownNy) return;
-      flexAmt += ((lensNow === 'flex' || (lensNow === 'all' && d.press) ? 1 : 0) - flexAmt) * 0.14;
+      flexAmt += ((lensNow === 'flex' || (lensNow === 'all' && d.press && deviceStore.get().allShows.flex) ? 1 : 0) - flexAmt) * 0.14;
       if (flexAmt < 0.002) flexAmt = 0;
       if (flexAmt === 0 && bentFlat) { pressGroup.visible = false; return; }
       let max = 0;
@@ -935,6 +1235,7 @@ export function DeviceScene() {
       }
       bentFlat = flexAmt === 0 && moving < 1e-4;
       pressGroup.visible = flexAmt > 0.02 && !!d.press;
+      if (ghost) ghost.visible = flexAmt > 0.05 && Math.abs(shown.reduce((m, v) => Math.max(m, Math.abs(v)), 0)) > 0.2;
     }
 
     function markPress(now: number) {
@@ -950,7 +1251,7 @@ export function DeviceScene() {
 
     function advect(fields: DeviceFields, lensNow: Lens, frame: number) {
       // Bright in the Air lens, a faint hint in the Heat lens, gone otherwise.
-      const want = lensNow === 'air' ? 1 : lensNow === 'all' ? 0.75 : lensNow === 'heat' ? 0.12 : 0;
+      const want = lensNow === 'air' ? 1 : lensNow === 'all' ? (deviceStore.get().allShows.air ? 0.75 : 0) : lensNow === 'heat' ? 0.12 : 0;
       trailMat.opacity += (want - trailMat.opacity) * 0.12;
       headMat.opacity = trailMat.opacity * 0.55;
       const show = trailMat.opacity > 0.01;
@@ -1003,7 +1304,7 @@ export function DeviceScene() {
     const ray = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
     const hitPoint = new THREE.Vector3();
-    let dragging: { id: string; dx: number; dy: number } | null = null;
+    let dragging: { pointer: number; id: string; dx: number; dy: number; from: [number, number] } | null = null;
     const boardPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -d.board.thicknessMm / 2);
     const aim = (e: PointerEvent) => {
       const r = renderer.domElement.getBoundingClientRect();
@@ -1012,19 +1313,266 @@ export function DeviceScene() {
     };
     const toBoardMm = (e: PointerEvent) => {
       aim(e);
-      if (!ray.ray.intersectPlane(boardPlane, hitPoint)) return null;
-      return { x: hitPoint.x + d.board.lengthMm / 2, y: -hitPoint.z + d.board.widthMm / 2 };
+      // The board is drawn bent under a press: walk the hit onto the bent surface (a few steps settle it).
+      let at: { x: number; y: number } | null = null;
+      for (let k = 0; k < 4; k++) {
+        boardPlane.constant = -(d.board.thicknessMm / 2 - (at ? shownAt(at.x, at.y) : 0));
+        if (!ray.ray.intersectPlane(boardPlane, hitPoint)) return at;
+        at = { x: hitPoint.x + d.board.lengthMm / 2, y: -hitPoint.z + d.board.widthMm / 2 };
+      }
+      return at;
     };
     const takeOver = () => { directed = false; };
+    /** What the pointer is on: a part, a trace, the patch antenna, the bare board, or nothing. */
+    const onPatch = (at: { x: number; y: number }) => {
+      const a = d.antenna;
+      return d.hasAntenna !== false && at.x > a.xMm && at.x < a.xMm + a.lMm && at.y > a.yMm && at.y < a.yMm + a.wMm;
+    };
+    const targetAt = (e: PointerEvent | MouseEvent) => {
+      const at = toBoardMm(e as PointerEvent);
+      aim(e as PointerEvent);
+      const partHit = ray.intersectObjects(partsGroup.children, true).find((h) => h.object.userData.partId);
+      const part = partHit ? d.parts.find((p) => p.id === partHit.object.userData.partId) : undefined;
+      const onBoard = !!at && inBoard(at);
+      // A vent in the case wall, when the pointer is on it and not on the board in front of it.
+      const ventHit = part || onBoard ? undefined : ray.intersectObjects(caseGroup.children, false).find((h) => h.object.userData.vent);
+      const vent = ventHit ? ventHit.object.userData.vent as 'inlet' | 'outlet' : null;
+      // On the patch, the patch wins over the feed that runs into it.
+      const trace = !part && at && !(onBoard && onPatch(at)) ? nearestTrace(d, at.x, at.y, 0.8) : null;
+      const target: PointerTarget = part ? { kind: 'part', id: part.id }
+        : vent ? { kind: 'vent', id: vent }
+        : trace ? { kind: 'trace', id: trace.id }
+        : at && onBoard && onPatch(at) ? { kind: 'antenna' }
+        : at && onBoard ? { kind: 'board', xMm: at.x, yMm: at.y } : null;
+      return { at, part, trace, vent, onBoard, target };
+    };
+    /** The move worth offering on a target: the fix a model card already pinned there wins over the built-in rules. */
+    const offerFor = (target: PointerTarget) => {
+      const id = targetId(target);
+      const card = id ? [...document.querySelectorAll<HTMLButtonElement>(`[data-target="${CSS.escape(id)}"] .fix:not(:disabled)`)].find((b) => b.offsetParent !== null) ?? null : null;
+      const st = deviceStore.get();
+      return { card, suggestion: card ? { hint: card.textContent ?? '' } : suggestionFor(st.device, st.readings, st.antennaGHz, target, st.lens) };
+    };
+
+    // The magic-wand outline: whatever the pointer rests on lights up in the lens color, ringed with marching ants.
+    const LENS_HEX: Record<Lens, number> = { device: 0x7890c8, all: 0x96c8ff, radio: 0x5fd0ef, heat: 0xff7896, air: 0x7ad6ea, flex: 0xb46ee6 };
+    const wand = new THREE.Group();
+    wand.visible = false;
+    wand.renderOrder = 10;
+    const wandFillMat = new THREE.MeshBasicMaterial({ color: 0x96c8ff, transparent: true, opacity: 0.25, depthWrite: false });
+    const wandLineMat = new THREE.LineBasicMaterial({ color: 0x96c8ff, transparent: true, depthTest: false });
+    const wandAntsMat = new THREE.LineDashedMaterial({ color: 0x182848, dashSize: 0.9, gapSize: 0.7, transparent: true, depthTest: false });
+    let wandKey = '', wandShownAt = 0;
+    let wandAnts: THREE.LineSegments | null = null;
+    scene.add(wand);
+    /** The box a target fills on screen, in scene units, or null when it has no outline (the bare board, a trace). */
+    const wandBox = (t: PointerTarget): THREE.Box3 | null => {
+      if (t?.kind === 'part') {
+        const g = partsGroup.children.find((o) => o.userData.partId === t.id);
+        return g ? new THREE.Box3().setFromObject(g) : null;
+      }
+      if (t?.kind === 'vent') {
+        const hit = caseGroup.children.find((o) => o.userData.vent === t.id);
+        return hit ? new THREE.Box3().setFromObject(hit) : null;
+      }
+      if (t?.kind === 'antenna') {
+        const a = d.antenna, L = d.board.lengthMm, W = d.board.widthMm, top = d.board.thicknessMm / 2 + shownAt(a.xMm + a.lMm / 2, a.yMm + a.wMm / 2);
+        return new THREE.Box3(new THREE.Vector3(a.xMm - L / 2, top - 0.05, -(a.yMm + a.wMm - W / 2)), new THREE.Vector3(a.xMm + a.lMm - L / 2, top + 0.5, -(a.yMm - W / 2)));
+      }
+      return null;
+    };
+    const setWand = (t: PointerTarget) => {
+      const key = t && (t.kind === 'part' || t.kind === 'antenna' || t.kind === 'vent') ? targetId(t)! : '';
+      if (key === wandKey) return;
+      wandKey = key;
+      for (const c of [...wand.children]) { wand.remove(c); (c as THREE.Mesh).geometry.dispose(); }
+      wandAnts = null;
+      const box = wandBox(t);
+      if (!box) { wand.visible = false; return; }
+      const size = box.getSize(new THREE.Vector3()).addScalar(1.8);
+      const geo = new THREE.BoxGeometry(size.x, size.y, size.z);
+      const edges = new THREE.EdgesGeometry(geo);
+      wandAnts = new THREE.LineSegments(edges.clone(), wandAntsMat);
+      wandAnts.computeLineDistances();
+      // Two lens-colored rings a hair apart read as one bold line (WebGL draws lines one pixel wide).
+      const outer = new THREE.LineSegments(edges, wandLineMat);
+      outer.scale.setScalar(1.025);
+      wand.add(new THREE.Mesh(geo, wandFillMat), new THREE.LineSegments(edges, wandLineMat), outer, wandAnts);
+      wand.visible = true;
+      wandShownAt = performance.now();
+    };
+    /** Each frame: follow the target as the board bends, pop in, and march the ants. */
+    const tickWand = (now: number) => {
+      if (!wand.visible) return;
+      const box = wandBox(hovered.target);
+      if (!box) { setWand(null); return; }
+      box.getCenter(wand.position);
+      const hex = LENS_HEX[lensRef.current];
+      wandFillMat.color.setHex(hex); wandLineMat.color.setHex(hex);
+      const u = calm ? 1 : clamp01((now - wandShownAt) / 180);
+      wand.scale.setScalar(1.12 - 0.12 * easeOut(u));
+      wandFillMat.opacity = 0.14 + 0.12 * u + (calm ? 0 : 0.06 * Math.sin(now / 260));
+      if (wandAnts && !calm) {
+        const ld = wandAnts.geometry.getAttribute('lineDistance') as THREE.BufferAttribute;
+        const base = (wandAnts.userData.base ??= Float32Array.from(ld.array as Float32Array)) as Float32Array;
+        const shift = ((now / 1000) * 2.4) % 1.6;
+        for (let i = 0; i < base.length; i++) (ld.array as Float32Array)[i] = base[i] + shift;
+        ld.needsUpdate = true;
+      }
+    };
+
+    // The pointer shows what a press would do here: grab a part, press the board, bend a trace, ask the antenna.
+    const cursorOf = (svg: string, x = 12, y = 12, fallback = 'pointer') =>
+      `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'>${svg}</svg>`)}") ${x} ${y}, ${fallback}`;
+    const ink = (path: string) => `<path d='${path}' fill='none' stroke='white' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/><path d='${path}' fill='none' stroke='%23182848' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>`.replace(/%23/g, '#');
+    const CURSOR = {
+      // A fingertip over a ring: hold to press here.
+      press: cursorOf(`${ink('M16 4v11m-4-4 4 4 4-4')}<ellipse cx='16' cy='22' rx='9' ry='4' fill='rgba(180,110,230,0.25)' stroke='white' stroke-width='4'/><ellipse cx='16' cy='22' rx='9' ry='4' fill='none' stroke='#182848' stroke-width='2'/>`, 16, 22, 'crosshair'),
+      // A bend handle on a wire: drag to reroute.
+      reroute: cursorOf(`${ink('M4 26c6 0 8-6 12-10s6-10 12-10')}<circle cx='16' cy='16' r='4.5' fill='white' stroke='#182848' stroke-width='2'/>`, 16, 16, 'move'),
+      // A spark: tap to ask about the antenna.
+      ask: cursorOf(`${ink('M16 5v6m0 10v6M5 16h6m10 0h6M9 9l3 3m8 8 3 3m0-14-3 3m-8 8-3 3')}<circle cx='16' cy='16' r='3' fill='#5fd0ef' stroke='#182848' stroke-width='1.5'/>`, 16, 16, 'pointer'),
+    };
+    const setCursor = (t: PointerTarget) => {
+      renderer.domElement.style.cursor = !t ? '' : t.kind === 'part' ? 'grab' : t.kind === 'trace' ? CURSOR.reroute : t.kind === 'antenna' || t.kind === 'vent' ? CURSOR.ask : CURSOR.press;
+    };
+
+    /** What the lens shows under the pointer: a part's or trace's name, that lens's number there, and the fix worth making (F). */
+    const showHover = (e: PointerEvent) => {
+      const tip = hoverRef.current;
+      if (!tip) return;
+      const { at, part, trace, vent, onBoard, target } = targetAt(e);
+      const st = deviceStore.get(), f = deviceStore.sim.fields(), b = f.board, lensNow = lensRef.current;
+      const cell = (x: number, y: number) => { const i = Math.floor(x / b.dMm), j = Math.floor(y / b.dMm); return i >= 0 && j >= 0 && i < b.nx && j < b.ny ? j * b.nx + i : -1; };
+      let name = '', value = '';
+      if (part) name = part.label;
+      else if (trace) name = d.traces!.find((t) => t.id === trace.id)!.label;
+      else if (target?.kind === 'antenna') name = 'Patch antenna';
+      else if (vent) name = VENT_NAME[vent];
+      // Each lens reads its own number under the pointer; a part or the patch reads what that lens looks for there.
+      const focus = focusLens(lensNow);
+      const own = focus && part ? partLensReading(focus, st.device, part, f, st.antennaGHz)
+        : focus && focus !== 'radio' && target?.kind === 'antenna' ? antennaLensReading(focus, st.device, f, st.antennaGHz) : null;
+      if (vent) { if (lensNow !== 'radio' && lensNow !== 'flex') value = `${airThroughVent(st.device, f.air, vent).toFixed(2)} m/s air through it`; }
+      else if (own) value = own.unit === 'GHz' ? `${own.value.toFixed(3)} GHz best match` : own.unit === 'mm from antenna' ? `${own.value.toFixed(0)} mm from the antenna` : `${own.value.toFixed(own.digits)} ${own.unit} ${own.label}`;
+      else if (lensNow === 'radio') { if (name === 'Patch antenna' || trace?.id === 'feed') value = `${st.antennaGHz.toFixed(3)} GHz best match`; }
+      else if (lensNow === 'flex') {
+        if (trace) value = `${Math.round(st.readings?.traceStrainMicro[trace.id] ?? 0)} µε peak on it`;
+        else if (onBoard && at) { const k = cell(at.x, at.y); if (k >= 0) value = `${Math.round(b.strainMicro[k])} µε`; }
+      } else if (lensNow === 'air') {
+        const a = f.air;
+        if (at) { const i = Math.floor((at.x - a.originMm[0]) / a.dMm), j = Math.floor((at.y - a.originMm[1]) / a.dMm); if (i >= 0 && j >= 0 && i < a.nx && j < a.ny && !a.solid[j * a.nx + i]) value = `${a.speed[j * a.nx + i].toFixed(2)} m/s air`; }
+      } else if (part && st.readings) value = `${st.readings.partTempC[part.id].toFixed(1)} °C`;
+      else if (onBoard && at) { const k = cell(at.x, at.y); if (k >= 0) value = `${b.tempC[k].toFixed(1)} °C`; }
+      setCursor(target);
+      setWand(target);
+      const offer = offerFor(target);
+      hovered.target = target; hovered.card = offer.card; hovered.suggestion = offer.suggestion;
+      // The trace under the pointer glows, so it reads as something to grab.
+      const glow = trace?.id ?? null;
+      const owner = part?.id ?? (target?.kind === 'antenna' ? 'antenna' : null);
+      const wired = owner ? `,${(d.traces ?? []).filter((t) => t.from === owner || t.to === owner).map((t) => t.id).join(',')},` : '';
+      if ((glow !== heldTrace || wired !== linked) && !rerouting) { heldTrace = glow; linked = wired; paintBase(); }
+      if (!name && !value) { tip.hidden = true; return; }
+      tip.hidden = false;
+      tip.textContent = '';
+      // What a press does here, in two words, above the reading.
+      const verb = !target ? '' : target.kind === 'part' ? 'Drag to move' : target.kind === 'trace' ? 'Drag to reroute' : target.kind === 'antenna' || target.kind === 'vent' ? 'Click to ask' : 'Hold to press';
+      if (verb) { const v = document.createElement('small'); v.textContent = verb; tip.appendChild(v); }
+      if (name) { const n = document.createElement('strong'); n.textContent = name; tip.appendChild(n); }
+      if (value) { const v = document.createElement('span'); v.textContent = value; tip.appendChild(v); }
+      const s = offer.suggestion;
+      if (s) {
+        const row = document.createElement('em');
+        if (offer.card || 'move' in s) { const k = document.createElement('kbd'); k.textContent = 'F'; row.appendChild(k); }
+        row.appendChild(document.createTextNode('move' in s ? s.label : s.hint));
+        tip.appendChild(row);
+      }
+      const r = renderer.domElement.getBoundingClientRect();
+      tip.style.transform = `translate(${e.clientX - r.left + 18}px, ${e.clientY - r.top + 20}px)`;
+    };
+    const hideHover = () => {
+      if (hoverRef.current) hoverRef.current.hidden = true;
+      if (!dragging && !rerouting && !pressing) renderer.domElement.style.cursor = '';
+      if ((heldTrace || linked) && !rerouting) { heldTrace = null; linked = ''; paintBase(); }
+      hovered.target = null; hovered.card = null; hovered.suggestion = null;
+      setWand(null);
+    };
+
+    // Right-click: the moves for what is under the pointer, the suggested one first, and a way to ask about it.
+    const closeMenu = () => { const m = menuRef.current; if (m) { m.hidden = true; m.textContent = ''; } };
+    const onContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
+      const m = menuRef.current;
+      if (!m) return;
+      const { target } = targetAt(e);
+      if (!target) { closeMenu(); return; }
+      const st = deviceStore.get();
+      const items: Array<{ label: string; run: () => void; lead?: boolean }> = [];
+      const offer = offerFor(target);
+      if (offer.card) { const b = offer.card; items.push({ label: b.textContent ?? '', lead: true, run: () => { b.click(); gestures.say(`Applied: ${b.textContent}`); } }); }
+      for (const it of menuFor(st.device, st.readings, st.antennaGHz, target, st.lens)) {
+        if (items.some((x) => x.label === it.label)) continue;
+        items.push({ label: it.label, lead: items.length === 0, run: () => { if (deviceStore.apply({ kind: it.move })) gestures.say(`Applied: ${it.label}`); } });
+      }
+      if (target.kind === 'board') items.push({ label: 'Press here', run: () => pressAt({ x: target.xMm, y: target.yMm }) });
+      if (st.device.press) items.push({ label: 'Let go of the press', run: letGo });
+      else items.push({ label: 'Ask about it', run: () => gestures.emit({ kind: 'tap', id: targetId(target)! }) });
+      m.textContent = '';
+      for (const it of items) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = it.label;
+        if (it.lead) b.className = 'lead';
+        b.onclick = () => { closeMenu(); it.run(); };
+        m.appendChild(b);
+      }
+      const r = renderer.domElement.getBoundingClientRect();
+      m.style.transform = `translate(${e.clientX - r.left}px, ${e.clientY - r.top}px)`;
+      m.hidden = false;
+      if (hoverRef.current) hoverRef.current.hidden = true;
+      (m.firstElementChild as HTMLButtonElement | null)?.focus({ preventScroll: true });
+    };
+    const onMenuKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const open = menuRef.current && !menuRef.current.hidden;
+      closeMenu();
+      const t = e.target instanceof Element ? e.target : null;
+      if (!open && !t?.closest('input, textarea, select, [contenteditable]')) letGo();
+    };
+    const onDocDown = (e: PointerEvent) => { if (menuRef.current && !menuRef.current.hidden && !menuRef.current.contains(e.target as Node)) closeMenu(); };
+    /** Take the thumb off: the board springs back flat (Esc does the same). */
+    const letGo = () => {
+      if (!deviceStore.get().device.press) return;
+      deviceStore.checkpoint();
+      deviceStore.update((dev) => ({ ...dev, press: null }));
+      gestures.say('Let go: the board springs back');
+    };
+    /** Shift-click or "Press here": a 20 N press at once, asked about like a held one. */
+    const pressAt = (at: { x: number; y: number }) => {
+      deviceStore.checkpoint();
+      setPress(at, 20);
+      // The lens you are in stays: the screen answers the press in it (Heat and Air say it barely matters; Radio shows the shift).
+      deviceStore.sim.refineFlex();
+      const p = deviceStore.get().device.press;
+      if (p) gestures.emit({ kind: 'press', xMm: p.xMm, yMm: p.yMm, newtons: p.newtons });
+    };
     // Press and hold on the board in the Flex or All lens: your finger becomes the load, and holding longer presses harder.
-    let hold: { id: number; x0: number; y0: number; timer: number; at: { x: number; y: number } } | null = null;
-    let pressing: { id: number; start: number; movedAt: number } | null = null;
+    let hold: { id: number; x0: number; y0: number; timer: number; at: { x: number; y: number }; trace: { id: string; seg: number } | null } | null = null;
+    /** A trace being rerouted: which one, the bend in the hand, and its length when picked up. */
+    let rerouting: { pointer: number; id: string; bend: number; lenMm: number; strainMicro: number } | null = null;
+    let pressing: { id: number; start: number; movedAt: number; from: { x0: number; y0: number; at: { x: number; y: number }; trace: { id: string; seg: number } | null; lens: Lens } } | null = null;
     const inBoard = (at: { x: number; y: number }) => at.x > 0 && at.y > 0 && at.x < d.board.lengthMm && at.y < d.board.widthMm;
     const setPress = (at: { x: number; y: number }, newtons: number) =>
       deviceStore.update((dev) => ({ ...dev, press: { xMm: at.x, yMm: at.y, newtons: Math.round(newtons) } }));
     const cancelHold = () => { if (hold) { clearTimeout(hold.timer); hold = null; } };
+    /** A pointer that went down on a vent: lifted without moving, it asks about the vent. */
+    let ventTap: { id: number; x0: number; y0: number; vent: 'inlet' | 'outlet' } | null = null;
+    // Pressing or dragging a part keeps the camera's slow sway; turning the view takes the camera over.
     const onDown = (e: PointerEvent) => {
-      takeOver();
+      // Right and middle buttons belong to the menu and the view, not to a press or a drag.
+      if (e.button > 0) return;
+      hideHover();
       if (hold && e.pointerId !== hold.id) cancelHold();
       if (pressing && e.pointerId !== pressing.id) return;
       aim(e);
@@ -1032,34 +1580,84 @@ export function DeviceScene() {
       const at = toBoardMm(e);
       if (hit && at) {
         const p = d.parts.find((x) => x.id === hit.object.userData.partId)!;
-        dragging = { id: p.id, dx: at.x - p.xMm, dy: at.y - p.yMm };
+        dragging = { pointer: e.pointerId, id: p.id, dx: at.x - p.xMm, dy: at.y - p.yMm, from: [p.xMm, p.yMm] };
         controls.enabled = false;
+        renderer.domElement.style.cursor = 'grabbing';
+        deviceStore.checkpoint();
         deviceStore.select(p.id);
-        renderer.domElement.setPointerCapture(e.pointerId);
+        try { renderer.domElement.setPointerCapture(e.pointerId); } catch { /* the pointer may already be gone */ }
         return;
       }
+      if (at && inBoard(at) && e.button === 0 && e.shiftKey) { closeMenu(); pressAt(at); return; }
+      // A vent is asked about with a tap; a drag from it turns the view.
+      const tv = at && inBoard(at) ? null : targetAt(e).target;
+      if (tv?.kind === 'vent') { ventTap = { id: e.pointerId, x0: e.clientX, y0: e.clientY, vent: tv.id }; takeOver(); return; }
       if (lensRef.current === 'flex' && at && inBoard(at) && e.shiftKey === false && e.button === 0 && e.altKey) {
         deviceStore.update((dev) => ({ ...dev, press: { xMm: at.x, yMm: at.y, newtons: dev.press?.newtons ?? 20 } }));
         return;
       }
-      if ((lensRef.current === 'flex' || (lensRef.current === 'all' && e.pointerType !== 'mouse')) && at && inBoard(at) && e.button === 0 && !hold) {
+      // Any lens: holding still on the board is a press (moving first is a turn of the view instead).
+      if (at && inBoard(at) && e.button === 0 && !hold) {
         const id = e.pointerId;
-        hold = {
-          id, x0: e.clientX, y0: e.clientY, at,
-          timer: window.setTimeout(() => {
-            if (!hold || hold.id !== id) return;
-            pressing = { id, start: performance.now(), movedAt: 0 };
-            controls.enabled = false;
-            try { renderer.domElement.setPointerCapture(id); } catch { /* the pointer may already be gone */ }
-            setPress(hold.at, 12);
-            hold = null;
-            navigator.vibrate?.(12);
-          }, 280),
+        const near = nearestTrace(d, at.x, at.y, 1.2);
+        // The press starts after 280 ms of holding still. A busy machine runs the timer late with the move that came
+        // first still unread, so a late timer waits one short beat for it: distance moved decides, time only when none was.
+        const down = performance.now();
+        const press = (late: boolean) => {
+          if (!hold || hold.id !== id) return;
+          if (late && performance.now() - down > 400) { hold.timer = window.setTimeout(() => press(false), 60); return; }
+          pressing = { id, start: performance.now(), movedAt: 0, from: { x0: hold.x0, y0: hold.y0, at: hold.at, trace: hold.trace, lens: lensRef.current } };
+          controls.enabled = false;
+          try { renderer.domElement.setPointerCapture(id); } catch { /* the pointer may already be gone */ }
+          deviceStore.checkpoint();
+          setPress(hold.at, 12);
+          hold = null;
+          navigator.vibrate?.(12);
         };
+        hold = { id, x0: e.clientX, y0: e.clientY, at, trace: near && { id: near.id, seg: near.seg }, timer: window.setTimeout(() => press(true), 280) };
+        return;
       }
+      takeOver();
+    };
+    /** The pointer moved off where it went down before the hold became a press: reroute the trace under it, or turn the view. */
+    const movedOff = (e: PointerEvent, tr: { id: string; seg: number } | null, at: { x: number; y: number }) => {
+        if (tr) {
+          const t = d.traces?.find((q) => q.id === tr.id);
+          deviceStore.checkpoint();
+          let bend = -1;
+          deviceStore.update((dev) => { bend = grabBend(dev, tr.id, tr.seg, at.x, at.y); return dev; });
+          if (t && bend >= 0) {
+            rerouting = { pointer: e.pointerId, id: tr.id, bend, lenMm: traceLengthMm(d, t), strainMicro: strainOn(d, tr.id) };
+            heldTrace = tr.id;
+            controls.enabled = false;
+            try { renderer.domElement.setPointerCapture(e.pointerId); } catch { /* the pointer may already be gone */ }
+          }
+        } else takeOver();
     };
     const onMove = (e: PointerEvent) => {
-      if (hold && e.pointerId === hold.id && Math.hypot(e.clientX - hold.x0, e.clientY - hold.y0) > 8) cancelHold();
+      if (hold && e.pointerId === hold.id && Math.hypot(e.clientX - hold.x0, e.clientY - hold.y0) > 8) {
+        const { trace, at } = hold;
+        cancelHold();
+        movedOff(e, trace, at);
+      }
+      // A busy frame can fire the hold before a move that happened first is read: the move wins, and the press is taken back.
+      if (pressing && e.pointerId === pressing.id && e.timeStamp < pressing.start && Math.hypot(e.clientX - pressing.from.x0, e.clientY - pressing.from.y0) > 8) {
+        const { trace, at, lens: was } = pressing.from;
+        pressing = null;
+        deviceStore.undo();
+        if (deviceStore.get().lens !== was) deviceStore.setLens(was);
+        controls.enabled = true;
+        movedOff(e, trace, at);
+      }
+      if (rerouting && e.pointerId === rerouting.pointer) {
+        const at = toBoardMm(e);
+        if (at && inBoard(at)) {
+          const { id, bend } = rerouting;
+          deviceStore.update((dev) => ({ ...dev, traces: dev.traces?.map((t) => (t.id === id ? { ...t, bends: t.bends.map((b, i) => (i === bend ? [Math.round(at.x * 2) / 2, Math.round(at.y * 2) / 2] as [number, number] : b)) } : t)) }));
+        }
+        return;
+      }
+      if (!e.buttons && !dragging && !pressing) showHover(e);
       if (pressing && e.pointerId === pressing.id) {
         // Moving the press means a new bend solve, so follow the finger a few times a second, not every event.
         const at = toBoardMm(e), now = performance.now(), cur = d.press;
@@ -1080,18 +1678,53 @@ export function DeviceScene() {
     };
     const pressNewtons = () => (pressing ? Math.min(40, 12 + 28 * ((performance.now() - pressing.start) / 1600)) : 12);
     const onUp = (e: PointerEvent) => {
-      if (hold && e.pointerId === hold.id) cancelHold();
+      if (ventTap && e.pointerId === ventTap.id) {
+        const { vent, x0, y0 } = ventTap;
+        ventTap = null;
+        if (e.type === 'pointerup' && Math.hypot(e.clientX - x0, e.clientY - y0) <= 8) gestures.emit({ kind: 'tap', id: vent });
+      }
+      if (hold && e.pointerId === hold.id) {
+        // Let go before the hold became a press, without moving: a tap on the antenna or a trace asks about it.
+        const { at, trace } = hold, a = d.antenna;
+        const onPatch = d.hasAntenna !== false && at.x > a.xMm && at.x < a.xMm + a.lMm && at.y > a.yMm && at.y < a.yMm + a.wMm;
+        const target = onPatch ? 'antenna' : trace?.id;
+        if (target && e.type === 'pointerup') gestures.emit({ kind: 'tap', id: target });
+        cancelHold();
+      }
+      // A second finger lifting ends nothing but its own gesture.
       if (pressing && e.pointerId !== pressing.id) return;
+      if (rerouting && e.pointerId !== rerouting.pointer) return;
+      if (dragging && e.pointerId !== dragging.pointer) return;
       if (pressing) {
         // Land the press where the finger lifted, then let the bend solve run to the end once.
         const at = e.type === 'pointerup' ? toBoardMm(e) : null;
         if (at && inBoard(at)) setPress(at, d.press?.newtons ?? pressNewtons());
         deviceStore.sim.refineFlex();
+        const p = deviceStore.get().device.press;
+        if (p && e.type === 'pointerup') gestures.emit({ kind: 'press', xMm: p.xMm, yMm: p.yMm, newtons: p.newtons });
+      }
+      if (rerouting) {
+        const t = deviceStore.get().device.traces?.find((q) => q.id === rerouting!.id);
+        if (t && e.type === 'pointerup') gestures.emit({ kind: 'reroute', id: t.id, fromLenMm: rerouting.lenMm, toLenMm: traceLengthMm(deviceStore.get().device, t), fromStrainMicro: rerouting.strainMicro, toStrainMicro: strainOn(deviceStore.get().device, t.id) });
+        rerouting = null;
+        heldTrace = null;
+        paintBase();
+      }
+      if (dragging && e.type === 'pointerup') {
+        const p = deviceStore.get().device.parts.find((x) => x.id === dragging!.id);
+        if (p) {
+          const moved = Math.hypot(p.xMm - dragging.from[0], p.yMm - dragging.from[1]);
+          gestures.emit(moved >= 2 ? { kind: 'drag', id: p.id, fromMm: dragging.from, toMm: [p.xMm, p.yMm] } : { kind: 'tap', id: p.id });
+        }
       }
       pressing = null;
       dragging = null;
       controls.enabled = true;
     };
+    renderer.domElement.addEventListener('pointerleave', hideHover);
+    renderer.domElement.addEventListener('contextmenu', onContextMenu);
+    window.addEventListener('keydown', onMenuKey);
+    document.addEventListener('pointerdown', onDocDown, true);
     renderer.domElement.addEventListener('pointerdown', onDown);
     renderer.domElement.addEventListener('pointermove', onMove);
     renderer.domElement.addEventListener('pointerup', onUp);
@@ -1100,17 +1733,20 @@ export function DeviceScene() {
 
     // ------------------------------------------------------------------ loop
     buildBoard();
-    let boardKey = JSON.stringify([d.board, d.caseMarginMm]);
+    let boardKey = JSON.stringify([d.board, d.caseMarginMm, d.art]);
     let partsKey = JSON.stringify([d.parts, d.screws, d.antenna]);
     let caseKey = JSON.stringify([d.inlet, d.outlet]);
+    let traceKey = JSON.stringify(d.traces ?? null);
     const unsub = deviceStore.subscribe(() => {
       const next = deviceStore.get().device;
       if (next === d) return;
       d = next;
-      const bk = JSON.stringify([d.board, d.caseMarginMm]);
+      const bk = JSON.stringify([d.board, d.caseMarginMm, d.art]);
       if (bk !== boardKey) { boardKey = bk; buildBoard(); partsKey = JSON.stringify([d.parts, d.screws, d.antenna]); caseKey = JSON.stringify([d.inlet, d.outlet]); return; }
       const pk = JSON.stringify([d.parts, d.screws, d.antenna]);
-      if (pk !== partsKey) { partsKey = pk; buildParts(); buildCase(); }
+      if (pk !== partsKey) { partsKey = pk; traceKey = JSON.stringify(d.traces ?? null); buildParts(); buildCase(); }
+      const tk = JSON.stringify(d.traces ?? null);
+      if (tk !== traceKey) { traceKey = tk; paintBase(); }
       const ck = JSON.stringify([d.inlet, d.outlet]);
       if (ck !== caseKey) { caseKey = ck; buildCase(); }
     });
@@ -1143,24 +1779,61 @@ export function DeviceScene() {
       camera.lookAt(controls.target);
     };
     const v = new THREE.Vector3();
+    /** The board and its parts as screen rectangles, for the cards to keep clear of where they can. */
+    const corner = new THREE.Vector3();
+    const screenBox = (x0: number, y0: number, x1: number, y1: number, z: number): number[] => {
+      const L = d.board.lengthMm, W = d.board.widthMm, r = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) {
+        corner.set(x - L / 2, z, -(y - W / 2)).project(camera);
+        const sx = ((corner.x + 1) / 2) * viewW, sy = ((1 - corner.y) / 2) * viewH;
+        r[0] = Math.min(r[0], sx); r[1] = Math.min(r[1], sy); r[2] = Math.max(r[2], sx); r[3] = Math.max(r[3], sy);
+      }
+      return r;
+    };
+    const deviceOnScreen = (): Soft[] => [
+      { r: screenBox(0, 0, d.board.lengthMm, d.board.widthMm, 0), weight: 0.5 },
+      ...d.parts.map((p) => ({ r: screenBox(p.xMm, p.yMm, p.xMm + p.wMm, p.yMm + p.dMm, p.heightMm), weight: 1.0 })),
+    ];
+    const relayoutCards = () => layoutCards(anchors, viewW, viewH, deviceOnScreen());
+    const stopCardDrag = dragCards(relayoutCards);
     const START = { az: REST.az - 0.85, polar: 0.62, dist: REST.dist * 1.55 };
+    // Dev only: where each frame's time goes (window.__prof()), to keep video takes smooth.
+    const prof: Record<string, number[]> | null = import.meta.env.DEV ? {} : null;
+    let pt = 0;
+    const mark = (k: string) => { if (!prof) return; const n = performance.now(); (prof[k] ??= []).push(n - pt); if (prof[k].length > 600) prof[k].shift(); pt = n; };
+    if (prof) (window as unknown as { __prof: () => unknown }).__prof = () => Object.fromEntries(Object.entries(prof).map(([k, v]) => { const x = v.slice().sort((a, b) => a - b); return [k, { p50: +x[x.length >> 1].toFixed(2), p95: +x[Math.floor(x.length * 0.95)].toFixed(2), max: +x[x.length - 1].toFixed(2) }]; }));
+    let simScale = 1;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
+      if (prof) pt = performance.now();
       if (t0 < 0) t0 = now;
       const lensNow = lensRef.current, phoneNow = frame % 30 === 0 ? (phoneCached = isPhone()) : phoneCached;
-      deviceStore.sim.tick((lensNow === 'air' || lensNow === 'heat' || lensNow === 'all' ? 6 : 2) / (phoneNow ? 2 : 1), 12);
+      // A big imported board costs more per step: take fewer steps a frame so the page keeps its frame rate.
+      const work = Math.min(1, Math.max(0.3, DEMO_AREA_MM2 / (d.board.lengthMm * d.board.widthMm)));
+      // The solves share the frame with drawing: steps scale down when a slow machine spends more than SIM_BUDGET_MS
+      // on them, so the picture keeps an even frame rate (an uneven one reads as stutter, worst in screen recordings).
+      const simStart = performance.now();
+      deviceStore.sim.tick(Math.max(1, Math.round(((lensNow === 'air' || lensNow === 'heat' || lensNow === 'all' ? 6 : 2) / (phoneNow ? 2 : 1)) * work * simScale)), Math.max(2, Math.round(12 * work * simScale)), Math.min(FLEX_BUDGET_MS, SIM_BUDGET_MS));
+      const simMs = performance.now() - simStart;
+      simScale = Math.min(1, Math.max(0.15, simScale * (simMs > SIM_BUDGET_MS ? 0.85 : simMs < SIM_BUDGET_MS * 0.6 ? 1.04 : 1)));
+      mark('sim');
       frame++;
       deviceStore.ticked(frame % 12 === 0);
+      mark('ticked');
       const fields = deviceStore.sim.fields();
       if (lensNow !== lensShown) { lensFrom = lensShown; lensShown = lensNow; fadeStart = calm ? -1e9 : now; }
       const mix = clamp01((now - fadeStart) / FADE_MS);
       if (frame % 3 === 0 || mix < 1 || now - fadeStart < FADE_MS + 80) paint(fields, mix);
+      mark('paint');
       bend(fields, lensNow);
+      mark('bend');
       markPress(now);
+      tickWand(now);
       advect(fields, lensNow, frame);
+      mark('advect');
       // The beam swells in with the Radio lens.
       const lobeAmt = lobeMat.uniforms.uOpacity.value as number;
-      const lobeWant = d.hasAntenna === false ? 0 : lensNow === 'radio' ? 1 : lensNow === 'all' ? 0.55 : 0;
+      const lobeWant = d.hasAntenna === false ? 0 : lensNow === 'radio' ? 1 : lensNow === 'all' && deviceStore.get().allShows.radio ? 0.55 : 0;
       const lobeNext = calm ? lobeWant : lobeAmt + (lobeWant - lobeAmt) * 0.1;
       lobeMat.uniforms.uOpacity.value = lobeNext < 0.003 ? 0 : lobeNext;
       lobe.visible = lobeNext >= 0.003;
@@ -1191,7 +1864,9 @@ export function DeviceScene() {
       } else controls.update();
       if (tiltOn && (Math.abs(tilt.a) > 1e-4 || Math.abs(tilt.p) > 1e-4)) { orbitBy(tilt.a, tilt.p); tiltShown.a = tilt.a; tiltShown.p = tilt.p; }
       else tiltShown.a = tiltShown.p = 0;
+      mark('pre-render');
       renderer.render(scene, camera);
+      mark('render');
       // The interface lives in the scene: cards and panels turn with the camera, and nearer cards sit larger and in front.
       const rel = camera.position.clone().sub(controls.target);
       const azDeg = (Math.atan2(rel.x, rel.z) - REST.az) * (180 / Math.PI), polDeg = (Math.acos(rel.y / rel.length()) - REST.polar) * (180 / Math.PI);
@@ -1222,6 +1897,11 @@ export function DeviceScene() {
         const x = Math.round(((v.x + 1) / 2) * viewW * 2) / 2, y = Math.round(((1 - v.y) / 2) * viewH * 2) / 2;
         if (x !== a.x || y !== a.y) { a.x = x; a.y = y; a.el.style.transform = `translate(${x}px, ${y}px)`; }
       }
+      // Keep cards off each other: a few times a second, each shown card takes the side of its pin that overlaps the
+      // cards already placed (and the screen edge) least, staying where it is unless another side is clearly clearer.
+      mark('anchors');
+      if (frame % 10 === 0 && anchors.size) relayoutCards();
+      mark('relayout');
       // The legend's ends, a few times a second.
       if (frame % 12 === 0 && legendLo.current && legendHi.current && legendNote.current) {
         let lo = 'low', hi = 'peak', note = '';
@@ -1235,10 +1915,15 @@ export function DeviceScene() {
     };
     raf = requestAnimationFrame(loop);
     return () => {
+      stopCardDrag();
       cancelAnimationFrame(raf);
       unsub();
       ro.disconnect();
       controls.dispose();
+      renderer.domElement.removeEventListener('pointerleave', hideHover);
+      renderer.domElement.removeEventListener('contextmenu', onContextMenu);
+      window.removeEventListener('keydown', onMenuKey);
+      document.removeEventListener('pointerdown', onDocDown, true);
       renderer.domElement.removeEventListener('pointerdown', onDown);
       renderer.domElement.removeEventListener('pointermove', onMove);
       renderer.domElement.removeEventListener('pointerup', onUp);
@@ -1260,7 +1945,9 @@ export function DeviceScene() {
 
   return (
     <div ref={host} className="device-scene">
-      <div className={`lens-legend lens-legend-${lens}`} aria-hidden="true">
+      <div ref={hoverRef} className="hover-read" hidden aria-hidden="true" />
+      <div ref={menuRef} className="part-menu" role="menu" hidden />
+      <div className={`lens-legend lens-legend-${lens}`} aria-hidden="true" style={lens === 'device' ? { display: 'none' } : undefined}>
         <span className="lens-legend-title">{LEGEND[lens].title}</span>
         <span className="lens-legend-bar" style={{ background: LEGEND[lens].bar }} />
         <span className="lens-legend-ends"><span ref={legendLo} /><span ref={legendHi} /></span>

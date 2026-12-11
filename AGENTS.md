@@ -17,6 +17,7 @@ git clone https://github.com/Llompi/NobuRF-Public && cd NobuRF-Public && npm ins
 | Design an antenna from a request in words | `node scripts/design-mcp.mjs mcp --out <folder> [--gpu]` as an MCP server | below |
 | Solve a board you already have (project JSON, Gerber, DXF, STEP) | `npm run noburf -- solve <project.json> [--gpu] [--mesh-check check]` | [docs/project-file.md](docs/project-file.md) |
 | Analyze a differential pair from any four-port Touchstone file (NobuRF, another solver or a VNA) | `npm run noburf -- pair <file.s4p> --pair 1,2 --pair 3,4 [--zdiff 90] [--zcomm 30] [--at <GHz>]` | [docs/differential-pairs.md](docs/differential-pairs.md) |
+| Drive NobuRF Live (the board in its case: heat, air, flex, antenna) from your own AI while you watch it in the browser | `node scripts/live/mcp.mjs` as an MCP server, and open `live.html?agent` | [docs/live-agent.md](docs/live-agent.md) |
 | Run a whole design session headless, with a model you pick | `npm run design -- agent "<request>" --lane cerebras\|openrouter` | [docs/design-agent.md](docs/design-agent.md) |
 
 ## The design tools (MCP)

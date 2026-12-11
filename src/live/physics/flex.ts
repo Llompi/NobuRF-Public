@@ -61,6 +61,20 @@ function applyK(p: Plate, w: Float64Array, out: Float64Array): void {
  * F / d² there). Returns w in mm. warm is a previous answer to start from.
  */
 export function solveFlex(p: Plate, pressurePa: Float64Array, warm?: Float64Array, tol = 1e-10, maxIter = 6000): Float64Array {
+  const job = startFlex(p, pressurePa, warm, tol, maxIter);
+  job.run(Infinity);
+  return job.deflectMm();
+}
+
+/** A plate solve that can stop and resume, so a page can spread it over frames instead of freezing on it. */
+export interface FlexJob {
+  /** Runs conjugate-gradient iterations until converged or the time budget (ms) is spent; true once converged. */
+  run(budgetMs: number): boolean;
+  /** The current deflection, mm (the converged answer once run has returned true). */
+  deflectMm(): Float64Array;
+}
+
+export function startFlex(p: Plate, pressurePa: Float64Array, warm?: Float64Array, tol = 1e-10, maxIter = 6000): FlexJob {
   const n = p.nx * p.ny, a = (p.dMm * 1e-3) ** 2;
   const w = warm ? Float64Array.from(warm, (v) => v * 1e-3) : new Float64Array(n);
   const b = new Float64Array(n);
@@ -70,18 +84,28 @@ export function solveFlex(p: Plate, pressurePa: Float64Array, warm?: Float64Arra
   applyK(p, w, q);
   for (let k = 0; k < n; k++) r[k] = b[k] - q[k];
   z.set(r);
-  let rr = dot(r, r);
+  let rr = dot(r, r), it = 0;
   const bb = Math.max(dot(b, b), 1e-300);
-  for (let it = 0; it < maxIter && rr / bb > tol * tol; it++) {
-    applyK(p, z, q);
-    const alpha = rr / dot(z, q);
-    for (let k = 0; k < n; k++) { w[k] += alpha * z[k]; r[k] -= alpha * q[k]; }
-    const rr2 = dot(r, r);
-    const beta = rr2 / rr;
-    rr = rr2;
-    for (let k = 0; k < n; k++) z[k] = r[k] + beta * z[k];
-  }
-  return w.map((v) => v * 1e3);
+  const done = () => it >= maxIter || rr / bb <= tol * tol;
+  return {
+    run(budgetMs: number) {
+      const until = performance.now() + budgetMs;
+      while (!done()) {
+        applyK(p, z, q);
+        const alpha = rr / dot(z, q);
+        for (let k = 0; k < n; k++) { w[k] += alpha * z[k]; r[k] -= alpha * q[k]; }
+        const rr2 = dot(r, r);
+        const beta = rr2 / rr;
+        rr = rr2;
+        for (let k = 0; k < n; k++) z[k] = r[k] + beta * z[k];
+        it++;
+        // Checking the clock every few iterations keeps its cost out of the loop.
+        if (it % 8 === 0 && performance.now() > until) break;
+      }
+      return done();
+    },
+    deflectMm: () => w.map((v) => v * 1e3),
+  };
 }
 
 /** Largest surface strain per node (microstrain) from the deflection, ε = (h/2)·|principal curvature|. */

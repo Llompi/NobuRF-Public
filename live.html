@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <title>NobuRF Live</title>
-    <meta name="description" content="A wireless sensor board in its case, simulated live in your browser: heat, airflow, flex and the antenna react as you ask and change it." />
+    <meta name="description" content="A wireless sensor board in its case, simulated live in your browser: press it, move its parts and reroute its traces, and heat, airflow, flex and the antenna answer." />
     <link rel="icon" href="/src/ui/assets/favicon.png" type="image/png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,5 +16,7 @@
   <body class="live">
     <div id="root"></div>
     <script type="module" src="/src/live/app.tsx"></script>
+    <!-- Off unless the URL has ?agent: lets your own AI drive the page through the local MCP server (docs/live-agent.md). -->
+    <script type="module" src="/src/live/agent/link.ts"></script>
   </body>
 </html>

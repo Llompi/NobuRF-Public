@@ -71,6 +71,22 @@ export function classify(ref: string, value: string, lib: string): { kind: PartK
 export interface KicadImport { device: Device; notes: string[] }
 
 /**
+ * A board's copper as drawn, in bench mm (y up): kept out of the Device, which is cloned and compared often, and
+ * looked up by the id in device.art.
+ *  traces: x0 y0 x1 y1 widthMm back(0|1) per track; vias: x y diameterMm drillMm; pads: x y wMm hMm angleRad round(0|1);
+ *  pours: filled zone outlines as flat x y lists, with back(0|1).
+ */
+export interface BoardArt { traces: Float32Array; vias: Float32Array; pads: Float32Array; pours: Array<{ pts: Float32Array; back: boolean }> }
+const ARTS = new Map<string, BoardArt>();
+let artCount = 0;
+export const boardArt = (id: string | undefined): BoardArt | undefined => (id ? ARTS.get(id) : undefined);
+/** Keep a board's copper under an id (a scene file brings it back); the oldest is dropped past four boards. */
+export function registerBoardArt(id: string, art: BoardArt): void {
+  ARTS.set(id, art);
+  if (ARTS.size > 4) ARTS.delete(ARTS.keys().next().value as string);
+}
+
+/**
  * Read a .kicad_pcb into a Device built on `base` (whose patch antenna, vents,
  * case and air settings are kept). Small passives (R, C) are skipped; they
  * neither heat nor block the air at this scale.
@@ -163,6 +179,9 @@ export function importKicad(text: string, base: Device): KicadImport {
     : { ...a, hMm: thickness };
   if (at) notes.push('The antenna footprint is drawn as the bench\'s 2.4 GHz patch, on this board\'s thickness.');
   else notes.push('No antenna footprint, so the radio view is off for this board.');
+  const art = copperArt(pcb, footprints, toBench);
+  const artId = `kicad-${++artCount}`;
+  registerBoardArt(artId, art);
   const title = String(kid(kid(pcb, 'title_block') ?? [], 'title')?.[1] ?? '').trim();
   const device: Device = {
     ...base,
@@ -171,6 +190,7 @@ export function importKicad(text: string, base: Device): KicadImport {
     antenna,
     hasAntenna: !!at,
     name: title || undefined,
+    art: artId,
     inlet: base.inlet ? { yMm: W / 2, openMm: Math.min(base.inlet.openMm, W) } : null,
     outlet: base.outlet ? { yMm: W / 2, openMm: Math.min(base.outlet.openMm, W) } : null,
     screws: screws.length ? screws : [{ xMm: 3, yMm: 3 }, { xMm: L - 3, yMm: 3 }, { xMm: 3, yMm: W - 3 }, { xMm: L - 3, yMm: W - 3 }],
@@ -178,4 +198,52 @@ export function importKicad(text: string, base: Device): KicadImport {
   };
   if (!screws.length) notes.push('No mounting holes inside the outline, so a screw was put in each corner.');
   return { device, notes };
+}
+
+/** The copper a person would see on the board: tracks, vias, pads and filled pours, in bench mm. */
+function copperArt(pcb: SExpr, footprints: SExpr[][], toBench: (x: number, y: number) => { x: number; y: number }): BoardArt {
+  const back = (g: SExpr) => /^B\./.test(String(kid(g, 'layer')?.[1] ?? '')) ? 1 : 0;
+  const traces: number[] = [], vias: number[] = [], pads: number[] = [];
+  const track = (a: SExpr[] | undefined, b: SExpr[] | undefined, w: number, k: number) => {
+    if (!a || !b) return;
+    const p = toBench(num(a[1]), num(a[2])), q = toBench(num(b[1]), num(b[2]));
+    if ([p.x, p.y, q.x, q.y, w].every(Number.isFinite)) traces.push(p.x, p.y, q.x, q.y, w, k);
+  };
+  for (const g of (pcb as SExpr[]).filter(isList)) {
+    const h = head(g), w = num(kid(g, 'width')?.[1]) || 0.25;
+    if (h === 'segment') track(kid(g, 'start'), kid(g, 'end'), w, back(g));
+    else if (h === 'arc') { track(kid(g, 'start'), kid(g, 'mid'), w, back(g)); track(kid(g, 'mid'), kid(g, 'end'), w, back(g)); }
+    else if (h === 'via') {
+      const at = kid(g, 'at'), p = at ? toBench(num(at[1]), num(at[2])) : null;
+      const dia = num(kid(g, 'size')?.[1]) || 0.8, drill = num(kid(g, 'drill')?.[1]) || dia / 2;
+      if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) vias.push(p.x, p.y, dia, drill);
+    }
+  }
+  for (const fp of footprints) {
+    const at = kid(fp, 'at');
+    const ax = num(at?.[1]), ay = num(at?.[2]), rot = ((num(at?.[3]) || 0) * Math.PI) / 180;
+    if (!Number.isFinite(ax) || !Number.isFinite(ay)) continue;
+    for (const pad of kids(fp, 'pad')) {
+      const pa = kid(pad, 'at'), sz = kid(pad, 'size');
+      if (!pa || !sz) continue;
+      const lx = num(pa[1]), ly = num(pa[2]);
+      const x = ax + lx * Math.cos(rot) + ly * Math.sin(rot), y = ay - lx * Math.sin(rot) + ly * Math.cos(rot);
+      const p = toBench(x, y), w = num(sz[1]), hh = num(sz[2]);
+      // KiCad writes a pad's angle on the page, footprint turn included, counterclockwise; the bench's y is flipped.
+      const ang = ((num(pa[3]) || 0) * Math.PI) / 180;
+      const shape = String(pad[3] ?? '');
+      if ([p.x, p.y, w, hh].every(Number.isFinite)) pads.push(p.x, p.y, w, hh, ang, shape === 'circle' || shape === 'oval' ? 1 : 0);
+    }
+  }
+  const pours: BoardArt['pours'] = [];
+  for (const z of kids(pcb, 'zone')) {
+    const k = back(z) === 1;
+    for (const fill of kids(z, 'filled_polygon')) {
+      const pts: number[] = [];
+      for (const xy of kids(kid(fill, 'pts') ?? [], 'xy')) { const p = toBench(num(xy[1]), num(xy[2])); pts.push(p.x, p.y); }
+      const fk = kid(fill, 'layer') ? back(fill) === 1 : k;
+      if (pts.length >= 6 && pts.every(Number.isFinite)) pours.push({ pts: new Float32Array(pts), back: fk });
+    }
+  }
+  return { traces: new Float32Array(traces), vias: new Float32Array(vias), pads: new Float32Array(pads), pours };
 }

@@ -4,15 +4,18 @@
  * design moves on them; the app owns every number and every move, so the
  * screen is the answer and nothing on it is the model's arithmetic.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { createLibrary, defineComponent, useTriggerAction } from '@openuidev/react-lang';
+import { createLibrary, defineComponent } from '@openuidev/react-lang';
 import { z } from 'zod/v4';
 import { pinToPart } from './scene3d';
 import { SHEET_ID, showCard, usePhone } from './phone';
 import { deviceStore, useDevice, type Lens } from './state';
-import { applyMove, MOVE_LABEL, RADIO_BAND, type MoveKind } from './moves';
+import { moveIsMade, MOVE_LABEL, type MoveKind } from './moves';
 import { runCheck } from '../check';
+import { PartInfo } from './part_info';
+import { useRailPanel } from './drag_panel';
+import { inBand, readingAt, type LensReading } from './lens_read';
 import { clampGeometry, geometryKey, live, useLive } from '../store';
 import type { PatchGeometry } from '../patch_estimate';
 
@@ -40,30 +43,19 @@ export function Tween({ value, digits = 1 }: { value: number; digits?: number })
   return <>{Number.isFinite(shown) ? shown.toFixed(digits) : '–'}</>;
 }
 
-/** What the scene reads at a target, as a value, its unit and a short label. */
-function useReading(target: string): { label: string; value: number; unit: string; digits: number; state?: 'good' | 'bad' } | null {
+/** What the scene reads at a target, in the lens you are looking through (see readingAt). */
+function useReading(target: string): LensReading | null {
   const r = useDevice((s) => s.readings);
   const ghz = useDevice((s) => s.antennaGHz);
   const device = useDevice((s) => s.device);
-  if (target === 'antenna') {
-    if (device.hasAntenna === false) return null;
-    const inBand = ghz >= RADIO_BAND[0] && ghz <= RADIO_BAND[1];
-    return { label: inBand ? 'estimate in band' : 'estimate out of band', value: ghz, unit: 'GHz', digits: 2, state: inBand ? 'good' : 'bad' };
-  }
-  if (!r) return null;
-  if (target === 'press') return { label: 'peak strain', value: r.maxStrainMicro, unit: 'µε', digits: 0, state: r.maxStrainMicro > 1000 ? 'bad' : 'good' };
-  if (target === 'inlet' || target === 'outlet') return { label: 'air speed', value: r.airPeakMps, unit: 'm/s', digits: 2 };
-  if (target === 'hottest') return { label: 'hottest spot', value: r.hottest.c, unit: '°C', digits: 1, state: r.hottest.c > 70 ? 'bad' : 'good' };
-  const t = r.partTempC[target];
-  if (t === undefined) return null;
-  const part = device.parts.find((p) => p.id === target);
-  return { label: part?.label ?? target, value: t, unit: '°C', digits: 1, state: t > 70 ? 'bad' : 'good' };
+  const lens = useDevice((s) => s.lens);
+  return readingAt(target, lens, device, r, r ? deviceStore.sim.fields() : null, ghz);
 }
 
 /** The power a part turns into heat, with steps; a guess on imported boards until someone sets it. */
 function PowerStepper({ part }: { part: string }) {
   const p = useDevice((s) => s.device.parts.find((x) => x.id === part));
-  if (!p || p.kind === 'battery' || p.kind === 'connector') return null;
+  if (!p || p.kind === 'battery' || p.kind === 'connector' || p.catalogId) return null;
   const set = (w: number) => deviceStore.apply({ kind: 'set_power', part, watts: Math.max(0, w) }, `${p.label} at ${Math.max(0, w).toFixed(1)} W`);
   return (
     <div className="power" role="group" aria-label={`Power of ${p.label}`}>
@@ -75,13 +67,19 @@ function PowerStepper({ part }: { part: string }) {
 }
 
 function FixButton({ move }: { move: MoveKind }) {
-  const [clicked, setClicked] = useState(false);
-  // A move another card already made shows as applied here too: making it again would change nothing.
+  // A made move reads "Applied" on the card where it was tapped; another card offering the same move drops the button,
+  // so one tap never looks like several.
   const device = useDevice((s) => s.device);
-  const done = clicked || JSON.stringify(applyMove(structuredClone(device), { kind: move })) === JSON.stringify(device);
+  const made = useMemo(() => moveIsMade(device, move), [device, move]);
+  const ghz = useDevice((s) => s.antennaGHz);
+  const [tapped, setTapped] = useState(false);
+  useEffect(() => { if (!made) setTapped(false); }, [made]);
+  if (made && !tapped) return null;
+  // A retune is not offered where the card itself says the antenna is in band.
+  if (move === 'retune_antenna' && !tapped && inBand(ghz)) return null;
   return (
-    <button type="button" className={`fix${done ? ' done' : ''}`} onClick={() => { if (deviceStore.apply({ kind: move })) setClicked(true); }} disabled={done}>
-      {done ? 'Applied' : MOVE_LABEL[move]}
+    <button type="button" className={`fix${made ? ' done' : ''}`} onClick={() => { setTapped(true); if (!deviceStore.apply({ kind: move })) setTapped(false); }} disabled={made}>
+      {made ? 'Applied' : MOVE_LABEL[move]}
     </button>
   );
 }
@@ -98,9 +96,23 @@ function InSheet({ children }: { children: ReactNode }) {
   return sheet ? createPortal(children, sheet) : null;
 }
 
+/** Which callout shows each move: the first card to offer it keeps it. */
+const fixOwners = new Map<string, string>();
+let fixVersion = 0;
+const fixListeners = new Set<() => void>();
+const onFixOwners = (l: () => void) => { fixListeners.add(l); return () => { fixListeners.delete(l); }; };
+const fixOwnersVersion = () => fixVersion;
+const bumpFixes = () => { fixVersion++; for (const l of fixListeners) l(); };
+function claimFixes(target: string, fixes: readonly string[]): () => void {
+  const mine = fixes.filter((m) => !fixOwners.has(m));
+  for (const m of mine) fixOwners.set(m, target);
+  bumpFixes();
+  return () => { for (const m of mine) if (fixOwners.get(m) === target) fixOwners.delete(m); bumpFixes(); };
+}
+
 const Callout = defineComponent({
   name: 'Callout',
-  description: 'A card pinned in 3D to one target on the device, with its live reading (the app adds the number). target: a part id from the device description in the ask (on the demo board: mcu radio chip, reg regulator, bat battery, usb connector), antenna, inlet or outlet vent, press (where a thumb presses the case), hottest (the hottest spot). text: what to look at in at most eight words, no numbers. fixes: design moves to offer here.',
+  description: 'A card pinned in 3D to one target on the device, with its live reading (the app adds the number). target: a part id from the device description in the ask (on the demo board: mcu radio chip, reg regulator, bat battery, usb connector), a trace id from the device description (power and RF traces: bat-reg, usb-reg, reg-mcu, feed on the demo board), antenna, inlet or outlet vent, press (where a thumb presses the board), hottest (the hottest spot). text: what to look at in at most five words, no numbers. fixes: one or two design moves to offer here; each move belongs on one callout only.',
   props: z.object({ target: z.string(), text: z.string(), fixes: z.array(z.enum(MOVES)).optional() }),
   component: ({ props }) => {
     const el = useRef<HTMLDivElement>(null);
@@ -118,10 +130,19 @@ const Callout = defineComponent({
       if (prev !== null && Math.abs(v - prev) > Math.max(0.4, Math.abs(prev) * 0.012)) setSurge((n) => n + 1);
     }, [reading?.value]);
     useEffect(() => { deviceStore.select(target); }, [target]);
+    // A move offered on two cards shows on the first one only: fewer words, one place to tap.
+    // × puts a card away; a card for another target comes back. A put-away card lets go of its fixes, so another card can offer them.
+    const [gone, setGone] = useState(false);
+    useEffect(() => { setGone(false); }, [target]);
+    const fixesKey = (props.fixes ?? []).join(',');
+    useEffect(() => (gone ? undefined : claimFixes(target, (props.fixes ?? []).slice(0, 2))), [target, fixesKey, gone]); // eslint-disable-line react-hooks/exhaustive-deps
+    useSyncExternalStore(onFixOwners, fixOwnersVersion);
+    const mine = (props.fixes ?? []).slice(0, 2).filter((m) => fixOwners.get(m) === target);
     const phone = usePhone();
     const surgeClass = surge ? (surge % 2 ? ' surge-a' : ' surge-b') : '';
     const card = (
         <div className={`callout-card${surgeClass}`} data-target={target}>
+          <button type="button" className="callout-close" aria-label="Dismiss this card" onClick={() => setGone(true)}>×</button>
           <p className="callout-text">{props.text}</p>
           {reading && (
             <p className={`callout-reading ${reading.state ?? ''}`}>
@@ -130,12 +151,14 @@ const Callout = defineComponent({
             </p>
           )}
           <PowerStepper part={target} />
-          {props.fixes && props.fixes.length > 0 && <div className="fixes">{props.fixes.slice(0, 3).map((m) => <FixButton key={m} move={m} />)}</div>}
+          {mine.length > 0 && <div className="fixes">{mine.map((m) => <FixButton key={m} move={m} />)}</div>}
         </div>
     );
     // On a phone the part keeps a tag with its live number, and the card moves to the sheet at the bottom.
+    if (gone) return null;
     return (
       <div className="callout" ref={el} style={{ visibility: 'hidden' }} data-target={target}>
+        {!phone && <svg className="callout-leader" aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0" /></svg>}
         <span className="callout-dot" aria-hidden="true" />
         {phone ? (
           <>
@@ -162,7 +185,9 @@ export function ReadingsPanel() {
   const log = useDevice((s) => s.log);
   const parts = useDevice((s) => s.device.parts);
   const hasAntenna = useDevice((s) => s.device.hasAntenna !== false);
-  if (!r) return null;
+  const sel = useDevice((s) => s.selected), lens = useDevice((s) => s.lens);
+  const rail = useRailPanel(`${sel}|${lens}|${log[0]?.id ?? ''}`);
+  if (!r || rail.gone) return null;
   // A big imported board has dozens of warm parts: list the hottest few so the panel stays on screen.
   const warm = parts.filter((p) => p.watts > 0 && Number.isFinite(r.partTempC[p.id])).sort((a, b) => r.partTempC[b.id] - r.partTempC[a.id]);
   const shown = warm.slice(0, SHOWN_PARTS);
@@ -173,13 +198,14 @@ export function ReadingsPanel() {
     ['Air through the case', r.airPeakMps, 'm/s', 2],
   ];
   return (
-    <section className="rail-panel readings">
+    <section className="rail-panel readings" {...rail.panelProps}>
+      <button type="button" className="callout-close" aria-label="Dismiss the readings" onClick={rail.close}>×</button>
       <h2>Live</h2>
       <dl>{rows.map(([k, v, u, dg]) => <div key={k}><dt>{k}</dt><dd><Tween value={v} digits={dg} /> <span className="unit">{u}</span></dd></div>)}</dl>
       {warm.length > shown.length && <p className="more-parts">{warm.length - shown.length} cooler parts not listed</p>}
       {log.length > 0 && (
         <ol className="changes">
-          {log.map((e, i) => {
+          {log.slice(0, 2).map((e, i) => {
             // Each move's effect ends where the next move began (the log is newest first); the newest runs to now.
             const after = (i > 0 && log[i - 1].before) || r;
             const afterGHz = i > 0 ? log[i - 1].beforeGHz : ghz;
@@ -259,21 +285,19 @@ const Readings = defineComponent({
 
 const NextSteps = defineComponent({
   name: 'NextSteps',
-  description: 'Two to four short follow-up asks as chips; tapping one asks it.',
+  description: 'Not shown any more (the person asks by pointing, not by reading questions); leave it out.',
   props: z.object({ items: z.array(z.string()) }),
-  component: ({ props }) => {
-    const trigger = useTriggerAction();
-    const list = (props.items ?? []).filter((x) => typeof x === 'string' && x.trim()).slice(0, 4);
-    return list.length ? <nav className="next-steps" aria-label="Ask next">{list.map((x) => <button key={x} type="button" onClick={() => void trigger(x)}>{x}</button>)}</nav> : null;
-  },
+  // Kept so older answers still parse; the next ask comes from the hands, so nothing is drawn.
+  component: () => null,
 });
 
 const Bench = defineComponent({
   name: 'Bench',
-  description: 'The screen: the device in 3D seen through one lens. title names what this view shows in a few words (no period). lens: all (every field layered at once: heat on the board, strain where a press bends it, antenna current and beam, airflow), radio (antenna current and beam), heat (board temperature), air (airflow through the case), flex (board bending under a press). children: callouts, then Readings, then FullSolve when the antenna matters, then NextSteps.',
-  props: z.object({ title: z.string(), lens: z.enum(LENSES), children: z.array(z.union([Callout.ref, Readings.ref, FullSolve.ref, NextSteps.ref])) }),
+  description: 'The screen: the device in 3D seen through one lens. title: at most four plain words saying what the change means for the device, an outcome a non-engineer gets (like Cooler with a buck, Thumb bends the board, Antenna out of tune), never which hand move was made (not Regulator moved, not Trace rerouted), no jargon, no period. lens: all (every field layered at once: heat on the board, strain where a press bends it, antenna current and beam, airflow), radio (antenna current and beam), heat (board temperature), air (airflow through the case), flex (board bending under a press). children: one or two callouts, then Readings, then FullSolve when the antenna matters.',
+  props: z.object({ title: z.string(), lens: z.enum(LENSES), children: z.array(z.union([Callout.ref, Readings.ref, FullSolve.ref, NextSteps.ref, PartInfo.ref])) }),
   component: ({ props, renderNode }) => {
-    useEffect(() => { if (LENSES.includes(props.lens)) deviceStore.setLens(props.lens as Lens); }, [props.lens]);
+    // The screen's lens applies only when the person is not already looking for one thing while asking by hand (see screenLens).
+    useEffect(() => { if (LENSES.includes(props.lens)) deviceStore.screenLens(props.lens as Lens); }, [props.lens]);
     return (
       <div className="bench">
         <h1 className="bench-title" key={props.title}>{props.title}</h1>
@@ -285,12 +309,14 @@ const Bench = defineComponent({
 
 export const benchLibrary = createLibrary({
   root: 'Bench',
-  components: [Bench, Callout, Readings, FullSolve, NextSteps],
+  components: [Bench, Callout, Readings, FullSolve, NextSteps, PartInfo],
   componentGroups: [
     { name: 'Screen', components: ['Bench'] },
-    { name: 'On the device', components: ['Callout', 'Readings', 'FullSolve', 'NextSteps'], notes: [
-      '- Pin one to three callouts, on the targets the ask is about. Offer fixes that address what the callout shows.',
+    { name: 'On the device', components: ['Callout', 'Readings', 'FullSolve', 'NextSteps', 'PartInfo'], notes: [
+      '- When the ask is about one part (Tell me about ...), pin one callout on it and add PartInfo for it instead of Readings.',
+      '- Pin one or two callouts, on the targets the ask is about. Offer one or two fixes that address what each callout shows, and never the same fix on two callouts.',
       '- Never write numbers in text: the app shows every reading live and they change as the person edits.',
+      '- When the ask says I am looking at the radio, heat, air or flex view, answer in that lens: use it in Bench, and pick callouts and fixes about what that view shows (the app keeps the person in that view either way).',
     ] },
   ],
 });
@@ -299,10 +325,11 @@ export const BENCH_PROMPT_OPTIONS = {
   preamble: [
     'You are NobuRF Live. On screen is a small wireless sensor in a case, in 3D: a 90 x 56 mm FR-4 board with a 2.4 GHz patch antenna at the left end, a radio chip (mcu, 0.6 W), a regulator (reg, 0.9 W), a coin cell (bat) and a USB connector (usb), a vent in each end wall, four corner screws.',
     'Live coarse solvers run on it as the person edits: heat spreading in the board, airflow through the case, board bending under a press, and the antenna estimate. Answer each ask with a screen, not prose: pick the lens that shows it, pin callouts on what matters, offer design moves.',
-    'Physics to steer by: the regulator runs hottest; a fan or wider vents cool it; four copper layers spread heat. A press in the middle of the case bends the board most; a screw near the press or a thicker board stiffens it, but the antenna sits on the same board, so a thicker board pulls the antenna down out of the 2.4 GHz band and it then needs retuning.',
-    'The person may load their own KiCad board or 3D solids; the device description that comes with each ask is the truth, so use its part ids. Write in US English, sentence case, no dashes as punctuation. Use the person\'s words for the title.',
+    'Physics to steer by: the regulator runs hottest; a fan or wider vents cool it; four copper layers spread heat. A thumb pressing the middle of the board bends it most (the case is open, no lid); a screw near the press or a thicker board stiffens it, but the antenna sits on the same board, so a thicker board pulls the antenna down out of the 2.4 GHz band and it then needs retuning.',
+    'The person may load their own KiCad board or 3D solids; the device description that comes with each ask is the truth, so use its part ids. Write in US English, sentence case, no dashes as punctuation. Keep words few: the screen should show, not tell.',
   ].join(' '),
   examples: [
-    'root = Bench("What runs hot", "heat", [c1, c2, r, n])\nc1 = Callout("reg", "Hottest part on the board", ["fan", "copper_pour"])\nc2 = Callout("inlet", "Air comes in here", ["wider_vents"])\nr = Readings()\nn = NextSteps(["Where does the air go?", "What if I press the case?"])',
+    'root = Bench("What runs hot", "heat", [c1, c2, r])\nc1 = Callout("reg", "Hottest part", ["copper_pour", "fan"])\nc2 = Callout("inlet", "Air comes in here", ["wider_vents"])\nr = Readings()',
+    'root = Bench("The regulator", "heat", [c1, i])\nc1 = Callout("reg", "Turns 5 V into 3.3 V", ["fan"])\ni = PartInfo("reg")',
   ],
 };
