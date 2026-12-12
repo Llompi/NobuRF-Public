@@ -488,9 +488,12 @@ export function DeviceScene() {
     const REST = { az: -0.445, polar: 0.955, dist: 250 };
     let camAzShown = NaN, camPolShown = NaN;
     const rootStyle = document.documentElement.style;
-    const cam = { az: REST.az, polar: REST.polar, dist: REST.dist, fit: 1 };
+    const cam = { az: REST.az, polar: REST.polar, dist: REST.dist, fit: 1, size: 1 };
+    // REST frames the demo's case (102 x 68 mm); another board's case is framed by the same share of the view.
+    const DEMO_CASE_DIAGONAL_MM = Math.hypot(102, 68);
+    const sizeOf = (dev: Device) => Math.min(4, Math.max(0.5, Math.hypot(dev.board.lengthMm + 2 * dev.caseMarginMm, dev.board.widthMm + 2 * dev.caseMarginMm) / DEMO_CASE_DIAGONAL_MM));
     const placeCamera = () => {
-      const r = cam.dist * cam.fit, sp = Math.sin(cam.polar);
+      const r = cam.dist * cam.fit * cam.size, sp = Math.sin(cam.polar);
       camera.position.set(target.x + r * sp * Math.sin(cam.az), target.y + r * Math.cos(cam.polar), target.z + r * sp * Math.cos(cam.az));
       camera.lookAt(target);
     };
@@ -533,6 +536,18 @@ export function DeviceScene() {
     scene.add(fill);
 
     let d = deviceStore.get().device;
+    /** Scale what depends on the board's size: orbit limits, the far plane (a phone's fit pushes the camera back further)
+     *  and the key light's shadow box, so a big board keeps its shadows to the edges. */
+    const sizeCamera = (size: number) => {
+      cam.size = size;
+      controls.minDistance = 60 * Math.min(1, size); controls.maxDistance = 420 * Math.max(1, size);
+      camera.far = 2000 * Math.max(1, size * 1.5); camera.updateProjectionMatrix();
+      const k = Math.max(1, size);
+      key.shadow.camera.left = -75 * k; key.shadow.camera.right = 75 * k; key.shadow.camera.top = 60 * k; key.shadow.camera.bottom = -60 * k; key.shadow.camera.far = 320 * k;
+      key.shadow.camera.updateProjectionMatrix();
+    };
+    sizeCamera(sizeOf(d));
+    placeCamera();
 
     // The bench under the device.
     const FLOOR_MM = 520;
@@ -1998,7 +2013,14 @@ export function DeviceScene() {
       if (next === d) return;
       d = next;
       const bk = JSON.stringify([d.board, d.caseMarginMm, d.art]);
-      if (bk !== boardKey) { boardKey = bk; buildBoard(); partsKey = JSON.stringify([d.parts, d.screws, d.antenna]); caseKey = JSON.stringify([d.inlet, d.outlet]); return; }
+      if (bk !== boardKey) {
+        // A board of another size: frame its case, keeping the angle the person left the camera at.
+        const size = sizeOf(d);
+        const scale = size / cam.size;
+        sizeCamera(size);
+        if (!directed && scale !== 1) { const offset = camera.position.clone().sub(controls.target).multiplyScalar(scale); controls.target.set(0, 2, 0); camera.position.copy(controls.target).add(offset); controls.update(); }
+        if (directed) placeCamera();
+        boardKey = bk; buildBoard(); partsKey = JSON.stringify([d.parts, d.screws, d.antenna]); caseKey = JSON.stringify([d.inlet, d.outlet]); return; }
       const pk = JSON.stringify([d.parts, d.screws, d.antenna]);
       if (pk !== partsKey) { partsKey = pk; traceKey = JSON.stringify([d.traces ?? null, d.antennaPour ?? null]); buildParts(); buildCase(); }
       const tk = JSON.stringify([d.traces ?? null, d.antennaPour ?? null]);

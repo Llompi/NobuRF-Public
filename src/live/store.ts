@@ -31,14 +31,6 @@ export type Dimension = 'lMm' | 'wMm' | 'hMm' | 'epsR' | 'feedXMm';
 
 export interface Anchor { ratio: number; geometry: PatchGeometry }
 
-/** The anchor holds while the board is the same and L, W are within 10 % of the solved patch. */
-export function anchorHolds(a: Anchor | null, g: PatchGeometry): a is Anchor {
-  if (!a) return false;
-  const s = a.geometry;
-  return Math.abs(s.epsR - g.epsR) < 1e-9 && Math.abs(s.hMm - g.hMm) < 1e-9 && Math.abs(s.tanDelta - g.tanDelta) < 1e-9
-    && Math.abs(g.lMm / s.lMm - 1) <= 0.1 && Math.abs(g.wMm / s.wMm - 1) <= 0.1;
-}
-
 export type CheckState =
   | { status: 'idle' }
   | { status: 'running'; geometryKey: string; progress: number; label: string }

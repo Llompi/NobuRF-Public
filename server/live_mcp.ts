@@ -108,7 +108,7 @@ export function createLiveMcp(opts: LiveMcpOptions) {
   });
   const ready = new Promise<number>((resolve, reject) => {
     wss.once('listening', () => resolve((wss.address() as { port: number }).port));
-    wss.once('error', (e: NodeJS.ErrnoException) => reject(e.code === 'EADDRINUSE' ? new Error(`port ${opts.port ?? AGENT_PORT} is taken: is another NobuRF Live MCP server running? Set NOBURF_LIVE_PORT and open the page with ?agent=<port>`) : e));
+    wss.once('error', (e: NodeJS.ErrnoException) => reject(e.code === 'EADDRINUSE' ? new Error(`port ${opts.port ?? AGENT_PORT} is taken: is another NobuRF Live MCP server running? Set NOBURF_LIVE_PORT to a free port, then open the page address your AI gives you (it ends in &port=<port>)`) : e));
   });
   const send = (ws: WebSocket, m: ToServerTab) => ws.send(JSON.stringify(m));
 
@@ -122,7 +122,7 @@ export function createLiveMcp(opts: LiveMcpOptions) {
     tabWaiters.clear();
     ws.on('message', (data) => {
       let m: FromTab;
-      try { m = JSON.parse(String(data)); } catch { return; }
+      try { m = JSON.parse(String(data)); } catch (e) { log(`ignored a tab message that is not JSON: ${(e as Error).message}`); return; }
       if (!m || typeof m !== 'object') return;
       if (m.type === 'ready') { if (!client) send(ws, { type: 'hello', client: 'Your AI', version: PROTOCOL_VERSION }); return; }
       if (m.type === 'reply') { const w = waiting.get(m.id); if (w && w.ws === ws) { waiting.delete(m.id); w.resolve(m); } }

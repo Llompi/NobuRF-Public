@@ -32,6 +32,14 @@ function Tag({ target, name, role }: { target: string; name: string; role?: stri
 /** Whether the board on the bench is the demo sensor (its parts by id), so the headline can name it. */
 const isDemo = (parts: Part[]) => ['mcu', 'reg', 'bat'].every((id) => parts.some((p) => p.id === id));
 
+/** An imported board can carry a hundred parts: tag only the ones that run hottest, then the biggest. */
+const IMPORTED_TAGS = 5;
+function taggedParts(parts: Part[], demo: boolean): Part[] {
+  const solid = parts.filter((p) => p.kind !== 'mesh');
+  if (demo) return solid;
+  return [...solid].sort((a, b) => b.watts - a.watts || b.wMm * b.dMm - a.wMm * a.dMm).slice(0, IMPORTED_TAGS);
+}
+
 export function DeviceIntro({ withTitle }: { withTitle: boolean }) {
   const d = useDevice((s) => s.device);
   const demo = isDemo(d.parts);
@@ -47,7 +55,8 @@ export function DeviceIntro({ withTitle }: { withTitle: boolean }) {
           <button type="button" className="device-intro-go" onClick={() => deviceStore.setLens('heat')}>See where it runs hot</button>
         </div>
       )}
-      {d.parts.filter((p) => p.kind !== 'mesh').map((p) => <Tag key={p.id} target={p.id} name={NAME[p.id] && demo ? NAME[p.id] : p.label} role={ROLE[p.kind]} />)}
+      {/* What a part does is only known on the demo; on an imported board a role by kind would be a guess. */}
+      {taggedParts(d.parts, demo).map((p) => <Tag key={p.id} target={p.id} name={demo ? NAME[p.id] ?? p.label : p.label} role={demo ? ROLE[p.kind] : undefined} />)}
       {d.hasAntenna !== false && <Tag target="antenna" name="Antenna" role="sends the signal" />}
       {d.inlet && <Tag target="inlet" name="Air vents" role="let air through" />}
     </div>

@@ -25,6 +25,9 @@ export interface DeviceState {
   log: LogEntry[];
   /** Which views the All lens lays over each other (a click on All when it is on picks them). */
   allShows: AllShows;
+  /** Bumps when a different board takes the bench (a file that replaces the board, Start over), so saved boards
+   *  know a new board began; a part added from a file or a move keeps it. */
+  generation: number;
 }
 
 export type AllShows = { heat: boolean; radio: boolean; air: boolean; flex: boolean };
@@ -32,7 +35,7 @@ export type AllShows = { heat: boolean; radio: boolean; air: boolean; flex: bool
 export interface LogEntry { id: number; label: string; move: Move; before: DeviceReadings | null; beforeGHz: number; atMs: number }
 
 const sim = new DeviceSim(demoDevice());
-let state: DeviceState = { device: sim.device, lens: 'device', selected: null, readings: null, frame: 0, antennaGHz: antennaGHz(sim.device), log: [], allShows: { heat: true, radio: true, air: true, flex: true } };
+let state: DeviceState = { device: sim.device, lens: 'device', selected: null, readings: null, frame: 0, antennaGHz: antennaGHz(sim.device), log: [], allShows: { heat: true, radio: true, air: true, flex: true }, generation: 0 };
 let nextId = 1;
 /** Whether the screen on its way answers a gesture; the lenses that look for one thing keep themselves then. */
 let answeringGesture = false;
@@ -66,13 +69,15 @@ export const deviceStore = {
     deviceStore.setDevice(next);
     return true;
   },
-  /** A new board or a new part from a file: the device changes and the move list starts from here. */
-  load(next: Device, label: string) {
+  /** A new board or a new part from a file: the device changes and the move list starts from here. fresh: a board
+   *  of its own even when it is the same size as the one on the bench (a saved board reopened). */
+  load(next: Device, label: string, fresh = false) {
     // A new board starts afresh (the screen and the talk restart too), so there is nothing to take back past it.
-    if (next.board.lengthMm !== state.device.board.lengthMm || next.board.widthMm !== state.device.board.widthMm || next.art !== state.device.art) undoStack.length = 0;
+    const newBoard = next.board.lengthMm !== state.device.board.lengthMm || next.board.widthMm !== state.device.board.widthMm || next.art !== state.device.art;
+    if (newBoard || fresh) undoStack.length = 0;
     else remember();
     sim.set(next);
-    state = { ...state, device: next, antennaGHz: antennaGHz(next), log: [{ id: nextId++, label, move: { kind: 'move_part' }, before: null, beforeGHz: state.antennaGHz, atMs: performance.now() }], selected: null };
+    state = { ...state, generation: state.generation + (newBoard || fresh ? 1 : 0), device: next, antennaGHz: antennaGHz(next), log: [{ id: nextId++, label, move: { kind: 'move_part' }, before: null, beforeGHz: state.antennaGHz, atMs: performance.now() }], selected: null };
     emit();
   },
   /** Call before a change by hand (a press, a part drag), so Z can take it back. */
@@ -92,7 +97,7 @@ export const deviceStore = {
   reset() {
     undoStack.length = 0;
     sim.set(demoDevice());
-    state = { ...state, device: sim.device, antennaGHz: antennaGHz(sim.device), log: [], selected: null, lens: 'device' };
+    state = { ...state, device: sim.device, antennaGHz: antennaGHz(sim.device), log: [], selected: null, lens: 'device', generation: state.generation + 1 };
     emit();
   },
   /** Show or hide one view inside the All lens. */
