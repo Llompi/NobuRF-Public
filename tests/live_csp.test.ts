@@ -39,7 +39,8 @@ describe('NobuRF Live script policy', () => {
       const policy = policies[0].slice('Content-Security-Policy:'.length);
       expect(directive(policy, 'script-src')).toEqual(["'self'"]);
       expect(directive(policy, 'worker-src')).toEqual(["'self'"]);
-      expect(directive(policy, 'connect-src')).toEqual(["'self'", 'https://api.thesys.dev', 'https://openrouter.ai', 'ws://127.0.0.1:*']);
+      // blob: and data: for three.js reading an imported glTF's embedded buffers and textures.
+      expect(directive(policy, 'connect-src')).toEqual(["'self'", 'blob:', 'data:', 'https://api.thesys.dev', 'https://openrouter.ai', 'ws://127.0.0.1:*']);
     });
   }
 
@@ -47,6 +48,11 @@ describe('NobuRF Live script policy', () => {
     const modelClient = readFileSync(resolve(ROOT, 'src/live/model_client.ts'), 'utf8');
     const calledHosts = [...modelClient.matchAll(/url: 'https:\/\/([^/']+)\//g)].map((m) => m[1]).sort();
     expect(calledHosts).toEqual(['api.thesys.dev', 'openrouter.ai']);
+  });
+
+  it('allows the agent link the page opens', () => {
+    const drive = readFileSync(resolve(ROOT, 'src/live/agent/drive.ts'), 'utf8');
+    expect([...drive.matchAll(/new WebSocket\(`(ws:\/\/[^:/`]+):/g)].map((m) => m[1])).toEqual(['ws://127.0.0.1']);
   });
 
   it('live.html loads only module scripts from files, which the policy allows', () => {
