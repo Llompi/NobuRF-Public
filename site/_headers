@@ -20,3 +20,14 @@
 # require-corp, so a cross-origin resource without a CORP header still loads (without credentials).
 /app/*
   Cross-Origin-Embedder-Policy: credentialless
+
+# NobuRF Live keeps the visitor's model key in the page, and writes screens from model output.
+# This second policy (browsers apply both) lets only this site's own scripts and workers run, and
+# lets the page talk only to itself, the two model providers and the local agent link
+# (src/live/agent/drive.ts). Pages serves live.html at /app/live too. tests/live_csp.test.ts
+# checks it, and that live.html has no inline script this rule would block.
+/app/live
+  Content-Security-Policy: script-src 'self'; worker-src 'self'; connect-src 'self' https://api.thesys.dev https://openrouter.ai ws://127.0.0.1:*
+
+/app/live.html
+  Content-Security-Policy: script-src 'self'; worker-src 'self'; connect-src 'self' https://api.thesys.dev https://openrouter.ai ws://127.0.0.1:*
