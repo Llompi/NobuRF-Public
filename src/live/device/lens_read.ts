@@ -15,8 +15,6 @@ export type FocusLens = 'radio' | 'heat' | 'air' | 'flex';
 const FOCUS: readonly string[] = ['radio', 'heat', 'air', 'flex'];
 export const focusLens = (lens: string | null | undefined): FocusLens | null => (lens && FOCUS.includes(lens) ? lens as FocusLens : null);
 
-export const LENS_WORD: Record<FocusLens, string> = { radio: 'Radio', heat: 'Heat', air: 'Air', flex: 'Flex' };
-
 type Rect = { xMm: number; yMm: number; wMm: number; dMm: number };
 export type AirField = DeviceFields['air'];
 export type BoardField = DeviceFields['board'];

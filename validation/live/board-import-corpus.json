@@ -1,0 +1,231 @@
+{
+  "source": "https://github.com/nam20485/OdbDesignTestData @ b58ab88253b979df5fbcee56f1afb64263d4cf97",
+  "results": [
+    {
+      "file": "FILES/IPC2581/testcase3-revc/testcase3-revc-full.xml",
+      "ms": 79,
+      "boardMm": [
+        99.06,
+        110.49,
+        1.19
+      ],
+      "copperLayers": 6,
+      "parts": 19,
+      "screws": 3,
+      "read": [
+        "Board outline: from the Step's Profile.",
+        "Stackup: 1.194 mm thick, 6 copper layers.",
+        "Copper: lines, arcs, pads and filled contours of the outer conductor layers, drawn on the board.",
+        "Holes: 108 vias and 66 other holes.",
+        "Parts: 42 footprints with references and places; 19 are drawn (chips, regulators, batteries, connectors), 23 small passives and unknowns are left off since they neither heat nor block the air at this scale."
+      ],
+      "guessed": [
+        "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
+        "Power per part: a guess from its name. Set the actual figures where you know them.",
+        "Screws: 3 unplated holes of 2.2 mm or more, outside any part, taken as screw holes."
+      ],
+      "skipped": [
+        "Pad sides: pads of parts on the bottom are drawn in the same ink as those on top.",
+        "Radio: no antenna footprint, so the radio view is off for this board."
+      ]
+    },
+    {
+      "file": "FILES/IPC2581/testcase9-revc/testcase9-revc-full.xml",
+      "ms": 68,
+      "boardMm": [
+        64.13,
+        63.5,
+        1.72
+      ],
+      "copperLayers": 6,
+      "parts": 15,
+      "screws": 4,
+      "read": [
+        "Board outline: from the Step's Profile.",
+        "Stackup: 1.717 mm thick, 6 copper layers.",
+        "Copper: lines, arcs, pads and filled contours of the outer conductor layers, drawn on the board.",
+        "Holes: 147 vias and 14 other holes.",
+        "Parts: 60 footprints with references and places; 15 are drawn (chips, regulators, batteries, connectors), 45 small passives and unknowns are left off since they neither heat nor block the air at this scale."
+      ],
+      "guessed": [
+        "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
+        "Power per part: a guess from its name. Set the actual figures where you know them.",
+        "Screws: 4 unplated holes of 2.2 mm or more, outside any part, taken as screw holes."
+      ],
+      "skipped": [
+        "Pad sides: pads of parts on the bottom are drawn in the same ink as those on top.",
+        "Radio: no antenna footprint, so the radio view is off for this board."
+      ]
+    },
+    {
+      "file": "FILES/IPC2581/testcase11-revc/testcase11-rdgflx-revc-full.xml",
+      "ms": 41,
+      "boardMm": [
+        51.44,
+        81.28,
+        0.76
+      ],
+      "copperLayers": 6,
+      "parts": 14,
+      "screws": 4,
+      "read": [
+        "Board outline: from the Step's Profile.",
+        "Stackup: 0.759 mm thick, 6 copper layers.",
+        "Copper: lines, arcs, pads and filled contours of the outer conductor layers, drawn on the board.",
+        "Holes: 177 vias and 4 other holes.",
+        "Parts: 78 footprints with references and places; 14 are drawn (chips, regulators, batteries, connectors), 64 small passives and unknowns are left off since they neither heat nor block the air at this scale."
+      ],
+      "guessed": [
+        "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
+        "Power per part: a guess from its name. Set the actual figures where you know them.",
+        "Screws: 4 unplated holes of 2.2 mm or more, outside any part, taken as screw holes."
+      ],
+      "skipped": [
+        "Pad sides: pads of parts on the bottom are drawn in the same ink as those on top.",
+        "Radio: no antenna footprint, so the radio view is off for this board."
+      ]
+    },
+    {
+      "file": "FILES/IPC2581/switch_board.xml",
+      "ms": 93,
+      "boardMm": [
+        48.34,
+        48.34,
+        1.6
+      ],
+      "copperLayers": 2,
+      "parts": 2,
+      "screws": 4,
+      "read": [
+        "Board outline: from the Step's Profile.",
+        "Stackup: 1.6 mm thick, 2 copper layers.",
+        "Copper: lines, arcs, pads and filled contours of the outer conductor layers, drawn on the board.",
+        "Holes: 12 vias and 2 other holes.",
+        "Parts: 27 footprints with references and places; 2 are drawn (chips, regulators, batteries, connectors), 25 small passives and unknowns are left off since they neither heat nor block the air at this scale."
+      ],
+      "guessed": [
+        "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
+        "Power per part: none is known to draw power, so the heat view stays cool until you set some.",
+        "Screws: no mounting holes found, so a screw was put in each corner."
+      ],
+      "skipped": [
+        "Radio: no antenna footprint, so the radio view is off for this board."
+      ]
+    },
+    {
+      "file": "FILES/IPC2581/led_power_board.xml",
+      "ms": 8,
+      "boardMm": [
+        40,
+        25,
+        1.6
+      ],
+      "copperLayers": 2,
+      "parts": 3,
+      "screws": 2,
+      "read": [
+        "Board outline: from the Step's Profile.",
+        "Stackup: 1.6 mm thick, 2 copper layers.",
+        "Copper: lines, arcs, pads and filled contours of the outer conductor layers, drawn on the board.",
+        "Parts: 10 footprints with references and places; 3 are drawn (chips, regulators, batteries, connectors), 5 small passives and unknowns are left off since they neither heat nor block the air at this scale.",
+        "Screws: 2 mounting holes."
+      ],
+      "guessed": [
+        "Part sizes: 3 parts had no outline in the file, so their sizes come from the package name or a 3 mm default.",
+        "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
+        "Power per part: a guess from its name. Set the actual figures where you know them."
+      ],
+      "skipped": [
+        "Radio: no antenna footprint, so the radio view is off for this board."
+      ]
+    },
+    {
+      "file": "FILES/IPC2581/beaglebone_black_revb6.xml",
+      "ms": 621,
+      "boardMm": [
+        86.36,
+        54.61,
+        1.57
+      ],
+      "copperLayers": 6,
+      "parts": 38,
+      "screws": 4,
+      "read": [
+        "Board outline: from the Step's Profile.",
+        "Stackup: 1.575 mm thick, 6 copper layers.",
+        "Copper: lines, arcs, pads and filled contours of the outer conductor layers, drawn on the board.",
+        "Holes: 854 vias and 131 other holes.",
+        "Parts: 391 footprints with references and places; 38 are drawn (chips, regulators, batteries, connectors), 349 small passives and unknowns are left off since they neither heat nor block the air at this scale.",
+        "Screws: 4 mounting holes."
+      ],
+      "guessed": [
+        "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
+        "Power per part: a guess from its name. Set the actual figures where you know them."
+      ],
+      "skipped": [
+        "Pad sides: pads of parts on the bottom are drawn in the same ink as those on top.",
+        "Radio: no antenna footprint, so the radio view is off for this board."
+      ]
+    },
+    {
+      "file": "sample_design.tgz",
+      "ms": 245,
+      "boardMm": [
+        167.01,
+        134.11,
+        2.29
+      ],
+      "copperLayers": 8,
+      "parts": 102,
+      "screws": 8,
+      "read": [
+        "Board outline: the step's profile.",
+        "Copper layers: 8, from the layer matrix.",
+        "Thickness: 2.286 mm from .board_thickness.",
+        "Copper: layer-1 and layer-8, drawn as tracks, pads and pours.",
+        "Holes: 1782 vias and 183 other holes, from the drill layers.",
+        "Parts: 813 footprints with references and places; 102 are drawn (chips, regulators, batteries, connectors), 703 small passives and unknowns are left off since they neither heat nor block the air at this scale.",
+        "Screws: 8 mounting holes."
+      ],
+      "guessed": [
+        "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
+        "Power per part: a guess from its name. Set the actual figures where you know them."
+      ],
+      "skipped": [
+        "Inner copper: 6 layers counted, not drawn.",
+        "Pad sides: pads of parts on the bottom are drawn in the same ink as those on top.",
+        "Radio: no antenna footprint, so the radio view is off for this board."
+      ]
+    },
+    {
+      "file": "designodb_rigidflex.tgz",
+      "ms": 508,
+      "boardMm": [
+        163.35,
+        43.4,
+        1.39
+      ],
+      "copperLayers": 10,
+      "parts": 38,
+      "screws": 4,
+      "read": [
+        "Board outline: the step's profile.",
+        "Copper layers: 10, from the layer matrix.",
+        "Thickness: 1.39 mm from .board_thickness.",
+        "Copper: signal_1 and signal_10, drawn as tracks, pads and pours.",
+        "Holes: 9389 vias and 6 other holes, from the drill layers.",
+        "Parts: 692 footprints with references and places; 38 are drawn (chips, regulators, batteries, connectors), 654 small passives and unknowns are left off since they neither heat nor block the air at this scale."
+      ],
+      "guessed": [
+        "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
+        "Power per part: a guess from its name. Set the actual figures where you know them.",
+        "Screws: no mounting holes found, so a screw was put in each corner."
+      ],
+      "skipped": [
+        "Inner copper: 8 layers counted, not drawn.",
+        "Pad sides: pads of parts on the bottom are drawn in the same ink as those on top.",
+        "Radio: no antenna footprint, so the radio view is off for this board."
+      ]
+    }
+  ]
+}

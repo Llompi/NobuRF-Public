@@ -9,34 +9,10 @@ import { createParser } from '@openuidev/react-lang';
 import { pinToPart } from '../device/scene3d';
 import { benchLibrary, BENCH_PROMPT_OPTIONS } from '../device/library';
 import { MOVE_LABEL, type MoveKind } from '../device/moves';
-import { deviceStore } from '../device/state';
+import { settled } from '../device/settle';
 import { runTool, ToolError, type AgentEnv } from './actions';
 import { AGENT_PORT, driverName, PROTOCOL_VERSION, TOOL_NAMES, type FromTab, type ToServerTab, type ToolName } from './protocol';
 import './agent.css';
-
-/**
- * Resolves once the live solves have settled after a change: three fresh
- * readings in a row agree (hottest spot within 0.5 °C, peak strain within
- * 2 %, air within 0.15 m/s), or after maxMs. Counts readings as they arrive,
- * not clock ticks, so a slow GPU waits longer instead of reporting early.
- * False when they had not settled by then.
- */
-export function settled(maxMs = 6000): Promise<boolean> {
-  return new Promise((resolve) => {
-    const seen: Array<{ c: number; s: number; a: number }> = [];
-    let last = deviceStore.get().readings;
-    const done = (ok: boolean) => { off(); clearTimeout(timer); resolve(ok); };
-    const off = deviceStore.subscribe(() => {
-      const r = deviceStore.get().readings;
-      if (!r || r === last) return;
-      last = r;
-      seen.push({ c: r.hottest.c, s: r.maxStrainMicro, a: r.airPeakMps });
-      const k = seen.slice(-3);
-      if (k.length === 3 && k.every((x) => Math.abs(x.c - k[2].c) < 0.5 && Math.abs(x.s - k[2].s) <= Math.max(10, k[2].s * 0.02) && Math.abs(x.a - k[2].a) < 0.15)) done(true);
-    });
-    const timer = setTimeout(() => done(false), maxMs);
-  });
-}
 
 const SAY: Partial<Record<ToolName, string>> = {
   look: 'Looking at the board', move_part: 'Moving a part', press: 'Pressing the board', release_press: 'Letting go',
@@ -157,7 +133,7 @@ export function start(port: number = AGENT_PORT, key = '') {
     sock.onopen = () => send({ type: 'ready', page: 'live', version: PROTOCOL_VERSION });
     sock.onmessage = (ev) => {
       let m: ToServerTab;
-      try { m = JSON.parse(String(ev.data)); } catch { return; }
+      try { m = JSON.parse(String(ev.data)); } catch (e) { console.warn(`NobuRF Live: ignored a server message that is not JSON (${(e as Error).message})`); return; }
       if (!m || typeof m !== 'object') return;
       if (m.type === 'hello') { driver = driverName(m.client); set('on'); }
       // Another tab took over: stay off (no tug of war between two tabs) until the person presses Connect here.

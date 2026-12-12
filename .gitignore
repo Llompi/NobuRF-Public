@@ -25,3 +25,4 @@ ci-local-*.md
 /fem-colab.log
 /fem-colab-out/
 *.executed.ipynb
+.cache/

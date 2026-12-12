@@ -12,8 +12,8 @@ import { composeBenchOffline } from './device/offline';
 import { deviceStore, useDevice, type Lens } from './device/state';
 import { askModel, byoKey, type Turn } from './model_client';
 import { KeyPanel } from './keys';
-import { importKicad } from './device/kicad';
-import { importMesh, MESH_EXTENSIONS } from './device/meshes';
+import { ACCEPT, OPENS, openFiles } from './device/open_file';
+import type { ImportReport } from './device/formats/board_design';
 import { isPhone, SHEET_ID, usePhone } from './device/phone';
 import { gestureAsk, gestures } from './device/gestures';
 import { traceLengthMm, traceStrain } from './device/traces';
@@ -24,7 +24,8 @@ import { replay } from './replay';
 import { benchPort } from './agent/port';
 import { PartsButton, SaveButton } from './device/parts_panel';
 import { DeviceIntro } from './device/device_intro';
-import { SCENE_EXTENSION, sceneFromJson } from './device/scene_file';
+import { BoardsButton, SinceCard, WelcomeBack } from './device/boards_panel';
+import { dismissWelcome, sinceLine, startBoards, useBoards } from './device/board_session';
 import helixMark from '../ui/assets/helix-mark.webp';
 
 /** The looks: pop charge (default), studio (dark), blueprint, liquid glass, electric glass. */
@@ -89,40 +90,17 @@ if (import.meta.env.DEV) Object.assign(window, { deviceStore, __replay: replay, 
 
 function deviceContext(): string {
   const { device: d, readings: r, antennaGHz, log } = deviceStore.get();
+  const since = sinceLine();
   // Strain on every trace read once off the bend field now (not last frame's readings), only under a press.
   const strain = d.press ? (() => { const b = deviceStore.sim.fields().board; return traceStrain(d, b.strainMicro, b.nx, b.ny, b.dMm); })() : null;
   const parts = d.parts.map((p) => `${p.id} at (${p.xMm.toFixed(0)}, ${p.yMm.toFixed(0)}) mm${r ? ` ${r.partTempC[p.id].toFixed(1)} °C` : ''}`).join('; ');
-  return `(Device now: board ${d.board.thicknessMm} mm, ${d.board.copperLayers} copper layers; ${parts}; air in ${d.inletMps} m/s; ${d.hasAntenna === false ? 'no antenna on this board' : `antenna best match ${antennaGHz.toFixed(3)} GHz${d.antennaPour ? `, copper pour ${d.antennaPour.gapMm.toFixed(1)} mm from the patch pulling it down ${Math.round(pourPullMHz(d))} MHz` : ''}`}; ${d.press ? `press ${d.press.newtons} N at (${d.press.xMm.toFixed(0)}, ${d.press.yMm.toFixed(0)})` : 'no press'}; traces: ${d.traces?.length ? d.traces.map((t) => `${t.id} (${t.label}, ${t.wMm} mm wide, ${traceLengthMm(d, t).toFixed(0)} mm long${strain ? `, ${Math.round(strain[t.id] ?? 0)} µε peak strain` : ''})`).join('; ') : 'none named'}; moves so far: ${log.map((e) => e.label).join(', ') || 'none'})${isPhone() ? '\n(Screen: a phone in portrait. Pin one or two callouts at most, keep each text to six words, and give at most three NextSteps.)' : ''}`;
+  return `(Device now: board ${d.board.thicknessMm} mm, ${d.board.copperLayers} copper layers; ${parts}; air in ${d.inletMps} m/s; ${d.hasAntenna === false ? 'no antenna on this board' : `antenna best match ${antennaGHz.toFixed(3)} GHz${d.antennaPour ? `, copper pour ${d.antennaPour.gapMm.toFixed(1)} mm from the patch pulling it down ${Math.round(pourPullMHz(d))} MHz` : ''}`}; ${d.press ? `press ${d.press.newtons} N at (${d.press.xMm.toFixed(0)}, ${d.press.yMm.toFixed(0)})` : 'no press'}; traces: ${d.traces?.length ? d.traces.map((t) => `${t.id} (${t.label}, ${t.wMm} mm wide, ${traceLengthMm(d, t).toFixed(0)} mm long${strain ? `, ${Math.round(strain[t.id] ?? 0)} µε peak strain` : ''})`).join('; ') : 'none named'}; moves so far: ${log.map((e) => e.label).join(', ') || 'none'})${since ? `\n${since}` : ''}${isPhone() ? '\n(Screen: a phone in portrait. Pin one or two callouts at most, keep each text to six words, and give at most three NextSteps.)' : ''}`;
 }
 
 /** The device's parts, hottest first, for the keyword screens. */
 function hottestParts() {
   const { device, readings } = deviceStore.get();
   return [...device.parts].sort((a, b) => (readings?.partTempC[b.id] ?? b.watts) - (readings?.partTempC[a.id] ?? a.watts));
-}
-
-const ACCEPT = ['.kicad_pcb', '.json', ...MESH_EXTENSIONS.map((e) => `.${e}`)].join(',');
-
-/** Load a dropped or picked file onto the bench: a KiCad board replaces the board, a solid joins it as a part. */
-async function importFile(file: File): Promise<string[]> {
-  const ext = file.name.split('.').pop()!.toLowerCase();
-  if (ext === 'kicad_pcb') {
-    const { device, notes } = importKicad(await file.text(), deviceStore.get().device);
-    deviceStore.load({ ...device, name: device.name ?? file.name.replace(/\.kicad_pcb$/, '') }, `Loaded ${file.name}`);
-    return notes;
-  }
-  if (file.name.toLowerCase().endsWith(SCENE_EXTENSION) || ext === 'json') {
-    const { device, notes } = sceneFromJson(await file.text());
-    deviceStore.load(device, `Opened ${file.name}`);
-    return notes.length ? notes : ['Board, parts, traces and press as saved.'];
-  }
-  if (MESH_EXTENSIONS.includes(ext)) {
-    const { device, partId, notes } = await importMesh(file, deviceStore.get().device);
-    deviceStore.load(device, `Added ${file.name}`);
-    deviceStore.select(partId);
-    return notes;
-  }
-  throw new Error(`NobuRF Live reads KiCad boards (.kicad_pcb), its own scenes (${SCENE_EXTENSION}) and solids (${MESH_EXTENSIONS.map((e) => `.${e}`).join(', ')}), not .${ext}`);
 }
 
 async function trickle(text: string, onText: (t: string) => void): Promise<void> {
@@ -134,6 +112,8 @@ async function trickle(text: string, onText: (t: string) => void): Promise<void>
 
 /** The fix-it challenge (74 °C, cool it below 40) is opt-in with ?challenge; a visit opens on the free bench. */
 const challengeMode = () => new URLSearchParams(location.search).has('challenge');
+/** A returning visit reopens the board you had last, unless the challenge or ?fresh (a clean bench, e.g. for a recording) asks otherwise. */
+const resumeOnOpen = () => !challengeMode() && !new URLSearchParams(location.search).has('fresh');
 
 export function BenchApp() {
   const prompt = useMemo(() => benchLibrary.prompt(BENCH_PROMPT_OPTIONS), []);
@@ -172,6 +152,15 @@ export function BenchApp() {
   const chall = useChallenge();
   // A visit opens on the free bench (every view, the gestures, the AI); ?challenge starts the fix-it challenge.
   useEffect(() => { if (challengeMode()) challenge.start(); }, []);
+  // Your boards: kept in this browser as you work; a returning visit picks up where it left off. The challenge's
+  // board is not yours, so nothing is saved while it runs.
+  useEffect(() => { void startBoards({ resume: resumeOnOpen(), paused: () => challenge.active() }); }, []);
+  const welcome = useBoards((s) => s.welcome);
+  useEffect(() => { if (lens !== 'device') dismissWelcome(); }, [lens]);
+  // A different board on the bench (a file, a saved board, Start over): the last screen and talk were about the old one.
+  const generation = useDevice((s) => s.generation);
+  const lastGeneration = useRef(generation);
+  useEffect(() => { if (generation !== lastGeneration.current) { lastGeneration.current = generation; setResponse(null); setTurns([]); setCaption(null); pending.current = null; } }, [generation]);
   const [tilting, setTilting] = useState(false);
   // On a phone, tilting it turns the view a little (Android straight away; iOS asks after a tap in the menu).
   useEffect(() => { if (phone && !tiltNeedsTap) void enableTilt().then(setTilting); }, [phone]);
@@ -188,7 +177,7 @@ export function BenchApp() {
   useEffect(() => { if (lens !== lastLens.current && !busy.current && !showing.current) setCaption(null); lastLens.current = lens; }, [lens]);
   const picker = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  const [toast, setToast] = useState<{ title: string; notes: string[]; bad?: boolean } | null>(null);
+  const [toast, setToast] = useState<{ title: string; report: ImportReport; bad?: boolean } | null>(null);
 
   // On a phone, the card in the middle of the sheet lights up its part's tag.
   useEffect(() => {
@@ -212,16 +201,11 @@ export function BenchApp() {
   }, [phone]);
 
   async function take(files: FileList | null) {
-    for (const f of Array.from(files ?? [])) {
-      try {
-        // Your own board or part: the challenge was about the demo sensor, so it steps aside.
-        challenge.leave();
-        const notes = await importFile(f);
-        // A new board makes the old screen and conversation about a device that is gone: start the talk afresh.
-        if (/\.(kicad_pcb|json)$/i.test(f.name)) { setResponse(null); setTurns([]); setCaption(null); pending.current = null; }
-        setToast({ title: f.name, notes });
-      }
-      catch (e) { setToast({ title: f.name, notes: [(e as Error).message], bad: true }); }
+    for (const r of await openFiles(Array.from(files ?? []))) {
+      if (r.error) { setToast({ title: r.title, report: { read: [], guessed: [], skipped: [r.error] }, bad: true }); continue; }
+      // A new board makes the old screen and conversation about a device that is gone: start the talk afresh.
+      if (r.opened!.replacesBoard) { setResponse(null); setTurns([]); setCaption(null); pending.current = null; }
+      setToast({ title: r.title, report: r.opened!.report });
     }
   }
   useEffect(() => {
@@ -324,6 +308,8 @@ export function BenchApp() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  function startOver() { deviceStore.reset(); if (challengeMode()) challenge.start(); setResponse(null); setTurns([]); setCaption(null); pending.current = null; }
+
   const onSubmit = (e: FormEvent) => { e.preventDefault(); setCaption(ask.trim() || null); setTyping(false); void submit(ask); };
 
   return (
@@ -351,6 +337,7 @@ export function BenchApp() {
             </div>
           )}
         </nav>
+        <BoardsButton onBring={() => picker.current?.click()} onDemo={startOver} />
         <PartsButton />
         <SaveButton />
         <button type="button" className="menu-toggle" aria-expanded={menuOpen} aria-controls="bench-menu" onClick={() => setMenuOpen((o) => !o)}><span className="visually-hidden">Menu</span><span aria-hidden="true">⋯</span></button>
@@ -364,13 +351,14 @@ export function BenchApp() {
         <input ref={picker} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { void take(e.target.files); e.target.value = ''; }} />
         {phone && tiltNeedsTap && !tilting && <button type="button" className="menu-key" onClick={() => void enableTilt().then(setTilting)}>Tilt the phone to look around</button>}
         {phone && <button type="button" className="menu-key" onClick={() => setKeyOpen(true)}>{keyed ? `Model: ${byoKey.model()}` : 'Screens come from keywords. Add a model key'}</button>}
-        <button type="button" className="link reset" onClick={() => { deviceStore.reset(); if (challengeMode()) challenge.start(); setResponse(null); setTurns([]); setCaption(null); pending.current = null; }}>Start over</button>
+        <button type="button" className="link reset" onClick={startOver}>Start over</button>
         </div>
       </header>
       {phone && <div id={SHEET_ID} ref={sheet} className="bench-sheet empty" aria-label="Cards" />}
       <div className="bench-layer">
         {chall !== 'off' && <Challenge />}
-        {chall === 'off' && lens === 'device' && <DeviceIntro withTitle={response === null} />}
+        {chall === 'off' && lens === 'device' && welcome && response === null && <WelcomeBack onDemo={startOver} />}
+        {chall === 'off' && lens === 'device' && <DeviceIntro withTitle={response === null && !welcome} />}
         {chall === 'off' && lens !== 'device' && response === null && (
           <div className="device-intro-head lens-intro" key={lens}>
             <h1 className="bench-title device-intro-title">{LENS_TITLE[lens]}</h1>
@@ -384,11 +372,17 @@ export function BenchApp() {
           />
         )}
       </div>
-      {dragging && <div className="drop-veil"><p>Drop a KiCad board (.kicad_pcb), a saved scene or a solid from Fusion or Blender (STL, OBJ, glTF, 3MF, PLY)</p></div>}
+      {dragging && <div className="drop-veil"><p>Drop {OPENS}</p></div>}
+      {chall === 'off' && <SinceCard />}
       {toast && (
         <aside className={`import-toast${toast.bad ? ' bad' : ''}`} role="status">
           <strong>{toast.title}</strong>
-          {toast.notes.map((n) => <span key={n}>{n}</span>)}
+          {([['read', 'Read from the file'], ['guessed', 'Guessed'], ['skipped', 'Left out']] as const).map(([k, head]) => toast.report[k].length > 0 && (
+            <section key={k} className={`import-group ${k}`}>
+              {!toast.bad && <h3>{head}</h3>}
+              {toast.report[k].map((n) => <p key={n}>{n}</p>)}
+            </section>
+          ))}
           <button type="button" className="link" onClick={() => setToast(null)}>Dismiss</button>
         </aside>
       )}
