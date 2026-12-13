@@ -25,8 +25,11 @@ npm run build:site   # writes dist-site/
 `site/_headers` sets security headers on every response (HSTS, no framing, a minimal CSP that blocks
 `<object>`, foreign `<base>` and off-site form posts, and a Permissions-Policy that turns off the
 camera, microphone, location, payment and USB APIs), the Markdown content type, and long caching
-for the hashed app files. A full script CSP is left out on purpose: the landing page uses inline
-scripts. Preview branch deployments are off in the Pages project, so only `main` is published.
+for the hashed app files. A site-wide script CSP is left out on purpose: the landing page uses inline
+scripts. NobuRF Live (`/app/live.html`, also served at `/app/live`) gets a second policy of its own,
+because it holds the visitor's model key: only this site's scripts and workers run there, and it
+connects only to itself, the two model providers and the local agent link (`tests/live_csp.test.ts`).
+Preview branch deployments are off in the Pages project, so only `main` is published.
 
 The zone's Browser Cache TTL (four hours) raises `max-age` on every cached asset, so a `_headers`
 rule can't make a stylesheet revalidate. Instead `build_site.sh` adds `?v=<content hash>` to each
