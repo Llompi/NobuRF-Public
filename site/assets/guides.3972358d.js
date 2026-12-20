@@ -5,6 +5,7 @@
 (() => {
   const GUIDES = [
     { "slug": "2-4-ghz-pcb-antenna", "title": "Simulate a 2.4 GHz PCB antenna" },
+    { "slug": "log-periodic-antenna", "title": "Simulate a log-periodic antenna" },
     { "slug": "pcb-simulation", "title": "Simulate PCB traces and boards" },
     { "slug": "crop-pcb-section", "title": "Import Gerber files and simulate a PCB section" },
     { "slug": "trace-section", "title": "Cut a PCB section along its traces" },

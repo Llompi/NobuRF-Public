@@ -27,6 +27,7 @@ THUMB_SOURCES = {
     "trace-section": ("assets/guides/trace-result.webp", (0.0, 0.0, 1.0, 1.0, False)),
     "pcb-emissions": ("assets/guides/emis-result.webp", (0.0, 0.0, 0.6, 1.0, True)),
     "solve-with-fem": ("assets/guides/fem-line-mesh.webp", (0.04, 0.0, 0.96, 1.0, False)),
+    "log-periodic-antenna": ("assets/guides/lpda-render.webp", (0.12, 0.1, 0.9, 0.9, False)),
     "noburf-vs-openems": (None, (0.01, 0.01, 0.37, 0.99, True)),
 }
 

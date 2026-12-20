@@ -18,6 +18,7 @@ Accuracy: on the same patch antenna, with both on graded meshes with 0.25 mm cel
 ## Guides
 
 - [Simulate a 2.4 GHz PCB antenna](https://noburf.com/2-4-ghz-pcb-antenna/): a patch on FR-4, step by step, and which results to trust
+- [Simulate a log-periodic antenna](https://noburf.com/log-periodic-antenna/): a measured printed log-periodic for EMC testing, rebuilt and compared with its published S11 and gain
 - [Simulate PCB traces and boards](https://noburf.com/pcb-simulation/): microstrip impedance, differential pairs and imported layouts, with what has been checked
 - [Import Gerber files and simulate a PCB section](https://noburf.com/crop-pcb-section/): a four-layer board from Gerber and drill files to its USB pair's differential S-parameters, with the Section tool
 - [Cut a PCB section along its traces](https://noburf.com/trace-section/): the Traces tool picks whole nets and cuts the board around them, with the planes under them

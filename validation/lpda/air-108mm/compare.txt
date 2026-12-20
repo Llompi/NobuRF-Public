@@ -1,0 +1,9 @@
+NobuRF S11 below -10 dB: 0.74 to 0.78 GHz, 0.82 to 2.86 GHz, 3.28 to 3.80 GHz, 3.96 to 5.64 GHz
+Measured S11 below -10 dB (traced; a gap in the trace ends a band): 0.75 to 0.80 GHz, 1.00 to 1.20 GHz, 1.30 to 1.40 GHz, 1.60 to 3.25 GHz, 3.35 to 3.85 GHz, 3.95 to 4.35 GHz, 4.45 to 4.45 GHz, 4.55 to 4.75 GHz, 4.85 to 5.85 GHz, 6.10 to 6.15 GHz, 6.25 to 6.30 GHz
+NobuRF worst S11 from 0.7 to 6 GHz: -3.9 dB at 0.70 GHz
+Mean |S11| distance from the measured trace, 0.75 to 6 GHz (92 traced points): NobuRF 6.0 dB, CST 4.0 dB
+far field caveat: the solve stops at 40 dB energy decay; efficiency and gain can be off by a few percent on a poorly matched antenna (stop at 70 dB for about ±0.5 %)
+f GHz | realized gain to +y, NobuRF | measured | peak realized gain, NobuRF (theta, phi) | front to back along the boom | efficiency
+ 0.70 |   0.68 dBi |   6.0 |   0.72 dBi (90, 95) |   5.8 dB | 64 %
+ 1.00 |   5.02 dBi |   6.3 |   5.03 dBi (90, 85) |  19.8 dB | 66 %
+ 1.20 |   5.26 dBi |     - |   5.26 dBi (90, 90) |  21.2 dB | 74 %

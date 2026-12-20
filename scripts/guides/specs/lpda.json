@@ -1,0 +1,146 @@
+[
+ {
+  "src": "site/figures/data/lpda-shots/lpda-open.webp",
+  "out": "lpda-open.webp",
+  "scale": 2,
+  "crop": [
+   0,
+   0,
+   1009,
+   774
+  ],
+  "callouts": [
+   {
+    "n": 1,
+    "rect": [
+     857,
+     13,
+     137,
+     28
+    ]
+   }
+  ],
+  "quality": 82
+ },
+ {
+  "src": "site/figures/data/lpda-shots/lpda-s11.webp",
+  "out": "lpda-s11.webp",
+  "scale": 2,
+  "crop": [
+   0,
+   0,
+   1009,
+   814
+  ],
+  "callouts": [
+   {
+    "n": 1,
+    "rect": [
+     44,
+     72,
+     594,
+     716
+    ],
+    "badge": [
+     26,
+     83
+    ]
+   },
+   {
+    "n": 2,
+    "rect": [
+     682,
+     160,
+     320,
+     40
+    ]
+   },
+   {
+    "n": 3,
+    "rect": [
+     682,
+     293,
+     320,
+     37
+    ]
+   },
+   {
+    "n": 4,
+    "rect": [
+     682,
+     348,
+     320,
+     56
+    ]
+   }
+  ],
+  "quality": 82
+ },
+ {
+  "src": "site/figures/data/lpda-shots/lpda-farfield.webp",
+  "out": "lpda-farfield.webp",
+  "scale": 2,
+  "crop": [
+   0,
+   0,
+   1009,
+   587
+  ],
+  "callouts": [
+   {
+    "n": 1,
+    "rect": [
+     98,
+     54,
+     100,
+     30
+    ],
+    "badge": [
+     216,
+     69.0
+    ]
+   },
+   {
+    "n": 2,
+    "rect": [
+     356,
+     196,
+     292,
+     318
+    ],
+    "badge": [
+     338,
+     207
+    ]
+   },
+   {
+    "n": 3,
+    "rect": [
+     682,
+     179,
+     320,
+     36
+    ]
+   },
+   {
+    "n": 4,
+    "rect": [
+     682,
+     235,
+     320,
+     34
+    ]
+   },
+   {
+    "n": 5,
+    "rect": [
+     682,
+     345,
+     320,
+     34
+    ]
+   }
+  ],
+  "quality": 82
+ }
+]

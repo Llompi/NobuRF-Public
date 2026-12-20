@@ -1,0 +1,9 @@
+abdulhameed2022-lpda: 175x198x64 cells, up to 60000 steps, field volume at 1.2 GHz
+  step 5000, energy down 16.8 dB
+  step 10000, energy down 23.2 dB
+  step 15000, energy down 30.4 dB
+  step 20000, energy down 34.2 dB
+  step 25000, energy down 36.5 dB
+  step 30000, energy down 39.0 dB
+solved in 38.1 min on mesa software llvmpipe-llvm-20-1-2-256-bits- llvmpipe: Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2): 34300 steps, energy down 40.0 dB
+wrote field-volume.f32 (159 x 182 x 48 nodes, 32 MiB)

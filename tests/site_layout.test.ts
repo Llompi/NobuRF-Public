@@ -72,6 +72,11 @@ describe('site layout', () => {
     expect(pages.length).toBeGreaterThan(5);
   });
 
+  // A page drafted with {PLACEHOLDER} markers for numbers still to come must not go out with one left in it.
+  it.each(pages)('%s has no unfilled {PLACEHOLDER} marker', (page) => {
+    expect(html(page)).not.toMatch(/\{[A-Z][A-Z0-9_]+\}/);
+  });
+
   it.each(pages)('%s does not set its own frame', (page) => {
     const styles = inlineStyles(html(page));
     expect(styles, 'frame tokens belong in site/assets/site.css').not.toMatch(/--(page-width|gutter|measure)\s*:/);

@@ -1,0 +1,23 @@
+Workbench hand check of examples/lpda/abdulhameed2022-lpda.json at 40a2938, 2026-12-18
+Chrome, WebGPU, laptop GTX 1660 Ti Max-Q ("nvidia turing"), Mesh check off
+
+This is the project's own mesh. The other files in this folder hold the finer mesh of the command-line mesh check.
+
+Console:            Solved in 36:53.6 on WebGPU, nvidia turing (time loop 24:28.5).
+Physics checks:     passive, rang down
+Steps:              84,000, energy down 50 dB
+Solve time (tab):   1468.5 s
+Mesh:               252 x 304 x 63 cells, 0.30 to 2.0 mm
+Mesh check:         off, so no mesh error bar
+Validated range:    outside: eps_r of "core"; band (GHz); copper model; copper edges
+Deepest S11:        -31.1 dB at 4.840 GHz
+Bandwidth < -10 dB: 1712 MHz (3.943 to 5.655 GHz)
+
+Far field tab at 1.2 GHz:
+Peak directivity:         6.74 dBi at theta 90, phi 90
+Peak gain:                5.43 dBi
+Realized gain:            5.22 dBi, with the port mismatch
+Radiation efficiency:     73.9 %
+Half-power beamwidth:     E-plane 81 deg, H-plane 127 deg
+Front to back:            0.3 dB
+Cross-polar at broadside: -20.6 dB
