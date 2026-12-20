@@ -10,7 +10,7 @@ import { drivePhasor, isZero, type PortDrive } from '../engine/array_far_field';
 import { SCAN_COMPONENTS, type ScanPlane } from '../engine/near_field';
 import { multiply, type Complex } from '../engine/port_dft';
 import { withMinus } from '../ui/format';
-import type { ComplexPlane, FieldPlanes } from './plane_dft';
+import type { ComplexPlane, FieldPlanes, LayerPlanes } from './plane_dft';
 import type { FieldMaps, NearFieldScan } from './solve';
 
 /** One run's field views, kept so they can be summed again for other drives. */
@@ -74,7 +74,12 @@ export function drivenFieldViews(
 
   const planes = fields.planes.map((plane, frequency): FieldPlanes => {
     const sumOf = (pick: (p: FieldPlanes) => ComplexPlane) => weightedSum(runs.map((run) => pick(run.planes[frequency])), rawWeights[frequency]);
-    return { frequencyGHz: plane.frequencyGHz, ez: sumOf((p) => p.ez), jx: sumOf((p) => p.jx), jy: sumOf((p) => p.jy) };
+    const layers = plane.layers.map((layer, n): LayerPlanes => ({
+      jx: sumOf((p) => p.layers[n].jx),
+      jy: sumOf((p) => p.layers[n].jy),
+      voltage: layer.voltage && sumOf((p) => p.layers[n].voltage!),
+    }));
+    return { frequencyGHz: plane.frequencyGHz, ez: sumOf((p) => p.ez), layers };
   });
   const volume = fields.volume && {
     ...fields.volume,
@@ -86,5 +91,5 @@ export function drivenFieldViews(
       [component, weightedSum(runs.map((run) => run.nearField![s].planes[frequency][component]), runDrives)])) as ScanPlane),
   })) ?? null;
   const driven = drives.flatMap((drive, port) => (drive ? [{ portId: portIds[port], ...drive }] : []));
-  return { fields: { ...fields, planes, volume, shownDrive: `ports driven ${portDrivesText(driven)}` }, nearField };
+  return { fields: { ...fields, planes, volume, arrayDrive: true, shownDrive: `ports driven ${portDrivesText(driven)}` }, nearField };
 }

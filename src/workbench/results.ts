@@ -2,6 +2,7 @@
  * Result views: |S| in dB, the Smith chart, Z_in, and the far-field cuts,
  * each with the figures an RF engineer reads first.
  */
+import { reactanceAsPart, reactancePartText } from './reactance';
 import type { ArrayFarFieldResult } from '../engine/array_far_field';
 import { interp } from '../engine/port_dft';
 import { escapeHtml, fmtDuration, fmtOhms, withMinus } from '../ui/format';
@@ -234,9 +235,13 @@ export class ResultViews {
   }
 
   private zFactRows(r: WorkbenchResult): Array<[string, string]> {
-    return r.runs.flatMap((run) => r.zinGHz.map((f): [string, string] => {
+    return r.runs.flatMap((run) => r.zinGHz.flatMap((f): Array<[string, string]> => {
       const [re, im] = [interp(run.spectrum.fGHz, run.spectrum.zRe, f), interp(run.spectrum.fGHz, run.spectrum.zIm, f)];
-      return [`Z at ${f} GHz${r.runs.length > 1 ? `, port ${run.portId}` : ''}`, fmtOhms(re, im)];
+      const port = r.runs.length > 1 ? `, port ${run.portId}` : '';
+      return [
+        [`Z at ${f} GHz${port}`, fmtOhms(re, im)],
+        [`L or C at ${f} GHz${port}`, Number.isFinite(im) ? reactancePartText(reactanceAsPart(im, f)) : 'none: the reactance there is not a finite number'],
+      ];
     }));
   }
 

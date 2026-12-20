@@ -11,6 +11,7 @@ import { benchLibrary, BENCH_PROMPT_OPTIONS } from '../device/library';
 import { MOVE_LABEL, type MoveKind } from '../device/moves';
 import { settled } from '../device/settle';
 import { runTool, ToolError, type AgentEnv } from './actions';
+import { agentLink } from './port';
 import { AGENT_PORT, driverName, PROTOCOL_VERSION, TOOL_NAMES, type FromTab, type ToServerTab, type ToolName } from './protocol';
 import './agent.css';
 
@@ -118,6 +119,7 @@ export function start(port: number = AGENT_PORT, key = '') {
     doing.textContent = what;
     stopBtn.textContent = state === 'off' ? 'Connect' : 'Stop';
     tag.textContent = driver;
+    agentLink.set({ connected: state === 'on' || state === 'busy', driver });
   };
   set('waiting', `MCP server on port ${port}`);
   env.aborted = () => abort;

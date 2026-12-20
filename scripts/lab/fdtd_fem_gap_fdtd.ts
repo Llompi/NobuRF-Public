@@ -13,7 +13,7 @@
 import { writeFileSync } from 'node:fs';
 import { volumeDftIndex } from '../../src/engine/volume_dft';
 import { scaledMeshJson } from '../../src/verify/convergence';
-import { lineFromFields } from '../../src/workbench/line_analysis';
+import { lineFromFields, topLayerLinePlanes } from '../../src/workbench/line_analysis';
 import { analyseLine } from '../../src/workbench/line_view';
 import { newProject } from '../../src/workbench/new_project';
 import { solveWorkbenchProject } from '../../src/workbench/solve';
@@ -52,7 +52,7 @@ const analysis = analyseLine(r);
 if (!analysis.ok || !analysis.fit) throw new Error(`no fit: ${JSON.stringify(analysis)}`);
 const fields = r.fields!;
 const substrateMm = 2 * (fields.copperZMm - fields.ezZMm);
-const planes = r.fieldRuns?.[0].planes ?? fields.planes;
+const planes = topLayerLinePlanes(r.fieldRuns?.[0].planes ?? fields.planes);
 const ports: [{ xMm: number; yMm: number }, { xMm: number; yMm: number }] = [r.ports[0], r.ports[1]];
 const inward = (d: number): typeof ports => [{ xMm: 0, yMm: ports[0].yMm + Math.sign(ports[1].yMm - ports[0].yMm) * d }, { xMm: 0, yMm: ports[1].yMm - Math.sign(ports[1].yMm - ports[0].yMm) * d }];
 const fit = (p: typeof ports, ps = planes) => lineFromFields({ xMm: fields.xMm, yMm: fields.yMm, substrateMm, planes: ps, ports: p });

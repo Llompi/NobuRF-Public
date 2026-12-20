@@ -189,6 +189,7 @@ function updateResultTabs(): void {
   const fields = result?.fields ?? null;
   document.querySelector<HTMLButtonElement>('[data-field="ez"]')!.disabled = !fields;
   document.querySelector<HTMLButtonElement>('[data-field="current"]')!.disabled = !fields;
+  document.querySelector<HTMLButtonElement>('[data-field="voltage"]')!.disabled = !fields;
   const cutButton = document.querySelector<HTMLButtonElement>('[data-field="cut"]')!;
   cutButton.disabled = !fields;
   if (!fields) showFieldMode('none'); // A disabled button must not stay pressed.
@@ -676,6 +677,7 @@ function fillFieldFrequencies(): void {
 function drawLegend(): void {
   showPhaseControls();
   showCutControls();
+  showLayerControls();
   const legend = modelView.legend();
   byId('field-legend').hidden = legend === null;
   if (!legend) return;
@@ -690,6 +692,45 @@ function showFieldMode(mode: FieldMode): void {
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-field]')) b.setAttribute('aria-pressed', String(b.dataset.field === mode));
   modelView.setFieldMode(mode);
   drawLegend();
+}
+
+/* ------------------------------------------------------------ layer maps */
+
+/** The Current and Voltage maps' layer, arrows and drive power, shown in those modes only. */
+function showLayerControls(): void {
+  const mode = document.querySelector<HTMLButtonElement>('[data-field][aria-pressed="true"]')?.dataset.field;
+  const fields = result?.fields;
+  const on = !!fields && (mode === 'current' || mode === 'voltage');
+  byId('layer-controls').hidden = !on;
+  if (!on) return;
+  const select = byId<HTMLSelectElement>('field-layer');
+  const options = fields.layers.map((layer, n) => `<option value="${n}">${escapeHtml(layer.name)}</option>`).join('');
+  if (select.innerHTML !== options) select.innerHTML = options;
+  select.value = String(modelView.fieldLayer);
+  byId('current-arrows-label').hidden = mode !== 'current';
+  byId<HTMLInputElement>('current-arrows').checked = modelView.showsCurrentArrows;
+  // Without units the maps are relative, and the power would change nothing.
+  byId('drive-power-label').hidden = 'missing' in fields.units;
+}
+
+function wireLayerControls(): void {
+  byId<HTMLSelectElement>('field-layer').addEventListener('change', (e) => {
+    modelView.setFieldLayer(Number((e.target as HTMLSelectElement).value));
+    drawLegend();
+  });
+  byId<HTMLInputElement>('current-arrows').addEventListener('change', (e) => {
+    modelView.setCurrentArrows((e.target as HTMLInputElement).checked);
+    drawLegend();
+  });
+  const power = byId<HTMLInputElement>('drive-power');
+  power.addEventListener('input', () => {
+    const watts = Number(power.value);
+    // Leave the maps as they are while the box holds something that is not a power yet; :invalid marks it.
+    power.setCustomValidity(watts > 0 && Number.isFinite(watts) ? '' : 'The drive power must be more than 0 W');
+    if (!power.checkValidity()) return;
+    modelView.setDrivePower(watts);
+    drawLegend();
+  });
 }
 
 /* -------------------------------------------------------------------- cuts */
@@ -747,6 +788,15 @@ function showPhase(phase: number): void {
   byId('phase-readout').textContent = `${degrees}°`;
 }
 
+/** On phones the legend folds its controls away so the board stays in view; this button opens them. */
+function wireLegendFoldButton(): void {
+  const foldButton = byId<HTMLButtonElement>('field-legend-fold');
+  foldButton.addEventListener('click', () => {
+    const controlsOpen = byId('field-legend').classList.toggle('controls-open');
+    foldButton.setAttribute('aria-expanded', String(controlsOpen));
+  });
+}
+
 function wirePhaseControls(): void {
   modelView.onPhaseChange = showPhase;
   modelView.onPlayingChange = showPlaying;
@@ -777,7 +827,7 @@ function wirePhaseControls(): void {
     // Hold everything that would change the field under the recording; restore each control's own state after.
     const controls = [
       ...['phase-play', 'phase-slider', 'capture-png', 'capture-video', 'field-frequency', 'solve', 'sens-run', 'new', 'open', 'examples', 'import', 'undo', 'redo',
-        'cut-quantity', 'cut-position', 'cut-arrows', 'cut-resolve'].map((id) => byId<HTMLButtonElement>(id)),
+        'cut-quantity', 'cut-position', 'cut-arrows', 'cut-resolve', 'field-layer', 'current-arrows', 'drive-power'].map((id) => byId<HTMLButtonElement>(id)),
       ...document.querySelectorAll<HTMLButtonElement>('[data-field], [data-cut-axis]'),
     ].map((control) => ({ control, wasDisabled: control.disabled }));
     for (const { control } of controls) control.disabled = true;
@@ -1177,7 +1227,9 @@ async function boot(): Promise<void> {
   wireTabs();
   wireModelControls();
   wirePhaseControls();
+  wireLegendFoldButton();
   wireCutControls();
+  wireLayerControls();
   wireFiles();
   wireKeys();
   wireDrawing();

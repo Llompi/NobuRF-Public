@@ -37,6 +37,29 @@ describe('KiCad import', () => {
     expect(d.hasAntenna).toBe(true);
     expect(d.antenna.xMm + d.antenna.lMm / 2).toBeCloseTo(15, 6);
   });
+  it('walks KiCad 5 arcs (center, first point, sweep) on the outline and on courtyards', () => {
+    // A stadium-shaped board 41 mm between its half-round ends of 11 mm radius, as uECG's KiCad 5 file draws it, and a
+    // round courtyard of two half arcs: KiCad 5 writes an arc's center as its start, so its bulge is nowhere in the file.
+    const kicad5 = `(kicad_pcb (version 20171130) (host pcbnew 5.1.4)
+      (general (thickness 1.6))
+      (layers (0 F.Cu signal) (31 B.Cu signal) (44 Edge.Cuts user))
+      (gr_line (start 100 89) (end 141 89) (layer Edge.Cuts) (width 0.2))
+      (gr_line (start 100 111) (end 141 111) (layer Edge.Cuts) (width 0.2))
+      (gr_arc (start 141 100) (end 141 89) (angle 180) (layer Edge.Cuts) (width 0.15))
+      (gr_arc (start 100 100) (end 100 89) (angle -180) (layer Edge.Cuts) (width 0.15))
+      (module Package_TO_SOT_THT:TO-5 (layer F.Cu) (at 120 100)
+        (fp_text reference U1 (at 0 -4) (layer F.SilkS))
+        (fp_arc (start 0 0) (end 3 0) (angle 180) (layer F.CrtYd) (width 0.05))
+        (fp_arc (start 0 0) (end -3 0) (angle 180) (layer F.CrtYd) (width 0.05))))`;
+    const d = importKicad(kicad5, demoDevice()).device;
+    expect(d.board.lengthMm).toBeCloseTo(63, 6);
+    expect(d.board.widthMm).toBeCloseTo(22, 6);
+    const u1 = d.parts.find((p) => p.id === 'U1')!;
+    expect(u1.wMm).toBeCloseTo(6, 6);
+    expect(u1.dMm).toBeCloseTo(6, 6);
+    expect(u1.xMm + u1.wMm / 2).toBeCloseTo(31, 6);
+    expect(u1.yMm + u1.dMm / 2).toBeCloseTo(11, 6);
+  });
   it('rejects other files', () => {
     expect(() => importKicad('(kicad_sch (version 1))', demoDevice())).toThrow(/not a KiCad board/);
   });

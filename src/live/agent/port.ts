@@ -3,7 +3,8 @@
  * these while it is on screen (bench.tsx), and the agent link calls them.
  * ask goes the way a gesture's ask goes (the bench's model, or its keyword
  * screens); show puts a screen the driver composed itself through the same
- * Renderer and library, so nothing draws twice.
+ * Renderer and library, so nothing draws twice. It also says whether the
+ * visitor's own AI is linked to the tab now, for the panels that hand it work.
  */
 export interface BenchPort {
   /** Ask in words; resolves when the screen has finished composing. */
@@ -26,4 +27,23 @@ export const benchPort = {
     return () => { if (current === port) current = null; };
   },
   get: (): BenchPort | null => current,
+};
+
+/** Whether the visitor's own AI is linked to this tab, and its name. drive.ts sets it; a page without ?agent never links. */
+export interface AgentLink { connected: boolean; driver: string }
+
+let link: AgentLink = { connected: false, driver: 'Your AI' };
+const linkListeners = new Set<() => void>();
+
+export const agentLink = {
+  get: (): AgentLink => link,
+  set(next: AgentLink) {
+    if (next.connected === link.connected && next.driver === link.driver) return;
+    link = next;
+    for (const listener of linkListeners) listener();
+  },
+  subscribe(listener: () => void): () => void {
+    linkListeners.add(listener);
+    return () => { linkListeners.delete(listener); };
+  },
 };

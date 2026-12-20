@@ -10,6 +10,7 @@ import { DeviceScene, enableTilt, tiltNeedsTap } from './device/scene3d';
 import { benchLibrary, BENCH_PROMPT_OPTIONS, LENS_TITLE } from './device/library';
 import { composeBenchOffline } from './device/offline';
 import { deviceStore, useDevice, type Lens } from './device/state';
+import { ViewTrustCard } from './device/view_trust_card';
 import { askModel, byoKey, type Turn } from './model_client';
 import { KeyPanel } from './keys';
 import { ACCEPT, OPENS, openFiles } from './device/open_file';
@@ -22,13 +23,18 @@ import { pourPullMHz } from './device/pour';
 import { Challenge, challenge, libraryBoard, useChallenge } from './device/challenge';
 import { replay } from './replay';
 import { benchPort } from './agent/port';
-import { PartsButton, SaveButton } from './device/parts_panel';
+import { CaseButton, PartsButton, SaveButton } from './device/parts_panel';
+import { PowerCheck } from './device/power_check';
+import { CaseAirPicks } from './device/case_air';
+import { TraceCheck, TraceSignalCheck } from './device/trace_check';
 import { DeviceIntro } from './device/device_intro';
 import { BoardsButton, SinceCard, WelcomeBack } from './device/boards_panel';
 import { dismissWelcome, sinceLine, startBoards, useBoards } from './device/board_session';
 import helixMark from '../ui/assets/helix-mark.webp';
 
 /** The looks: pop charge (default), studio (dark), blueprint, liquid glass, electric glass. */
+/** The headings a view or a challenge opens with, at the top left: the notes column starts below whichever shows. */
+const INTRO_HEADS = '.device-intro-head, .challenge-head';
 const THEMES = { studio: 'Studio', pop: 'Pop charge', blueprint: 'Blueprint', glass: 'Liquid glass', electric: 'Electric glass' } as const;
 type Theme = keyof typeof THEMES;
 const initialTheme = (() => { const t = new URLSearchParams(location.search).get('theme'); return t && t in THEMES ? (t as Theme) : 'pop'; })();
@@ -94,13 +100,13 @@ function deviceContext(): string {
   // Strain on every trace read once off the bend field now (not last frame's readings), only under a press.
   const strain = d.press ? (() => { const b = deviceStore.sim.fields().board; return traceStrain(d, b.strainMicro, b.nx, b.ny, b.dMm); })() : null;
   const parts = d.parts.map((p) => `${p.id} at (${p.xMm.toFixed(0)}, ${p.yMm.toFixed(0)}) mm${r ? ` ${r.partTempC[p.id].toFixed(1)} °C` : ''}`).join('; ');
-  return `(Device now: board ${d.board.thicknessMm} mm, ${d.board.copperLayers} copper layers; ${parts}; air in ${d.inletMps} m/s; ${d.hasAntenna === false ? 'no antenna on this board' : `antenna best match ${antennaGHz.toFixed(3)} GHz${d.antennaPour ? `, copper pour ${d.antennaPour.gapMm.toFixed(1)} mm from the patch pulling it down ${Math.round(pourPullMHz(d))} MHz` : ''}`}; ${d.press ? `press ${d.press.newtons} N at (${d.press.xMm.toFixed(0)}, ${d.press.yMm.toFixed(0)})` : 'no press'}; traces: ${d.traces?.length ? d.traces.map((t) => `${t.id} (${t.label}, ${t.wMm} mm wide, ${traceLengthMm(d, t).toFixed(0)} mm long${strain ? `, ${Math.round(strain[t.id] ?? 0)} µε peak strain` : ''})`).join('; ') : 'none named'}; moves so far: ${log.map((e) => e.label).join(', ') || 'none'})${since ? `\n${since}` : ''}${isPhone() ? '\n(Screen: a phone in portrait. Pin one or two callouts at most, keep each text to six words, and give at most three NextSteps.)' : ''}`;
+  return `(Device now: board ${d.board.thicknessMm} mm, ${d.board.copperLayers} copper layers; ${parts}; air in ${d.inletMps} m/s; ${d.hasAntenna === false ? 'no antenna on this board' : d.ownAntenna ? `antenna ${d.ownAntenna.ref} is the board's own copper, which the FullSolve panel solves; the patch drawn there is a stand-in at ${antennaGHz.toFixed(3)} GHz` : `antenna best match ${antennaGHz.toFixed(3)} GHz${d.antennaPour ? `, copper pour ${d.antennaPour.gapMm.toFixed(1)} mm from the patch pulling it down ${Math.round(pourPullMHz(d))} MHz` : ''}`}; ${d.press ? `press ${d.press.newtons} N at (${d.press.xMm.toFixed(0)}, ${d.press.yMm.toFixed(0)})` : 'no press'}; traces: ${d.traces?.length ? d.traces.map((t) => `${t.id} (${t.label}, ${t.wMm} mm wide, ${traceLengthMm(d, t).toFixed(0)} mm long${strain ? `, ${Math.round(strain[t.id] ?? 0)} µε peak strain` : ''})`).join('; ') : 'none named'}; moves so far: ${log.map((e) => e.label).join(', ') || 'none'})${since ? `\n${since}` : ''}${isPhone() ? '\n(Screen: a phone in portrait. Pin one or two callouts at most, keep each text to six words, and give at most three NextSteps.)' : ''}`;
 }
 
 /** The device's parts, hottest first, for the keyword screens. */
 function hottestParts() {
-  const { device, readings } = deviceStore.get();
-  return [...device.parts].sort((a, b) => (readings?.partTempC[b.id] ?? b.watts) - (readings?.partTempC[a.id] ?? a.watts));
+  const { device, shownReadings } = deviceStore.get();
+  return [...device.parts].sort((a, b) => (shownReadings?.partTempC[b.id] ?? b.watts) - (shownReadings?.partTempC[a.id] ?? a.watts));
 }
 
 async function trickle(text: string, onText: (t: string) => void): Promise<void> {
@@ -114,6 +120,20 @@ async function trickle(text: string, onText: (t: string) => void): Promise<void>
 const challengeMode = () => new URLSearchParams(location.search).has('challenge');
 /** A returning visit reopens the board you had last, unless the challenge or ?fresh (a clean bench, e.g. for a recording) asks otherwise. */
 const resumeOnOpen = () => !challengeMode() && !new URLSearchParams(location.search).has('fresh');
+
+/** What a file import read, guessed and left out, a group each (a problem's notes show without headings). */
+function ImportGroups({ report, bad = false }: { report: ImportReport; bad?: boolean }) {
+  return (
+    <>
+      {([['read', 'Read from the file'], ['guessed', 'Guessed'], ['skipped', 'Left out']] as const).map(([k, head]) => report[k].length > 0 && (
+        <section key={k} className={`import-group ${k}`}>
+          {!bad && <h3>{head}</h3>}
+          {report[k].map((n) => <p key={n}>{n}</p>)}
+        </section>
+      ))}
+    </>
+  );
+}
 
 export function BenchApp() {
   const prompt = useMemo(() => benchLibrary.prompt(BENCH_PROMPT_OPTIONS), []);
@@ -176,8 +196,39 @@ export function BenchApp() {
   const showing = useRef(false);
   useEffect(() => { if (lens !== lastLens.current && !busy.current && !showing.current) setCaption(null); lastLens.current = lens; }, [lens]);
   const picker = useRef<HTMLInputElement>(null);
+  // The notes column starts below whichever intro (or challenge heading) is showing, however tall its picks make it
+  // (below the top bar when none is): that bottom is kept in --intro-bottom on the bench, measured again whenever the
+  // intro changes size or is swapped for another.
+  const layer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const host = layer.current!, bench = host.parentElement!;
+    let watched: Element | null = null;
+    const place = () => {
+      const above = watched ?? bench.querySelector('.bench-bar')!;
+      bench.style.setProperty('--intro-bottom', `${Math.round(above.getBoundingClientRect().bottom - bench.getBoundingClientRect().top)}px`);
+    };
+    const sizes = new ResizeObserver(place);
+    sizes.observe(host);
+    const swaps = new MutationObserver(() => {
+      const head = host.querySelector(INTRO_HEADS);
+      if (head === watched) return;
+      if (watched) sizes.unobserve(watched);
+      watched = head;
+      if (watched) sizes.observe(watched);
+      place();
+    });
+    swaps.observe(host, { childList: true, subtree: true });
+    watched = host.querySelector(INTRO_HEADS);
+    if (watched) sizes.observe(watched);
+    place();
+    return () => { sizes.disconnect(); swaps.disconnect(); };
+  }, []);
   const [dragging, setDragging] = useState(false);
-  const [toast, setToast] = useState<{ title: string; report: ImportReport; bad?: boolean } | null>(null);
+  /** The note on the last file opened; each opening gets its own id, so its fold starts fresh. */
+  const [toast, setToast] = useState<{ id: number; title: string; report: ImportReport; bad?: boolean } | null>(null);
+  const toastsShown = useRef(0);
+  /** The board (by generation) whose power check is open: it opens after a board import and goes with that board. */
+  const [powerCheckFor, setPowerCheckFor] = useState<number | null>(null);
 
   // On a phone, the card in the middle of the sheet lights up its part's tag.
   useEffect(() => {
@@ -202,10 +253,10 @@ export function BenchApp() {
 
   async function take(files: FileList | null) {
     for (const r of await openFiles(Array.from(files ?? []))) {
-      if (r.error) { setToast({ title: r.title, report: { read: [], guessed: [], skipped: [r.error] }, bad: true }); continue; }
+      if (r.error) { setToast({ id: ++toastsShown.current, title: r.title, report: { read: [], guessed: [], skipped: [r.error] }, bad: true }); continue; }
       // A new board makes the old screen and conversation about a device that is gone: start the talk afresh.
-      if (r.opened!.replacesBoard) { setResponse(null); setTurns([]); setCaption(null); pending.current = null; }
-      setToast({ title: r.title, report: r.opened!.report });
+      if (r.opened!.replacesBoard) { setResponse(null); setTurns([]); setCaption(null); pending.current = null; if (r.opened!.fromBoardFile) setPowerCheckFor(deviceStore.get().generation); }
+      setToast({ id: ++toastsShown.current, title: r.title, report: r.opened!.report });
     }
   }
   useEffect(() => {
@@ -339,6 +390,7 @@ export function BenchApp() {
         </nav>
         <BoardsButton onBring={() => picker.current?.click()} onDemo={startOver} />
         <PartsButton />
+        <CaseButton />
         <SaveButton />
         <button type="button" className="menu-toggle" aria-expanded={menuOpen} aria-controls="bench-menu" onClick={() => setMenuOpen((o) => !o)}><span className="visually-hidden">Menu</span><span aria-hidden="true">⋯</span></button>
         <div id="bench-menu" className={`bench-menu${menuOpen ? ' open' : ''}`} onClick={(e) => { if ((e.target as HTMLElement).closest('button')) setMenuOpen(false); }}>
@@ -355,14 +407,17 @@ export function BenchApp() {
         </div>
       </header>
       {phone && <div id={SHEET_ID} ref={sheet} className="bench-sheet empty" aria-label="Cards" />}
-      <div className="bench-layer">
+      <div className="bench-layer" ref={layer}>
         {chall !== 'off' && <Challenge />}
         {chall === 'off' && lens === 'device' && welcome && response === null && <WelcomeBack onDemo={startOver} />}
-        {chall === 'off' && lens === 'device' && <DeviceIntro withTitle={response === null && !welcome} />}
+        {chall === 'off' && lens === 'device' && <DeviceIntro withTitle={response === null && !welcome} onBring={() => picker.current?.click()} />}
         {chall === 'off' && lens !== 'device' && response === null && (
           <div className="device-intro-head lens-intro" key={lens}>
             <h1 className="bench-title device-intro-title">{LENS_TITLE[lens]}</h1>
             <p className="device-intro-line">{LENS_HINT[lens]}</p>
+            {(lens === 'heat' || lens === 'air') && <CaseAirPicks />}
+            {lens === 'heat' && <TraceCheck />}
+            {lens === 'radio' && <TraceSignalCheck />}
           </div>
         )}
         {response !== null && (
@@ -373,19 +428,27 @@ export function BenchApp() {
         )}
       </div>
       {dragging && <div className="drop-veil"><p>Drop {OPENS}</p></div>}
-      {chall === 'off' && <SinceCard />}
-      {toast && (
-        <aside className={`import-toast${toast.bad ? ' bad' : ''}`} role="status">
-          <strong>{toast.title}</strong>
-          {([['read', 'Read from the file'], ['guessed', 'Guessed'], ['skipped', 'Left out']] as const).map(([k, head]) => toast.report[k].length > 0 && (
-            <section key={k} className={`import-group ${k}`}>
-              {!toast.bad && <h3>{head}</h3>}
-              {toast.report[k].map((n) => <p key={n}>{n}</p>)}
-            </section>
-          ))}
-          <button type="button" className="link" onClick={() => setToast(null)}>Dismiss</button>
-        </aside>
-      )}
+      {/* Notes that come and go (what changed since you opened it, what an import read, the power check) and how far to
+          trust the view stack in one column at the left, between the intro above and the view's legend below, so none
+          can cover another. */}
+      <div className="import-stack">
+        {chall === 'off' && <SinceCard />}
+        {toast && (
+          <aside key={toast.id} className={`import-toast${toast.bad ? ' bad' : ''}`} role="status">
+            <strong>{toast.title}</strong>
+            {/* On a phone what was read folds to one line, so the board keeps the room above the notes; a problem shows whole. */}
+            {toast.bad ? <ImportGroups report={toast.report} bad /> : (
+              <details className="import-groups" open={!phone}>
+                <summary>What it read</summary>
+                <ImportGroups report={toast.report} />
+              </details>
+            )}
+            <button type="button" className="link" onClick={() => setToast(null)}>Dismiss</button>
+          </aside>
+        )}
+        {powerCheckFor === generation && <PowerCheck onClose={() => setPowerCheckFor(null)} />}
+        <ViewTrustCard />
+      </div>
       <footer className="bench-ask">
         {caption && !typing && <p className={`gesture-caption${streaming ? ' composing' : ''}`} role="status">{caption}{streaming && <span className="dots" aria-label="composing" />}</p>}
         {!typing && (

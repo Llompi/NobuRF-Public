@@ -69,7 +69,7 @@ function Invite({ target, onTap }: { target: string; onTap: () => void }) {
 
 export function Challenge() {
   const p = useChallenge();
-  const hottest = useDevice((s) => s.readings?.hottest ?? null);
+  const hottest = useDevice((s) => s.shownReadings?.hottest ?? null);
   const d = useDevice((s) => s.device);
   const [open, setOpen] = useState(false);
   // Each fix made: the hottest spot just before it, and just before the next fix (so its own effect stays put).

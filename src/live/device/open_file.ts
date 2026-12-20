@@ -2,7 +2,7 @@
  * Everything a person can drop on the bench or pick with its button, and
  * where each goes. A board file replaces the board: KiCad, Eagle, IPC-2581,
  * ODB++ (zip or tgz), or a fab package (Gerbers, drill and position files,
- * zipped or dropped together). A solid joins it as a part. A saved scene
+ * zipped or dropped together). A solid joins it as a part, or as its case when it reaches round the board. A saved scene
  * reopens. A file the bench can't read in the tab (Altium, Allegro and
  * EasyEDA project files are closed binaries) gets an answer naming what to
  * export instead. Each board import says what it read, what it guessed and
@@ -46,6 +46,8 @@ export interface Opened {
   report: ImportReport;
   /** True when the board was replaced (the screen and the talk start afresh). */
   replacesBoard: boolean;
+  /** True when a board file was read (its parts' powers are guesses to check), false for a saved scene or a solid. */
+  fromBoardFile: boolean;
 }
 
 const extOf = (name: string) => name.split('.').pop()!.toLowerCase();
@@ -121,10 +123,12 @@ export async function openFiles(list: File[]): Promise<Array<{ title: string; op
       const files: Files = new Map(await Promise.all(fab.map(async (f) => [f.name, await bytesOf(f)] as [string, Uint8Array])));
       const design = gerberSetDesign(files, title);
       const report = loadBoard(design, design.title ?? stem(fab[0].name));
-      out.push({ title, opened: { title, report, replacesBoard: true } });
+      out.push({ title, opened: { title, report, replacesBoard: true, fromBoardFile: true } });
     } catch (e) { out.push({ title, error: (e as Error).message }); }
   }
-  for (const f of singles) {
+  // Solids last, so a case dropped with its board is fitted round that board, not the one it replaces.
+  const solidsLast = [...singles.filter((f) => !MESH_EXTENSIONS.includes(extOf(f.name))), ...singles.filter((f) => MESH_EXTENSIONS.includes(extOf(f.name)))];
+  for (const f of solidsLast) {
     try { out.push({ title: f.name, opened: await openOne(f, archives.includes(f) ? extra : undefined) }); }
     catch (e) { out.push({ title: f.name, error: (e as Error).message }); }
   }
@@ -139,13 +143,13 @@ async function openOne(file: File, extra?: Files): Promise<Opened> {
     if (/"docType"\s*:|"editorVersion"\s*:/.test(text.slice(0, 2000))) throw new Error('This is an EasyEDA file, which keeps its board in its own format. In EasyEDA, use Export > Gerber with a Pick and Place file (or Export > PCB > IPC-2581) and drop that here.');
     const { device, notes } = sceneFromJson(text);
     deviceStore.load({ ...device, name: device.name ?? name.replace(/(\.noburf-live)?\.json$/i, '') }, `Opened ${name}`, true);
-    return { title: name, report: { read: notes.length ? notes : ['Board, parts, traces and press as saved.'], guessed: [], skipped: [] }, replacesBoard: true };
+    return { title: name, report: { read: notes.length ? notes : ['Board, parts, traces and press as saved.'], guessed: [], skipped: [] }, replacesBoard: true, fromBoardFile: false };
   }
   if (MESH_EXTENSIONS.includes(e)) {
     const { device, partId, notes } = await importMesh(file, deviceStore.get().device);
-    deviceStore.load(device, `Added ${name}`);
-    deviceStore.select(partId);
-    return { title: name, report: { read: [], guessed: notes, skipped: [] }, replacesBoard: false };
+    deviceStore.load(device, partId ? `Added ${name}` : `Added ${name} as the case`);
+    if (partId) deviceStore.select(partId);
+    return { title: name, report: { read: [], guessed: notes, skipped: [] }, replacesBoard: false, fromBoardFile: false };
   }
   const bytes = await bytesOf(file);
   const files = unpack(bytes, name);
@@ -159,10 +163,10 @@ async function openOne(file: File, extra?: Files): Promise<Opened> {
     }
     const report = loadBoard(designFromArchive(files, name), stem(name));
     if (unused) report.skipped.push(unused);
-    return { title: name, report, replacesBoard: true };
+    return { title: name, report, replacesBoard: true, fromBoardFile: true };
   }
   const design = designFromText(textOf(bytes), name);
-  if (design) return { title: name, report: loadBoard(design, stem(name)), replacesBoard: true };
+  if (design) return { title: name, report: loadBoard(design, stem(name)), replacesBoard: true, fromBoardFile: true };
   if (looksLikePositions(textOf(bytes.subarray(0, 20000)))) throw new Error(`${name} is a pick-and-place list. Drop it together with the board's Gerbers and drill files (or zip them) so its parts have a board to sit on.`);
   throw new Error(`The bench can't read ${name}. It reads ${OPENS}.`);
 }

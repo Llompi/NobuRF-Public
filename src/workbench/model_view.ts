@@ -19,12 +19,13 @@ import { lobeMesh } from '../viewer/lobe_mesh';
 import type { Selection } from './selection';
 import { DrawTool, type Drawn } from './draw_tool';
 import { copperLayerZ, type FarFieldSummary, type FieldMaps, type FieldVolume } from './solve';
+import { rmsScale } from './plane_dft';
 import {
   cutComponent, cutGrid, cutPositions, cutRange, cutVector, isMagnitude, magnitude, nearestCutIndex, planeLabel, quantityLabel,
   type ComplexGrid, type CutAxis, type CutQuantity, type FieldCut,
 } from './field_cut';
 
-export type FieldMode = 'none' | 'ez' | 'current' | 'cut';
+export type FieldMode = 'none' | 'ez' | 'current' | 'voltage' | 'cut';
 
 /** What Cut mode draws: a field on a node plane of the solve box, optionally with arrows of its vector in the plane. */
 export interface CutSettings extends FieldCut {
@@ -39,6 +40,10 @@ interface SheetData {
   at: (a: number, b: number) => [number, number, number];
   phasor?: ComplexGrid;
   magnitude?: Float32Array;
+  /** How a magnitude is coloured: dB below the reference (the default) or linear from zero up to it. */
+  magnitudeScale?: 'db' | 'linear';
+  /** Nodes to leave clear (0), for maps that only mean something on copper. */
+  mask?: Uint8Array;
   arrows?: { u: ComplexGrid; v: ComplexGrid; uAxis: CutAxis; vAxis: CutAxis };
 }
 
@@ -110,6 +115,12 @@ export class ModelView {
   private fields: FieldMaps | null = null;
   private fieldIndex = 0;
   private fieldMode: FieldMode = 'none';
+  /** The copper layer the Current and Voltage maps show, an index into FieldMaps.layers (top first). */
+  private layerIndex = 0;
+  /** Whether the Current map carries arrows of the current at the drawn phase. */
+  private currentArrows = false;
+  /** Power available from each driven port at amplitude 1, which sets the maps' A/mm and V. */
+  private drivePowerW = 1;
   private cut: CutSettings | null = null;
   /** Whether the board is see-through for a cut on screen. */
   private ghosted = false;
@@ -124,6 +135,8 @@ export class ModelView {
   onPhaseChange: (phase: number) => void = () => {};
   /** Normalising level of the field on screen: the 98th percentile of |phasor| or of the magnitude. */
   private fieldReference = 1;
+  /** Whether the field on screen is zero wherever it is shown (a layer with no copper in the solve area), so it has no scale. */
+  private fieldIsBlank = false;
   private lastFrameMs = 0;
   private fitted = false;
   showDomain = true;
@@ -547,8 +560,11 @@ export class ModelView {
     this.viewVersion++;
     // A cut keeps its plane, quantity and position (in mm) across solves.
     const keptAtMm = this.fields?.volume && this.cut ? cutGrid(this.fields, this.fields.volume, this.cut).atMm : null;
+    // The layer on screen stays across solves by name; the top layer when the new stackup has no layer of that name.
+    const keptLayerName = this.fields?.layers[this.layerIndex].name;
     this.fields = fields;
     this.fieldIndex = 0;
+    this.layerIndex = Math.max(0, fields?.layers.findIndex((layer) => layer.name === keptLayerName) ?? 0);
     const volume = fields?.volume ?? null;
     if (fields && volume) {
       const axis = this.cut?.axis ?? 'z';
@@ -576,6 +592,36 @@ export class ModelView {
     this.viewVersion++;
     this.fieldIndex = index;
     this.buildFieldSheet();
+  }
+
+  /** The copper layer for the Current and Voltage maps, an index into FieldMaps.layers. */
+  setFieldLayer(index: number): void {
+    const layers = this.fields?.layers;
+    if (!layers || !Number.isInteger(index) || index < 0 || index >= layers.length) throw new Error(`setFieldLayer: no copper layer ${index}`);
+    this.viewVersion++;
+    this.layerIndex = index;
+    this.buildFieldSheet();
+  }
+
+  get fieldLayer(): number {
+    return this.layerIndex;
+  }
+
+  setCurrentArrows(on: boolean): void {
+    this.viewVersion++;
+    this.currentArrows = on;
+    this.buildFieldSheet();
+  }
+
+  get showsCurrentArrows(): boolean {
+    return this.currentArrows;
+  }
+
+  /** Available power per driven port (W); throws unless positive. Only the legend's numbers change: the colours are relative to the map's own reference. */
+  setDrivePower(powerW: number): void {
+    if (!(powerW > 0) || !Number.isFinite(powerW)) throw new Error(`setDrivePower: the drive power must be a positive number of watts, got ${powerW}`);
+    this.viewVersion++;
+    this.drivePowerW = powerW;
   }
 
   /** The cut the Cut mode draws, or null before a solve that kept the field volume. */
@@ -691,7 +737,7 @@ export class ModelView {
     const drive = fields.shownDrive ? `, ${fields.shownDrive}` : '';
     const signed = { scaleCss: `linear-gradient(to top, ${NEGATIVE.getStyle()}, #1a1c20 50%, ${POSITIVE.getStyle()})`, low: '−', high: '+' };
     const magnitude = { scaleCss: scaleCss(MAGNITUDE_SCALE), low: `−${MAGNITUDE_RANGE_DB} dB`, high: '0 dB = 98th percentile' };
-    if (this.fieldMode === 'current') return { title: `Surface current |J| on ${fields.copperLayer}, ${f} GHz${drive}`, ...magnitude };
+    if (this.fieldMode === 'current' || this.fieldMode === 'voltage') return this.layerLegend(fields, f, drive, magnitude);
     if (this.fieldMode === 'ez') return { title: `Ez in ${fields.ezLayer}, ${f} GHz, drawn above the board${drive}`, ...signed };
     const cut = this.cutSettings;
     if (!cut) {
@@ -701,6 +747,33 @@ export class ModelView {
     const arrows = cut.arrows ? `, arrows ${cut.quantity[0].toUpperCase()} in the plane` : '';
     const title = `${quantityLabel(cut.quantity)} on the ${planeLabel(cut.axis)} cut at ${cut.axis} = ${at.toFixed(2)} mm, ${f} GHz${arrows}${drive}`;
     return { title, ...(isMagnitude(cut.quantity) ? magnitude : signed) };
+  }
+
+  /** The Current or Voltage map's legend: real units at the drive power when the solve has them. */
+  private layerLegend(fields: FieldMaps, fGHz: number, drive: string, relativeDb: Omit<FieldLegend, 'title'>): FieldLegend {
+    const layer = fields.layers[this.layerIndex];
+    const where = `${layer.name}${this.layerIndex === 0 ? '' : ', drawn above the board'}`;
+    const units = fields.units;
+    const hasUnits = !('missing' in units);
+    const power = hasUnits ? `, ${fmtValue(this.drivePowerW)} W available${fields.arrayDrive ? ' per port at amplitude 1' : ''}` : '';
+    const relative = hasUnits ? '' : `. Relative: ${units.missing}`;
+    // The sheet holds the solver's values; the legend turns its reference into A/mm or V at the drive power.
+    const ref = (quantity: 'current' | 'voltage') => ('missing' in units ? 0 : this.fieldReference * rmsScale(units, this.fieldIndex, this.drivePowerW, quantity));
+    const blank = { scaleCss: 'none', low: '', high: '' };
+    if (this.fieldMode === 'current') {
+      if (this.fieldIsBlank) return { title: `No current on ${layer.name} inside the solve area at ${fGHz} GHz.`, ...blank };
+      const arrows = this.currentArrows ? ', arrows J at the phase shown' : '';
+      const title = `Surface current |J| on ${where}, ${fGHz} GHz${arrows}${power}${drive}${relative}`;
+      if (!hasUnits) return { title, ...relativeDb };
+      const high = ref('current');
+      return { title, scaleCss: scaleCss(MAGNITUDE_SCALE), low: `${fmtValue(high * 10 ** (-MAGNITUDE_RANGE_DB / 20))} A/mm rms`, high: `${fmtValue(high)} A/mm rms (98th percentile), log scale` };
+    }
+    if ('missing' in layer.voltageTo) return { title: layer.voltageTo.missing, ...blank };
+    if (this.fieldIsBlank) return { title: `No copper on ${layer.name} lies over copper on ${layer.voltageTo.layer} inside the solve area at ${fGHz} GHz.`, ...blank };
+    const title = `RF voltage of ${where} to ${layer.voltageTo.layer}, ${fGHz} GHz, where both have copper${power}${drive}${relative}`;
+    const scale = scaleCss(MAGNITUDE_SCALE);
+    if (!hasUnits) return { title, scaleCss: scale, low: '0', high: '98th percentile, linear scale' };
+    return { title, scaleCss: scale, low: '0 V', high: `${fmtValue(ref('voltage'))} V rms (98th percentile), linear scale` };
   }
 
   /** Whether the field volume covers the frequency on screen (it can stop short on a large grid). */
@@ -717,7 +790,7 @@ export class ModelView {
     const fields = this.fields;
     if (!fields) return null;
     const plane = fields.planes[this.fieldIndex];
-    if (this.fieldMode === 'ez' || this.fieldMode === 'current') {
+    if (this.fieldMode === 'ez' || this.fieldMode === 'current' || this.fieldMode === 'voltage') {
       const [i0, i1] = [fields.pml.xLow, fields.xMm.length - 1 - fields.pml.xHigh];
       const [j0, j1] = [fields.pml.yLow, fields.yMm.length - 1 - fields.pml.yHigh];
       const cols = i1 - i0 + 1;
@@ -730,9 +803,29 @@ export class ModelView {
         return out;
       };
       const at = (a: number, b: number): [number, number, number] => [fields.xMm[i0 + a], fields.yMm[j0 + b], z];
+      const layerPlanes = plane.layers[this.layerIndex];
       if (this.fieldMode === 'current') {
-        const { jx, jy } = plane;
-        return { cols, rows, at, magnitude: pick((c) => Math.hypot(jx.re[c], jx.im[c], jy.re[c], jy.im[c])) };
+        const { jx, jy } = layerPlanes;
+        // Off the copper the H jump across a cell of air or dielectric is the field's own change, not a current: show copper only.
+        const copper = fields.layers[this.layerIndex].copperMask;
+        const sheet: SheetData = {
+          cols, rows, at, mask: Uint8Array.from(pick((c) => copper[c])),
+          magnitude: pick((c) => Math.hypot(jx.re[c], jx.im[c], jy.re[c], jy.im[c])),
+        };
+        if (this.currentArrows) {
+          const grid = (part: Float32Array) => pick((c) => part[c]);
+          sheet.arrows = { u: { re: grid(jx.re), im: grid(jx.im) }, v: { re: grid(jy.re), im: grid(jy.im) }, uAxis: 'x', vAxis: 'y' };
+        }
+        return sheet;
+      }
+      if (this.fieldMode === 'voltage') {
+        const voltage = layerPlanes.voltage;
+        const voltageTo = fields.layers[this.layerIndex].voltageTo;
+        if (!voltage || 'missing' in voltageTo) return null;
+        return {
+          cols, rows, at, magnitudeScale: 'linear', mask: Uint8Array.from(pick((c) => voltageTo.mask[c])),
+          magnitude: pick((c) => Math.hypot(voltage.re[c], voltage.im[c])),
+        };
       }
       return { cols, rows, at, phasor: { re: pick((c) => plane.ez.re[c]), im: pick((c) => plane.ez.im[c]) } };
     }
@@ -776,6 +869,7 @@ export class ModelView {
     }
     const sheet = this.fieldMode === 'none' ? null : this.sheetData();
     this.sheet = sheet;
+    this.fieldIsBlank = false;
     this.ghostBoard(this.fieldMode === 'cut' && sheet !== null);
     if (!sheet) return void (this.dirty = true);
     const { cols, rows } = sheet;
@@ -797,7 +891,10 @@ export class ModelView {
     this.fieldSheet.renderOrder = 5;
     this.overlay.add(this.fieldSheet);
     const levels = sheet.magnitude ?? Float32Array.from(sheet.phasor!.re, (re, n) => Math.hypot(re, sheet.phasor!.im[n]));
-    this.fieldReference = percentile(levels, NORMALISE_PERCENTILE);
+    // A masked map takes its reference from the nodes it shows.
+    const shown = sheet.mask ? levels.filter((_, n) => sheet.mask![n] === 1) : levels;
+    this.fieldIsBlank = !shown.some((level) => level > 0);
+    this.fieldReference = percentile(shown, NORMALISE_PERCENTILE);
     if (sheet.arrows) this.buildArrows(sheet);
     this.colourField();
   }
@@ -844,7 +941,7 @@ export class ModelView {
       if (direction.lengthSq() > 0) direction.normalize();
       turn.setFromUnitVectors(up, direction.lengthSq() > 0 ? direction : up);
       // Length in proportion to the field; arrows under a twentieth of the reference vanish, so quiet regions stay clear.
-      const scale = size < 0.05 ? 0 : size;
+      const scale = size < 0.05 || sheet.mask?.[n] === 0 ? 0 : size;
       matrix.compose(new THREE.Vector3(...sheet.at(a, b)), turn, new THREE.Vector3(scale, scale, scale));
       mesh.setMatrixAt(instance, matrix);
     });
@@ -860,12 +957,13 @@ export class ModelView {
     const out = colors.array as Float32Array;
     const ref = this.fieldReference;
     if (sheet.magnitude) {
+      const linear = sheet.magnitudeScale === 'linear';
       sheet.magnitude.forEach((m, v) => {
-        const db = 20 * Math.log10(Math.max(m, 1e-30) / ref);
-        const level = Math.min(1, Math.max(0, 1 + db / MAGNITUDE_RANGE_DB));
+        const level = linear ? Math.min(1, m / ref) : Math.min(1, Math.max(0, 1 + (20 * Math.log10(Math.max(m, 1e-30) / ref)) / MAGNITUDE_RANGE_DB));
         const lut = 3 * Math.round(level * 255);
         out.set(MAGNITUDE_LUT.subarray(lut, lut + 3), 4 * v);
-        out[4 * v + 3] = level > 0 ? 0.92 : 0;
+        const shown = sheet.mask ? sheet.mask[v] === 1 : level > 0;
+        out[4 * v + 3] = shown ? 0.92 : 0;
       });
     } else {
       const { re, im } = sheet.phasor!;
@@ -896,6 +994,7 @@ export class ModelView {
   /** Whether the field on screen is a phasor whose instant depends on the phase (a magnitude does not). */
   fieldHasPhase(): boolean {
     if (this.fieldMode === 'ez') return this.fields !== null;
+    if (this.fieldMode === 'current') return this.fields !== null && this.currentArrows;
     return this.fieldMode === 'cut' && this.cutHasData() && (!isMagnitude(this.cut!.quantity) || this.cut!.arrows);
   }
 
@@ -908,7 +1007,13 @@ export class ModelView {
     const turn = 2 * Math.PI;
     this.phase = ((phase % turn) + turn) % turn;
     if (!this.fieldHasPhase()) return;
-    this.colourField();
+    // A magnitude does not change with the phase; only its arrows turn.
+    if (this.sheet?.magnitude) {
+      this.placeArrows(this.sheet);
+      this.dirty = true;
+    } else {
+      this.colourField();
+    }
     this.onPhaseChange(this.phase);
   }
 
@@ -1058,6 +1163,11 @@ function insidePolygon(polygon: Vec2[], x: number, y: number): boolean {
     if (ay > y !== by > y && x < ax + ((y - ay) * (bx - ax)) / (by - ay)) inside = !inside;
   }
   return inside;
+}
+
+/** A legend value in three significant figures, without exponent notation down to a millionth. */
+function fmtValue(v: number): string {
+  return v >= 1000 ? v.toFixed(0) : Number(v.toPrecision(3)).toString();
 }
 
 function percentile(values: Float32Array, p: number): number {

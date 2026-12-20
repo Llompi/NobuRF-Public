@@ -1,6 +1,6 @@
 /**
  * The device in 3D: the board with the chosen physics painted on it, the
- * parts, the case, air streaming through it, the antenna's beam. Orbit with
+ * parts, the case, air streaming through it, the field near the antenna. Orbit with
  * the mouse; drag a part to move it; with the Flex lens, press the board.
  * Callouts (OpenUI components) pin themselves to parts through anchorRegistry.
  */
@@ -8,11 +8,12 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { farField, fieldMap } from '../patch_estimate';
+import { fieldMap } from '../patch_estimate';
+import { createNearFieldView, NEAR_FIELD_STYLES } from './near_field_view';
 import { cardRect, nudgeIntoView, pickSpots, type Quad, type Soft } from './card_layout';
 import { antennaEfficiency, pourReport } from './moves';
 import { deviceStore, strainOn, useDevice, type Lens } from './state';
-import type { Device, DeviceFields } from './device';
+import { airEntersRight, BENCH_FLOOR_BELOW_BOARD_MM, benchCaseHeightMm, CASE_WALL_GUESS_MM, CASE_WALL_MM, caseOutsideMm, type Device, type DeviceFields } from './device';
 import { meshRegistry } from './meshes';
 import { gestures, onPourEdge, outFromPatchMm, pourGapForDrag, VENT_NAME } from './gestures';
 import { pourAnchor } from './pour';
@@ -21,6 +22,7 @@ import { hovered, menuFor, offerMove, suggestionFor, targetId, type PointerTarge
 import { grabBend, nearestTrace, traceLengthMm, tracePath } from './traces';
 import { boardArt, type BoardArt } from './kicad';
 import { isPhone } from './phone';
+import { ownAntennaSolvedFor, ownSolveOf, useOwnAntennaCheck, type SolvedCurrentMap } from '../own_antenna_check';
 
 // ------------------------------------------------------------------ colors
 
@@ -66,6 +68,17 @@ const LEGEND: Record<Lens, { title: string; bar: string }> = {
   all: { title: 'Everything: heat scale shown', bar: cssRamp(HEAT) },
 };
 
+// ------------------------------------------------------------------ capture
+
+/**
+ * The hook capture.ts saves pictures and clips through. afterRender runs right after each frame is drawn, while the
+ * WebGL canvas still holds it, so the renderer needs no preserveDrawingBuffer. holdCamera ends the opening move, as
+ * a touch on the scene does, so every frame of a capture sees the same camera. turnRad turns the
+ * camera that far around the board on top of wherever it is; like the phone tilt, each frame takes the last frame's
+ * turn back first.
+ */
+export const sceneCapture = { canvas: null as HTMLCanvasElement | null, holdCamera: false, turnRad: 0, afterRender: new Set<(canvas: HTMLCanvasElement) => void>() };
+
 // ---------------------------------------------------------- anchor registry
 
 /** manual: where the person dragged the card, its top-left from the pin, px. reach: how far out the layout set it. */
@@ -89,7 +102,7 @@ function anchorPoint(d: Device, target: string, out: THREE.Vector3): boolean {
   if (target.startsWith('at:')) { const [x, y] = target.slice(3).split(',').map(Number); if (!Number.isFinite(x) || !Number.isFinite(y)) return false; out.set(x, y, 0); return true; }
   if (target === 'press') { if (!d.press) return false; out.set(d.press.xMm, d.press.yMm, 2); return true; }
   if (target === 'pour') { const p = pourAnchor(d); if (!p) return false; out.set(...p); return true; }
-  if (target === 'hottest') { const h = deviceStore.get().readings?.hottest; if (!h) return false; out.set(h.xMm, h.yMm, 3); return true; }
+  if (target === 'hottest') { const h = deviceStore.get().shownReadings?.hottest; if (!h) return false; out.set(h.xMm, h.yMm, 3); return true; }
   if (target === 'inlet') { if (!d.inlet) return false; out.set(-d.caseMarginMm, d.inlet.yMm, 6); return true; }
   if (target === 'outlet') { if (!d.outlet) return false; out.set(d.board.lengthMm + d.caseMarginMm, d.outlet.yMm, 6); return true; }
   for (const p of d.parts) if (p.id === target) { out.set(p.xMm + p.wMm / 2, p.yMm + p.dMm / 2, p.heightMm + 1); return true; }
@@ -106,6 +119,62 @@ function anchorPoint(d: Device, target: string, out: THREE.Vector3): boolean {
   return false;
 }
 
+/** Within this share of a case's height from its top, a flat face counts as the lid. */
+const LID_BAND_SHARE = 0.25;
+/** A face this close to level (the y part of its normal) counts as flat. */
+const FLAT_NORMAL_Y = 0.7;
+/** A case's shape cut in two by face: the lid (flat faces near the top, inside and out) and the rest. */
+function splitLid(shape: THREE.BufferGeometry): { walls: THREE.BufferGeometry; lid: THREE.BufferGeometry } {
+  const flat = shape.index ? shape.toNonIndexed() : shape;
+  const p = flat.getAttribute('position');
+  shape.computeBoundingBox();
+  const top = shape.boundingBox!.max.y, band = (top - shape.boundingBox!.min.y) * LID_BAND_SHARE;
+  const walls: number[] = [], lid: number[] = [];
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let t = 0; t + 2 < p.count; t += 3) {
+    a.fromBufferAttribute(p, t); b.fromBufferAttribute(p, t + 1); c.fromBufferAttribute(p, t + 2);
+    n.subVectors(c, b).cross(b.clone().sub(a)).normalize();
+    const isLid = Math.abs(n.y) > FLAT_NORMAL_Y && (a.y + b.y + c.y) / 3 >= top - band;
+    (isLid ? lid : walls).push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+  }
+  if (flat !== shape) flat.dispose();
+  const made = (xyz: number[]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(xyz, 3)); g.computeVertexNormals(); return g; };
+  return { walls: made(walls), lid: made(lid) };
+}
+
+/** A part label keeps at least this far inside the screen's sides, px. */
+const TAG_EDGE_PX = 6;
+/**
+ * The opening view's part labels sit up and to the right of their pins, or to the left where the right side isn't
+ * clear. Where neither side is clear (off the screen, on a label placed before it, or on the intro's text) only its
+ * dot shows, so the labels shown stay readable on a phone, where the whole board is a few centimeters wide. Every size
+ * is read before any label changes, so the page lays out once.
+ */
+function layoutTags(all: Set<Anchor>): void {
+  // Labels nearest the screen's right edge are placed first: they have only their left side to go to.
+  const tags = [...all].filter((a) => a.shown && a.el.classList.contains('device-tag')).sort((p, q) => q.x - p.x);
+  if (tags.length === 0) return;
+  const placed: Array<{ left: number; right: number; top: number; bottom: number }> = [...document.querySelectorAll<HTMLElement>('.device-intro-head > *')].map((e) => e.getBoundingClientRect());
+  // A shown tag is laid out, so it has a parent to measure from: the layer every tag is pinned in.
+  const box = tags[0].el.offsetParent!.getBoundingClientRect();
+  const screenRight = document.documentElement.clientWidth - TAG_EDGE_PX;
+  const wanted = tags.map((a) => {
+    const text = a.el.querySelector<HTMLElement>(':scope > .device-tag-text')!, w = text.offsetWidth, h = text.offsetHeight;
+    const top = box.top + a.y - 12 - h, bottom = box.top + a.y - 12;
+    const right = { left: box.left + a.x + 14, right: box.left + a.x + 14 + w, top, bottom }, left = { left: box.left + a.x - 14 - w, right: box.left + a.x - 14, top, bottom };
+    const fits = (r: typeof right) => r.left >= TAG_EDGE_PX && r.right <= screenRight && !placed.some((q) => r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom);
+    // The right side first, then the left; neither clear, only the dot shows.
+    const rightClear = fits(right), flip = !rightClear && fits(left), crowded = !rightClear && !flip;
+    if (!crowded) placed.push(flip ? left : right);
+    return { crowded, flip };
+  });
+  tags.forEach((a, i) => {
+    const { crowded, flip } = wanted[i];
+    if (crowded !== (a.el.dataset.crowded === '1')) a.el.dataset.crowded = crowded ? '1' : '';
+    if (flip !== (a.el.dataset.flip === '1')) a.el.dataset.flip = flip ? '1' : '';
+  });
+}
+
 function layoutCards(all: Set<Anchor>, viewW: number, viewH: number, soft: Soft[] = []): void {
   const shown: Array<{ a: Anchor; card: HTMLElement }> = [];
   for (const a of all) {
@@ -113,9 +182,10 @@ function layoutCards(all: Set<Anchor>, viewW: number, viewH: number, soft: Soft[
     if (card) shown.push({ a, card });
   }
   if (shown.length === 0) return;
-  // The page's own panels (headline, readings, full solve, ask bar) count as cards already placed.
+  // The page's own panels (headline, readings, full solve, ask bar, the card saying how far to trust the view) count
+  // as cards already placed.
   const origin = shown[0].a.el.offsetParent?.getBoundingClientRect() ?? { left: 0, top: 0 };
-  const fixed = [...document.querySelectorAll<HTMLElement>('.bench-title, .rail-panel, .next-steps, .bench-ask')].map((e) => {
+  const fixed = [...document.querySelectorAll<HTMLElement>('.bench-title, .rail-panel, .next-steps, .bench-ask, .view-trust, .field-style-switch')].map((e) => {
     const r = e.getBoundingClientRect();
     return [r.left - origin.left, r.top - origin.top, r.right - origin.left, r.bottom - origin.top];
   });
@@ -305,11 +375,32 @@ const TRAIL = 8;
 const FLEX_BUDGET_MS = 6;
 /** Most of a frame the live solves may take, so drawing keeps an even 60 fps on a laptop GPU. */
 const SIM_BUDGET_MS = 6;
-const CASE_H = 18.5;
-const CASE_Y0 = -8.5; // deep enough that the largest drawn bend (1.5 × BEND_SHOWN_MM) stays above the floor
+/** The width of the dark rim drawn round a vent in the person's own case, mm. */
+const VENT_RIM_MM = 1.2;
+/** Phone framing: the room kept between the case and the panels, px; how far the view may shift (a share of its height); how small the case may get. */
+const PHONE_ROOM_GAP_PX = 12;
+const PHONE_LIFT_MOST = 0.45;
+const PHONE_ZOOM_LEAST = 0.35;
+/** Phone framing moves the view only for a change bigger than this: a share of the view's height for the lift, of the zoom for the zoom. */
+const PHONE_LIFT_STEP = 0.02;
+const PHONE_ZOOM_STEP = 0.04;
+/** On a phone, the share of the screen's width the view may move sideways to center the field near the antenna,
+ *  and the smallest such move made. */
+const PHONE_SHIFT_MOST = 0.3, PHONE_SHIFT_STEP = 0.02;
+/** Phone, after the person has turned the view: how far it rises (a share of its height) when the card sheet comes up. */
+const PHONE_SHEET_LIFT = 0.2;
+/**
+ * After a new setting, the heat scale's top follows the board until it has gone this many paints (about 2 s; the
+ * heat picture is painted every third frame) without falling SETTLE_STEP_C below its lowest since, then holds again.
+ */
+const SETTLED_PAINTS = 40;
+const SETTLE_STEP_C = 0.05;
+/** What the case is drawn from: rebuilt when any of it changes. */
+const caseKeyOf = (d: Device) => JSON.stringify([d.inlet, d.outlet, d.enclosure ?? null, d.fan ?? null]);
+const CASE_Y0 = -BENCH_FLOOR_BELOW_BOARD_MM; // deep enough that the largest drawn bend (1.5 × BEND_SHOWN_MM) stays above the floor
 /** How far the largest deflection is drawn, mm, when a press is first applied. */
 const BEND_SHOWN_MM = 3.5;
-const FADE_MS = 650;
+export const FADE_MS = 650;
 const INTRO_MS = 1500;
 
 const easeOut = (u: number) => 1 - (1 - u) ** 3;
@@ -411,28 +502,6 @@ function mulberry(seed: number) {
 
 const DESIGNATOR: Record<string, string> = { chip: 'U', regulator: 'U', battery: 'BT', connector: 'J' };
 
-const LOBE_VERT = /* glsl */ `
-attribute float gain;
-varying vec3 vN; varying vec3 vV; varying float vG; varying float vR;
-void main() {
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  vN = normalMatrix * normal; vV = -mv.xyz; vG = gain; vR = length(position);
-  gl_Position = projectionMatrix * mv;
-}`;
-const LOBE_FRAG = /* glsl */ `
-uniform float uTime; uniform float uOpacity;
-varying vec3 vN; varying vec3 vV; varying float vG; varying float vR;
-void main() {
-  float facing = abs(dot(normalize(vN), normalize(vV)));
-  float rim = pow(1.0 - facing, 2.4);
-  vec3 deep = vec3(0.05, 0.22, 0.95), bright = vec3(0.30, 0.86, 1.0);
-  vec3 c = mix(deep, bright, smoothstep(0.25, 1.0, vG));
-  float wave = pow(0.5 + 0.5 * sin(vR * 0.85 - uTime * 2.2), 8.0);
-  float a = (0.06 + 0.42 * rim + 0.07 * wave * (0.3 + rim)) * uOpacity;
-  gl_FragColor = vec4(c * (0.7 + 0.5 * rim) + vec3(0.3, 0.6, 1.0) * rim * rim * 0.25, a);
-  #include <colorspace_fragment>
-}`;
-
 // -------------------------------------------------------------------- scene
 
 const lineWork = new THREE.LineBasicMaterial({ color: 0xf2f8ff, transparent: true, opacity: 0.9 });
@@ -473,6 +542,7 @@ export function DeviceScene() {
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
     el.prepend(renderer.domElement);
+    sceneCapture.canvas = renderer.domElement;
     const scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(renderer);
     const room = new RoomEnvironment();
@@ -505,7 +575,7 @@ export function DeviceScene() {
     controls.minDistance = 60;
     controls.maxDistance = 420;
     controls.maxPolarAngle = Math.PI * 0.49;
-    /** Until the person touches the scene the camera is ours: one opening move, then a slow sway. */
+    /** Until the person touches the scene the camera is ours: one opening move, then it holds still. */
     let directed = true;
     /** Where the directed camera looks and how close (1 = the whole board), eased toward focusWant each frame. */
     const focusWant = { x: 0, z: 0, zoom: 1 }, focusNow = { x: 0, z: 0, zoom: 1 };
@@ -536,11 +606,16 @@ export function DeviceScene() {
     scene.add(fill);
 
     let d = deviceStore.get().device;
+    /** While the field's shells or lines show, the directed camera stands back by this share and looks this share of
+     *  their height higher, so the whole view is in sight. */
+    const FIELD_STAND_BACK = 0.3, FIELD_LOOK_UP = 0.25;
+    /** While they show, the directed camera looks this share of the way from the board's middle to the antenna. */
+    const FIELD_LEAN = 0.5;
     /** Scale what depends on the board's size: orbit limits, the far plane (a phone's fit pushes the camera back further)
      *  and the key light's shadow box, so a big board keeps its shadows to the edges. */
     const sizeCamera = (size: number) => {
       cam.size = size;
-      controls.minDistance = 60 * Math.min(1, size); controls.maxDistance = 420 * Math.max(1, size);
+      controls.minDistance = 60 * Math.min(1, size); controls.maxDistance = 420 * Math.max(1, size) * (1 + FIELD_STAND_BACK);
       camera.far = 2000 * Math.max(1, size * 1.5); camera.updateProjectionMatrix();
       const k = Math.max(1, size);
       key.shadow.camera.left = -75 * k; key.shadow.camera.right = 75 * k; key.shadow.camera.top = 60 * k; key.shadow.camera.bottom = -60 * k; key.shadow.camera.far = 320 * k;
@@ -787,20 +862,21 @@ export function DeviceScene() {
     const caseGroup = new THREE.Group();
     scene.add(caseGroup);
     /** The case can fade away and back (the video opens on the bare board): 1 = drawn as usual. */
-    const caseFade = { want: 1, now: 1 };
+    const caseFade = { want: deviceStore.get().caseShown ? 1 : 0, now: 1 };
     let caseBase: Array<{ m: THREE.Material; opacity: number; transparent: boolean }> | null = null;
     const fadeCase = () => {
       const k = calm ? 1 : 0.06;
       if (Math.abs(caseFade.want - caseFade.now) < 1e-3 && caseBase === null) return;
       caseFade.now += (caseFade.want - caseFade.now) * k;
       if (Math.abs(caseFade.want - caseFade.now) < 1e-3) caseFade.now = caseFade.want;
-      caseBase ??= [glass, caseLine, slatMat, trayMat].map((m) => ({ m, opacity: m.opacity, transparent: m.transparent }));
+      caseBase ??= [caseWall, caseLid, caseLine, slatMat, ventRimMat, ventHoleMat, trayMat, shellMat].map((m) => ({ m, opacity: m.opacity, transparent: m.transparent }));
       for (const b of caseBase) {
         const t = b.transparent || caseFade.now < 0.999;
         if (b.m.transparent !== t) { b.m.transparent = t; b.m.needsUpdate = true; }
         b.m.opacity = b.opacity * caseFade.now;
       }
-      for (const o of caseGroup.children) if (o.type !== 'Mesh' || !(o as THREE.Mesh).geometry.type.startsWith('Cylinder')) o.visible = caseFade.now > 0.01 || !!o.userData.vent;
+      for (const o of caseGroup.children) if (o.type !== 'Mesh' || !(o as THREE.Mesh).geometry.type.startsWith('Cylinder')) o.visible = caseFade.now > 0.01 || !!o.userData.vent || !!o.userData.fan;
+      shellGroup.visible = caseFade.now > 0.01;
       if (caseFade.now === 1 && caseFade.want === 1) caseBase = null;
     };
     /** The antenna's efficiency with the copper as it is now, kept per antenna and pour (the pour solve is ~100 ms). */
@@ -811,28 +887,70 @@ export function DeviceScene() {
     // The pour's cost as numbers (shiftMHz, bandwidthMHz and efficiency as [without, with], efficiency a 0-1 share).
     if (import.meta.env.DEV) (window as unknown as { __caseShown: (v: number) => void }).__caseShown = (v: number) => { caseFade.want = Math.min(1, Math.max(0, v)); if (calm) fadeCase(); };
 
-    const glass = new THREE.MeshPhysicalMaterial({ color: 0xa9d2ea, transparent: true, opacity: 0.07, roughness: 0.08, metalness: 0, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.6 });
+    /** The case's walls: frosted plastic with some body, so the case reads as a box while the board still shows through. */
+    const caseWall = new THREE.MeshPhysicalMaterial({ color: 0xdfe7ef, transparent: true, opacity: 0.34, roughness: 0.42, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.3, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.2 });
+    /** The lid: the same plastic, thinner and clearer, since the heat and airflow are read through it. */
+    const caseLid = new THREE.MeshPhysicalMaterial({ color: 0xe8eef4, transparent: true, opacity: 0.13, roughness: 0.3, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.2, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.4 });
     const caseLine = new THREE.LineBasicMaterial({ color: BLUEPRINT ? 0xf2f8ff : POP ? 0x16224d : 0x86cdea, transparent: true, opacity: BLUEPRINT ? 0.85 : POP ? 0.9 : 0.42 });
     const slatMat = new THREE.MeshStandardMaterial({ color: 0x4a5866, metalness: 0.9, roughness: 0.35 });
+    /** The rim round a vent cut in the person's own case, so the opening reads as a slot through its wall. */
+    const ventRimMat = new THREE.MeshStandardMaterial({ color: 0x2b3440, roughness: 0.6, metalness: 0.1 });
+    /** The dark opening behind a vent cut in the person's own case: you see into the box there, not the wall's plastic. */
+    const ventHoleMat = new THREE.MeshBasicMaterial({ color: 0x141a22, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+    const fanMat = new THREE.MeshStandardMaterial({ color: 0x23282f, roughness: 0.55, metalness: 0.1 });
+    const fanHubMat = new THREE.MeshStandardMaterial({ color: 0x3b434d, roughness: 0.45, metalness: 0.2 });
+    const fanArrowMat = new THREE.MeshStandardMaterial({ color: 0x3aa8ff, emissive: 0x0d3a66, roughness: 0.4 });
     const trayMat = new THREE.MeshStandardMaterial({ color: 0x12161c, roughness: 0.62, metalness: 0.2 });
+    /** The person's own case: a printed shell seen through, so the board inside still reads. */
+    const shellMat = new THREE.MeshPhysicalMaterial({ color: 0xdfe7ef, transparent: true, opacity: 0.32, roughness: 0.45, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.3, side: THREE.DoubleSide, depthWrite: false });
     /** Draws nothing: the vents' pick boxes. */
     const ventHitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
+    /** The person's own case: its shape sitting on the bench's floor round the board. Built only when the case changes,
+     *  since a printed case's edges take a while to find and the bench's walls rebuild on every part move. */
+    const shellGroup = new THREE.Group();
+    scene.add(shellGroup);
+    function buildShell() {
+      // Everything in this group is its own copy; the shape itself is the registry's, kept for the scene file.
+      disposeTree(shellGroup);
+      const shape = d.enclosure ? meshRegistry.get(d.enclosure.meshId) : undefined;
+      if (!shape) return;
+      shape.computeBoundingBox();
+      shellGroup.position.y = CASE_Y0 - shape.boundingBox!.min.y;
+      // The lid (flat faces in the top of the shape) is drawn clearer than the walls, so the heat reads through it.
+      const { walls, lid } = splitLid(shape);
+      const wallMesh = new THREE.Mesh(walls, shellMat), lidMesh = new THREE.Mesh(lid, caseLid);
+      wallMesh.renderOrder = 3; lidMesh.renderOrder = 4;
+      // Only the shape's real edges (folds over 25 degrees), so a printed case's facets don't scribble over it.
+      shellGroup.add(wallMesh, lidMesh, new THREE.LineSegments(new THREE.EdgesGeometry(shape, 25), caseLine));
+    }
     function buildCase() {
       disposeTree(caseGroup);
       const L = d.board.lengthMm + 2 * d.caseMarginMm, W = d.board.widthMm + 2 * d.caseMarginMm;
-      const y0 = CASE_Y0, h = CASE_H;
+      const y0 = CASE_Y0, h = benchCaseHeightMm(d);
+      // The person's own case (drawn by buildShell) stands in for the bench's walls.
+      const shellShape = d.enclosure ? meshRegistry.get(d.enclosure.meshId) : undefined;
       const wall = (w: number, depth: number, x: number, z: number) => {
         const g = new THREE.BoxGeometry(w, h, depth);
-        const m = new THREE.Mesh(g, glass);
+        const m = new THREE.Mesh(g, caseWall);
         m.position.set(x, y0 + h / 2, z);
         m.renderOrder = 3;
         const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), caseLine);
         e.position.copy(m.position);
         caseGroup.add(m, e);
       };
-      // Long walls.
-      wall(L, 1, 0, -W / 2);
-      wall(L, 1, 0, W / 2);
+      // Long walls, unless the person's own case is drawn.
+      if (!shellShape) {
+        wall(L, CASE_WALL_MM, 0, -W / 2);
+        wall(L, CASE_WALL_MM, 0, W / 2);
+        // The lid, resting on the walls.
+        const lidG = new THREE.BoxGeometry(L + CASE_WALL_MM, CASE_WALL_MM, W + CASE_WALL_MM);
+        const lid = new THREE.Mesh(lidG, caseLid);
+        lid.position.set(0, y0 + h + CASE_WALL_MM / 2, 0);
+        lid.renderOrder = 4;
+        const lidEdges = new THREE.LineSegments(new THREE.EdgesGeometry(lidG), caseLine);
+        lidEdges.position.copy(lid.position);
+        caseGroup.add(lid, lidEdges);
+      }
       // End walls with their vent openings left out, and a port cut where a connector faces the wall (a USB-C hole).
       const endWall = (x: number, vent: Device['inlet']) => {
         const side = Math.sign(x);
@@ -847,15 +965,16 @@ export function DeviceScene() {
         const cuts = [-W / 2, W / 2, ...(vz ?? []), ...ports.flatMap((q) => [q.z0, q.z1])].map((z) => Math.min(W / 2, Math.max(-W / 2, z))).sort((m, n) => m - n);
         const piece = (za: number, zb: number, ya: number, yb: number) => {
           if (zb - za < 0.05 || yb - ya < 0.05) return;
-          const g = new THREE.BoxGeometry(1, yb - ya, zb - za);
-          const m = new THREE.Mesh(g, glass);
+          const g = new THREE.BoxGeometry(CASE_WALL_MM, yb - ya, zb - za);
+          const m = new THREE.Mesh(g, caseWall);
           m.position.set(x, (ya + yb) / 2, (za + zb) / 2);
           m.renderOrder = 3;
           const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), caseLine);
           e.position.copy(m.position);
           caseGroup.add(m, e);
         };
-        for (let k = 0; k + 1 < cuts.length; k++) {
+        // The person's own case is drawn whole by buildShell: only its vents and fan are drawn here.
+        for (let k = 0; k + 1 < cuts.length && !shellShape; k++) {
           const za = cuts[k], zb = cuts[k + 1], zm = (za + zb) / 2;
           if (vz && zm > vz[0] && zm < vz[1]) continue;
           const port = ports.find((q) => zm > q.z0 && zm < q.z1);
@@ -864,27 +983,74 @@ export function DeviceScene() {
           piece(za, zb, port.y1, y0 + h);
         }
         if (!vent || !vz) return;
+        // On the person's own case the vent is drawn on its end wall's outer face, between its inside floor and lid,
+        // with a dark rim so it reads as a slot cut through the wall; on the bench's box the wall itself leaves it open.
+        const own = shellShape ? caseOutsideMm(d) : null;
+        const wallX = own ? side * own.lengthMm / 2 : x, ventY0 = own ? y0 + CASE_WALL_GUESS_MM : y0, ventH = own ? own.heightMm - 2 * CASE_WALL_GUESS_MM : h;
+        const zc = (vz[0] + vz[1]) / 2, yc = ventY0 + ventH / 2;
         // An unseen box over the opening, so the vent can be pointed at and tapped.
-        const hit = new THREE.Mesh(new THREE.BoxGeometry(5, h, vz[1] - vz[0]), ventHitMat);
-        hit.position.set(x, y0 + h / 2, (vz[0] + vz[1]) / 2);
+        const hit = new THREE.Mesh(new THREE.BoxGeometry(5, ventH, vz[1] - vz[0]), ventHitMat);
+        hit.position.set(wallX, yc, zc);
         hit.userData.vent = side < 0 ? 'inlet' : 'outlet';
         caseGroup.add(hit);
+        if (own) {
+          const rim = VENT_RIM_MM, outside = wallX + side * 0.1;
+          for (const [dy, dz, ry, rz] of [[ventH / 2, 0, rim, vent.openMm + 2 * rim], [-ventH / 2, 0, rim, vent.openMm + 2 * rim], [0, vent.openMm / 2, ventH, rim], [0, -vent.openMm / 2, ventH, rim]]) {
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(CASE_WALL_GUESS_MM, ry, rz), ventRimMat);
+            bar.position.set(outside - side * CASE_WALL_GUESS_MM / 2, yc + dy, zc + dz);
+            caseGroup.add(bar);
+          }
+          // The opening itself, just past the wall's inner face, darker than the frosted plastic round it.
+          const hole = new THREE.Mesh(new THREE.PlaneGeometry(vent.openMm, ventH), ventHoleMat);
+          hole.rotation.y = Math.PI / 2;
+          hole.position.set(wallX - side * (CASE_WALL_GUESS_MM + 0.05), yc, zc);
+          hole.renderOrder = 5;
+          caseGroup.add(hole);
+        }
         // Slats across the opening.
         for (let k = 1; k < 5; k++) {
           const slat = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.7, vent.openMm), slatMat);
-          slat.position.set(x, y0 + (k * h) / 5, (vz[0] + vz[1]) / 2);
+          slat.position.set(wallX, ventY0 + (k * ventH) / 5, zc);
           slat.rotation.z = 0.35;
           caseGroup.add(slat);
         }
+        const fan = d.fan;
+        if (!fan || (fan.onVent === 'inlet') !== (side < 0)) return;
+        // The fan over the vent: its frame, hub and blades, and an arrow the way it blows.
+        const sizeMm = Math.min(fan.sizeMm, ventH - 1);
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(3, sizeMm, sizeMm), fanMat);
+        frame.position.set(wallX - side * 2.5, yc, zc);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(sizeMm * 0.18, sizeMm * 0.18, 3.4, 24), fanHubMat);
+        hub.rotation.z = Math.PI / 2;
+        hub.position.copy(frame.position);
+        frame.userData.fan = hub.userData.fan = true;
+        caseGroup.add(frame, hub);
+        for (let b = 0; b < 5; b++) {
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.8, sizeMm * 0.34, sizeMm * 0.16), fanHubMat);
+          const angle = (b / 5) * Math.PI * 2;
+          blade.position.set(frame.position.x, yc + Math.cos(angle) * sizeMm * 0.27, zc + Math.sin(angle) * sizeMm * 0.27);
+          blade.rotation.set(angle + 0.5, 0, 0);
+          blade.userData.fan = true;
+          caseGroup.add(blade);
+        }
+        const inward = fan.blows === 'in' ? -side : side;
+        const arrow = new THREE.Mesh(new THREE.ConeGeometry(2.6, 6, 18), fanArrowMat);
+        arrow.rotation.z = inward > 0 ? -Math.PI / 2 : Math.PI / 2;
+        arrow.position.set(wallX + inward * 7, yc, zc);
+        arrow.userData.vent = side < 0 ? 'inlet' : 'outlet';
+        caseGroup.add(arrow);
       };
       endWall(-L / 2, d.inlet);
       endWall(L / 2, d.outlet);
-      const floorG = new THREE.PlaneGeometry(L, W);
-      floorG.rotateX(-Math.PI / 2);
-      const caseFloor = new THREE.Mesh(floorG, trayMat);
-      caseFloor.position.y = y0;
-      caseFloor.receiveShadow = true;
-      caseGroup.add(caseFloor);
+      // The person's own case brings its own floor: a second one at the same height would flicker through it.
+      if (!shellShape) {
+        const floorG = new THREE.PlaneGeometry(L, W);
+        floorG.rotateX(-Math.PI / 2);
+        const caseFloor = new THREE.Mesh(floorG, trayMat);
+        caseFloor.position.y = y0;
+        caseFloor.receiveShadow = true;
+        caseGroup.add(caseFloor);
+      }
       // Standoffs under the screws.
       for (const s of d.screws) {
         const post = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.9, -y0 - d.board.thicknessMm / 2, 20), M.holder);
@@ -922,9 +1088,15 @@ export function DeviceScene() {
     heads.renderOrder = 2;
     scene.add(streaks, heads);
     const spawn = (k: number, f: DeviceFields['air']) => {
-      // A third at the inlet, the rest anywhere there is air, so the whole case reads.
+      // Some at the vent the air comes in by (the right one when a fan sends it right to left), the rest anywhere there
+      // is air, so the whole case reads.
       let x = 0, y = 0;
-      if (d.inlet && Math.random() < 0.22) { x = -d.caseMarginMm + 0.6 + Math.random() * 5; y = d.inlet.yMm + (Math.random() - 0.5) * d.inlet.openMm * 0.94; }
+      const entry = airEntersRight(d) ? d.outlet : d.inlet;
+      if (entry && Math.random() < 0.22) {
+        const fromLeft = -d.caseMarginMm + 0.6 + Math.random() * 5;
+        x = airEntersRight(d) ? d.board.lengthMm - fromLeft : fromLeft;
+        y = entry.yMm + (Math.random() - 0.5) * entry.openMm * 0.94;
+      }
       else for (let tries = 0; tries < 6; tries++) {
         const ci = Math.floor(Math.random() * f.nx), cj = Math.floor(Math.random() * f.ny);
         x = f.originMm[0] + (ci + Math.random()) * f.dMm; y = f.originMm[1] + (cj + Math.random()) * f.dMm;
@@ -938,51 +1110,22 @@ export function DeviceScene() {
     };
     let airReady = false;
 
-    // ------------------------------------------------------------- antenna lobe
-    const lobe = new THREE.Group();
-    lobe.visible = false;
-    scene.add(lobe);
-    const LOBE_R = 27, LOBE_DB = 14;
-    const lobeMat = new THREE.ShaderMaterial({ vertexShader: LOBE_VERT, fragmentShader: LOBE_FRAG, uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 } }, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
-    const ringMat = new THREE.LineBasicMaterial({ color: 0x7fd6ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-    let lobeKey = '';
-    function buildLobe() {
-      const a = d.antenna, key = JSON.stringify([a, d.board]);
-      if (key === lobeKey) return;
-      lobeKey = key;
-      disposeTree(lobe);
-      const m = deviceStore.sim.fields().antenna;
-      const nT = 34, nP = 64;
-      const ff = farField(m, m.f10GHz, nT, nP);
-      const pos = new Float32Array(nT * nP * 3), gain = new Float32Array(nT * nP), idx: number[] = [];
-      for (let ip = 0; ip < nP; ip++) for (let it = 0; it < nT; it++) {
-        const th = (it / (nT - 1)) * (Math.PI / 2), ph = (ip / nP) * 2 * Math.PI;
-        const g = clamp01((ff.dBi[ip * ff.nTheta + it] - (ff.peakDbi - LOBE_DB)) / LOBE_DB), r = (0.12 + 0.88 * g) * LOBE_R, v = ip * nT + it;
-        pos[v * 3] = r * Math.sin(th) * Math.cos(ph); pos[v * 3 + 1] = r * Math.cos(th); pos[v * 3 + 2] = -r * Math.sin(th) * Math.sin(ph);
-        gain[v] = g;
-      }
-      for (let ip = 0; ip < nP; ip++) for (let it = 0; it < nT - 1; it++) {
-        const a0 = ip * nT + it, b0 = ((ip + 1) % nP) * nT + it;
-        idx.push(a0, a0 + 1, b0 + 1, a0, b0 + 1, b0);
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      g.setAttribute('gain', new THREE.BufferAttribute(gain, 1));
-      g.setIndex(idx);
-      g.computeVertexNormals();
-      // Rings of equal elevation and a few meridians, drawn on the lobe.
-      const lines: number[] = [];
-      const push = (v: number) => lines.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
-      for (const it of [5, 10, 15, 20, 25, 30, nT - 1]) for (let ip = 0; ip < nP; ip++) { push(ip * nT + it); push(((ip + 1) % nP) * nT + it); }
-      for (let ip = 0; ip < nP; ip += 8) for (let it = 0; it < nT - 1; it++) { push(ip * nT + it); push(ip * nT + it + 1); }
-      const lg = new THREE.BufferGeometry();
-      lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
-      const mesh = new THREE.Mesh(g, lobeMat);
-      mesh.renderOrder = 4;
-      const rings = new THREE.LineSegments(lg, ringMat);
-      rings.renderOrder = 5;
-      lobe.add(mesh, rings);
-      lobe.position.set(a.xMm + a.lMm / 2 - d.board.lengthMm / 2, d.board.thicknessMm / 2 + 0.4, -(a.yMm + a.wMm / 2 - d.board.widthMm / 2));
+    // ------------------------------------------------------------- field near the antenna
+    /** The Radio lens's field view (arrows, shells or lines), estimated from the stand-in patch's model. */
+    const nearField = createNearFieldView(scene, POP);
+    /** How far the shells and the lines reach from the patch's middle, mm: past the board's and the case's near
+     *  edges, without swallowing the whole device. */
+    const FIELD_REACH_OF_CASE_DIAGONAL = 0.42;
+    const fieldReachMm = () => { const c = caseOutsideMm(d); return FIELD_REACH_OF_CASE_DIAGONAL * Math.hypot(c.lengthMm, c.widthMm); };
+    /** The patch's middle in the scene, just above the board. */
+    const fieldCenter = () => ({ x: d.antenna.xMm + d.antenna.lMm / 2 - d.board.lengthMm / 2, y: d.board.thicknessMm / 2 + 0.4, z: -(d.antenna.yMm + d.antenna.wMm / 2 - d.board.widthMm / 2) });
+    /** Whether the view on show reaches up and out past the board (shells, lines), so the camera makes room for it. */
+    const fieldNeedsRoom = () => nearField.style !== 'arrows';
+    function buildNearField(fGHz: number) {
+      nearField.setStyle(deviceStore.get().nearField);
+      const a = d.antenna;
+      nearField.build({ xMm: a.xMm, yMm: a.yMm, lMm: a.lMm, wMm: a.wMm, fGHz },
+        { lengthMm: d.board.lengthMm, widthMm: d.board.widthMm, topY: d.board.thicknessMm / 2 }, fieldReachMm());
     }
 
     // -------------------------------------------------------------- texture
@@ -1157,7 +1300,9 @@ export function DeviceScene() {
           for (const [ax, ay, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]] as const) { sk.moveTo(ax + sx * c, ay); sk.lineTo(ax, ay); sk.lineTo(ax, ay + sy * c); }
           sk.stroke();
         }
-        sk.fillText(`${tag}${count[tag]}`, x, y - 0.4 * s);
+        // An imported part keeps the reference its board file gave it; the demo's parts are numbered by kind.
+        const ownRef = /^(U|IC|J|P|CN|USB|D|Q|L|BT|FAN|SW|Y|M|LED)\d+_*$/i.exec(p.id);
+        sk.fillText(ownRef ? p.id.replace(/_+$/, '').toUpperCase() : `${tag}${count[tag]}`, x, y - 0.4 * s);
       }
       if (d.hasAntenna !== false) sk.fillText('ANT1  2.4 GHz', a.xMm * s, toY(a.yMm + a.wMm + 0.7));
       sk.textBaseline = 'alphabetic';
@@ -1174,7 +1319,7 @@ export function DeviceScene() {
     /** Smallest and largest value on the color scale of the lens on show. */
     const scale = { lo: 0, hi: 0, gain: 0 };
     /** Held tops of the heat and strain color scales, and the view (and press) they were set in. */
-    const scaleHold = { heat: { key: '', hi: -Infinity }, flex: { key: '', hi: -Infinity }, air: { hi: -Infinity } };
+    const scaleHold = { heat: { key: '', setting: '', hi: -Infinity, settling: 0, lowest: Infinity }, flex: { key: '', hi: -Infinity }, air: { hi: -Infinity } };
     /** The air grid's warmth as an image, one pixel a cell (the air grid is coarser than the board's and spans the case). */
     const airCanvas = document.createElement('canvas'), airCtx = airCanvas.getContext('2d')!;
     let airImg: ImageData | null = null;
@@ -1199,10 +1344,23 @@ export function DeviceScene() {
         if (heat) lo = d.airC;
         // The top of the scale holds while you stay in the view (and, for strain, under the same press), so a fix
         // that cools or stiffens reads as cooler or calmer colors, not as the same picture rescaled.
-        const hold = heat ? 'heat' : 'flex', holdKey = heat ? lensShown : `${lensShown}|${d.press ? 1 : 0}`;
-        if (scaleHold[hold].key !== holdKey) scaleHold[hold] = { key: holdKey, hi: -Infinity };
-        hi = Math.max(hi, scaleHold[hold].hi);
-        scaleHold[hold].hi = hi;
+        // A new setting (the room's air, the sun) is a new picture, so its scale starts afresh and follows the board
+        // while it settles to that setting (a board coming back indoors is still hot for a while), holding again once
+        // the top has gone SETTLED_PAINTS paints without falling SETTLE_STEP_C below its lowest since.
+        if (heat) {
+          const setting = `${d.airC}|${d.sunWm2 ?? 0}`, held = scaleHold.heat;
+          if (held.key !== lensShown) Object.assign(held, { key: lensShown, setting, hi: -Infinity, settling: 0, lowest: Infinity });
+          else if (held.setting !== setting) Object.assign(held, { setting, settling: SETTLED_PAINTS, lowest: hi });
+          if (held.settling > 0) {
+            if (hi < held.lowest - SETTLE_STEP_C) { held.lowest = hi; held.settling = SETTLED_PAINTS; } else held.settling--;
+            held.hi = hi;
+          } else { hi = Math.max(hi, held.hi); held.hi = hi; }
+        } else {
+          const holdKey = `${lensShown}|${d.press ? 1 : 0}`;
+          if (scaleHold.flex.key !== holdKey) scaleHold.flex = { key: holdKey, hi: -Infinity };
+          hi = Math.max(hi, scaleHold.flex.hi);
+          scaleHold.flex.hi = hi;
+        }
         const span = Math.max(hi - lo, heat ? 5 : 50);
         if (which === lensShown || (heat && lensShown === 'all')) { scale.lo = lo; scale.hi = lo + span; }
         for (let j = 0; j < b.ny; j++) for (let i = 0; i < b.nx; i++) {
@@ -1277,8 +1435,35 @@ export function DeviceScene() {
       texCtx.drawImage(airCanvas, a.originMm[0] * s, (W - a.originMm[1] - a.ny * a.dMm) * s, a.nx * a.dMm * s, a.ny * a.dMm * s);
     }
 
+    /** The solve of the board's own antenna, when one has finished for this board: its current on their copper. */
+    let solvedCanvasFor: SolvedCurrentMap | null = null;
+    const solvedCanvas = document.createElement('canvas');
+    function drawSolvedCurrent(alpha: number): boolean {
+      const m = ownAntennaSolvedFor(d)?.current;
+      if (!m) return false;
+      if (solvedCanvasFor !== m) {
+        solvedCanvasFor = m;
+        solvedCanvas.width = m.nx; solvedCanvas.height = m.ny;
+        const cx = solvedCanvas.getContext('2d')!, im = cx.createImageData(m.nx, m.ny);
+        for (let j = 0; j < m.ny; j++) for (let i = 0; i < m.nx; i++) {
+          const v = m.magnitude[j * m.nx + i], o = ((m.ny - 1 - j) * m.nx + i) * 4;
+          if (v <= 0) continue;
+          const [r, g, bb] = ramp(CURRENT, v);
+          im.data[o] = r; im.data[o + 1] = g; im.data[o + 2] = bb; im.data[o + 3] = 250;
+        }
+        cx.putImageData(im, 0, 0);
+      }
+      const ctx = texCtx, W = d.board.widthMm, s = texPerMm(d.board);
+      const x0 = m.nodeXMm[0], x1 = m.nodeXMm[m.nx - 1], y0 = m.nodeYMm[0], y1 = m.nodeYMm[m.ny - 1];
+      ctx.globalAlpha = alpha;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(solvedCanvas, x0 * s, (W - y1) * s, (x1 - x0) * s, (y1 - y0) * s);
+      return true;
+    }
+
     function drawPatchCurrent(alpha: number) {
       if (d.hasAntenna === false) return;
+      if (drawSolvedCurrent(alpha)) return;
       const ctx = texCtx, W = d.board.widthMm, s = texPerMm(d.board), a = d.antenna, fields = deviceStore.sim.fields();
         const key = JSON.stringify([a, d.board]);
         if (currentKey !== key) {
@@ -1468,7 +1653,8 @@ export function DeviceScene() {
       const f = fields.air;
       if (!airReady) { for (let k = 0; k < PARTICLES; k++) { spawn(k, f); age[k] = Math.random() * 40; } airReady = true; }
       const L = d.board.lengthMm, W = d.board.widthMm;
-      const toMps = d.inletMps / 0.08; // lattice to m/s
+      // Lattice to m/s; a sealed case's lattice has no inlet speed, and its air doesn't move.
+      const toMps = f.uIn > 0 ? d.inletMps / f.uIn : 0;
       const ref = Math.max(0.2, d.inletMps * 2);
       const shift = frame % 3 === 0;
       const mmPerFrame = 1.7; // per m/s
@@ -1670,7 +1856,7 @@ export function DeviceScene() {
       let name = '', value = '';
       if (part) name = part.label;
       else if (trace) name = d.traces!.find((t) => t.id === trace.id)!.label;
-      else if (target?.kind === 'antenna') name = 'Patch antenna';
+      else if (target?.kind === 'antenna') name = d.ownAntenna ? `Stand-in patch at ${d.ownAntenna.ref}` : 'Patch antenna';
       else if (vent) name = VENT_NAME[vent];
       // Each lens reads its own number under the pointer; a part or the patch reads what that lens looks for there.
       const focus = focusLens(lensNow);
@@ -1678,14 +1864,14 @@ export function DeviceScene() {
         : focus && focus !== 'radio' && target?.kind === 'antenna' ? antennaLensReading(focus, st.device, f, st.antennaGHz) : null;
       if (vent) { if (lensNow !== 'radio' && lensNow !== 'flex') value = `${airThroughVent(st.device, f.air, vent).toFixed(2)} m/s air through it`; }
       else if (own) value = own.unit === 'GHz' ? `${own.value.toFixed(3)} GHz best match` : own.unit === 'mm from antenna' ? `${own.value.toFixed(0)} mm from the antenna` : `${own.value.toFixed(own.digits)} ${own.unit} ${own.label}`;
-      else if (lensNow === 'radio') { if (name === 'Patch antenna' || trace?.id === 'feed') value = `${st.antennaGHz.toFixed(3)} GHz best match`; }
+      else if (lensNow === 'radio') { if (!d.ownAntenna && (name === 'Patch antenna' || trace?.id === 'feed')) value = `${st.antennaGHz.toFixed(3)} GHz best match`; }
       else if (lensNow === 'flex') {
         if (trace) value = `${Math.round(st.readings?.traceStrainMicro[trace.id] ?? 0)} µε peak on it`;
         else if (onBoard && at) { const k = cell(at.x, at.y); if (k >= 0) value = `${Math.round(b.strainMicro[k])} µε`; }
       } else if (lensNow === 'air') {
         const a = f.air;
         if (at) { const i = Math.floor((at.x - a.originMm[0]) / a.dMm), j = Math.floor((at.y - a.originMm[1]) / a.dMm); if (i >= 0 && j >= 0 && i < a.nx && j < a.ny && !a.solid[j * a.nx + i]) value = `${a.speed[j * a.nx + i].toFixed(2)} m/s air`; }
-      } else if (part && st.readings) value = `${st.readings.partTempC[part.id].toFixed(1)} °C`;
+      } else if (part && st.shownReadings) value = `${st.shownReadings.partTempC[part.id].toFixed(1)} °C`;
       else if (onBoard && at) { const k = cell(at.x, at.y); if (k >= 0) value = `${b.tempC[k].toFixed(1)} °C`; }
       if (edge) { name = 'Ground pour edge'; value = `gap ${(d.antennaPour?.gapMm ?? 0).toFixed(1)} mm · ${st.antennaGHz.toFixed(2)} GHz${effNow() === null ? '' : ` · ${Math.round(100 * effNow()!)} % efficient`}`; }
       setCursor(target);
@@ -1809,7 +1995,7 @@ export function DeviceScene() {
     const cancelHold = () => { if (hold) { clearTimeout(hold.timer); hold = null; } };
     /** A pointer that went down on a vent: lifted without moving, it asks about the vent. */
     let ventTap: { id: number; x0: number; y0: number; vent: 'inlet' | 'outlet' } | null = null;
-    // Pressing or dragging a part keeps the camera's slow sway; turning the view takes the camera over.
+    // Pressing or dragging a part leaves the camera ours; turning the view takes the camera over.
     const onDown = (e: PointerEvent) => {
       // Right and middle buttons belong to the menu and the view, not to a press or a drag.
       if (e.button > 0) return;
@@ -2004,11 +2190,15 @@ export function DeviceScene() {
 
     // ------------------------------------------------------------------ loop
     buildBoard();
+    buildShell();
+    if (calm) fadeCase();
     let boardKey = JSON.stringify([d.board, d.caseMarginMm, d.art]);
     let partsKey = JSON.stringify([d.parts, d.screws, d.antenna]);
-    let caseKey = JSON.stringify([d.inlet, d.outlet]);
+    let caseKey = caseKeyOf(d);
     let traceKey = JSON.stringify([d.traces ?? null, d.antennaPour ?? null]);
     const unsub = deviceStore.subscribe(() => {
+      const wantCase = deviceStore.get().caseShown ? 1 : 0;
+      if (wantCase !== caseFade.want) { caseFade.want = wantCase; if (calm) fadeCase(); }
       const next = deviceStore.get().device;
       if (next === d) return;
       d = next;
@@ -2020,33 +2210,87 @@ export function DeviceScene() {
         sizeCamera(size);
         if (!directed && scale !== 1) { const offset = camera.position.clone().sub(controls.target).multiplyScalar(scale); controls.target.set(0, 2, 0); camera.position.copy(controls.target).add(offset); controls.update(); }
         if (directed) placeCamera();
-        boardKey = bk; buildBoard(); partsKey = JSON.stringify([d.parts, d.screws, d.antenna]); caseKey = JSON.stringify([d.inlet, d.outlet]); return; }
+        boardKey = bk; buildBoard(); partsKey = JSON.stringify([d.parts, d.screws, d.antenna]); caseKey = caseKeyOf(d); buildShell(); return; }
       const pk = JSON.stringify([d.parts, d.screws, d.antenna]);
       if (pk !== partsKey) { partsKey = pk; traceKey = JSON.stringify([d.traces ?? null, d.antennaPour ?? null]); buildParts(); buildCase(); }
       const tk = JSON.stringify([d.traces ?? null, d.antennaPour ?? null]);
       if (tk !== traceKey) { traceKey = tk; paintBase(); }
-      const ck = JSON.stringify([d.inlet, d.outlet]);
-      if (ck !== caseKey) { caseKey = ck; buildCase(); }
+      const ck = caseKeyOf(d);
+      if (ck !== caseKey) { caseKey = ck; buildCase(); buildShell(); }
     });
-    let viewW = 1, viewH = 1, phoneLift = 0.06, liftWant = 0.06;
-    const resize = () => {
-      const w = el.clientWidth, h = el.clientHeight;
-      viewW = w; viewH = h;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / Math.max(1, h);
+    /** Phone framing: where the view is (lift, zoom), where it eases to, and the lift the last fit settled on. */
+    let viewW = 1, viewH = 1, phoneLift = 0.06, liftWant = 0.06, framedLift = 0.06, phoneZoom = 1, zoomWant = 1, phoneShift = 0, shiftWant = 0;
+    /** Where the device sits in the view and how far the camera stands; cheap, so the phone framing can ease it each frame. */
+    const frameView = () => {
+      const w = viewW, h = viewH;
       // Sit the device in the clear space: left of the readings panel, above the ask bar.
       const wide = w >= 980, phone = isPhone();
-      // On a phone the device fills the width and rises to make room when the card sheet is up.
-      camera.setViewOffset(w, h, wide ? Math.min(90, w * 0.055) : 0, phone ? h * phoneLift : -Math.min(40, h * 0.045), w, h);
-      cam.fit = Math.max(1, (phone ? 1.0 : 1.5) / camera.aspect);
+      // On a phone the device fills the width, or less where the room between the panels is short (phoneZoom), and sits
+      // in that room (phoneLift).
+      camera.setViewOffset(w, h, wide ? Math.min(90, w * 0.055) : phone ? w * phoneShift : 0, phone ? h * phoneLift : -Math.min(40, h * 0.045), w, h);
+      cam.fit = Math.max(1, (phone ? 1.0 : 1.5) / camera.aspect) / (phone ? phoneZoom : 1);
       camera.updateProjectionMatrix();
       if (directed) placeCamera();
+    };
+    const resize = () => {
+      viewW = el.clientWidth; viewH = el.clientHeight;
+      renderer.setSize(viewW, viewH, false);
+      camera.aspect = viewW / Math.max(1, viewH);
+      frameView();
+    };
+    /**
+     * Phone: the lift and zoom that fit the case in the room left between the panels above it (the top bar, the view's
+     * intro) and those below it (the ask bar, the card sheet, the notes and trust card). Worked from where the case is
+     * drawn now, so it settles over a few rounds.
+     */
+    /** Whether the field's shells or lines are wanted in the view now (they fade in after). */
+    let fieldRoomWanted = false;
+    /** How far the field view has faded in, and how far the camera has made room for it, 0 to 1. */
+    let fieldShown = 0, fieldRoomShown = 0;
+    const phoneFraming = (): { lift: number; zoom: number; shift: number } => {
+      const box = el.getBoundingClientRect();
+      if (box.height < 1) return { lift: phoneLift, zoom: phoneZoom, shift: phoneShift };
+      const shown = (selector: string) => [...document.querySelectorAll(selector)].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0 && r.width > 0);
+      const roomTop = Math.max(0, ...shown('.bench-bar, .device-intro-head, .challenge-head, .field-style-switch').map((r) => r.bottom - box.top)) + PHONE_ROOM_GAP_PX;
+      // The notes column spans its whole slot even when its notes are short or it has none: count from its first note.
+      const notesTop = [...document.querySelectorAll('.import-stack')].flatMap((col) => (col.firstElementChild ? [Math.max(col.getBoundingClientRect().top, col.firstElementChild.getBoundingClientRect().top)] : []));
+      const roomBottom = Math.min(box.height, ...shown('.bench-ask, .bench-sheet:not(.empty)').map((r) => r.top - box.top), ...notesTop.map((top) => top - box.top)) - PHONE_ROOM_GAP_PX;
+      const c = caseOutsideMm(d), x0 = (d.board.lengthMm - c.lengthMm) / 2, y0 = (d.board.widthMm - c.widthMm) / 2;
+      const floor = screenBox(x0, y0, x0 + c.lengthMm, y0 + c.widthMm, CASE_Y0), lid = screenBox(x0, y0, x0 + c.lengthMm, y0 + c.widthMm, CASE_Y0 + c.heightMm);
+      let caseTop = Math.min(floor[1], lid[1]), caseBottom = Math.max(floor[3], lid[3]);
+      // While the field's shells or lines are on their way in or shown, fit them too (their rim on the board's plane and
+      // their crown), from the first frame, so the framing and the camera's stand-back move together. They are wider
+      // than the case, so they are fitted across the screen as well as between the panels.
+      let fieldLeft = Infinity, fieldRight = -Infinity;
+      if (fieldRoomWanted) {
+        // A little past the shells' and lines' reach, so their outer edge isn't cut by the screen's.
+        const fieldR = fieldReachMm() * 1.1, center = fieldCenter();
+        for (let k = 0; k < 16; k++) {
+          const ang = (k / 16) * 2 * Math.PI;
+          corner.set(center.x + fieldR * Math.cos(ang), center.y, center.z + fieldR * Math.sin(ang)).project(camera);
+          const sx = ((corner.x + 1) / 2) * viewW, sy = ((1 - corner.y) / 2) * viewH;
+          caseTop = Math.min(caseTop, sy); caseBottom = Math.max(caseBottom, sy);
+          fieldLeft = Math.min(fieldLeft, sx); fieldRight = Math.max(fieldRight, sx);
+        }
+        corner.set(center.x, center.y + fieldR, center.z).project(camera);
+        caseTop = Math.min(caseTop, ((1 - corner.y) / 2) * viewH);
+      }
+      const room = Math.max(1, roomBottom - roomTop);
+      const zoomToFitHeight = (phoneZoom * room) / Math.max(1, caseBottom - caseTop);
+      const zoomToFitWidth = fieldRoomWanted ? (phoneZoom * (viewW - 2 * PHONE_ROOM_GAP_PX)) / Math.max(1, fieldRight - fieldLeft) : Infinity;
+      return {
+        lift: Math.min(PHONE_LIFT_MOST, Math.max(-PHONE_LIFT_MOST, phoneLift + ((caseTop + caseBottom) / 2 - (roomTop + roomBottom) / 2) / box.height)),
+        zoom: Math.min(1, Math.max(PHONE_ZOOM_LEAST, Math.min(zoomToFitHeight, zoomToFitWidth))),
+        // The antenna is rarely in the board's middle: center the field across the screen while it shows.
+        shift: fieldRoomWanted ? Math.min(PHONE_SHIFT_MOST, Math.max(-PHONE_SHIFT_MOST, phoneShift + ((fieldLeft + fieldRight) / 2 - viewW / 2) / viewW)) : 0,
+      };
     };
     const ro = new ResizeObserver(resize);
     ro.observe(el);
     resize();
     let raf = 0, frame = 0, t0 = -1, legendText = '', phoneCached = isPhone();
     const tilt = { a: 0, p: 0 }, tiltShown = { a: 0, p: 0 };
+    let captureTurnShown = 0;
     const sph = new THREE.Spherical(), relV = new THREE.Vector3();
     const orbitBy = (da: number, dp: number) => {
       relV.copy(camera.position).sub(controls.target);
@@ -2109,45 +2353,68 @@ export function DeviceScene() {
       tickWand(now);
       advect(fields, lensNow, frame);
       mark('advect');
-      // The beam swells in with the Radio lens.
-      const lobeAmt = lobeMat.uniforms.uOpacity.value as number;
-      const lobeWant = d.hasAntenna === false ? 0 : lensNow === 'radio' ? 1 : lensNow === 'all' && deviceStore.get().allShows.radio ? 0.55 : 0;
-      const lobeNext = calm ? lobeWant : lobeAmt + (lobeWant - lobeAmt) * 0.1;
-      lobeMat.uniforms.uOpacity.value = lobeNext < 0.003 ? 0 : lobeNext;
-      lobe.visible = lobeNext >= 0.003;
-      if (lobe.visible) {
-        buildLobe();
-        lobeMat.uniforms.uTime.value = calm ? 0 : (now - t0) / 1000;
-        ringMat.opacity = 0.22 * lobeNext;
-        lobe.scale.setScalar(0.72 + 0.28 * easeOut(lobeNext));
+      // The field near the antenna fades in with the Radio lens. It is the stand-in patch's; once their own antenna is
+      // solved, its current on their copper is the picture.
+      const fieldAmt = fieldShown;
+      const fieldWant = d.hasAntenna === false || ownAntennaSolvedFor(d) ? 0 : lensNow === 'radio' ? 1 : lensNow === 'all' && deviceStore.get().allShows.radio ? 0.55 : 0;
+      const fieldNext = calm ? fieldWant : fieldAmt + (fieldWant - fieldAmt) * 0.1;
+      fieldShown = fieldNext < 0.003 ? 0 : fieldNext;
+      nearField.group.visible = fieldShown > 0;
+      if (nearField.group.visible || fieldWant > 0) buildNearField(fields.antenna.f10GHz);
+      fieldRoomWanted = fieldWant > 0 && fieldNeedsRoom();
+      if (nearField.group.visible) {
+        nearField.show(calm ? 0 : (now - t0) / 1000, fieldShown, camera.position);
       }
-      // Phone: ease the device up while cards sit at the bottom, back down when there are none.
+      // Phone: while the camera is ours, fit the case in the room between the panels; once the person has turned it,
+      // only make room for the card sheet when it comes up.
       if (phoneNow) {
-        if (frame % 10 === 0) liftWant = document.querySelector('.bench-sheet:not(.empty)') ? 0.2 : 0.06;
-        if (Math.abs(liftWant - phoneLift) > 0.002) { phoneLift += (liftWant - phoneLift) * 0.1; resize(); }
+        if (frame % 10 === 0) {
+          if (directed) {
+            // Small changes don't move the view.
+            const fit = phoneFraming();
+            if (Math.abs(fit.lift - framedLift) > PHONE_LIFT_STEP) framedLift = fit.lift;
+            if (Math.abs(fit.zoom - zoomWant) > PHONE_ZOOM_STEP * zoomWant) zoomWant = fit.zoom;
+            if (Math.abs(fit.shift - shiftWant) > PHONE_SHIFT_STEP) shiftWant = fit.shift;
+            liftWant = framedLift;
+          } else liftWant = document.querySelector('.bench-sheet:not(.empty)') ? Math.max(framedLift, PHONE_SHEET_LIFT) : framedLift;
+        }
+        if (Math.abs(liftWant - phoneLift) > 0.002 || Math.abs(zoomWant - phoneZoom) > 0.002 || Math.abs(shiftWant - phoneShift) > 0.002) {
+          phoneLift += (liftWant - phoneLift) * 0.1; phoneZoom += (zoomWant - phoneZoom) * 0.1; phoneShift += (shiftWant - phoneShift) * 0.1; frameView();
+        }
       }
       // A held press keeps pressing harder.
       if (pressing && frame % 6 === 0 && d.press) { const n = Math.round(pressNewtons()); if (n !== d.press.newtons) setPress({ x: d.press.xMm, y: d.press.yMm }, n); }
       // Phone tilt: take back last frame's turn, let the camera move as usual, then add this frame's.
       tilt.a += (tiltWant.a - tilt.a) * 0.12; tilt.p += (tiltWant.p - tilt.p) * 0.12;
+      if (captureTurnShown) orbitBy(-captureTurnShown, 0);
       if (tiltShown.a || tiltShown.p) orbitBy(-tiltShown.a, -tiltShown.p);
-      // The opening move, then a slow sway, until the person takes the camera.
+      // The opening move, then the camera holds still (a moving view kept the cards and their text drifting), until the
+      // person takes the camera.
+      if (sceneCapture.holdCamera && directed) takeOver();
       if (directed) {
         const u = calm ? 1 : easeOut(clamp01((now - t0) / INTRO_MS));
-        const sway = calm || now - t0 < INTRO_MS ? 0 : 0.2 * Math.sin((now - t0 - INTRO_MS) / 5200);
-        cam.az = START.az + (REST.az - START.az) * u + sway;
+        cam.az = START.az + (REST.az - START.az) * u;
         cam.polar = START.polar + (REST.polar - START.polar) * u;
         cam.dist = START.dist + (REST.dist - START.dist) * u;
         const k = calm ? 1 : 0.05;
         focusNow.x += (focusWant.x - focusNow.x) * k; focusNow.z += (focusWant.z - focusNow.z) * k; focusNow.zoom += (focusWant.zoom - focusNow.zoom) * k;
-        target.set(focusNow.x, 2, focusNow.z);
-        cam.dist /= focusNow.zoom;
+        // On a phone the framing fits the field between the panels; moving the camera for it too made the board dip.
+        // Eased, so switching between arrows and shells or lines moves the camera smoothly.
+        const fieldRoomWant = phoneNow || !fieldNeedsRoom() ? 0 : fieldShown;
+        fieldRoomShown += (fieldRoomWant - fieldRoomShown) * (calm ? 1 : 0.08);
+        const fieldRoom = fieldRoomShown;
+        const fieldMiddle = fieldCenter();
+        target.set(focusNow.x + (fieldMiddle.x - focusNow.x) * fieldRoom * FIELD_LEAN, 2 + FIELD_LOOK_UP * fieldReachMm() * fieldRoom, focusNow.z + (fieldMiddle.z - focusNow.z) * fieldRoom * FIELD_LEAN);
+        cam.dist *= (1 + FIELD_STAND_BACK * fieldRoom) / focusNow.zoom;
         placeCamera();
       } else controls.update();
       if (tiltOn && (Math.abs(tilt.a) > 1e-4 || Math.abs(tilt.p) > 1e-4)) { orbitBy(tilt.a, tilt.p); tiltShown.a = tilt.a; tiltShown.p = tilt.p; }
       else tiltShown.a = tiltShown.p = 0;
+      captureTurnShown = sceneCapture.turnRad;
+      if (captureTurnShown) orbitBy(captureTurnShown, 0);
       mark('pre-render');
       renderer.render(scene, camera);
+      for (const tap of sceneCapture.afterRender) tap(renderer.domElement);
       mark('render');
       // The interface lives in the scene: cards and panels turn with the camera, and nearer cards sit larger and in front.
       const rel = camera.position.clone().sub(controls.target);
@@ -2182,7 +2449,7 @@ export function DeviceScene() {
       // Keep cards off each other: a few times a second, each shown card takes the side of its pin that overlaps the
       // cards already placed (and the screen edge) least, staying where it is unless another side is clearly clearer.
       mark('anchors');
-      if (frame % 10 === 0 && anchors.size) relayoutCards();
+      if (frame % 10 === 0 && anchors.size) { relayoutCards(); layoutTags(anchors); }
       mark('relayout');
       // The legend's ends, a few times a second.
       if (frame % 12 === 0 && legendLo.current && legendHi.current && legendNote.current) {
@@ -2194,7 +2461,7 @@ export function DeviceScene() {
           lo = `${scale.lo.toFixed(0)} °C`; hi = moving ? `${scale.hi.toFixed(0)} °C` : '';
           note = moving ? 'Streaks move with the air, colored by its warmth' : 'No air moving';
         }
-        else note = 'Beam: far-field gain';
+        else if (fieldShown > 0) note = `${NEAR_FIELD_STYLES.find((x) => x.style === nearField.style)!.says}. Estimated from the patch's edges.`;
         const text = `${lo}|${hi}|${note}`;
         if (text !== legendText) { legendText = text; legendLo.current.textContent = lo; legendHi.current.textContent = hi; legendNote.current.textContent = note; }
       }
@@ -2217,7 +2484,10 @@ export function DeviceScene() {
       renderer.domElement.removeEventListener('pointercancel', onUp);
       cancelHold();
       renderer.domElement.removeEventListener('wheel', takeOver);
-      for (const g of [boardGroup, partsGroup, caseGroup, lobe, pressGroup]) disposeTree(g);
+      for (const g of [boardGroup, partsGroup, caseGroup, pressGroup]) disposeTree(g);
+      nearField.dispose();
+      // The shell's own shape stays in meshRegistry for the next mount; its drawn copies and edge lines are this view's.
+      disposeTree(shellGroup);
       trailGeo.dispose();
       headGeo.dispose();
       floor.geometry.dispose();
@@ -2227,19 +2497,33 @@ export function DeviceScene() {
       envTarget.dispose();
       renderer.dispose();
       el.removeChild(renderer.domElement);
+      sceneCapture.canvas = null;
     };
   }, []);
 
+  const legendDevice = useDevice((st) => st.device);
+  const nearFieldStyle = useDevice((st) => st.nearField);
+  const allShowsRadio = useDevice((st) => st.allShows.radio);
+  useOwnAntennaCheck(); // re-render when the antenna solve finishes
+  const ownSolved = ownSolveOf(legendDevice);
+  const fieldOnShow = legendDevice.hasAntenna !== false && !ownSolved && (lens === 'radio' || (lens === 'all' && allShowsRadio));
   return (
     <div ref={host} className="device-scene">
       <div ref={hoverRef} className="hover-read" hidden aria-hidden="true" />
       <div ref={menuRef} className="part-menu" role="menu" hidden />
       <div className={`lens-legend lens-legend-${lens}`} aria-hidden="true" style={lens === 'device' ? { display: 'none' } : undefined}>
-        <span className="lens-legend-title">{LEGEND[lens].title}</span>
+        <span className="lens-legend-title">{lens === 'radio' && legendDevice.ownAntenna ? (ownSolved ? `Current on ${legendDevice.ownAntenna.ref}` : 'Stand-in patch current') : LEGEND[lens].title}</span>
         <span className="lens-legend-bar" style={{ background: LEGEND[lens].bar }} />
         <span className="lens-legend-ends"><span ref={legendLo} /><span ref={legendHi} /></span>
         <span className="lens-legend-note" ref={legendNote} />
       </div>
+      {fieldOnShow && (
+        <div className="field-style-switch" role="group" aria-label="How to draw the field near the antenna">
+          {NEAR_FIELD_STYLES.map(({ style, label, says }) => (
+            <button key={style} type="button" aria-pressed={nearFieldStyle === style} title={says} onClick={() => deviceStore.setNearField(style)}>{label}</button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

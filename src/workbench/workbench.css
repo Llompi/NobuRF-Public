@@ -111,6 +111,9 @@ button, select, input { font: inherit; color: inherit; }
 .draw-cursor { font-family: var(--font-number); font-variant-numeric: tabular-nums; font-size: 0.8125rem; color: var(--text-muted); min-width: 15ch; text-align: right; }
 .draw-hint { margin: 0; padding: var(--space-1) var(--space-3); background: rgb(11 11 12 / 0.85); border: 1px solid var(--rule); border-radius: var(--radius); font-size: 0.8125rem; }
 .field-legend { background: rgb(11 11 12 / 0.85); border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--space-2) var(--space-3); width: 340px; max-width: 100%; font-size: 0.8125rem; }
+.field-legend-head { display: flex; align-items: baseline; gap: var(--space-2); }
+.field-legend-head p { flex: 1; min-width: 0; }
+.field-legend-fold { display: none; min-height: 28px; padding: 0 10px; font-size: 0.8125rem; }
 .field-legend-ramp { height: 8px; border-radius: 2px; margin: 6px 0 2px; }
 .field-legend-ticks { display: flex; justify-content: space-between; color: var(--text-muted); font-family: var(--font-number); font-size: 0.75rem; }
 .field-legend .select-label { margin-top: var(--space-2); }
@@ -123,6 +126,8 @@ button, select, input { font: inherit; color: inherit; }
 .cut-resolve { margin-top: var(--space-2); min-height: 30px; font-size: 0.8125rem; padding: 0 12px; }
 .cut-controls { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
 .cut-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.cut-row .number-input { width: 72px; font-family: var(--font-number); font-variant-numeric: tabular-nums; text-align: right; }
+.cut-row .number-input:invalid { color: var(--bad); }
 .cut-row .select-label { margin: 0; }
 .cut-row .segmented button { min-height: 30px; padding: 0 10px; border: 0; border-radius: 0; background: none; font-size: 0.8125rem; }
 .cut-row .segmented button[aria-pressed='true'] { background: var(--surface-raised); box-shadow: inset 0 -2px 0 var(--accent); }
@@ -228,6 +233,26 @@ button, select, input { font: inherit; color: inherit; }
   .tree, .inspector { border: 0; border-top: 1px solid var(--rule); }
   .console { max-height: 160px; }
   .chart-view { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Phones, upright or sideways: nothing floats over the board. The display buttons sit above it, and the legend and draw
+   tools below it, each wrapping as it needs. The board keeps a minimum height and the page grows to fit, so opening the
+   legend's controls scrolls the page instead of squeezing the board. The legend keeps its title, scale and Solve with
+   cuts, and folds its controls away; opened, they scroll in a short box. Comes after the 1000 px rule it overrides. */
+@media (max-width: 720px), (max-height: 500px) and (max-width: 1000px) {
+  /* Only the Model tab grows the page; the chart tabs keep their 70vh box. */
+  body.workbench:has(#view-model:not([hidden])) { grid-template-rows: auto minmax(70vh, auto) auto auto auto; }
+  .model-view { display: flex; flex-direction: column; flex: 1 0 auto; }
+  .view-tools { position: static; order: -1; flex: none; padding: var(--space-2) var(--space-3) 0; }
+  .model-canvas { position: relative; flex: 1 0 auto; height: auto; min-height: max(220px, 50vh); }
+  .model-bottom { position: static; flex: none; padding: var(--space-2) var(--space-3); }
+  /* The Tool group wraps instead of running off the left edge. */
+  .draw-tools .segmented { flex-wrap: wrap; justify-content: flex-end; }
+  /* A greyed-out tab's note shows near the top, over the display buttons for its few seconds, never over Controls. */
+  .tab-off-reason { top: calc(var(--space-6) * 1.5); bottom: auto; }
+  .field-legend-fold { display: inline-flex; align-items: center; }
+  .field-legend:not(.controls-open) .field-legend-controls { display: none; }
+  .field-legend.controls-open .field-legend-controls { max-height: 25vh; overflow-y: auto; overscroll-behavior: contain; }
 }
 
 /* Dialogs: new project, material library, import */

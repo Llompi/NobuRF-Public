@@ -7,7 +7,8 @@
  * cares about, finds the screws and the antenna, and adds its own guesses to
  * the report. Nothing a reader did not find in the file is passed off as read.
  */
-import type { Device, Part, PartKind } from '../device';
+import { USB_V } from '../catalog';
+import { BENCH_CASE_MARGIN_MM, caseAirRoomMm, MAX_ANTENNA_PADS, withFan, type Fan, MAX_PACKAGE_NAME, type CopperSide, type Device, type OwnAntenna, type Part, type PartKind } from '../device';
 import { poursAroundPatch } from '../pour_import';
 
 /**
@@ -15,8 +16,12 @@ import { poursAroundPatch } from '../pour_import';
  * looked up by the id in device.art.
  *  traces: x0 y0 x1 y1 widthMm back(0|1) per track; vias: x y diameterMm drillMm; pads: x y wMm hMm angleRad round(0|1);
  *  pours: filled copper outlines as flat x y lists, with back(0|1).
+ *  padSides: one PAD_SIDE code per pad, when the file says which copper layers a pad is on (KiCad does); absent otherwise.
  */
-export interface BoardArt { traces: Float32Array; vias: Float32Array; pads: Float32Array; pours: Array<{ pts: Float32Array; back: boolean }> }
+export interface BoardArt { traces: Float32Array; vias: Float32Array; pads: Float32Array; pours: Array<{ pts: Float32Array; back: boolean }>; padSides?: Uint8Array }
+
+export const PAD_SIDE: Record<CopperSide, number> = { front: 0, back: 1, both: 2 };
+export const PAD_SIDE_NAME: readonly CopperSide[] = ['front', 'back', 'both'];
 const ARTS = new Map<string, BoardArt>();
 export const boardArt = (id: string | undefined): BoardArt | undefined => (id ? ARTS.get(id) : undefined);
 /** Keep a board's copper under an id (a scene file brings it back); the oldest is dropped past four boards. */
@@ -29,18 +34,73 @@ export function registerBoardArt(id: string, art: BoardArt): void {
 export const MAX_BOARD_MM = 320;
 export const MAX_BOARD_AREA_MM2 = 40_000;
 
-/** What a footprint is, its height and a power guess, from its reference, value and library or package name. */
-export function classify(ref: string, value: string, lib: string): { kind: PartKind | 'hole' | 'antenna' | 'skip'; heightMm: number; watts: number } {
+/**
+ * Typical draw while the board runs, W, by what a part's name says it is. These are guesses for a board doing its
+ * everyday job, not its peak: the power check replaces them with sourced figures, and a person can set their own.
+ */
+export const GUESSED_WATTS = {
+  /** An ESP32 or ESP8266 awake, connected to Wi-Fi and mostly idle: tens of mA at 3.3 V. */
+  wifiChip: 0.15,
+  /** A Bluetooth LE, Thread or sub-GHz radio chip (nRF5x, CC26xx, CC13xx): a few mA. */
+  lowPowerRadio: 0.02,
+  /** A microcontroller without a radio (STM32, RP2040, ATmega, SAMD) running its program. */
+  microcontroller: 0.05,
+  /** A LiPo charger topping up the battery at a modest rate. */
+  charger: 0.1,
+  /** A USB-to-serial bridge with USB plugged in. */
+  usbBridge: 0.05,
+  /** A sensor, memory or other small chip: well under a milliwatt to a few. */
+  smallChip: 0.002,
+  /** A diode or LED: an indicator lit, or a protection diode carrying the board's current. */
+  diodeOrLed: 0.01,
+  /** A switching transistor or an inductor. */
+  transistorOrInductor: 0.005,
+};
+const REGULATOR_OUT_V = 3.3;
+/** A switching regulator's efficiency at light load, about. */
+const BUCK_EFFICIENCY = 0.88;
+
+const WIFI_CHIP = /ESP32|ESP8266|ESP-?WROOM|ESP-?12|BL60[0-9]|RTL87|W600|Wi-?Fi|RF_Module/i;
+const LOW_POWER_RADIO = /nRF5|nRF9|CC2[56]|CC13|EFR32|DA14/i;
+const CHARGER = /TP4056|TP4054|MCP738|BQ240|BQ2405|LTC405|CN3065|IP5306|MAX1555/i;
+const MICROCONTROLLER = /STM32|RP2040|RP2350|ATmega|ATSAMD|SAMD2|ATtiny|PIC1[0-8]|MSP430|GD32|CH32|LPC[0-9]/i;
+const USB_BRIDGE = /CH340|CH9102|CP210|FT232|FT231|PL2303/i;
+const REGULATOR = /LDO|regulat|AMS1117|LM1117|TPS(5[4-9]|6|7)[0-9A]|TLV7|AP2112|AP7361|MCP1700|MCP1825|LM78|LM29|LM259|LM257|XC62|HT7[0-9]|ME6211|RT90|LP29|MIC52|SPX3819|MT3608|buck|boost/i;
+const BUCK = /buck|boost|SY80|TPS(5[4-9]|6)[0-9]|TLV62|MP1[45]|MP2[0-9]|RT8[0-9]|AP3[0-9]{3}|XC9[0-9]|LMR|MT36|LM259|LM257|switching/i;
+
+/**
+ * What a footprint is, its height and a power guess, from its reference, value and library or package name. A
+ * regulator's power is left at 0 here: it depends on the load it carries, which buildDevice works out once every part
+ * is known (regulatorLossWatts). A charger's guess is for while it charges.
+ */
+export function classify(ref: string, value: string, lib: string): { kind: PartKind | 'hole' | 'antenna' | 'skip'; heightMm: number; watts: number; buck?: boolean; offRail?: boolean } {
   const all = `${ref} ${value} ${lib}`;
   if (/^(AE|ANT)\d/i.test(ref) || /RF_Antenna|Antenna/i.test(lib)) return { kind: 'antenna', heightMm: 0, watts: 0 };
   // KiCad's MountingHole library and H refs; Allegro/OrCAD boards use MTG or MH refs and MTGH packages.
   if (/Mounting_?Hole|^MTGH?\d/i.test(lib) || /^(H|MH|MTG)\d/.test(ref)) return { kind: 'hole', heightMm: 0, watts: 0 };
   if (/^BT\d|battery|CR20|CR16|18650/i.test(all)) return { kind: 'battery', heightMm: 5, watts: 0 };
   if (/^(J|P|CN|USB)\d/i.test(ref) || /USB|Connector|Header|Jack/i.test(lib)) return { kind: 'connector', heightMm: 3.2, watts: 0 };
-  if (/LDO|regulat|AMS1117|LM1117|TPS[0-9]|AP2112|MCP1700|LM78|buck|boost/i.test(all)) return { kind: 'regulator', heightMm: 1.6, watts: 0.4 };
-  if (/^(U|IC)\d/i.test(ref)) return { kind: 'chip', heightMm: 1.2, watts: /ESP32|nRF|STM32|RP2040|CC2[56]/i.test(all) ? 0.35 : 0.1 };
-  if (/^(Q|D|L)\d/i.test(ref)) return { kind: 'chip', heightMm: 1, watts: 0.05 };
+  // A Wi-Fi module goes by many refs (U, MOD, M), so its name decides before the ref does.
+  if (WIFI_CHIP.test(all) && !/^(D|Q|L|R|C|F|LED)\d/i.test(ref)) return { kind: 'chip', heightMm: 1.2, watts: GUESSED_WATTS.wifiChip };
+  if (REGULATOR.test(all)) return { kind: 'regulator', heightMm: 1.6, watts: 0, buck: BUCK.test(all) };
+  if (/^(U|IC)\d/i.test(ref)) {
+    // A charger runs from USB straight to the battery, not off the 3.3 V rail.
+    if (CHARGER.test(all)) return { kind: 'chip', heightMm: 1.2, watts: GUESSED_WATTS.charger, offRail: true };
+    const watts = LOW_POWER_RADIO.test(all) ? GUESSED_WATTS.lowPowerRadio
+      : MICROCONTROLLER.test(all) ? GUESSED_WATTS.microcontroller : USB_BRIDGE.test(all) ? GUESSED_WATTS.usbBridge : GUESSED_WATTS.smallChip;
+    return { kind: 'chip', heightMm: 1.2, watts };
+  }
+  if (/^D\d/i.test(ref)) return { kind: 'chip', heightMm: 1, watts: GUESSED_WATTS.diodeOrLed };
+  if (/^(Q|L)\d/i.test(ref)) return { kind: 'chip', heightMm: 1, watts: GUESSED_WATTS.transistorOrInductor };
   return { kind: 'skip', heightMm: 0, watts: 0 };
+}
+
+/**
+ * What a regulator turns to heat carrying its share of the board's load from 5 V to 3.3 V: a linear one burns the
+ * voltage it drops, a switching one about an eighth of what it delivers. The board runs from USB (USB_V).
+ */
+export function regulatorLossWatts(loadWatts: number, buck: boolean): number {
+  return buck ? loadWatts * (1 / BUCK_EFFICIENCY - 1) : loadWatts * (USB_V / REGULATOR_OUT_V - 1);
 }
 
 export interface Box { x0: number; y0: number; x1: number; y1: number }
@@ -78,9 +138,21 @@ export interface DesignPart {
   box: Box;
   sizeFrom: SizeFrom;
   bottom: boolean;
+  /** The footprint's pads, from a reader that ties pads to footprints; buildDevice keeps them for an antenna. */
+  pads?: DesignPad[];
 }
 
 export interface DesignHole { x: number; y: number; dMm: number; plated: boolean }
+
+/** A pad of an antenna footprint as the file names and wires it, placed on the board (mm, y up). */
+export interface DesignPad { name: string; net: string; x: number; y: number; wMm: number; hMm: number; angleRad: number; round: boolean; side: CopperSide }
+
+/** An antenna footprint: where its copper and pads sit, and its pads when the file ties pads to footprints. */
+export interface DesignAntenna {
+  ref: string; value: string; pkg: string; box: Box; pads: DesignPad[] | null;
+  /** True when the footprint draws its own copper (a printed antenna), false for a chip antenna or a connector. */
+  drawsCopper: boolean;
+}
 
 /** Mutable copper lists in the file's frame (y up, mm), laid out as BoardArt (kicad.ts) lays them out. */
 export class ArtBuilder {
@@ -88,6 +160,8 @@ export class ArtBuilder {
   vias: number[] = [];
   pads: number[] = [];
   pours: Array<{ pts: number[]; back: boolean }> = [];
+  /** Filled in step with pads by a reader that knows each pad's layers; left empty by one that does not. */
+  padSides: number[] = [];
   trace(x0: number, y0: number, x1: number, y1: number, w: number, back: boolean) {
     if ([x0, y0, x1, y1, w].every(Number.isFinite)) this.traces.push(x0, y0, x1, y1, w, back ? 1 : 0);
   }
@@ -95,8 +169,11 @@ export class ArtBuilder {
     if ([x, y, dia, drill].every(Number.isFinite)) this.vias.push(x, y, dia, drill);
   }
   /** angle counterclockwise, radians; round for circles and ovals. */
-  pad(x: number, y: number, w: number, h: number, angle: number, round: boolean) {
-    if ([x, y, w, h, angle].every(Number.isFinite)) this.pads.push(x, y, w, h, angle, round ? 1 : 0);
+  pad(x: number, y: number, w: number, h: number, angle: number, round: boolean, side?: CopperSide) {
+    if (![x, y, w, h, angle].every(Number.isFinite)) return;
+    if (side === undefined ? this.padSides.length > 0 : this.padSides.length !== this.pads.length / 6) throw new Error('board copper: a reader gave some pads a side and not others');
+    this.pads.push(x, y, w, h, angle, round ? 1 : 0);
+    if (side !== undefined) this.padSides.push(PAD_SIDE[side]);
   }
   pour(pts: number[], back: boolean) {
     if (pts.length >= 6 && pts.every(Number.isFinite)) this.pours.push({ pts, back });
@@ -115,8 +192,10 @@ export interface BoardDesign {
   parts: DesignPart[];
   /** Mounting holes the reader is sure of (a mounting-hole footprint); screws otherwise come from holes. */
   mounts: Array<{ x: number; y: number }>;
-  /** Antenna footprints' centers. */
-  antennas: Array<{ x: number; y: number }>;
+  /** Antenna footprints, from readers that sort them out themselves; buildDevice adds those it finds among the parts. */
+  antennas: DesignAntenna[];
+  /** 'outlines' when the file keeps a pour's outline and not its fill (Eagle): the copper by the antenna is then unknown. */
+  pourFills: 'filled' | 'outlines';
   holes: DesignHole[];
   art: ArtBuilder;
   /** What the reader took from the file, what it guessed, and what it saw but left out. */
@@ -126,7 +205,7 @@ export interface BoardDesign {
 }
 
 export function emptyDesign(format: string): BoardDesign {
-  return { format, outline: null, thicknessMm: null, copperLayers: null, parts: [], mounts: [], antennas: [], holes: [], art: new ArtBuilder(), read: [], guessed: [], skipped: [] };
+  return { format, outline: null, thicknessMm: null, copperLayers: null, parts: [], mounts: [], antennas: [], pourFills: 'filled', holes: [], art: new ArtBuilder(), read: [], guessed: [], skipped: [] };
 }
 
 /** What a reader got from a file, grouped the way the import card shows it. */
@@ -169,12 +248,16 @@ export function buildDevice(design: BoardDesign, base: Device): { device: Device
   const parts: Part[] = [];
   const ids = new Set<string>();
   let passives = 0, sizeGuessed = 0;
+  /** Regulators by part id: true for a switching one, false for a linear one. */
+  const bucks = new Map<string, boolean>();
+  /** Parts that draw from USB directly, not through the regulator (chargers). */
+  const offRail = new Set<string>();
   const screws: Device['screws'] = [];
   for (const m of design.mounts) { const p = { xMm: m.x - ox, yMm: m.y - oy }; if (onBoard(p.xMm, p.yMm)) screws.push(p); }
   for (const dp of design.parts) {
     const c = classify(dp.ref, dp.value, dp.pkg);
     if (c.kind === 'hole') { const x = (dp.box.x0 + dp.box.x1) / 2 - ox, y = (dp.box.y0 + dp.box.y1) / 2 - oy; if (onBoard(x, y)) screws.push({ xMm: x, yMm: y }); continue; }
-    if (c.kind === 'antenna') { design.antennas.push({ x: (dp.box.x0 + dp.box.x1) / 2, y: (dp.box.y0 + dp.box.y1) / 2 }); continue; }
+    if (c.kind === 'antenna') { design.antennas.push({ ref: dp.ref, value: dp.value, pkg: dp.pkg, box: dp.box, pads: dp.pads ?? null, drawsCopper: false }); continue; }
     if (c.kind === 'skip') { passives++; continue; }
     if (!SIZE_READ.has(dp.sizeFrom)) sizeGuessed++;
     let id = (dp.ref || `${c.kind}${parts.length + 1}`).replace(/[^A-Za-z0-9_]/g, '');
@@ -183,32 +266,43 @@ export function buildDevice(design: BoardDesign, base: Device): { device: Device
     parts.push({
       id, kind: c.kind, label: dp.value ? `${dp.ref} ${dp.value}` : dp.ref,
       xMm: dp.box.x0 - ox, yMm: dp.box.y0 - oy, wMm: Math.max(1, dp.box.x1 - dp.box.x0), dMm: Math.max(1, dp.box.y1 - dp.box.y0),
-      heightMm: c.heightMm, watts: c.watts,
+      heightMm: c.heightMm, watts: c.watts, ...(dp.pkg ? { pkg: dp.pkg.slice(0, MAX_PACKAGE_NAME) } : {}),
     });
+    if (c.kind === 'regulator') bucks.set(id, c.buck === true);
+    if (c.offRail) offRail.add(id);
+  }
+  // The first regulator feeds the 3.3 V rail and the others feed nothing, as the power figures take it (railRegulator).
+  const railRegulatorPart = parts.find((p) => bucks.has(p.id));
+  if (railRegulatorPart) {
+    const loadWatts = parts.reduce((sum, p) => sum + (bucks.has(p.id) || offRail.has(p.id) ? 0 : p.watts), 0);
+    railRegulatorPart.watts = Number(regulatorLossWatts(loadWatts, bucks.get(railRegulatorPart.id)!).toPrecision(3));
   }
   if (design.parts.length) {
     read.push(`Parts: ${plural(design.parts.length, 'footprint')} with references and places; ${plural(parts.length, 'is', 'are')} drawn (chips, regulators, batteries, connectors)${passives ? `, ${passives} small passives and unknowns are left off since they neither heat nor block the air at this scale` : ''}.`);
     if (sizeGuessed) guessed.push(`Part sizes: ${plural(sizeGuessed, 'part')} had no outline in the file, so ${sizeGuessed === 1 ? 'its size comes' : 'their sizes come'} from the package name or a 3 mm default.`);
     guessed.push('Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).');
   }
-  if (parts.some((p) => p.watts > 0)) guessed.push('Power per part: a guess from its name. Set the actual figures where you know them.');
+  if (parts.some((p) => p.watts > 0)) guessed.push('Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.');
   else if (parts.length) guessed.push('Power per part: none is known to draw power, so the heat view stays cool until you set some.');
 
-  // Screws: mounting-hole footprints first, else big unplated holes outside parts.
-  if (!screws.length) {
-    const inPart = (x: number, y: number) => parts.some((p) => x >= p.xMm && x <= p.xMm + p.wMm && y >= p.yMm && y <= p.yMm + p.dMm);
-    for (const h of design.holes) {
-      const x = h.x - ox, y = h.y - oy;
-      if (!h.plated && h.dMm >= SCREW_HOLE_MIN_MM && onBoard(x, y) && !inPart(x, y)) screws.push({ xMm: x, yMm: y });
-    }
-    if (screws.length) guessed.push(`Screws: ${plural(screws.length, 'unplated hole')} of ${SCREW_HOLE_MIN_MM} mm or more, outside any part, taken as screw holes.`);
-  } else read.push(`Screws: ${plural(screws.length, 'mounting hole')}.`);
+  // Screws: mounting-hole footprints, then big unplated holes outside parts and away from those (a board may use a
+  // footprint for some mounts and bare holes for the rest, as Adafruit's Feathers do).
+  const mounted = screws.length;
+  if (mounted) read.push(`Screws: ${plural(mounted, 'mounting hole')}.`);
+  const inPart = (x: number, y: number) => parts.some((p) => x >= p.xMm && x <= p.xMm + p.wMm && y >= p.yMm && y <= p.yMm + p.dMm);
+  for (const h of design.holes) {
+    const x = h.x - ox, y = h.y - oy;
+    const taken = screws.some((s) => Math.hypot(s.xMm - x, s.yMm - y) < Math.max(SCREW_HOLE_MIN_MM, h.dMm));
+    if (!h.plated && h.dMm >= SCREW_HOLE_MIN_MM && onBoard(x, y) && !inPart(x, y) && !taken) screws.push({ xMm: x, yMm: y });
+  }
+  if (screws.length > mounted) guessed.push(`Screws: ${plural(screws.length - mounted, 'unplated hole')} of ${SCREW_HOLE_MIN_MM} mm or more, outside any part, taken as screw holes.`);
   if (!screws.length) guessed.push('Screws: no mounting holes found, so a screw was put in each corner.');
 
   if (design.parts.some((p) => p.bottom) && design.art.pads.length) skipped.push('Pad sides: pads of parts on the bottom are drawn in the same ink as those on top.');
   // A board with an antenna footprint gets the bench's 2.4 GHz patch centered there, on this board's thickness.
   const a = base.antenna;
-  const at = design.antennas.map((p) => ({ x: p.x - ox, y: p.y - oy })).find((p) => onBoard(p.x, p.y)) ?? null;
+  const placed = design.antennas.map((p) => ({ own: p, at: { x: (p.box.x0 + p.box.x1) / 2 - ox, y: (p.box.y0 + p.box.y1) / 2 - oy } })).find(({ at }) => onBoard(at.x, at.y));
+  const own = placed?.own ?? null, at = placed?.at ?? null;
   const antenna = at
     ? { ...a, hMm: thickness, xMm: Math.min(Math.max(0, at.x - a.lMm / 2), Math.max(0, L - a.lMm)), yMm: Math.min(Math.max(0, at.y - a.wMm / 2), Math.max(0, W - a.wMm)) }
     : { ...a, hMm: thickness };
@@ -221,7 +315,7 @@ export function buildDevice(design: BoardDesign, base: Device): { device: Device
     artId = `${design.format.replace(/[^A-Za-z0-9]/g, '').toLowerCase()}-${++artCount}`;
     registerBoardArt(artId, art);
   }
-  const device: Device = {
+  const built: Device = {
     ...base,
     board: { lengthMm: L, widthMm: W, thicknessMm: thickness, copperLayers: copper },
     parts,
@@ -234,14 +328,74 @@ export function buildDevice(design: BoardDesign, base: Device): { device: Device
     screws: screws.length ? screws : [{ xMm: 3, yMm: 3 }, { xMm: L - 3, yMm: 3 }, { xMm: 3, yMm: W - 3 }, { xMm: L - 3, yMm: W - 3 }],
     press: null,
     traces: undefined,
+    ...caseFor(base, { lengthMm: L, widthMm: W, thicknessMm: thickness, copperLayers: copper }, skipped),
   };
+  // A fan carried over from the last board goes on only once its way was said; an unanswered one was that board's.
+  const fan = fanOnBoard(design, ox, L, read, guessed) ?? (base.fan?.directionKnown ? base.fan : null);
+  // Taking a dropped fan off also takes its push off the air.
+  const device = fan ? withFan(built, fan) : base.fan ? withFan(built, null) : built;
   const sides = at && artId ? poursAroundPatch(antenna, boardArt(artId)!) : null;
   device.antennaPour = sides ? { gapMm: Math.min(...Object.values(sides).flatMap((s) => (s ? [s.gapMm] : []))), sides } : null;
+  device.ownAntenna = own ? ownAntennaOf(own, design, ox, oy) : null;
   if (sides) read.push('Ground pours near the antenna: read from the board\'s front copper; the radio estimate counts them.');
   return { device, report: { read, guessed, skipped } };
 }
 
 let artCount = 0;
+
+/** A fan's frame size from its name ("30mm fan", "FAN 40 mm"), when it gives one of the small sizes the bench models. */
+const FAN_SIZE_IN_NAME = /(?<![\d.])(25|30|40|50)\s*mm\b/i;
+/** A fan by name: "FAN", "Fan_3pin", "40mm fans" (KiCad's fan footprints join words with _). */
+const FAN_NAME = /(^|[^a-z])fans?([^a-z]|$)/i;
+/** A fan's frame size, mm, when its name gives none. */
+const FAN_SIZE_GUESS_MM = 30;
+
+/**
+ * A fan the board plugs in (a FAN reference, or a part or header named as a fan), put over the vent at its end of the
+ * board. Which way it blows isn't in a board file, so it starts blowing in and the bench asks.
+ */
+function fanOnBoard(design: BoardDesign, ox: number, L: number, read: string[], guessed: string[]): Fan | null {
+  // A fan plugs into a header or connector (or is its own FAN or motor part); a chip named for fans is a controller.
+  const found = design.parts.find((dp) => /^FAN\d/i.test(dp.ref) || (/^(J|P|CN|M)\d/i.test(dp.ref) && FAN_NAME.test(`${dp.value} ${dp.pkg}`)));
+  if (!found) return null;
+  const sized = FAN_SIZE_IN_NAME.exec(`${found.value} ${found.pkg}`);
+  const atLeftEnd = (found.box.x0 + found.box.x1) / 2 - ox < L / 2;
+  read.push(`Fan: ${found.ref}${found.value ? ` ${found.value}` : ''}, set over the vent at its end of the board. Which way it blows isn't in the file, so the bench asks.`);
+  if (!sized) guessed.push(`Fan size: ${FAN_SIZE_GUESS_MM} mm, since its name gives none the bench models (25 to 50 mm). Pick its size in the heat or air view.`);
+  return { onVent: atLeftEnd ? 'inlet' : 'outlet', blows: 'in', sizeMm: sized ? Number(sized[1]) : FAN_SIZE_GUESS_MM, directionKnown: false };
+}
+
+/** The person's case carries over to a new board that it still fits round; otherwise the bench's box comes back. */
+function caseFor(base: Device, board: Device['board'], skipped: string[]): Pick<Device, 'enclosure' | 'caseMarginMm'> {
+  const enclosure = base.enclosure;
+  if (!enclosure) return { enclosure: null, caseMarginMm: base.caseMarginMm };
+  const room = caseAirRoomMm(board, enclosure.lengthMm, enclosure.widthMm, enclosure.heightMm);
+  if (room !== null) return { enclosure, caseMarginMm: room.airRoomMm };
+  skipped.push(`Case: ${enclosure.label} doesn't reach round this board, so the bench's own box stands in for it.`);
+  return { enclosure: null, caseMarginMm: BENCH_CASE_MARGIN_MM };
+}
+
+/** Why the full solve of this antenna can't run from the file the board came from, or null when it can. */
+function whyUnsolvable(own: DesignAntenna, design: BoardDesign): string | null {
+  if (design.pourFills === 'outlines') return `${design.format}s keep a copper pour's outline, not its fill, so the copper around the antenna isn't known. Export Gerbers or an IPC-2581 from Eagle with a pick-and-place file, or open the board in KiCad, and drop that.`;
+  if (own.pads === null) return `This ${design.format} doesn't tie pads to the antenna footprint, so the solve can't tell which pad feeds it. Drop the KiCad board file itself.`;
+  if (design.art.padSides.length === 0) return `This ${design.format} doesn't say which copper layers its pads are on, so the solve can't build the antenna's copper.`;
+  if (!own.drawsCopper) return `${own.ref} is a chip antenna or a connector: what radiates isn't copper drawn on the board, so there's nothing of it to solve. Its maker's datasheet gives its match.`;
+  if (own.pads.length > MAX_ANTENNA_PADS) return `${own.ref} has ${own.pads.length} pads, more than the ${MAX_ANTENNA_PADS} an antenna footprint solve takes, so it isn't treated as an antenna.`;
+  return null;
+}
+
+/** The antenna footprint in bench mm, and why its full solve can't run from this file, when it can't. */
+function ownAntennaOf(own: DesignAntenna, design: BoardDesign, ox: number, oy: number): OwnAntenna {
+  const unsolvableBecause = whyUnsolvable(own, design);
+  const keptPads = unsolvableBecause === null ? own.pads ?? [] : [];
+  return {
+    ref: own.ref, label: own.value ? `${own.ref} ${own.value}` : own.ref, footprint: own.pkg.slice(0, MAX_PACKAGE_NAME),
+    x0Mm: own.box.x0 - ox, y0Mm: own.box.y0 - oy, x1Mm: own.box.x1 - ox, y1Mm: own.box.y1 - oy,
+    pads: keptPads.map((p) => ({ name: p.name, net: p.net, xMm: p.x - ox, yMm: p.y - oy, wMm: p.wMm, hMm: p.hMm, angleRad: p.angleRad, round: p.round, side: p.side })),
+    unsolvableBecause,
+  };
+}
 
 function shiftArt(a: ArtBuilder, ox: number, oy: number): BoardArt {
   /** Shift the x y pairs that start at each offset in `at`, every `stride` numbers. */
@@ -255,6 +409,7 @@ function shiftArt(a: ArtBuilder, ox: number, oy: number): BoardArt {
     vias: shift(a.vias, 4, [0]),
     pads: shift(a.pads, 6, [0]),
     pours: a.pours.map((p) => { const pts = new Float32Array(p.pts); for (let i = 0; i < pts.length; i += 2) { pts[i] -= ox; pts[i + 1] -= oy; } return { pts, back: p.back }; }),
+    ...(a.padSides.length ? { padSides: new Uint8Array(a.padSides) } : {}),
   };
 }
 

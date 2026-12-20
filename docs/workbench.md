@@ -332,11 +332,45 @@ Below the facts, the S-parameters tab exports a Touchstone file, a CSV or an ima
 tab exports a CSV or an image, the Smith chart, Emissions and Line tabs an image, and the
 Differential tab its figures as JSON (the same file `noburf solve` writes) or either chart as an image.
 
-In the model view, Ez shows the vertical field in the substrate under the top copper, and Current
-shows the surface current on the top copper in dB. Pick the frequency next to the legend. With
-several ports, the legend says which ports drive the field: the array's drives with a far field,
-else the first excited port with the others loaded. Radiation
-lobe draws the 3D pattern over the board.
+In the model view, Ez shows the vertical field in the substrate under the top copper. Current and
+Voltage show any copper layer, picked under the legend:
+
+- Current: the surface current |J| on the layer's copper, in A/mm RMS on a log color scale (30 dB). On a
+  plane it is the current on both faces together, so a ground plane shows the return current under
+  each trace. Arrows draws the current's direction at the phase shown; Play turns them through a
+  cycle.
+- Voltage: the RF voltage of the layer to the next copper layer below it, in V RMS on a linear
+  scale, drawn only where both layers have copper. It is the line integral of Ez down through the
+  dielectrics in between, each sampled at its middle (exact where Ez is uniform through a
+  dielectric, as under a trace; looser at trace edges and next to vias). The lowest copper layer
+  has no voltage map.
+
+Both scale with Drive, the power available from the driven port (a source behind the port's
+reference impedance, so a matched load takes all of it). Changing it needs no new solve. With an
+array's drives it is the power at each port of amplitude 1. A solve fed by an SMA connector or a
+coax probe, or an array whose driven ports have different reference impedances, shows the maps
+relative instead, and says so. Inner and bottom layers are drawn above the board, so turn to the Top
+camera to read them. On a very large multilayer grid the maps cover the top layer only, with a
+warning, so the solve stays within the memory kept for them.
+
+Checked against the solver's own port power: on a 50 Ω microstrip (0.5 mm cells, 1 mm FR-4), Re(V I*)
+through the middle of the line, from the Voltage map and the Current map integrated across the
+strip, is 0.8 % over the power port p1 takes in at 3 GHz and above what p2 receives, the line's
+loss lying between them (`tests/layer_maps.test.ts` holds it to 3 %).
+
+Pick the frequency next to the legend. With several ports, the legend says which ports drive the
+field: the array's drives with a far field, else the first excited port with the others loaded.
+Radiation lobe draws the 3D pattern over the board.
+On a phone, upright or sideways, the display buttons sit above the board and the legend below it, so
+nothing covers the board; the legend shows its title and color scale, and Controls opens the rest.
+
+Under "Report Z at", the Impedance tab also reads the reactance as one lossless part: L = X/ω when
+X is positive, C = −1/(ωX) when negative. That is the loop inductance a via or return-path tool
+reports, and it holds while the structure is electrically small, well below its first resonance.
+Shunt capacitance across the port raises X/ω by about ω²LC. On the two-post check of
+[vias.md](vias.md) (a port and a via 5 mm apart between 1 mm plates), X/ω at 0.1 GHz reads the
+1.6 mm drill at 1.363 nH, within 0.1 % of the band fit there, and the change from the 1.6 mm to the
+0.4 mm drill at 0.263 nH against 0.282 nH exact, the same 0.02 nH as the band fit.
 
 Ez is drawn at one instant, Re{Ez e^(j phase)}, and plays through a cycle every two seconds. Pause
 stops it, and the Phase slider sets the instant (0 to 359 degrees); dragging it also pauses. With

@@ -7,6 +7,8 @@
  */
 import type { Device, DeviceFields, DeviceReadings, Part } from './device';
 import { traceLengthMm } from './traces';
+import { fmtA } from './catalog';
+import { TRACE_RISE_LIMIT_C, traceCapacityA, traceCurrent, traceRiseC } from './trace_current';
 import { RADIO_BAND } from './moves';
 import { pourReading } from './pour';
 
@@ -91,7 +93,10 @@ export function feedsAntenna(d: Device, p: Part): boolean {
 export type LensReading = { label: string; value: number; unit: string; digits: number; state?: 'good' | 'bad' };
 
 export const inBand = (ghz: number) => ghz >= RADIO_BAND[0] && ghz <= RADIO_BAND[1];
-export const bandReading = (ghz: number): LensReading => ({ label: inBand(ghz) ? 'estimate in band' : 'estimate out of band', value: ghz, unit: 'GHz', digits: 2, state: inBand(ghz) ? 'good' : 'bad' });
+/** The patch's band. Where the board has its own antenna, the patch drawn there is a stand-in, so it isn't judged in band or out. */
+export const bandReading = (d: Device, ghz: number): LensReading => (d.ownAntenna
+  ? { label: 'stand-in patch, not your antenna', value: ghz, unit: 'GHz', digits: 2 }
+  : { label: inBand(ghz) ? 'estimate in band' : 'estimate out of band', value: ghz, unit: 'GHz', digits: 2, state: inBand(ghz) ? 'good' : 'bad' });
 
 /**
  * A part's reading in a lens that looks for one thing, or null to keep the
@@ -108,7 +113,8 @@ export function partLensReading(lens: FocusLens, d: Device, p: Part, f: { board:
   }
   if (lens === 'radio') {
     if (d.hasAntenna === false) return null;
-    if (feedsAntenna(d, p)) return { ...bandReading(ghz), label: `drives the antenna, ${bandReading(ghz).label}` };
+    // The stand-in patch's frequency is no reading of the board's own antenna, so its driver keeps its default reading.
+    if (feedsAntenna(d, p)) return d.ownAntenna ? null : { ...bandReading(d, ghz), label: `drives the antenna, ${bandReading(d, ghz).label}` };
     const gap = gapToAntenna(d, p);
     return { label: gap < NEAR_ANTENNA_MM ? 'near the antenna' : 'clear of the antenna', value: gap, unit: 'mm from antenna', digits: 0 };
   }
@@ -124,7 +130,7 @@ export function antennaLensReading(lens: string, d: Device, f: { board: BoardFie
     const s = strainUnder(d, rect, f.board.strainMicro, f.board.nx, f.board.ny, f.board.dMm);
     return { label: d.press ? 'strain under the patch' : 'strain (no press now)', value: s, unit: 'µε', digits: 0 };
   }
-  return bandReading(ghz);
+  return bandReading(d, ghz);
 }
 
 /** A vent's reading: the air through it. */
@@ -140,14 +146,15 @@ const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCa
  * Heat and All, the air reaching it in Air, the strain under it in Flex, how it
  * sits with the antenna in Radio; the antenna's band in Radio and All, else
  * that lens's field over the patch; a vent the air through it; a press the peak
- * strain; a trace its strain or length (the band for the feed in Radio); a
+ * strain; a trace the current it carries against its copper in Heat, else its strain or length (the band for the
+ * feed in Radio); a
  * copper pour by the antenna its gap and how far it pulls the antenna down.
  */
 export function readingAt(target: string, lensIn: string, d: Device, r: DeviceReadings | null, f: { board: BoardField; air: AirField } | null, ghz: number): LensReading | null {
   const lens = focusLens(lensIn);
   if (target === 'antenna') {
     if (d.hasAntenna === false) return null;
-    return lens && lens !== 'radio' && f ? antennaLensReading(lens, d, f, ghz) : bandReading(ghz);
+    return lens && lens !== 'radio' && f ? antennaLensReading(lens, d, f, ghz) : bandReading(d, ghz);
   }
   if (target === 'pour') return pourReading(d);
   if (!r || !f) return null;
@@ -156,8 +163,13 @@ export function readingAt(target: string, lensIn: string, d: Device, r: DeviceRe
   if (target === 'hottest') return { label: 'hottest spot', value: r.hottest.c, unit: '°C', digits: 1 };
   const trace = d.traces?.find((x) => x.id === target);
   if (trace) {
-    if (lens === 'radio' && (trace.to === 'antenna' || trace.from === 'antenna')) return d.hasAntenna === false ? null : bandReading(ghz);
+    if (lens === 'radio' && (trace.to === 'antenna' || trace.from === 'antenna')) return d.hasAntenna === false ? null : bandReading(d, ghz);
     const s = r.traceStrainMicro[trace.id] ?? 0;
+    const current = lens === 'heat' && !d.press ? traceCurrent(d, trace) : null;
+    if (current) {
+      const rise = traceRiseC(trace, current.amps);
+      return { label: `${lowerFirst(trace.label)}: ${fmtA(current.amps)} of the ${fmtA(traceCapacityA(trace))} it takes at a ${TRACE_RISE_LIMIT_C} °C rise`, value: rise, unit: '°C warmer', digits: 1, ...(rise > TRACE_RISE_LIMIT_C ? { state: 'bad' as const } : {}) };
+    }
     return d.press || lens === 'flex'
       ? { label: d.press ? `strain on ${lowerFirst(trace.label)}` : 'strain (no press now)', value: s, unit: 'µε', digits: 0 }
       : { label: trace.label, value: traceLengthMm(d, trace), unit: 'mm long', digits: 0 };

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addSolid, boxSetup, startFlow, stepFlow } from '../src/live/physics/airflow';
 import { outletHeatW, startAirHeat, sweepAirHeat, type AirHeatGrid } from '../src/live/physics/air_heat';
-import { airCellMm, DeviceSim, demoDevice, type Device } from '../src/live/device/device';
+import { airCellMm, caseAirC, DeviceSim, demoDevice, type Device } from '../src/live/device/device';
 import { applyMove } from '../src/live/device/moves';
 import { importKicad } from '../src/live/device/kicad';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -117,11 +117,13 @@ describe('a tall part in the fan stream (the Live airflow beat)', () => {
     expect(airCellMm({ ...demoDevice(), board: { ...demoDevice().board, lengthMm: 20 } })).toBeLessThan(1);
   });
 
-  it('with the vents shut the board sees room air (the air layer only matters when air moves)', () => {
+  it('with the vents shut the board sees the sealed case\'s air, one temperature warmed by its own heat through the skin', () => {
     const shut = { ...demoDevice(), inlet: null, outlet: null };
     const sim = new DeviceSim(shut);
     for (let n = 0; n < 5; n++) sim.tick();
-    expect(sim.fields().air.tempC.every((t) => t === shut.airC)).toBe(true);
+    const insideC = caseAirC(shut);
+    expect(insideC).toBeGreaterThan(shut.airC);
+    expect(sim.fields().air.tempC.every((t) => Math.abs(t - insideC) < 1e-4)).toBe(true);
   });
 });
 

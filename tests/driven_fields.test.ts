@@ -7,7 +7,10 @@ import type { FieldMaps, NearFieldScan } from '../src/workbench/solve';
 
 /** A plane of `length` nodes holding one complex value everywhere. */
 const filled = (length: number, [re, im]: Complex): ComplexPlane => ({ re: new Float32Array(length).fill(re), im: new Float32Array(length).fill(im) });
-const fieldPlanes = (value: Complex): FieldPlanes => ({ frequencyGHz: 5, ez: filled(4, value), jx: filled(4, value), jy: filled(4, value) });
+const fieldPlanes = (value: Complex): FieldPlanes => ({
+  frequencyGHz: 5, ez: filled(4, value),
+  layers: [{ jx: filled(4, value), jy: filled(4, value), voltage: filled(4, value) }, { jx: filled(4, value), jy: filled(4, value), voltage: null }],
+});
 const scanPlane = (value: Complex): ScanPlane => Object.fromEntries(SCAN_COMPONENTS.map((c) => [c, filled(4, value)])) as ScanPlane;
 const scan = (value: Complex): NearFieldScan[] => [{ heightMm: 2, meshHeightMm: 2, planes: [scanPlane(value)] }];
 
@@ -32,7 +35,10 @@ describe('the field views of a driven array', () => {
     const views = drivenFieldViews(fields, runs, [{ amplitude: 1, phaseDeg: 0 }, { amplitude: 1, phaseDeg: 90 }], ['a', 'b']);
     expect(views.fields.planes[0].ez.re[3]).toBeCloseTo(-1, 6);
     expect(views.fields.planes[0].ez.im[3]).toBeCloseTo(0, 6);
-    expect(views.fields.planes[0].jy.re[0]).toBeCloseTo(-1, 6);
+    expect(views.fields.planes[0].layers[0].jy.re[0]).toBeCloseTo(-1, 6);
+    expect(views.fields.planes[0].layers[1].jx.re[2]).toBeCloseTo(-1, 6);
+    expect(views.fields.planes[0].layers[0].voltage!.re[1]).toBeCloseTo(-1, 6);
+    expect(views.fields.planes[0].layers[1].voltage).toBeNull();
     expect(views.nearField![0].planes[0].hz.re[1]).toBeCloseTo(0, 6);
     expect(views.nearField![0].heightMm).toBe(2);
     const [first, second] = views.fields.volume!.weightsPerRun;

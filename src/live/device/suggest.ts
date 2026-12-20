@@ -56,7 +56,7 @@ const offer = (d: Device, move: MoveKind): Suggestion => (moveBlocked(d, move) |
 const first = (d: Device, moves: MoveKind[]): Suggestion => { for (const m of moves) { const s = offer(d, m); if (s) return s; } return null; };
 const outOfBand = (ghz: number) => ghz < RADIO_BAND[0] || ghz > RADIO_BAND[1];
 /** Retune when the antenna is out of band (or say why it cannot be retuned now). */
-const retune = (d: Device, ghz: number): Suggestion => (d.hasAntenna === false || !outOfBand(ghz) ? null : d.press ? { hint: moveBlocked(d, 'retune_antenna')! } : offer(d, 'retune_antenna'));
+const retune = (d: Device, ghz: number): Suggestion => (d.hasAntenna === false || d.ownAntenna || !outOfBand(ghz) ? null : d.press ? { hint: moveBlocked(d, 'retune_antenna')! } : offer(d, 'retune_antenna'));
 
 /** The moves each lens reaches for first: what that lens is about. */
 const LENS_MOVES: Record<FocusLens, MoveKind[]> = {

@@ -10,7 +10,7 @@
 import { projectRunControl, timestepSec } from '../engine/config';
 import { solvePorts, type CoaxPort } from '../engine/coax_feed';
 import { CpuFdtd, type StepRecorder } from '../engine/fdtd_cpu';
-import { PlaneDftRecorder } from '../engine/plane_dft';
+import { PlaneDftRecorder, planeDftLength } from '../engine/plane_dft';
 import { VolumeDftRecorder, volumeDftBytes } from '../engine/volume_dft';
 import { HuygensDftRecorder, huygensBoxInsidePml, huygensSurface, type HuygensSurface } from '../engine/huygens_box';
 import { largestCell, smallestCell, type MeshLines } from '../shared/mesh_lines';
@@ -30,7 +30,7 @@ import { assessAccuracy, boardCellSizeMm, type AccuracyMode, type AccuracyReport
 import { DEFAULT_DELTA_S } from '../shared/accuracy_defaults';
 import { drivenFieldViews, type FieldRun } from './driven_fields';
 import { arrayFarFieldEntries, farFieldEntry } from './far_field_entries';
-import { fieldPlanesFromDft, planeDftRequest, type FieldPlanes } from './plane_dft';
+import { fieldPlanesFromDft, planeDftRequest, type FieldPlanes, type FieldUnits, type MonitorPlanes, type VoltageSample } from './plane_dft';
 
 export type SolverChoice = 'auto' | 'cpu';
 /** FDTD (time domain, the default) or the driven 3D FEM (frequency domain, fem_solve.ts). */
@@ -139,6 +139,18 @@ export interface FieldMaps {
   copperZMm: number;
   /** 1 on the nodes of the copper layer that lie on copper, for outlines over the maps. */
   copperMask: Uint8Array;
+  /** Every copper layer, top first, in the order of FieldPlanes.layers; the first is copperLayer. */
+  layers: CopperLayerMap[];
+  /**
+   * What turns the maps into A/mm and V (plane_dft.ts rmsScale): the first
+   * shown run's source. Missing, with the reason the legend gives, when the
+   * source is not a lumped port's EMF behind its reference resistance (an
+   * SMA connector or coax probe), or the driven ports' reference
+   * impedances differ, so one drive power does not fit them all.
+   */
+  units: FieldUnits | { missing: string };
+  /** Whether the views sum every port's run with the array's drives (driven_fields.ts), so the drive power is per port at amplitude 1. */
+  arrayDrive: boolean;
   planes: FieldPlanes[];
   /** E and H at every node for cuts through the solve box, or why they were not kept. */
   volume: FieldVolume | null;
@@ -151,6 +163,19 @@ export interface FieldMaps {
    * others loaded" for other multiport projects, null for one port.
    */
   shownDrive: string | null;
+}
+
+export interface CopperLayerMap {
+  name: string;
+  /** 1 on the nodes of this layer that lie on copper. */
+  copperMask: Uint8Array;
+  /**
+   * The next copper layer below, which the voltage map is taken to, and 1 on
+   * the nodes where both layers have copper, the only places that voltage is
+   * a voltage between conductors. Missing, with the reason, on the lowest
+   * copper layer and where the dielectric below rounds to no cells.
+   */
+  voltageTo: { layer: string; mask: Uint8Array } | { missing: string };
 }
 
 /**
@@ -252,17 +277,23 @@ export function fieldFrequenciesGHz(project: ReturnType<typeof parseProject>): n
 }
 
 /**
- * z of every copper layer (mm, stackup bottom at 0) as the rasteriser places
- * it: on a uniform mesh each dielectric is a whole number of cells.
+ * Bottom and top (mm, stackup bottom at 0) of every stackup layer, in stackup
+ * order, as the rasteriser places them: on a uniform mesh each dielectric is
+ * a whole number of cells. Copper layers are sheets, bottom equal to top.
  */
-export function copperLayerZ(r: ResolvedProject): Map<string, number> {
-  const z = new Map<string, number>();
+function stackupZ(r: ResolvedProject): Array<{ bottomMm: number; topMm: number }> {
   let top = 0;
-  for (const layer of r.stackup) {
-    if (layer.type === 'copper') z.set(layer.name, top);
-    else top += r.graded ? layer.thicknessMm : Math.round(layer.thicknessMm / r.cellMm) * r.cellMm;
-  }
-  return z;
+  return r.stackup.map((layer) => {
+    const bottomMm = top;
+    if (layer.type !== 'copper') top += r.graded ? layer.thicknessMm : Math.round(layer.thicknessMm / r.cellMm) * r.cellMm;
+    return { bottomMm, topMm: top };
+  });
+}
+
+/** z of every copper layer (mm, stackup bottom at 0), bottom first. */
+export function copperLayerZ(r: ResolvedProject): Map<string, number> {
+  const z = stackupZ(r);
+  return new Map(r.stackup.flatMap((layer, n) => (layer.type === 'copper' ? [[layer.name, z[n].bottomMm] as [string, number]] : [])));
 }
 
 const nearestIndex = (lines: Float64Array, value: number) => {
@@ -271,20 +302,43 @@ const nearestIndex = (lines: Float64Array, value: number) => {
   return best;
 };
 
-/** The planes to monitor: the top copper layer and the middle of the dielectric under it. */
+/** The cell that contains height zMm: Ez of cell k sits at the cell's centre. */
+const cellContaining = (lines: Float64Array, zMm: number) => {
+  let k = 0;
+  while (k + 1 < lines.length - 1 && lines[k + 1] <= zMm) k++;
+  return k;
+};
+
+/**
+ * The planes to monitor: every copper layer (top first) with the dielectrics
+ * down to the next copper layer for its voltage, and the middle of the
+ * dielectric under the top copper layer for the Ez plot.
+ */
 function monitorPlanes(r: ResolvedProject, mesh: MeshLines) {
-  const copperZ = copperLayerZ(r);
-  const copperNames = [...copperZ.keys()];
-  const copperLayer = copperNames.at(-1)!;
-  const copperZMm = copperZ.get(copperLayer)!;
-  const below = copperNames.length > 1 ? copperZ.get(copperNames.at(-2)!)! : 0;
-  const index = r.stackup.findIndex((l) => l.type === 'copper' && l.name === copperLayer);
-  const dielectric = r.stackup.slice(0, index).reverse().find((l) => l.type === 'dielectric')!;
-  const ezZMm = (below + copperZMm) / 2;
-  // Ez of cell k sits at the cell's centre; take the cell that contains the mid-plane.
-  let ezK = 0;
-  while (ezK + 1 < mesh.z.length - 1 && mesh.z[ezK + 1] <= ezZMm) ezK++;
-  return { copperLayer, copperZMm, copperK: nearestIndex(mesh.z, copperZMm), ezLayer: dielectric.name, ezZMm, ezK };
+  const z = stackupZ(r);
+  const copperIndices = r.stackup.flatMap((layer, n) => (layer.type === 'copper' ? [n] : [])).reverse();
+  const layers = copperIndices.map((index) => {
+    const below = r.stackup.slice(0, index);
+    const nextCopper = below.map((layer) => layer.type).lastIndexOf('copper');
+    const dielectrics = below.flatMap((layer, n) => (n > nextCopper && layer.type === 'dielectric' ? [n] : []));
+    // A dielectric that rounds to no cells on a uniform mesh is not in the grid: it adds nothing.
+    const samples = dielectrics.map((n) => ({
+      ezK: cellContaining(mesh.z, (z[n].bottomMm + z[n].topMm) / 2),
+      thicknessMm: mesh.z[nearestIndex(mesh.z, z[n].topMm)] - mesh.z[nearestIndex(mesh.z, z[n].bottomMm)],
+    })).filter((sample) => sample.thicknessMm > 0);
+    const name = r.stackup[index].name;
+    const voltage: { to: string; samples: VoltageSample[] } | { missing: string } = nextCopper < 0 ? { missing: `${name} is the lowest copper layer, so it has no copper below to take a voltage to.` }
+      : samples.length === 0 ? { missing: `${name} and ${r.stackup[nextCopper].name} sit on one mesh plane: the dielectric between them rounds to no cells.` }
+        : { to: r.stackup[nextCopper].name, samples };
+    const zMm = z[index].bottomMm;
+    return { name, zMm, copperK: nearestIndex(mesh.z, zMm), toNextCopper: 'missing' in voltage ? null : voltage.samples, voltage };
+  });
+  const top = layers[0];
+  const topIndex = copperIndices[0];
+  const belowTop = copperIndices.length > 1 ? z[copperIndices[1]].bottomMm : 0;
+  const dielectric = r.stackup.slice(0, topIndex).reverse().find((l) => l.type === 'dielectric')!;
+  const ezZMm = (belowTop + top.zMm) / 2;
+  return { copperLayer: top.name, copperZMm: top.zMm, copperK: top.copperK, ezLayer: dielectric.name, ezZMm, ezK: cellContaining(mesh.z, ezZMm), layers };
 }
 
 /** Calls each recorder in turn. */
@@ -454,6 +508,7 @@ export function spectrumFromScattering(s: ScatteringResult, j: number, z0: numbe
 function fieldMaps(
   model: VoxelModel, planes: ReturnType<typeof monitorPlanes>, firstRunPlanes: FieldPlanes[],
   volumeAccumulatorsPerRun: Float32Array[] | null, volumeHz: number[], fieldVolume: boolean, recordedFieldRuns: number, shownDrive: string | null,
+  units: FieldMaps['units'],
 ): FieldMaps {
   const pml = model.cpml.faces;
   const volume: FieldVolume | null = volumeAccumulatorsPerRun && {
@@ -461,11 +516,21 @@ function fieldMaps(
     accumulatorsPerRun: volumeAccumulatorsPerRun,
     weightsPerRun: volumeAccumulatorsPerRun.map((_, run) => volumeHz.map((): Complex => (run === 0 ? [1, 0] : [0, 0]))),
   };
+  const masks = new Map(planes.layers.map((layer) => [layer.name, copperMask(model, layer.copperK)]));
+  const layers = planes.layers.map((layer): CopperLayerMap => {
+    const own = masks.get(layer.name)!;
+    if ('missing' in layer.voltage) return { name: layer.name, copperMask: own, voltageTo: layer.voltage };
+    const below = masks.get(layer.voltage.to)!;
+    return { name: layer.name, copperMask: own, voltageTo: { layer: layer.voltage.to, mask: own.map((on, n) => on & below[n]) } };
+  });
   return {
     xMm: model.mesh.x, yMm: model.mesh.y,
     pml: { xLow: pml.xLow, xHigh: pml.xHigh, yLow: pml.yLow, yHigh: pml.yHigh },
     ezLayer: planes.ezLayer, ezZMm: planes.ezZMm, copperLayer: planes.copperLayer, copperZMm: planes.copperZMm,
-    copperMask: copperMask(model, planes.copperK),
+    copperMask: layers[0].copperMask,
+    layers,
+    units,
+    arrayDrive: false,
     planes: firstRunPlanes,
     volume,
     volumeSkipped: fieldVolume ? volumeSkippedReason(model.grid, firstRunPlanes.length, volumeHz.length, recordedFieldRuns)
@@ -712,13 +777,22 @@ async function solveOnce(projectText: string, choice: SolverChoice, hooks: Solve
   const farField = farFieldGhz.length
     ? { surface: huygensSurface(model, huygensBoxInsidePml(model)), frequenciesHz: farFieldGhz.map((f) => f * 1e9) }
     : null;
-  const planes = monitorPlanes(resolved, model.mesh);
+  const allPlanes = monitorPlanes(resolved, model.mesh);
+  const fieldHz = fieldFrequenciesGHz(project).map((f) => f * 1e9);
+  // Every copper layer's maps cost planes on every step; on a large multilayer grid keep the top layer's alone rather than fail on the GPU's binding limit.
+  const planeBytes = (m: MonitorPlanes) => 4 * planeDftLength({ nx: model.grid.nx, ny: model.grid.ny, planesK: planeDftRequest(m), frequenciesHz: fieldHz });
+  const topOnly = { ...allPlanes, layers: allPlanes.layers.slice(0, 1) };
+  const planes = planeBytes(allPlanes) > VOLUME_BUDGET_BYTES && planeBytes(topOnly) <= VOLUME_BUDGET_BYTES ? topOnly : allPlanes;
+  if (planes === topOnly && allPlanes.layers.length > 1) {
+    warnings.push(`The Current and Voltage maps cover ${planes.copperLayer} only: every copper layer's maps would take ${(planeBytes(allPlanes) / 2 ** 20).toFixed(0)} MiB ` +
+      `on this ${model.grid.nx} × ${model.grid.ny} grid, over the ${VOLUME_BUDGET_BYTES / 2 ** 20} MiB kept for them. Fewer field frequencies (outputs) or a coarser board mesh brings them back.`);
+  }
   const portsJoinedByCopper = resolved.ports.length === 2 && resolved.ports.every((p) => p.between.includes(planes.copperLayer))
     ? copperJoins(model, planes.copperK, resolved.ports[0], resolved.ports[1], layerPartsOn(resolved, planes.copperLayer))
     : null;
   const scans = nearFieldPlanes(project.outputs.near_field_mm ?? [], model, planes.copperK);
   const layout: PlaneDftLayout = {
-    nx: model.grid.nx, ny: model.grid.ny, frequenciesHz: fieldFrequenciesGHz(project).map((f) => f * 1e9),
+    nx: model.grid.nx, ny: model.grid.ny, frequenciesHz: fieldHz,
     planesK: [...new Set([...planeDftRequest(planes), ...scans.flatMap((scan) => scanPlanesK(scan.k))])],
   };
 
@@ -755,7 +829,7 @@ async function solveOnce(projectText: string, choice: SolverChoice, hooks: Solve
       ports: resolved.ports.map((p) => ({ id: p.id, xMm: p.xMm, yMm: p.yMm, between: p.between })),
       solver: `CPU reference solver. S at the connector flanges, renormalized from the meshed coax (${lines.join(', ')}) to each port's reference impedance`, solveMs, grid,
       portIds, z0, excited, runs, s: solved.s, farField: null,
-      fields: fieldMaps(model, planes, fieldPlanesFromDft(solved.planeAccumulators, layout, planes), solved.volumeAccumulators && [solved.volumeAccumulators], volumeHz, fieldVolume, 1, firstRunDrive),
+      fields: fieldMaps(model, planes, fieldPlanesFromDft(solved.planeAccumulators, layout, planes), solved.volumeAccumulators && [solved.volumeAccumulators], volumeHz, fieldVolume, 1, firstRunDrive, { missing: 'a coax-fed solve carries no units' }),
       nearField: null, fieldRuns: null, portsJoinedByCopper, accuracy: null, deembedding: null, warnings,
     };
   }
@@ -815,7 +889,11 @@ async function solveOnce(projectText: string, choice: SolverChoice, hooks: Solve
     })),
   }));
   const firstRun = fieldRunsRecorded[0];
-  const firstRunFields = fieldMaps(model, planes, firstRun.planes, solved.volumeAccumulatorsPerRun, volumeHz, fieldVolume, recordedFieldRuns, firstRunDrive);
+  // An array's views sum every run, each port's source behind its own reference resistance.
+  const units: FieldMaps['units'] = fieldsOfEveryRun && new Set(excited.map((port) => z0[port])).size > 1
+    ? { missing: 'the driven ports have different reference impedances, so no one drive power fits them all' }
+    : { dRefMm: model.grid.dxMm, referenceOhm: z0[excited[0]], sourcePerFrequency: sourcesPerRun[0] };
+  const firstRunFields = fieldMaps(model, planes, firstRun.planes, solved.volumeAccumulatorsPerRun, volumeHz, fieldVolume, recordedFieldRuns, firstRunDrive, units);
   const views = fieldsOfEveryRun
     ? drivenFieldViews(firstRunFields, fieldRunsRecorded, arrayPortDrives(project), portIds)
     : { fields: firstRunFields, nearField: firstRun.nearField };

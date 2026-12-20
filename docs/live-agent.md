@@ -81,19 +81,28 @@ Things to ask:
 
 | Tool | What it does on screen |
 | --- | --- |
-| `look` | reads the device: board, parts with temperatures, traces with lengths (and strain under a press), antenna best match and band, vents, fan, press, lens, moves so far, the screen now shown |
+| `look` | reads the device: board, parts with temperatures, watts and where each part's watts came from (`library`, `your_ai`, `you` or `assumed`), traces with lengths (and strain under a press), antenna best match and band, vents, fan, press, lens, moves so far, the screen now shown |
 | `move_part` | the cursor grabs the part and drags it to `(xMm, yMm)`; refused on the antenna or another part |
 | `press` | holds the case down at a spot with a force (1 to 60 N, default 20); the board bends |
 | `release_press` | lets go; the board springs back |
 | `reroute_trace` | redraws a named trace through new bend points |
 | `make_move` | fan, wider_vents, copper_pour, thicker_board, add_screw, retune_antenna; taps the card's button when a card offers it |
-| `set_power` | how many watts a part turns into heat |
+| `set_power` | how many watts a part turns into heat; with `source` (`doc`, `url`, `where`: the datasheet title, the http or https link you read it at, and the table or section) the part card and the readings export show that source, marked as from your AI and not checked by NobuRF. Without `source` the number reads as set by you or your AI, with no source. Library parts are refused: their power comes from their own datasheets |
 | `set_lens` | device (plain view, parts labeled), all, radio, heat, air or flex |
 | `point_at` | points at a part, trace or the antenna and asks the bench about it, like tapping it |
 | `ask_bench` | asks the bench in words, like typing behind `/` |
 | `card_language` | the OpenUI Lang reference for the bench cards |
 | `show_screen` | puts cards your AI composed in OpenUI Lang on screen, drawn by the same Renderer and library as the bench's own; numbers on them stay live; invalid programs come back with the parser's errors |
 | `undo`, `start_over` | as Z and Start over |
+
+After a board import, the power check lists the parts that make heat, each
+with its watts and where the number came from (guessed from its name, set by
+you, from your AI with a source, or a library datasheet). **Ask my AI for the
+real numbers** copies a prompt that names each part by id, name and package
+and asks your AI to call `set_power` with the datasheet it read. It copies
+rather than sends because the page can't start a request in your AI: your AI
+calls the page's tools, not the other way round. Live shows a source as text
+and never opens or fetches its link.
 
 Every change answers with what moved, before and after, once the solves have
 settled, for example `"Antenna 2.41 → 2.377 GHz (out of band)"`. Changes made
