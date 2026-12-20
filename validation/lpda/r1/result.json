@@ -1,0 +1,182 @@
+{
+  "project": "abdulhameed2022-lpda",
+  "f0_ghz": 4.84,
+  "s11_min_db": -31.141381963121084,
+  "zin": [
+    {
+      "f_ghz": 0.7,
+      "re_ohm": 11.685904693914553,
+      "im_ohm": 2.0911162262072938
+    },
+    {
+      "f_ghz": 1.5,
+      "re_ohm": 31.65636128583765,
+      "im_ohm": 10.428030842656161
+    },
+    {
+      "f_ghz": 3,
+      "re_ohm": 22.117469986499888,
+      "im_ohm": 5.980558143543493
+    },
+    {
+      "f_ghz": 5,
+      "re_ohm": 40.11116449454526,
+      "im_ohm": 0.12065810798773312
+    }
+  ],
+  "steps": 120000,
+  "energy_decay_db": 56.846492443667046,
+  "stopped_on_energy": false,
+  "solve_ms": 1894633,
+  "ports": [
+    {
+      "id": "feed",
+      "z0_ohm": 50,
+      "node": {
+        "i": 124,
+        "j": 270
+      },
+      "excited": true
+    }
+  ],
+  "self_check": {
+    "mesh_convergence": {
+      "mode": "check",
+      "unavailable": "the project mesh stopped before ringing down, so a finer mesh would be compared with truncated S; raise analysis.stop.max_steps"
+    },
+    "checks": [
+      {
+        "name": "passivity",
+        "passed": true,
+        "marginal": false,
+        "worst": 0.91966,
+        "at_ghz": 0.5,
+        "limit": 1.02,
+        "detail": "largest singular value of S 0.9197 at 0.500 GHz (warns above 1.005, fails above 1.02)"
+      },
+      {
+        "name": "energy_decay",
+        "passed": false,
+        "marginal": true,
+        "worst": 56.8465,
+        "at_ghz": null,
+        "limit": 60,
+        "detail": "least energy decay over 1 run(s): 56.8 dB (requested 60 dB)"
+      }
+    ],
+    "validated_envelope": [
+      {
+        "parameter": "substrate layers",
+        "value": "1",
+        "validated": "at most 1",
+        "inside": true,
+        "evidence": "every measured benchmark has one substrate: docs/validation.md section 7"
+      },
+      {
+        "parameter": "eps_r of \"core\"",
+        "value": "4.3",
+        "validated": "2.2 to 2.33",
+        "inside": false,
+        "evidence": "measured benchmarks that agree: eps_r 2.2 (Sheen 1990 patch, -0.3 %) and 2.33 (Chang 1986 patches, -0.5 to +1.9 % on the three in section 7.1, -1.8 to +4.0 % on all six up to h/lambda_d 0.11). The alumina line (9.9) reads eps_eff 0.7 to 1.6 % high, so it is not included: docs/validation.md section 7"
+      },
+      {
+        "parameter": "thickness of \"core\" in wavelengths at 6.6 GHz",
+        "value": "0.071",
+        "validated": "up to 0.1",
+        "inside": true,
+        "evidence": "Chang 1986 measured patches: within 4.0 % up to h/lambda_d 0.11 (1.8 % with the coax probe); above it NobuRF reads high with a lumped feed, +7.1 % at 0.125 and +10 to +16 % from 0.134 to 0.23 (docs/validation.md section 7.4)"
+      },
+      {
+        "parameter": "materials",
+        "value": "eps_r and tan delta, mu_r 1",
+        "validated": "eps_r and tan delta, mu_r 1",
+        "inside": true,
+        "evidence": "frequency-dependent and magnetic materials match the closed-form slab reflection and transmission coefficients within 6e-3, most within 2e-3 (docs/validation.md section 2.4), but no measured board or ferrite part has checked them yet"
+      },
+      {
+        "parameter": "band (GHz)",
+        "value": "0.4 to 6.6",
+        "validated": "2 to 8",
+        "inside": false,
+        "evidence": "the measured resonances that agree lie between 2.31 GHz (Chang 1986) and 7.5 GHz (Sheen 1990 patch): docs/validation.md section 7"
+      },
+      {
+        "parameter": "ports",
+        "value": "1 (lumped)",
+        "validated": "1 lumped",
+        "inside": true,
+        "evidence": "the measured benchmarks that agree are one-port patches with a lumped feed; the Sheen 1990 four-port branch-line coupler reads 7 to 9 % low, and the SMA edge launch and coax probe are checked against openEMS only (docs/validation.md sections 3.2, 7)"
+      },
+      {
+        "parameter": "copper model",
+        "value": "lossy conductor",
+        "validated": "perfect conductor",
+        "inside": false,
+        "evidence": "copper loss matches the Pozar 6.3 cavity wall Q within 0.3 %, but has no measured strip-loss benchmark yet (docs/validation.md sections 7.2, 7.3)"
+      },
+      {
+        "parameter": "copper thickness",
+        "value": "sheet",
+        "validated": "sheet",
+        "inside": true,
+        "evidence": "every measured benchmark has sheet copper; solid copper is checked only against a 2D field solve of the same cross-section (Z0 within 0.5 %, eps_eff 1.5 to 1.9 % high), and its conductor loss is not validated at all (docs/validation.md section 7.9)"
+      },
+      {
+        "parameter": "copper edges",
+        "value": "some slanted or curved, conformal",
+        "validated": "axis-aligned",
+        "inside": false,
+        "evidence": "conformal copper lands a patch turned 30 deg within 0.5 % of the aligned one at 0.75 mm cells, but every measured benchmark has axis-aligned copper"
+      }
+    ]
+  },
+  "provenance": {
+    "noburf_project": 1,
+    "project_sha256": "fe617740f511d4292888c13603c5189f6578783c17476ee572f4efab073641e1",
+    "mesh": {
+      "nx": 252,
+      "ny": 304,
+      "nz": 63,
+      "dx_mm": 0.29999999999999716,
+      "max_cell_mm": 1.9877508027527853,
+      "graded": true,
+      "courant": 0.5,
+      "pml_cells": {
+        "xLow": 8,
+        "xHigh": 8,
+        "yLow": 8,
+        "yHigh": 8,
+        "zLow": 8,
+        "zHigh": 8
+      },
+      "signature": "66d5e558d3ae3027ab92fcfb09205645a005aa6a145f0bb7772e63f63c75b3719e7eccc68db34ff2376fa7ded5d9694d"
+    },
+    "excitation": {
+      "fMinGHz": 0.4,
+      "fMaxGHz": 6.6,
+      "nFreq": 311,
+      "z0": 50
+    },
+    "excited_ports": [
+      "feed"
+    ],
+    "components": [],
+    "run_control": {
+      "maxSteps": 120000,
+      "stopAtEnergyDecayDb": 60,
+      "energyCheckEverySteps": 100
+    },
+    "solver": "noburf 0.2.0 (WGSL on nvidia turing nvidia-geforce-gtx-1660-ti-with-max-q-design D3D12 driver version 32.0.15.9649)",
+    "git_commit": "5c5c248bc9f0c8eae4e8e4a394c69dba53df32b7",
+    "tracked_files_modified": false,
+    "warnings": [
+      "mesh: smallest cell 0.300 mm is below edge_cell (0.5 mm) and sets the time step; look for copper edges, the port or layer interfaces closer together than edge_cell. Copper edge lines sit about a third of edge_cell inside the drawn edge, so gaps between lines are rarely whole cells and the grading may shrink cells near them",
+      "energy fell only 56.8 dB of the requested 60 dB within 120000 steps; results are approximate",
+      "no mesh error bar: the project mesh stopped before ringing down, so a finer mesh would be compared with truncated S; raise analysis.stop.max_steps",
+      "outside the validated range: eps_r of \"core\" is 4.3 (validated: 2.2 to 2.33), so the model is unproven against measurement here. measured benchmarks that agree: eps_r 2.2 (Sheen 1990 patch, -0.3 %) and 2.33 (Chang 1986 patches, -0.5 to +1.9 % on the three in section 7.1, -1.8 to +4.0 % on all six up to h/lambda_d 0.11). The alumina line (9.9) reads eps_eff 0.7 to 1.6 % high, so it is not included: docs/validation.md section 7",
+      "outside the validated range: band (GHz) is 0.4 to 6.6 (validated: 2 to 8), so the model is unproven against measurement here. the measured resonances that agree lie between 2.31 GHz (Chang 1986) and 7.5 GHz (Sheen 1990 patch): docs/validation.md section 7",
+      "outside the validated range: copper model is lossy conductor (validated: perfect conductor), so the model is unproven against measurement here. copper loss matches the Pozar 6.3 cavity wall Q within 0.3 %, but has no measured strip-loss benchmark yet (docs/validation.md sections 7.2, 7.3)",
+      "outside the validated range: copper edges is some slanted or curved, conformal (validated: axis-aligned), so the model is unproven against measurement here. conformal copper lands a patch turned 30 deg within 0.5 % of the aligned one at 0.75 mm cells, but every measured benchmark has axis-aligned copper"
+    ]
+  }
+}

@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulate a log-periodic antenna and check it against measurements · NobuRF</title>
+<meta name="description" content="Rebuild a measured printed log-periodic antenna for EMC testing in NobuRF, a free field solver in Chrome or Edge, and compare its match, gain and pattern with the published measurement.">
+<meta property="og:title" content="Simulate a log-periodic antenna and check it against measurements">
+<meta property="og:description" content="A printed log-periodic antenna for EMC testing, solved in the browser and put next to the paper's measured S11 and gain.">
+<meta property="og:image" content="https://noburf.com/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Current on the copper of a patch antenna for the 5.8 GHz band, and the line: Maxwell's equations, solved in a browser tab.">
+<meta property="og:url" content="https://noburf.com/log-periodic-antenna/">
+<link rel="canonical" href="https://noburf.com/log-periodic-antenna/">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "HowTo",
+ "name": "Simulate a printed log-periodic antenna and compare it with measurements",
+ "description": "Open a published, measured log-periodic antenna in NobuRF, solve it in the browser, read S11, VSWR, gain and the pattern, and see how geometry changes them.",
+ "tool": [
+  {
+   "@type": "HowToTool",
+   "name": "NobuRF in Chrome or Edge 113 or later"
+  }
+ ],
+ "step": [
+  {
+   "@type": "HowToStep",
+   "position": 1,
+   "name": "Open the example",
+   "text": "In the workbench, choose lpda/abdulhameed2022-lpda.json from Examples.",
+   "url": "https://noburf.com/log-periodic-antenna/#open"
+  },
+  {
+   "@type": "HowToStep",
+   "position": 2,
+   "name": "Solve",
+   "text": "Press Solve. On a laptop GPU it takes about 37 minutes.",
+   "url": "https://noburf.com/log-periodic-antenna/#solve"
+  },
+  {
+   "@type": "HowToStep",
+   "position": 3,
+   "name": "Read S11 and VSWR",
+   "text": "Open the S-parameters tab and find where S11 stays below -10 dB, about VSWR 2.",
+   "url": "https://noburf.com/log-periodic-antenna/#s11"
+  },
+  {
+   "@type": "HowToStep",
+   "position": 4,
+   "name": "Read the gain and the pattern",
+   "text": "Open the Far field tab, pick a frequency, and read the gain toward the feed end.",
+   "url": "https://noburf.com/log-periodic-antenna/#pattern"
+  },
+  {
+   "@type": "HowToStep",
+   "position": 5,
+   "name": "Change the geometry",
+   "text": "Change the neck_w variable, solve again, and compare.",
+   "url": "https://noburf.com/log-periodic-antenna/#geometry-change"
+  }
+ ]
+}
+</script>
+<link rel="preload" href="../assets/fonts/ibm-plex-sans-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/source-serif-4-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jost-800-latin.woff2" as="font" type="font/woff2" crossorigin media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/guides.3972358d.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="page">
+    <a class="wordmark" href="../"><img class="wordmark-mark" src="../assets/helix-mark.webp" width="19" height="28" alt="">NobuRF</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="../#accuracy"><span class="nav-index" aria-hidden="true">1</span>Accuracy</a>
+      <a href="../#agent"><span class="nav-index" aria-hidden="true">2</span>AI design</a>
+      <a href="../#guides"><span class="nav-index" aria-hidden="true">3</span>Guides</a>
+      <a href="../#roadmap"><span class="nav-index" aria-hidden="true">4</span>Roadmap</a>
+      <a class="nav-aside" href="../videos/">Videos</a>
+      <a href="https://github.com/Llompi/NobuRF-Public">GitHub<span class="nav-external" aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="page">
+  <div class="intro">
+    <h1>Simulate a log-periodic antenna</h1>
+    <p class="lede">
+      A printed log-periodic antenna for EMC testing, solved in a browser tab with nothing to install: about
+      37 minutes on a laptop's graphics card. Then the result goes next to the measurement its designers published.
+    </p>
+    <div class="actions">
+      <a class="button primary" href="../app/">Open the workbench</a>
+      <a class="button" href="https://github.com/Llompi/NobuRF-Public/tree/main/examples/lpda">The project file and the measured data</a>
+    </div>
+  </div>
+
+  <figure class="guide-result">
+    <img src="../assets/guides/lpda-render.webp" width="800" height="500" alt="A 3D render of the printed log-periodic board, twelve copper dipoles along a boom on green FR-4. See-through orange and teal shells of strong field sit at the tips of the middle dipoles, and a faint outline of the 1.2 GHz beam rises over the feed end.">
+    <figcaption>NobuRF's field over the board at 1.2&nbsp;GHz. The orange and teal shells are the field along the dipoles in its two half-cycles, from a second solve that keeps the whole 3D field; they sit at the dipoles doing the work at this frequency. The faint outline is the beam from this guide's solve, pointing along the boom past the feed end.</figcaption>
+  </figure>
+
+  <section id="compare" aria-labelledby="compare-heading">
+    <h2 id="compare-heading">Against the measurement</h2>
+    <figure class="diagram">
+      <!-- figure:lpda-s11 -->
+<svg viewBox="0 0 640 350" role="img" aria-labelledby="lpda-s11-title lpda-s11-desc">
+  <title id="lpda-s11-title">Reflection of the log-periodic antenna: NobuRF, the real prototype and the authors' CST model</title>
+  <desc id="lpda-s11-desc">S11 in dB from 0.5 to 6.5 GHz: NobuRF's solve as a thick line, the real prototype's measurement as small dots joined by a smooth line, and the authors' CST model dashed, with the -10 dB line that marks the working band shaded below.</desc>
+  <line x1="64" x2="624" y1="16.0" y2="16.0" style="stroke:var(--rule)"/>
+  <text x="56" y="21.0" text-anchor="end" class="label-muted">0</text>
+  <line x1="64" x2="624" y1="86.0" y2="86.0" style="stroke:var(--rule)"/>
+  <text x="56" y="91.0" text-anchor="end" class="label-muted">−10</text>
+  <line x1="64" x2="624" y1="156.0" y2="156.0" style="stroke:var(--rule)"/>
+  <text x="56" y="161.0" text-anchor="end" class="label-muted">−20</text>
+  <line x1="64" x2="624" y1="226.0" y2="226.0" style="stroke:var(--rule)"/>
+  <text x="56" y="231.0" text-anchor="end" class="label-muted">−30</text>
+  <line x1="64" x2="624" y1="296.0" y2="296.0" style="stroke:var(--rule)"/>
+  <text x="56" y="301.0" text-anchor="end" class="label-muted">−40</text>
+  <text x="110.7" y="318" text-anchor="middle" class="label-muted">1</text>
+  <text x="204.0" y="318" text-anchor="middle" class="label-muted">2</text>
+  <text x="297.3" y="318" text-anchor="middle" class="label-muted">3</text>
+  <text x="390.7" y="318" text-anchor="middle" class="label-muted">4</text>
+  <text x="484.0" y="318" text-anchor="middle" class="label-muted">5</text>
+  <text x="577.3" y="318" text-anchor="middle" class="label-muted">6</text>
+  <line x1="64" x2="624" y1="296" y2="296" stroke="currentColor"/>
+  <text x="344.0" y="338" text-anchor="middle" class="label-muted">Frequency (GHz)</text>
+  <text x="16" y="156.0" text-anchor="middle" class="label-muted" transform="rotate(-90 16 156.0)">|S11| (dB)</text>
+  <rect x="64" y="86.0" width="560" height="210.0" fill="currentColor" fill-opacity="0.04"/>
+  <line x1="64" x2="624" y1="86.0" y2="86.0" stroke="currentColor" stroke-width="1"/>
+  <path d="M68.7,25.1 C69.4,25.1 71.8,22.8 73.3,25.1 C74.9,27.4 76.4,30.9 78.0,39.1 C79.6,47.3 81.1,65.0 82.7,74.1 C84.2,83.2 85.8,87.2 87.3,93.7 C88.9,100.2 90.4,105.7 92.0,113.3 C93.6,120.9 95.1,132.9 96.7,139.2 C98.2,145.5 99.8,150.3 101.3,151.1 C102.9,151.9 104.4,149.6 106.0,144.1 C107.6,138.6 109.1,120.2 110.7,118.2 C112.2,116.2 113.8,134.0 115.3,132.2 C116.9,130.5 118.4,109.7 120.0,107.7 C121.6,105.7 123.1,112.5 124.7,120.3 C126.2,128.1 127.8,151.2 129.3,154.6 C130.9,158.0 132.4,141.2 134.0,140.6 C135.6,140.0 137.1,146.7 138.7,151.1 C140.2,155.5 141.8,153.7 143.3,167.2 C144.9,180.7 146.4,238.1 148.0,232.3 C149.6,226.5 151.1,153.8 152.7,132.2 C154.2,110.6 155.8,106.4 157.3,102.8 C158.9,99.2 160.4,110.3 162.0,110.5 C163.6,110.7 165.1,104.7 166.7,104.2 C168.2,103.7 169.8,104.1 171.3,107.7 C172.9,111.3 174.4,116.0 176.0,125.9 C177.6,135.8 179.1,154.4 180.7,167.2 C182.2,180.0 183.8,206.3 185.3,202.9 C186.9,199.5 188.4,161.6 190.0,146.9 C191.6,132.2 193.1,122.3 194.7,114.7 C196.2,107.1 197.8,104.9 199.3,101.4 C200.9,97.9 202.4,94.4 204.0,93.7 C205.6,93.0 207.1,96.7 208.7,97.2 C210.2,97.7 211.8,96.4 213.3,96.5 C214.9,96.6 216.4,97.7 218.0,97.9 C219.6,98.1 221.1,99.3 222.7,97.9 C224.2,96.5 225.8,90.7 227.3,89.5 C228.9,88.3 230.4,89.4 232.0,90.9 C233.6,92.4 235.1,96.3 236.7,98.6 C238.2,100.9 239.8,102.7 241.3,104.9 C242.9,107.1 244.4,109.2 246.0,111.9 C247.6,114.6 249.1,117.9 250.7,121.0 C252.2,124.1 253.8,125.1 255.3,130.8 C256.9,136.5 258.4,139.0 260.0,155.3 C261.6,171.6 263.1,220.0 264.7,228.8 C266.2,237.5 267.8,214.1 269.3,207.8 C270.9,201.5 272.4,196.8 274.0,191.0 C275.6,185.2 277.1,178.9 278.7,172.8 C280.2,166.7 281.8,159.3 283.3,154.6 C284.9,149.9 286.4,150.0 288.0,144.8 C289.6,139.5 291.1,129.6 292.7,123.1 C294.2,116.6 295.8,109.8 297.3,105.6 C298.9,101.4 300.4,99.7 302.0,97.9 C303.6,96.2 305.1,95.7 306.7,95.1 C308.2,94.5 309.8,94.4 311.3,94.4 C312.9,94.4 314.4,95.1 316.0,95.1 C317.6,95.1 319.1,94.4 320.7,94.4 C322.2,94.4 323.8,93.8 325.3,95.1 C326.9,96.4 328.4,99.8 330.0,102.1 C331.6,104.4 333.1,107.7 334.7,109.1 C336.2,110.5 337.8,110.7 339.3,110.5 C340.9,110.3 342.4,108.6 344.0,107.7 C345.6,106.8 347.1,105.7 348.7,104.9 C350.2,104.1 351.8,103.4 353.3,102.8 C354.9,102.2 356.4,101.6 358.0,101.4 C359.6,101.2 361.1,101.4 362.7,101.4 C364.2,101.4 365.8,101.6 367.3,101.4 C368.9,101.2 370.4,100.9 372.0,100.0 C373.6,99.1 375.1,97.2 376.7,95.8 C378.2,94.4 379.8,92.4 381.3,91.6 C382.9,90.8 384.4,90.7 386.0,90.9 C387.6,91.1 389.1,91.9 390.7,93.0 C392.2,94.1 393.8,95.8 395.3,97.2 C396.9,98.6 398.4,99.6 400.0,101.4 C401.6,103.1 403.1,105.8 404.7,107.7 C406.2,109.6 407.8,111.5 409.3,112.6 C410.9,113.6 412.4,113.9 414.0,114.0 C415.6,114.1 417.1,113.9 418.7,113.3 C420.2,112.7 421.8,111.3 423.3,110.5 C424.9,109.7 426.4,109.1 428.0,108.4 C429.6,107.7 431.1,107.0 432.7,106.3 C434.2,105.6 435.8,104.9 437.3,104.2 C438.9,103.5 440.4,102.9 442.0,102.1 C443.6,101.3 445.1,100.0 446.7,99.3 C448.2,98.6 449.8,98.0 451.3,97.9 C452.9,97.8 454.4,98.0 456.0,98.6 C457.6,99.2 459.1,100.3 460.7,101.4 C462.2,102.4 463.8,103.6 465.3,104.9 C466.9,106.2 468.4,108.0 470.0,109.1 C471.6,110.1 473.1,110.9 474.7,111.2 C476.2,111.6 477.8,111.2 479.3,111.2 C480.9,111.2 482.4,111.2 484.0,111.2 C485.6,111.2 487.1,111.0 488.7,111.2 C490.2,111.4 491.8,112.1 493.3,112.6 C494.9,113.1 496.4,113.3 498.0,114.0 C499.6,114.7 501.1,115.7 502.7,116.8 C504.2,117.8 505.8,119.1 507.3,120.3 C508.9,121.5 510.4,122.4 512.0,123.8 C513.6,125.2 515.1,127.3 516.7,128.7 C518.2,130.1 519.8,131.5 521.3,132.2 C522.9,132.9 524.4,133.6 526.0,132.9 C527.6,132.2 529.1,130.3 530.7,128.0 C532.2,125.7 533.8,121.6 535.3,118.9 C536.9,116.2 538.4,114.1 540.0,111.9 C541.6,109.7 543.1,107.4 544.7,105.6 C546.2,103.9 547.8,102.6 549.3,101.4 C550.9,100.2 552.4,99.5 554.0,98.6 C555.6,97.7 557.1,96.8 558.7,95.8 C560.2,94.7 561.8,93.6 563.3,92.3 C564.9,91.0 566.4,89.3 568.0,88.1 C569.6,86.9 571.1,86.6 572.7,85.3 C574.2,84.0 575.8,81.8 577.3,80.4 C578.9,79.0 580.4,78.0 582.0,76.9 C583.6,75.9 585.1,74.9 586.7,74.1 C588.2,73.3 589.8,72.7 591.3,72.0 C592.9,71.3 594.4,70.5 596.0,69.9 C597.6,69.3 599.1,69.1 600.7,68.5 C602.2,67.9 603.8,67.0 605.3,66.4 C606.9,65.8 608.4,65.5 610.0,65.0 C611.6,64.5 613.1,64.1 614.7,63.6 C616.2,63.1 617.8,62.6 619.3,62.2 C620.9,61.9 623.2,61.6 624.0,61.5" style="stroke:var(--ink-muted)" stroke-width="1.25" stroke-dasharray="5 3" fill="none"/>
+  <path d="M68.7,47.5 C69.4,47.4 71.8,45.9 73.3,46.8 C74.9,47.7 77.2,52.0 78.0,53.1" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <path d="M87.3,130.1 C88.1,130.6 91.2,132.4 92.0,132.9" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <path d="M110.7,147.6 C111.4,149.7 113.8,161.6 115.3,160.2 C116.9,158.8 118.4,140.6 120.0,139.2 C121.6,137.8 123.1,155.3 124.7,151.8 C126.2,148.3 128.6,123.8 129.3,118.2" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <path d="M138.7,199.4 C139.4,201.7 141.8,223.4 143.3,213.4 C144.9,203.4 147.2,151.6 148.0,139.2" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <path d="M166.7,123.1 C167.4,126.3 169.8,132.7 171.3,142.0 C172.9,151.3 174.4,164.8 176.0,179.1 C177.6,193.5 179.1,218.4 180.7,228.1 C182.2,237.8 183.8,246.7 185.3,237.2 C186.9,227.8 188.4,188.3 190.0,171.4 C191.6,154.5 193.1,143.9 194.7,135.7 C196.2,127.5 197.8,124.9 199.3,122.4 C200.9,120.0 202.4,121.6 204.0,121.0 C205.6,120.4 207.1,120.3 208.7,118.9 C210.2,117.5 211.8,113.9 213.3,112.6 C214.9,111.3 216.4,111.8 218.0,111.2 C219.6,110.6 221.1,107.9 222.7,109.1 C224.2,110.3 225.8,118.8 227.3,118.2 C228.9,117.6 230.4,109.9 232.0,105.6 C233.6,101.3 235.1,92.8 236.7,92.3 C238.2,91.8 239.8,100.8 241.3,102.8 C242.9,104.8 244.4,103.5 246.0,104.2 C247.6,104.9 249.1,104.4 250.7,107.0 C252.2,109.6 253.8,113.4 255.3,119.6 C256.9,125.8 258.4,137.4 260.0,144.1 C261.6,150.8 263.1,153.0 264.7,159.5 C266.2,166.0 267.8,174.1 269.3,183.3 C270.9,192.5 272.4,206.6 274.0,214.8 C275.6,223.0 277.1,230.4 278.7,232.3 C280.2,234.2 281.8,232.8 283.3,226.0 C284.9,219.2 286.4,201.2 288.0,191.7 C289.6,182.3 291.1,175.4 292.7,169.3 C294.2,163.2 295.8,160.1 297.3,155.3 C298.9,150.5 300.4,143.6 302.0,140.6 C303.6,137.6 305.1,140.0 306.7,137.1 C308.2,134.2 309.8,127.7 311.3,123.1 C312.9,118.6 314.4,112.5 316.0,109.8 C317.6,107.1 319.9,107.5 320.7,107.0" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <path d="M330.0,128.0 C330.8,134.9 333.1,162.4 334.7,169.3 C336.2,176.2 337.8,170.6 339.3,169.3 C340.9,168.0 342.4,168.6 344.0,161.6 C345.6,154.6 347.1,134.4 348.7,127.3 C350.2,120.2 351.8,118.1 353.3,118.9 C354.9,119.7 356.4,130.7 358.0,132.2 C359.6,133.7 361.1,130.2 362.7,128.0 C364.2,125.8 365.8,121.8 367.3,118.9 C368.9,116.0 370.4,111.4 372.0,110.5 C373.6,109.6 375.9,112.8 376.7,113.3" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <path d="M386.0,116.1 C386.8,116.0 389.1,115.4 390.7,115.4 C392.2,115.4 393.8,111.4 395.3,116.1 C396.9,120.8 398.4,133.2 400.0,143.4 C401.6,153.5 403.1,174.6 404.7,177.0 C406.2,179.4 407.8,165.4 409.3,158.1 C410.9,150.8 412.4,138.8 414.0,132.9 C415.6,127.0 417.1,125.2 418.7,122.4 C420.2,119.6 422.6,117.2 423.3,116.1" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <path d="M442.0,112.6 C442.8,112.6 445.1,112.2 446.7,112.6 C448.2,113.0 449.8,112.8 451.3,114.7 C452.9,116.6 454.4,121.8 456.0,123.8 C457.6,125.8 459.9,126.1 460.7,126.6" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <path d="M470.0,133.6 C470.8,133.6 473.1,132.6 474.7,133.6 C476.2,134.7 477.8,138.5 479.3,139.9 C480.9,141.3 482.4,140.2 484.0,142.0 C485.6,143.8 487.1,149.0 488.7,150.4 C490.2,151.8 491.8,150.1 493.3,150.4 C494.9,150.8 496.4,150.8 498.0,152.5 C499.6,154.2 501.1,159.3 502.7,160.9 C504.2,162.5 505.8,163.7 507.3,162.3 C508.9,160.9 510.4,155.7 512.0,152.5 C513.6,149.3 515.1,145.5 516.7,143.4 C518.2,141.3 519.8,140.7 521.3,139.9 C522.9,139.1 524.4,138.3 526.0,138.5 C527.6,138.7 529.1,140.7 530.7,141.3 C532.2,141.9 533.8,141.9 535.3,142.0 C536.9,142.1 538.4,143.8 540.0,142.0 C541.6,140.2 543.1,133.7 544.7,131.5 C546.2,129.3 547.8,131.6 549.3,128.7 C550.9,125.8 552.4,116.8 554.0,114.0 C555.6,111.2 557.1,114.4 558.7,111.9 C560.2,109.5 562.6,101.4 563.3,99.3" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <path d="M577.3,72.7 C578.1,72.7 580.4,70.4 582.0,72.7 C583.6,75.0 585.1,84.0 586.7,86.7 C588.2,89.4 590.6,88.5 591.3,88.8" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <path d="M600.7,96.5 C601.4,96.0 603.8,95.8 605.3,93.7 C606.9,91.6 608.4,86.8 610.0,83.9 C611.6,81.0 613.1,78.8 614.7,76.2 C616.2,73.6 618.6,69.8 619.3,68.5" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <circle cx="68.7" cy="47.5" r="1.6" fill="currentColor"/>
+  <circle cx="73.3" cy="46.8" r="1.6" fill="currentColor"/>
+  <circle cx="78.0" cy="53.1" r="1.6" fill="currentColor"/>
+  <circle cx="87.3" cy="130.1" r="1.6" fill="currentColor"/>
+  <circle cx="92.0" cy="132.9" r="1.6" fill="currentColor"/>
+  <circle cx="110.7" cy="147.6" r="1.6" fill="currentColor"/>
+  <circle cx="115.3" cy="160.2" r="1.6" fill="currentColor"/>
+  <circle cx="120.0" cy="139.2" r="1.6" fill="currentColor"/>
+  <circle cx="124.7" cy="151.8" r="1.6" fill="currentColor"/>
+  <circle cx="129.3" cy="118.2" r="1.6" fill="currentColor"/>
+  <circle cx="138.7" cy="199.4" r="1.6" fill="currentColor"/>
+  <circle cx="143.3" cy="213.4" r="1.6" fill="currentColor"/>
+  <circle cx="148.0" cy="139.2" r="1.6" fill="currentColor"/>
+  <circle cx="166.7" cy="123.1" r="1.6" fill="currentColor"/>
+  <circle cx="171.3" cy="142.0" r="1.6" fill="currentColor"/>
+  <circle cx="176.0" cy="179.1" r="1.6" fill="currentColor"/>
+  <circle cx="180.7" cy="228.1" r="1.6" fill="currentColor"/>
+  <circle cx="185.3" cy="237.2" r="1.6" fill="currentColor"/>
+  <circle cx="190.0" cy="171.4" r="1.6" fill="currentColor"/>
+  <circle cx="194.7" cy="135.7" r="1.6" fill="currentColor"/>
+  <circle cx="199.3" cy="122.4" r="1.6" fill="currentColor"/>
+  <circle cx="204.0" cy="121.0" r="1.6" fill="currentColor"/>
+  <circle cx="208.7" cy="118.9" r="1.6" fill="currentColor"/>
+  <circle cx="213.3" cy="112.6" r="1.6" fill="currentColor"/>
+  <circle cx="218.0" cy="111.2" r="1.6" fill="currentColor"/>
+  <circle cx="222.7" cy="109.1" r="1.6" fill="currentColor"/>
+  <circle cx="227.3" cy="118.2" r="1.6" fill="currentColor"/>
+  <circle cx="232.0" cy="105.6" r="1.6" fill="currentColor"/>
+  <circle cx="236.7" cy="92.3" r="1.6" fill="currentColor"/>
+  <circle cx="241.3" cy="102.8" r="1.6" fill="currentColor"/>
+  <circle cx="246.0" cy="104.2" r="1.6" fill="currentColor"/>
+  <circle cx="250.7" cy="107.0" r="1.6" fill="currentColor"/>
+  <circle cx="255.3" cy="119.6" r="1.6" fill="currentColor"/>
+  <circle cx="260.0" cy="144.1" r="1.6" fill="currentColor"/>
+  <circle cx="264.7" cy="159.5" r="1.6" fill="currentColor"/>
+  <circle cx="269.3" cy="183.3" r="1.6" fill="currentColor"/>
+  <circle cx="274.0" cy="214.8" r="1.6" fill="currentColor"/>
+  <circle cx="278.7" cy="232.3" r="1.6" fill="currentColor"/>
+  <circle cx="283.3" cy="226.0" r="1.6" fill="currentColor"/>
+  <circle cx="288.0" cy="191.7" r="1.6" fill="currentColor"/>
+  <circle cx="292.7" cy="169.3" r="1.6" fill="currentColor"/>
+  <circle cx="297.3" cy="155.3" r="1.6" fill="currentColor"/>
+  <circle cx="302.0" cy="140.6" r="1.6" fill="currentColor"/>
+  <circle cx="306.7" cy="137.1" r="1.6" fill="currentColor"/>
+  <circle cx="311.3" cy="123.1" r="1.6" fill="currentColor"/>
+  <circle cx="316.0" cy="109.8" r="1.6" fill="currentColor"/>
+  <circle cx="320.7" cy="107.0" r="1.6" fill="currentColor"/>
+  <circle cx="330.0" cy="128.0" r="1.6" fill="currentColor"/>
+  <circle cx="334.7" cy="169.3" r="1.6" fill="currentColor"/>
+  <circle cx="339.3" cy="169.3" r="1.6" fill="currentColor"/>
+  <circle cx="344.0" cy="161.6" r="1.6" fill="currentColor"/>
+  <circle cx="348.7" cy="127.3" r="1.6" fill="currentColor"/>
+  <circle cx="353.3" cy="118.9" r="1.6" fill="currentColor"/>
+  <circle cx="358.0" cy="132.2" r="1.6" fill="currentColor"/>
+  <circle cx="362.7" cy="128.0" r="1.6" fill="currentColor"/>
+  <circle cx="367.3" cy="118.9" r="1.6" fill="currentColor"/>
+  <circle cx="372.0" cy="110.5" r="1.6" fill="currentColor"/>
+  <circle cx="376.7" cy="113.3" r="1.6" fill="currentColor"/>
+  <circle cx="386.0" cy="116.1" r="1.6" fill="currentColor"/>
+  <circle cx="390.7" cy="115.4" r="1.6" fill="currentColor"/>
+  <circle cx="395.3" cy="116.1" r="1.6" fill="currentColor"/>
+  <circle cx="400.0" cy="143.4" r="1.6" fill="currentColor"/>
+  <circle cx="404.7" cy="177.0" r="1.6" fill="currentColor"/>
+  <circle cx="409.3" cy="158.1" r="1.6" fill="currentColor"/>
+  <circle cx="414.0" cy="132.9" r="1.6" fill="currentColor"/>
+  <circle cx="418.7" cy="122.4" r="1.6" fill="currentColor"/>
+  <circle cx="423.3" cy="116.1" r="1.6" fill="currentColor"/>
+  <circle cx="432.7" cy="103.5" r="1.6" fill="currentColor"/>
+  <circle cx="442.0" cy="112.6" r="1.6" fill="currentColor"/>
+  <circle cx="446.7" cy="112.6" r="1.6" fill="currentColor"/>
+  <circle cx="451.3" cy="114.7" r="1.6" fill="currentColor"/>
+  <circle cx="456.0" cy="123.8" r="1.6" fill="currentColor"/>
+  <circle cx="460.7" cy="126.6" r="1.6" fill="currentColor"/>
+  <circle cx="470.0" cy="133.6" r="1.6" fill="currentColor"/>
+  <circle cx="474.7" cy="133.6" r="1.6" fill="currentColor"/>
+  <circle cx="479.3" cy="139.9" r="1.6" fill="currentColor"/>
+  <circle cx="484.0" cy="142.0" r="1.6" fill="currentColor"/>
+  <circle cx="488.7" cy="150.4" r="1.6" fill="currentColor"/>
+  <circle cx="493.3" cy="150.4" r="1.6" fill="currentColor"/>
+  <circle cx="498.0" cy="152.5" r="1.6" fill="currentColor"/>
+  <circle cx="502.7" cy="160.9" r="1.6" fill="currentColor"/>
+  <circle cx="507.3" cy="162.3" r="1.6" fill="currentColor"/>
+  <circle cx="512.0" cy="152.5" r="1.6" fill="currentColor"/>
+  <circle cx="516.7" cy="143.4" r="1.6" fill="currentColor"/>
+  <circle cx="521.3" cy="139.9" r="1.6" fill="currentColor"/>
+  <circle cx="526.0" cy="138.5" r="1.6" fill="currentColor"/>
+  <circle cx="530.7" cy="141.3" r="1.6" fill="currentColor"/>
+  <circle cx="535.3" cy="142.0" r="1.6" fill="currentColor"/>
+  <circle cx="540.0" cy="142.0" r="1.6" fill="currentColor"/>
+  <circle cx="544.7" cy="131.5" r="1.6" fill="currentColor"/>
+  <circle cx="549.3" cy="128.7" r="1.6" fill="currentColor"/>
+  <circle cx="554.0" cy="114.0" r="1.6" fill="currentColor"/>
+  <circle cx="558.7" cy="111.9" r="1.6" fill="currentColor"/>
+  <circle cx="563.3" cy="99.3" r="1.6" fill="currentColor"/>
+  <circle cx="577.3" cy="72.7" r="1.6" fill="currentColor"/>
+  <circle cx="582.0" cy="72.7" r="1.6" fill="currentColor"/>
+  <circle cx="586.7" cy="86.7" r="1.6" fill="currentColor"/>
+  <circle cx="591.3" cy="88.8" r="1.6" fill="currentColor"/>
+  <circle cx="600.7" cy="96.5" r="1.6" fill="currentColor"/>
+  <circle cx="605.3" cy="93.7" r="1.6" fill="currentColor"/>
+  <circle cx="610.0" cy="83.9" r="1.6" fill="currentColor"/>
+  <circle cx="614.7" cy="76.2" r="1.6" fill="currentColor"/>
+  <circle cx="619.3" cy="68.5" r="1.6" fill="currentColor"/>
+  <polyline points="64.0,21.1 65.9,21.5 67.7,22.3 69.6,23.8 71.5,26.1 73.3,29.5 75.2,34.7 77.1,58.0 78.9,39.9 80.8,39.9 82.7,44.9 84.5,58.2 86.4,93.4 88.3,124.5 90.1,86.5 92.0,84.1 93.9,98.0 95.7,121.4 97.6,104.7 99.5,85.3 101.3,98.9 103.2,110.9 105.1,102.9 106.9,96.2 108.8,90.8 110.7,91.3 112.5,91.1 114.4,95.7 116.3,98.9 118.1,97.7 120.0,97.7 121.9,100.5 123.7,105.8 125.6,111.2 127.5,113.1 129.3,109.6 131.2,102.4 133.1,94.7 134.9,99.2 136.8,101.3 138.7,102.7 140.5,107.5 142.4,120.5 144.3,147.8 146.1,146.9 148.0,149.4 149.9,145.9 151.7,131.0 153.6,108.1 155.5,101.4 157.3,98.8 159.2,96.3 161.1,94.8 162.9,94.4 164.8,95.3 166.7,97.6 168.5,101.3 170.4,106.5 172.3,113.4 174.1,122.3 176.0,133.8 177.9,149.0 179.7,167.3 181.6,180.4 183.5,183.8 185.3,169.9 187.2,148.4 189.1,134.5 190.9,129.2 192.8,124.9 194.7,120.5 196.5,116.6 198.4,113.4 200.3,111.0 202.1,109.3 204.0,108.3 205.9,108.1 207.7,108.5 209.6,109.2 211.5,108.2 213.3,103.9 215.2,102.3 217.1,104.1 218.9,106.9 220.8,110.1 222.7,113.6 224.5,117.4 226.4,121.4 228.3,125.8 230.1,130.5 232.0,135.4 233.9,140.5 235.7,145.3 237.6,149.2 239.5,151.3 241.3,150.8 243.2,148.8 245.1,149.8 246.9,152.9 248.8,152.3 250.7,149.1 252.5,145.1 254.4,141.0 256.3,137.3 258.1,134.0 260.0,130.7 261.9,127.2 263.7,123.3 265.6,119.0 267.5,114.6 269.3,110.3 271.2,106.4 273.1,103.7 274.9,102.2 276.8,100.0 278.7,96.8 280.5,93.3 282.4,89.8 284.3,86.4 286.1,83.2 288.0,80.4 289.9,78.0 291.7,76.2 293.6,74.8 295.5,73.6 297.3,72.6 299.2,71.8 301.1,71.2 302.9,70.9 304.8,71.0 306.7,71.5 308.5,72.5 310.4,74.0 312.3,75.6 314.1,77.2 316.0,78.8 317.9,80.6 319.7,82.8 321.6,85.4 323.5,88.0 325.3,90.5 327.2,92.5 329.1,93.7 330.9,94.2 332.8,94.0 334.7,93.4 336.5,92.4 338.4,91.3 340.3,90.4 342.1,89.6 344.0,89.2 345.9,88.9 347.7,88.8 349.6,88.8 351.5,89.0 353.3,89.3 355.2,89.7 357.1,90.0 358.9,90.3 360.8,90.4 362.7,90.3 364.5,89.9 366.4,89.2 368.3,88.3 370.1,87.4 372.0,86.5 373.9,85.6 375.7,85.0 377.6,84.6 379.5,84.4 381.3,84.5 383.2,85.0 385.1,85.8 386.9,86.9 388.8,88.3 390.7,89.9 392.5,91.7 394.4,93.7 396.3,96.0 398.1,98.5 400.0,101.3 401.9,104.4 403.7,108.0 405.6,112.1 407.5,116.8 409.3,122.2 411.2,128.5 413.1,135.4 414.9,142.5 416.8,148.3 418.7,150.3 420.5,146.6 422.4,138.2 424.3,128.4 426.1,119.3 428.0,112.1 429.9,107.3 431.7,104.7 433.6,104.1 435.5,104.9 437.3,106.8 439.2,109.6 441.1,113.0 442.9,117.3 444.8,122.3 446.7,128.2 448.5,135.0 450.4,142.6 452.3,150.6 454.1,159.0 456.0,167.6 457.9,176.5 459.7,185.9 461.6,196.1 463.5,207.4 465.3,219.1 467.2,229.5 469.1,234.0 470.9,229.0 472.8,217.3 474.7,203.6 476.5,190.4 478.4,178.5 480.3,167.9 482.1,158.5 484.0,150.3 485.9,143.1 487.7,136.8 489.6,131.3 491.5,126.6 493.3,122.5 495.2,119.0 497.1,116.2 498.9,113.9 500.8,112.3 502.7,111.2 504.5,110.6 506.4,110.6 508.3,111.1 510.1,112.0 512.0,113.2 513.9,114.7 515.7,116.1 517.6,117.5 519.5,118.4 521.3,118.8 523.2,118.3 525.1,117.1 526.9,115.0 528.8,112.4 530.7,109.3 532.5,106.1 534.4,102.8 536.3,99.5 538.1,96.4 540.0,93.4 541.9,90.6 543.7,87.9 545.6,85.4 547.5,83.0 549.3,80.8 551.2,78.6 553.1,76.5 554.9,74.5 556.8,72.6 558.7,70.8 560.5,69.0 562.4,67.3 564.3,65.7 566.1,64.2 568.0,62.7 569.9,61.2 571.7,59.8 573.6,58.4 575.5,57.0 577.3,55.6 579.2,54.3 581.1,52.9 582.9,51.7 584.8,50.4 586.7,49.3 588.5,48.1 590.4,47.1 592.3,46.1 594.1,45.1 596.0,44.3 597.9,43.5 599.7,42.7 601.6,42.1 603.5,41.5 605.3,40.9 607.2,40.5 609.1,40.0 610.9,39.6 612.8,39.2 614.7,38.8 616.5,38.5 618.4,38.1 620.3,37.7 622.1,37.3 624.0,37.0" style="stroke:var(--accent)" stroke-width="2.25" fill="none"/>
+  <line x1="297.33333333333337" x2="327.33333333333337" y1="235.0" y2="235.0" style="stroke:var(--accent)" stroke-width="2.25" fill="none"/>
+  <text x="335.33333333333337" y="240.0">NobuRF, this guide's solve</text>
+  <line x1="297.33333333333337" x2="327.33333333333337" y1="257.0" y2="257.0" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <text x="335.33333333333337" y="262.0">Real prototype, measured</text>
+  <line x1="297.33333333333337" x2="327.33333333333337" y1="279.0" y2="279.0" style="stroke:var(--ink-muted)" stroke-width="1.25" stroke-dasharray="5 3" fill="none"/>
+  <text x="335.33333333333337" y="284.0">Authors' simulation, CST</text>
+</svg>    <!-- /figure:lpda-s11 -->
+      <figcaption><b>Figure 1.</b> S11, how much of the power fed in comes back. In the shaded area below −10&nbsp;dB the antenna takes in at least 90&nbsp;%. <b>Real prototype</b> and <b>Authors' simulation</b> (the commercial solver CST) are traced from the paper's Figure&nbsp;12b; the dots are the traced points, and a break in a curve is where the paper's line could not be read.</figcaption>
+    </figure>
+    <p>
+      NobuRF stays below −10&nbsp;dB over most of 0.74 to 5.64&nbsp;GHz and follows the prototype's dips up to about 2&nbsp;GHz; higher up its dips land at other frequencies. No
+      simulation lands exactly on hardware: the authors' CST model sits 4&nbsp;dB from their measurement on average,
+      NobuRF 6&nbsp;dB.
+    </p>
+    <figure class="diagram">
+      <!-- figure:lpda-gain -->
+<svg viewBox="0 0 640 350" role="img" aria-labelledby="lpda-gain-title lpda-gain-desc">
+  <title id="lpda-gain-title">Realized gain along the boom, NobuRF against the real prototype</title>
+  <desc id="lpda-gain-desc">Realized gain in dBi from 0.7 to 6 GHz. A thick line with dots: NobuRF's gain along the boom. Black dots joined by a smooth line: the real prototype's measured gain along the boom. The two run together from 1 to 2.5 GHz. At 3 GHz and from 4 GHz up NobuRF's beam tilts off the boom, so its gain along the boom drops; there a hollow dot shows its strongest gain, labeled with the tilt in degrees.</desc>
+  <line x1="64" x2="624" y1="296.0" y2="296.0" style="stroke:var(--rule)"/>
+  <text x="56" y="301.0" text-anchor="end" class="label-muted">−6</text>
+  <line x1="64" x2="624" y1="249.3" y2="249.3" style="stroke:var(--rule)"/>
+  <text x="56" y="254.3" text-anchor="end" class="label-muted">−3</text>
+  <line x1="64" x2="624" y1="202.7" y2="202.7" style="stroke:var(--rule)"/>
+  <text x="56" y="207.7" text-anchor="end" class="label-muted">0</text>
+  <line x1="64" x2="624" y1="156.0" y2="156.0" style="stroke:var(--rule)"/>
+  <text x="56" y="161.0" text-anchor="end" class="label-muted">3</text>
+  <line x1="64" x2="624" y1="109.3" y2="109.3" style="stroke:var(--rule)"/>
+  <text x="56" y="114.3" text-anchor="end" class="label-muted">6</text>
+  <line x1="64" x2="624" y1="62.7" y2="62.7" style="stroke:var(--rule)"/>
+  <text x="56" y="67.7" text-anchor="end" class="label-muted">9</text>
+  <line x1="64" x2="624" y1="16.0" y2="16.0" style="stroke:var(--rule)"/>
+  <text x="56" y="21.0" text-anchor="end" class="label-muted">12</text>
+  <text x="110.7" y="318" text-anchor="middle" class="label-muted">1</text>
+  <text x="204.0" y="318" text-anchor="middle" class="label-muted">2</text>
+  <text x="297.3" y="318" text-anchor="middle" class="label-muted">3</text>
+  <text x="390.7" y="318" text-anchor="middle" class="label-muted">4</text>
+  <text x="484.0" y="318" text-anchor="middle" class="label-muted">5</text>
+  <text x="577.3" y="318" text-anchor="middle" class="label-muted">6</text>
+  <line x1="64" x2="624" y1="296" y2="296" stroke="currentColor"/>
+  <text x="344.0" y="338" text-anchor="middle" class="label-muted">Frequency (GHz)</text>
+  <text x="16" y="156.0" text-anchor="middle" class="label-muted" transform="rotate(-90 16 156.0)">Realized gain (dBi)</text>
+  <line x1="297.3" x2="297.3" y1="258.7" y2="128.6" style="stroke:var(--accent)" stroke-width="1" stroke-dasharray="2 3"/>
+  <circle cx="297.3" cy="128.6" r="3.2" style="stroke:var(--accent);fill:var(--page)" stroke-width="2"/>
+  <text x="297.3" y="148.6" text-anchor="middle" class="label-muted" style="font-size:12px;paint-order:stroke;stroke:var(--page);stroke-width:4px">40°</text>
+  <line x1="390.7" x2="390.7" y1="153.8" y2="131.7" style="stroke:var(--accent)" stroke-width="1" stroke-dasharray="2 3"/>
+  <circle cx="390.7" cy="131.7" r="3.2" style="stroke:var(--accent);fill:var(--page)" stroke-width="2"/>
+  <text x="398.7" y="135.7" text-anchor="start" class="label-muted" style="font-size:12px;paint-order:stroke;stroke:var(--page);stroke-width:4px">33°</text>
+  <line x1="437.3" x2="437.3" y1="215.7" y2="123.5" style="stroke:var(--accent)" stroke-width="1" stroke-dasharray="2 3"/>
+  <circle cx="437.3" cy="123.5" r="3.2" style="stroke:var(--accent);fill:var(--page)" stroke-width="2"/>
+  <text x="437.3" y="143.5" text-anchor="middle" class="label-muted" style="font-size:12px;paint-order:stroke;stroke:var(--page);stroke-width:4px">50°</text>
+  <line x1="484.0" x2="484.0" y1="225.5" y2="136.7" style="stroke:var(--accent)" stroke-width="1" stroke-dasharray="2 3"/>
+  <circle cx="484.0" cy="136.7" r="3.2" style="stroke:var(--accent);fill:var(--page)" stroke-width="2"/>
+  <text x="484.0" y="156.7" text-anchor="middle" class="label-muted" style="font-size:12px;paint-order:stroke;stroke:var(--page);stroke-width:4px">71°</text>
+  <line x1="507.3" x2="507.3" y1="229.9" y2="135.5" style="stroke:var(--accent)" stroke-width="1" stroke-dasharray="2 3"/>
+  <circle cx="507.3" cy="135.5" r="3.2" style="stroke:var(--accent);fill:var(--page)" stroke-width="2"/>
+  <text x="507.3" y="155.5" text-anchor="middle" class="label-muted" style="font-size:12px;paint-order:stroke;stroke:var(--page);stroke-width:4px">81°</text>
+  <line x1="530.7" x2="530.7" y1="288.1" y2="124.4" style="stroke:var(--accent)" stroke-width="1" stroke-dasharray="2 3"/>
+  <circle cx="530.7" cy="124.4" r="3.2" style="stroke:var(--accent);fill:var(--page)" stroke-width="2"/>
+  <text x="530.7" y="144.4" text-anchor="middle" class="label-muted" style="font-size:12px;paint-order:stroke;stroke:var(--page);stroke-width:4px">70°</text>
+  <line x1="577.3" x2="577.3" y1="279.4" y2="148.7" style="stroke:var(--accent)" stroke-width="1" stroke-dasharray="2 3"/>
+  <circle cx="577.3" cy="148.7" r="3.2" style="stroke:var(--accent);fill:var(--page)" stroke-width="2"/>
+  <text x="577.3" y="168.7" text-anchor="middle" class="label-muted" style="font-size:12px;paint-order:stroke;stroke:var(--page);stroke-width:4px">85°</text>
+  <path d="M82.7,109.3 C87.3,108.6 102.1,104.0 110.7,104.7 C119.2,105.3 126.2,111.5 134.0,113.2 C141.8,114.9 149.6,114.1 157.3,114.8 C165.1,115.4 172.9,114.8 180.7,117.1 C188.4,119.4 196.2,128.6 204.0,128.8 C211.8,128.9 219.6,120.1 227.3,117.9 C235.1,115.7 242.9,115.9 250.7,115.6 C258.4,115.2 266.2,114.9 274.0,115.6 C281.8,116.2 289.6,116.3 297.3,119.4 C305.1,122.6 312.9,135.3 320.7,134.2 C328.4,133.2 336.2,117.0 344.0,113.2 C351.8,109.5 359.6,111.9 367.3,111.7 C375.1,111.4 382.9,111.7 390.7,111.7 C398.4,111.7 406.2,110.0 414.0,111.7 C421.8,113.4 429.6,118.8 437.3,121.8 C445.1,124.8 452.9,132.4 460.7,129.6 C468.4,126.7 476.2,109.5 484.0,104.7 C491.8,99.9 495.7,98.2 507.3,100.8 C519.0,103.4 542.3,118.9 554.0,120.2 C565.7,121.5 573.4,110.5 577.3,108.6" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <circle cx="82.7" cy="109.3" r="2.4" fill="currentColor"/>
+  <circle cx="110.7" cy="104.7" r="2.4" fill="currentColor"/>
+  <circle cx="134.0" cy="113.2" r="2.4" fill="currentColor"/>
+  <circle cx="157.3" cy="114.8" r="2.4" fill="currentColor"/>
+  <circle cx="180.7" cy="117.1" r="2.4" fill="currentColor"/>
+  <circle cx="204.0" cy="128.8" r="2.4" fill="currentColor"/>
+  <circle cx="227.3" cy="117.9" r="2.4" fill="currentColor"/>
+  <circle cx="250.7" cy="115.6" r="2.4" fill="currentColor"/>
+  <circle cx="274.0" cy="115.6" r="2.4" fill="currentColor"/>
+  <circle cx="297.3" cy="119.4" r="2.4" fill="currentColor"/>
+  <circle cx="320.7" cy="134.2" r="2.4" fill="currentColor"/>
+  <circle cx="344.0" cy="113.2" r="2.4" fill="currentColor"/>
+  <circle cx="367.3" cy="111.7" r="2.4" fill="currentColor"/>
+  <circle cx="390.7" cy="111.7" r="2.4" fill="currentColor"/>
+  <circle cx="414.0" cy="111.7" r="2.4" fill="currentColor"/>
+  <circle cx="437.3" cy="121.8" r="2.4" fill="currentColor"/>
+  <circle cx="460.7" cy="129.6" r="2.4" fill="currentColor"/>
+  <circle cx="484.0" cy="104.7" r="2.4" fill="currentColor"/>
+  <circle cx="507.3" cy="100.8" r="2.4" fill="currentColor"/>
+  <circle cx="554.0" cy="120.2" r="2.4" fill="currentColor"/>
+  <circle cx="577.3" cy="108.6" r="2.4" fill="currentColor"/>
+  <polyline points="82.7,191.3 110.7,124.1 129.3,121.5 157.3,121.6 204.0,124.4 241.3,118.7 250.7,108.2 297.3,258.7 344.0,90.4 390.7,153.8 437.3,215.7 484.0,225.5 507.3,229.9 530.7,288.1 577.3,279.4" style="stroke:var(--accent)" stroke-width="2.25" fill="none"/>
+  <circle cx="82.7" cy="191.3" r="3.2" style="fill:var(--accent)"/>
+  <circle cx="110.7" cy="124.1" r="3.2" style="fill:var(--accent)"/>
+  <circle cx="129.3" cy="121.5" r="3.2" style="fill:var(--accent)"/>
+  <circle cx="157.3" cy="121.6" r="3.2" style="fill:var(--accent)"/>
+  <circle cx="204.0" cy="124.4" r="3.2" style="fill:var(--accent)"/>
+  <circle cx="241.3" cy="118.7" r="3.2" style="fill:var(--accent)"/>
+  <circle cx="250.7" cy="108.2" r="3.2" style="fill:var(--accent)"/>
+  <circle cx="297.3" cy="258.7" r="3.2" style="fill:var(--accent)"/>
+  <circle cx="344.0" cy="90.4" r="3.2" style="fill:var(--accent)"/>
+  <circle cx="390.7" cy="153.8" r="3.2" style="fill:var(--accent)"/>
+  <circle cx="437.3" cy="215.7" r="3.2" style="fill:var(--accent)"/>
+  <circle cx="484.0" cy="225.5" r="3.2" style="fill:var(--accent)"/>
+  <circle cx="507.3" cy="229.9" r="3.2" style="fill:var(--accent)"/>
+  <circle cx="530.7" cy="288.1" r="3.2" style="fill:var(--accent)"/>
+  <circle cx="577.3" cy="279.4" r="3.2" style="fill:var(--accent)"/>
+  <line x1="78.0" x2="108.0" y1="21.888888888888857" y2="21.888888888888857" stroke="currentColor" stroke-width="1.5" fill="none"/>
+  <circle cx="93.0" cy="21.888888888888857" r="3.2" fill="currentColor"/>
+  <text x="116.0" y="26.888888888888857">Real prototype, measured along the boom</text>
+  <line x1="78.0" x2="108.0" y1="43.88888888888886" y2="43.88888888888886" style="stroke:var(--accent)" stroke-width="2.25" fill="none"/>
+  <circle cx="93.0" cy="43.88888888888886" r="3.2" style="fill:var(--accent)"/>
+  <text x="116.0" y="48.88888888888886">NobuRF, along the boom</text>
+  <circle cx="93.0" cy="65.88888888888886" r="3.2" style="stroke:var(--accent);fill:var(--page)" stroke-width="2"/>
+  <text x="116.0" y="70.88888888888886">NobuRF, where its beam tilts: strongest gain, angle off the boom</text>
+</svg>      <!-- /figure:lpda-gain -->
+      <figcaption><b>Figure 2.</b> Realized gain along the boom. From 1 to 2.5&nbsp;GHz NobuRF lands within 1.3&nbsp;dB of the prototype. At 3&nbsp;GHz and from 4&nbsp;GHz up, NobuRF's beam tilts off the boom while the prototype's stays on it, so NobuRF reads lower there; the hollow dot is its strongest gain and the number is the tilt. At 0.7&nbsp;GHz, the bottom of the band, NobuRF also reads about 5&nbsp;dB lower: its match there is −4&nbsp;dB, and its band starts at 0.74&nbsp;GHz. <a href="#going-further">Going further</a> has the two parts of the prototype the model leaves out. The measured values are read off the paper's Figure&nbsp;18.</figcaption>
+    </figure>
+  </section>
+
+  <section id="beam" aria-labelledby="beam-heading">
+    <h2 id="beam-heading">What the field does</h2>
+    <figure class="guide-result">
+      <video src="../assets/guides/lpda-field.mp4" poster="../assets/guides/lpda-field-poster.webp" width="800" height="500" data-autoplay muted loop playsinline controls aria-label="The near field of the board at 1.2 GHz, two RF cycles as shells over the dipoles, then two as arrows just above the copper"></video>
+      <figcaption>One RF cycle at 1.2&nbsp;GHz, slowed to 1.8&nbsp;s. Shells first: the field swings between plus and minus at the tips of the dipoles doing the work at this frequency. Then arrows just above the copper: longest and palest over those same dipoles. From a second NobuRF solve of this board that keeps its whole 3D field, on 3&nbsp;mm cells that shrink to 1&nbsp;mm at the copper edges.</figcaption>
+    </figure>
+    <figure class="guide-result">
+      <video src="../assets/guides/lpda-beam.mp4" poster="../assets/guides/lpda-beam-poster.webp" width="800" height="500" data-autoplay muted loop playsinline controls aria-label="The radiation lobe over the board at each of 15 frequencies from 0.7 to 6 GHz"></video>
+      <figcaption>NobuRF's beam at each frequency it computed, 0.7 to 6&nbsp;GHz, on one size scale. It points along the boom up to 2.5&nbsp;GHz and at 3.5&nbsp;GHz, and tilts away at 3&nbsp;GHz and from 4&nbsp;GHz up.</figcaption>
+    </figure>
+    <figure class="guide-result">
+      <video src="../assets/guides/lpda-current.mp4" poster="../assets/guides/lpda-current-poster.webp" width="800" height="500" data-autoplay muted loop playsinline controls aria-label="The current on the board's top copper at 12 frequencies from 0.7 to 6 GHz, from the workbench's Current view"></video>
+      <figcaption>Where the current flows on the top copper, at 12 frequencies from 0.7 to 6&nbsp;GHz. From 0.7 to 2&nbsp;GHz the busiest dipoles move from the longest, far from the feed, to the shortest beside it: that is how a log-periodic covers its band. Higher up, most of the current stays on the boom near the feed. Each frame sets its own color scale, so compare where the current is, not how strong.</figcaption>
+    </figure>
+  </section>
+
+  <section id="steps" aria-labelledby="steps-heading">
+    <h2 id="steps-heading">Step by step</h2>
+    <p>Open <a href="../app/">the workbench</a> in Chrome or Edge 113 or later.</p>
+    <ol class="steps" role="list">
+      <li class="step" id="open">
+        <div class="step-text">
+          <h3>Open the example</h3>
+          <p>Choose <b>lpda/abdulhameed2022-lpda.json</b> from Examples. The pink 1 is the feed, at the short end of the boom.</p>
+          <ol class="callouts" role="list">
+            <li>Top and Side views. Each dipole's second arm is on the bottom copper, under the board.</li>
+          </ol>
+        </div>
+        <figure class="shot">
+          <a href="../assets/guides/lpda-open.webp"><img src="../assets/guides/lpda-open.webp" width="1009" height="774" alt="The workbench with the log-periodic board in 3D, the feed port marked 1 at the narrow end of the boom, and callout 1 on the 3D, Top and Side view buttons." loading="lazy"></a>
+        </figure>
+      </li>
+      <li class="step" id="solve">
+        <div class="step-text">
+          <h3>Solve</h3>
+          <p>Press Solve. 4.8 million cells, 84,000 time steps, about 37 minutes on a laptop's GTX 1660 Ti.</p>
+        </div>
+      </li>
+      <li class="step" id="s11">
+        <div class="step-text">
+          <h3>Read S11</h3>
+          <p>Open the S-parameters tab. Below −10&nbsp;dB is about VSWR&nbsp;2, the usual spec for an EMC antenna.</p>
+          <ol class="callouts" role="list">
+            <li>Each dip is one dipole taking over as the frequency rises.</li>
+            <li>This counts only the band around the deepest dip. Read the whole band off the plot.</li>
+            <li>Passive, and the field rang down: the solve is complete.</li>
+            <li>What this model has that NobuRF's measured benchmarks don't, such as FR-4. The console explains each one.</li>
+          </ol>
+        </div>
+        <figure class="shot">
+          <a href="../assets/guides/lpda-s11.webp"><img src="../assets/guides/lpda-s11.webp" width="1009" height="814" alt="The S-parameters tab with four callouts: 1 on the S11 plot from 0.4 to 6.6 GHz, 2 on Bandwidth below -10 dB, 3 on Physics checks reading passive, rang down, and 4 on Validated range." loading="lazy"></a>
+        </figure>
+      </li>
+      <li class="step" id="pattern">
+        <div class="step-text">
+          <h3>Read the gain and the pattern</h3>
+          <p>Open the Far field tab. The beam runs along the boom toward the feed end, +y in this model.</p>
+          <ol class="callouts" role="list">
+            <li>Pick 1.2&nbsp;GHz.</li>
+            <li>The H-plane cut runs along the boom; the beam is its lobe at 90°.</li>
+            <li>5.22&nbsp;dBi, including the mismatch at the port.</li>
+            <li>74&nbsp;%: the FR-4 and the copper turn a quarter of the power into heat.</li>
+            <li>This figure assumes a beam that points up from the board, like a patch's. Along the boom it is about 21&nbsp;dB.</li>
+          </ol>
+        </div>
+        <figure class="shot">
+          <a href="../assets/guides/lpda-farfield.webp"><img src="../assets/guides/lpda-farfield.webp" width="1009" height="587" alt="The Far field tab at 1.2 GHz with five callouts: 1 on the frequency menu, 2 on the H-plane cut, 3 on realized gain 5.22 dBi, 4 on radiation efficiency 73.9 percent and 5 on front to back 0.3 dB." loading="lazy"></a>
+        </figure>
+      </li>
+      <li class="step" id="geometry-change">
+        <div class="step-text">
+          <h3>Change the geometry</h3>
+          <p>Every tapered arm's neck follows one variable, <b>neck_w</b>. Set it from 3 to 2&nbsp;mm and solve again: the S11 gap near 3.9&nbsp;GHz closes, a narrow one opens near 1&nbsp;GHz, and the gain moves by about 2&nbsp;dB at most.</p>
+        </div>
+        <figure class="shot">
+          <a href="../assets/guides/lpda-neck.webp"><img src="../assets/guides/lpda-neck.webp" width="327" height="507" alt="The Variable panel for neck_w: value 3.0000 mm, minimum 1 mm, maximum 5 mm, and a Locked box." loading="lazy"></a>
+        </figure>
+      </li>
+    </ol>
+  </section>
+
+  <section id="antenna" aria-labelledby="antenna-heading">
+    <h2 id="antenna-heading">The antenna</h2>
+    <figure class="diagram">
+      <!-- figure:lpda-geometry -->
+<svg viewBox="0 0 640 380" role="img" aria-labelledby="lpda-geometry-title lpda-geometry-desc">
+  <title id="lpda-geometry-title">The printed log-periodic antenna</title>
+  <desc id="lpda-geometry-desc">Top view of the board: a vertical boom down the middle with twelve bow-tie arms on each copper layer, top copper in gold and bottom copper in blue, longest at the bottom and shortest at the top beside the feed, alternating left and right between the two layers.</desc>
+  <rect x="20" y="20" width="320.0" height="340.0" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.4"/>
+  <polygon points="175.0,360.0 185.0,360.0 185.0,20.0 175.0,20.0" fill="#2b8fb0" fill-opacity="0.9"/>
+  <polygon points="180.0,350.0 175.0,350.0 135.0,360.0 20.0,360.0 20.0,334.0 135.0,334.0 175.0,344.0 180.0,344.0" fill="#2b8fb0" fill-opacity="0.9"/>
+  <polygon points="180.0,310.0 185.0,310.0 245.0,317.0 315.0,317.0 315.0,297.0 245.0,297.0 185.0,304.0 180.0,304.0" fill="#2b8fb0" fill-opacity="0.9"/>
+  <polygon points="180.0,272.0 175.0,272.0 120.0,279.0 55.0,279.0 55.0,259.0 120.0,259.0 175.0,266.0 180.0,266.0" fill="#2b8fb0" fill-opacity="0.9"/>
+  <polygon points="180.0,234.0 185.0,234.0 212.5,241.0 295.0,241.0 295.0,221.0 212.5,221.0 185.0,228.0 180.0,228.0" fill="#2b8fb0" fill-opacity="0.9"/>
+  <polygon points="180.0,200.0 175.0,200.0 152.5,207.0 75.0,207.0 75.0,187.0 152.5,187.0 175.0,194.0 180.0,194.0" fill="#2b8fb0" fill-opacity="0.9"/>
+  <polygon points="180.0,172.6 185.0,172.6 207.5,179.6 275.0,179.6 275.0,159.6 207.5,159.6 185.0,166.6 180.0,166.6" fill="#2b8fb0" fill-opacity="0.9"/>
+  <polygon points="180.0,148.6 175.0,148.6 152.5,155.6 95.0,155.6 95.0,135.6 152.5,135.6 175.0,142.6 180.0,142.6" fill="#2b8fb0" fill-opacity="0.9"/>
+  <polygon points="180.0,124.6 185.0,124.6 195.0,131.6 248.6,131.6 248.6,111.6 195.0,111.6 185.0,118.6 180.0,118.6" fill="#2b8fb0" fill-opacity="0.9"/>
+  <polygon points="180.0,100.6 175.0,100.6 165.0,107.6 120.0,107.6 120.0,87.6 165.0,87.6 175.0,94.6 180.0,94.6" fill="#2b8fb0" fill-opacity="0.9"/>
+  <polygon points="180.0,76.6 185.0,76.6 195.0,83.6 227.4,83.6 227.4,63.6 195.0,63.6 185.0,70.6 180.0,70.6" fill="#2b8fb0" fill-opacity="0.9"/>
+  <polygon points="180.0,52.6 175.0,52.6 165.0,59.6 145.0,59.6 145.0,39.6 165.0,39.6 175.0,46.6 180.0,46.6" fill="#2b8fb0" fill-opacity="0.9"/>
+  <polygon points="180.0,30.6 205.0,30.6 205.0,20.6 180.0,20.6" fill="#2b8fb0" fill-opacity="0.9"/>
+  <polygon points="176.5,360.0 183.5,360.0 183.5,20.0 176.5,20.0" fill="#b88a3c" fill-opacity="0.95"/>
+  <polygon points="180.0,350.0 183.5,350.0 223.5,360.0 338.5,360.0 338.5,334.0 223.5,334.0 183.5,344.0 180.0,344.0" fill="#b88a3c" fill-opacity="0.95"/>
+  <polygon points="180.0,310.0 176.5,310.0 116.5,317.0 46.5,317.0 46.5,297.0 116.5,297.0 176.5,304.0 180.0,304.0" fill="#b88a3c" fill-opacity="0.95"/>
+  <polygon points="180.0,272.0 183.5,272.0 238.5,279.0 303.5,279.0 303.5,259.0 238.5,259.0 183.5,266.0 180.0,266.0" fill="#b88a3c" fill-opacity="0.95"/>
+  <polygon points="180.0,234.0 176.5,234.0 149.0,241.0 66.5,241.0 66.5,221.0 149.0,221.0 176.5,228.0 180.0,228.0" fill="#b88a3c" fill-opacity="0.95"/>
+  <polygon points="180.0,200.0 183.5,200.0 206.0,207.0 283.5,207.0 283.5,187.0 206.0,187.0 183.5,194.0 180.0,194.0" fill="#b88a3c" fill-opacity="0.95"/>
+  <polygon points="180.0,172.6 176.5,172.6 154.0,179.6 86.5,179.6 86.5,159.6 154.0,159.6 176.5,166.6 180.0,166.6" fill="#b88a3c" fill-opacity="0.95"/>
+  <polygon points="180.0,148.6 183.5,148.6 206.0,155.6 263.5,155.6 263.5,135.6 206.0,135.6 183.5,142.6 180.0,142.6" fill="#b88a3c" fill-opacity="0.95"/>
+  <polygon points="180.0,124.6 176.5,124.6 166.5,131.6 112.9,131.6 112.9,111.6 166.5,111.6 176.5,118.6 180.0,118.6" fill="#b88a3c" fill-opacity="0.95"/>
+  <polygon points="180.0,100.6 183.5,100.6 193.5,107.6 238.5,107.6 238.5,87.6 193.5,87.6 183.5,94.6 180.0,94.6" fill="#b88a3c" fill-opacity="0.95"/>
+  <polygon points="180.0,76.6 176.5,76.6 166.5,83.6 134.1,83.6 134.1,63.6 166.5,63.6 176.5,70.6 180.0,70.6" fill="#b88a3c" fill-opacity="0.95"/>
+  <polygon points="180.0,52.6 183.5,52.6 193.5,59.6 213.5,59.6 213.5,39.6 193.5,39.6 183.5,46.6 180.0,46.6" fill="#b88a3c" fill-opacity="0.95"/>
+  <polygon points="180.0,30.6 156.5,30.6 156.5,20.6 180.0,20.6" fill="#b88a3c" fill-opacity="0.95"/>
+  <circle cx="180.0" cy="22.0" r="5" fill="none" stroke="currentColor" stroke-width="2"/>
+  <text x="364.0" y="40">Feed: the coax goes on here</text>
+  <text x="364.0" y="62" class="label-muted">short dipoles, high frequencies</text>
+  <text x="364.0" y="320">Longest dipole: 2 × 77.5 mm</text>
+  <text x="364.0" y="342" class="label-muted">sets the lowest frequency</text>
+  <rect x="364.0" y="150" width="18" height="12" fill="#b88a3c"/><text x="390.0" y="161">Top copper, 3.5 mm boom</text>
+  <rect x="364.0" y="176" width="18" height="12" fill="#2b8fb0"/><text x="390.0" y="187">Bottom copper, 5 mm boom</text>
+  <text x="364.0" y="216" class="label-muted">FR-4, 1.58 mm, 160 × 170 mm</text>
+</svg>      <!-- /figure:lpda-geometry -->
+      <figcaption>Abdulhameed and Kubík's 160 by 170&nbsp;mm EMC antenna on 1.58&nbsp;mm FR-4, <a href="https://doi.org/10.3390/electronics11182877">published with its measurements</a> in <i>Electronics</i>, 2022, open access. Every dimension comes from the paper's Table&nbsp;1; the <a href="https://github.com/Llompi/NobuRF-Public/tree/main/examples/lpda">example's notes</a> list the three read off its drawing.</figcaption>
+    </figure>
+  </section>
+
+  <section id="checks" aria-labelledby="checks-heading">
+    <h2 id="checks-heading">How the result was checked</h2>
+    <ul>
+      <li><b>Finer mesh,</b> 9.3 million cells: the deepest dip moves from 4.84 to 4.86&nbsp;GHz. NobuRF's mesh check still gives that dip's frequency an uncertainty of about 0.26&nbsp;GHz, so a third mesh would pin it down further.</li>
+      <li><b>Coarser mesh and other stopping points:</b> the same gain within 0.6&nbsp;dB.</li>
+      <li><b>Three times the air around the board:</b> no change at 0.7&nbsp;GHz, so the edge of the solve box isn't why the low end reads lower.</li>
+      <li><b>The tapers as the paper draws them:</b> S11 below −10&nbsp;dB from 0.74 to 2.86 and 3.18 to 5.70&nbsp;GHz, closer to the prototype; the high-band beam still tilts. The example keeps the table's numbers.</li>
+    </ul>
+  </section>
+
+  <section id="going-further" aria-labelledby="going-further-heading">
+    <h2 id="going-further-heading">Going further</h2>
+    <ul>
+      <li><b>Model the feed as built.</b> The prototype's coax runs along the boom to an SMA connector; the model uses a 50&nbsp;Ω port, because a NobuRF project can't hold a cable lying on the board yet. The cable is the largest part of the prototype the model leaves out, so it is the first thing to try for the high band, where the prototype's beam stays on the boom and the model's tilts.</li>
+      <li><b>Measure the board.</b> FR-4's permittivity and loss vary from batch to batch; measuring them takes a sample of the real board.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="page">
+    <p>It is an independent project, not affiliated with or endorsed by any commercial solver vendor.</p>
+    <p>NobuRF is free software under the <a href="https://github.com/Llompi/NobuRF-Public/blob/main/LICENSE">GNU AGPL-3.0</a>. The designs and results you make with it are yours. To build it into closed software, see <a href="https://github.com/Llompi/NobuRF-Public/blob/main/COMMERCIAL.md">commercial licenses</a>.</p>
+    <p><a href="../privacy/">Privacy</a></p>
+  </div>
+</footer>
+<script>
+  // The videos play on their own unless the reader asked for less motion; their controls are always there.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const video of document.querySelectorAll('video[data-autoplay]')) {
+      video.play().catch((playError) => console.error(`${video.getAttribute('src')} could not start:`, playError));
+    }
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+NobuRF S11 below -10 dB: 0.74 to 2.86 GHz, 3.18 to 5.70 GHz
+Measured S11 below -10 dB (traced; a gap in the trace ends a band): 0.75 to 0.80 GHz, 1.00 to 1.20 GHz, 1.30 to 1.40 GHz, 1.60 to 3.25 GHz, 3.35 to 3.85 GHz, 3.95 to 4.35 GHz, 4.45 to 4.45 GHz, 4.55 to 4.75 GHz, 4.85 to 5.85 GHz, 6.10 to 6.15 GHz, 6.25 to 6.30 GHz
+NobuRF worst S11 from 0.7 to 6 GHz: -4.1 dB at 0.70 GHz
+Mean |S11| distance from the measured trace, 0.75 to 6 GHz (92 traced points): NobuRF 5.6 dB, CST 4.0 dB
+far field caveat: the solve stops at 40 dB energy decay; efficiency and gain can be off by a few percent on a poorly matched antenna (stop at 70 dB for about ±0.5 %)
+f GHz | realized gain to +y, NobuRF | measured | peak realized gain, NobuRF (theta, phi) | front to back along the boom | efficiency
+ 0.70 |   0.83 dBi |   6.0 |   0.84 dBi (90, 95) |   5.9 dB | 63 %
+ 1.00 |   5.22 dBi |   6.3 |   5.22 dBi (90, 90) |  24.8 dB | 68 %
+ 1.20 |   4.90 dBi |     - |   4.92 dBi (90, 95) |  21.6 dB | 70 %
+ 1.50 |   5.34 dBi |  5.65 |   5.34 dBi (90, 90) |  23.5 dB | 82 %
+ 2.00 |   4.77 dBi |  4.75 |   5.11 dBi (60, 90) |  11.8 dB | 83 %
+ 2.40 |   5.13 dBi |     - |   5.13 dBi (90, 90) |  13.6 dB | 80 %
+ 2.50 |   6.24 dBi |   5.6 |   6.30 dBi (90, 95) |  23.9 dB | 87 %
+ 3.00 |  -5.23 dBi |  5.35 |   4.75 dBi (85, 50) |  12.0 dB | 80 %
+ 3.50 |   7.24 dBi |  5.75 |   7.24 dBi (90, 90) |  29.3 dB | 82 %
+ 4.00 |   3.16 dBi |  5.85 |   4.21 dBi (105, 60) |  20.7 dB | 79 %
+ 4.50 |   0.66 dBi |   5.2 |   4.27 dBi (110, 135) |  17.6 dB | 66 %
+ 5.00 |  -2.91 dBi |   6.3 |   4.62 dBi (40, 25) |  11.2 dB | 77 %
+ 5.25 |  -5.26 dBi |  6.55 |   4.19 dBi (30, 20) |   6.8 dB | 76 %
+ 5.50 |  -3.14 dBi |     - |   4.95 dBi (160, 95) |   9.7 dB | 78 %
+ 6.00 |  -7.99 dBi |  6.05 |   4.49 dBi (170, 125) |  13.2 dB | 76 %

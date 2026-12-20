@@ -1,0 +1,48 @@
+Surface-current maps and radiation lobe of the log-periodic example, for the guide's animation, 2026-12-19
+NobuRF workbench at e6abba5, Chrome, WebGPU, laptop GTX 1660 Ti Max-Q ("nvidia turing"), Mesh check off
+
+Images: site/figures/data/lpda-anim/lpda-current-<GHz>.webp (12) and lpda-lobe-1.2.webp
+Each is the full window, 1800 x 1000 at 2x (3600 x 2000), WebP quality 88.
+
+How each frequency was picked
+  The Current view offers at most four frequencies: the first four in the project's far_field_ghz, then zin_at_ghz.
+  They are chosen in the "At" box of the field legend. Twelve frequencies therefore took three solves:
+    1. examples/lpda/abdulhameed2022-lpda.json as it is       0.7, 1.0, 1.2, 1.5 GHz
+    2. validation/lpda/current-maps-a/project.json            0.8, 2.0, 2.5, 3.0 GHz
+    3. validation/lpda/current-maps-b/project.json            3.5, 4.0, 5.0, 6.0 GHz
+  Copies a and b differ from the example only in far_field_ghz. The example does not offer 0.8 GHz; its 0.7 GHz map
+  was captured as well.
+
+Color scale: NOT fixed. Each frame's color scale is set by its own frequency.
+  Red is the 98th percentile of |J| on the copper shown at that frequency; blue is 30 dB below it; log scale.
+  The view has no setting to lock it, so the same color means a different current in different frames. Compare where
+  the current is, not how strong it is, or read the legend:
+
+    GHz    blue, A/mm rms   red, A/mm rms   solve
+    0.7    0.00192          0.0608          1
+    0.8    0.00169          0.0534          2
+    1.0    0.00156          0.0495          1
+    1.2    0.0015           0.0475          1
+    1.5    0.00119          0.0377          1
+    2.0    0.000917         0.029           2
+    2.5    0.000742         0.0235          2
+    3.0    0.00061          0.0193          2
+    3.5    0.000679         0.0215          3
+    4.0    0.000697         0.022           3
+    5.0    0.00073          0.0231          3
+    6.0    0.00067          0.0212          3
+
+View, the same for every current map
+  Model tab, Current, Top view, default zoom, layer "top", arrows off, Drive 1 W available, Solve box shown.
+  The window was widened from 1600 to 1800 px so the legend does not cover the board. The areas around the copper
+  and the solve box match between frames to within 1 level of 255.
+
+Lobe at 1.2 GHz (solve 1)
+  Far field tab set to 1.2 GHz, then Model tab, No field, 3D view, Radiation lobe on.
+  5.22 dBi realized gain, 6.74 dBi directivity, 73.9 % radiation efficiency, 0.3 dB front to back.
+
+Solves: all three 252 x 304 x 63 cells, 84,000 steps, energy down 50 dB, "passive, rang down",
+deepest S11 -31.1 dB at 4.840 GHz, no mesh error bar.
+    1. Solved in 36:36.6 (time loop 21:59.5)
+    2. Solved in 18:19.0 (time loop 14:31.2); a first try was stopped part way to free the GPU and started over
+    3. Solved in 18:33.3 (time loop 14:43.9)
