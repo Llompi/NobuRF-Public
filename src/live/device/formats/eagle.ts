@@ -3,8 +3,8 @@
  * Electronics exports the same). Eagle is the format of most open hardware
  * from SparkFun, Adafruit and Arduino. Read: the Dimension layer (20) as the
  * outline, the design rules' layer setup and thicknesses, each element placed
- * with its package's pads, sized by its tDocu (51) body drawing or else its
- * pads, signal wires, vias and polygon outlines on the outer layers, and
+ * with its package's pads, sized by its tDocu (51) body drawing and its pads
+ * together, signal wires, vias and polygon outlines on the outer layers, and
  * holes. Eagle keeps a polygon's outline, not its computed fill, so pours are
  * drawn as outlines filled solid; the report says so.
  */
@@ -13,7 +13,10 @@ import { xmlTags } from './xml_tags';
 
 export const looksLikeEagle = (text: string) => /<eagle[\s>]/.test(text.slice(0, 2000)) && /<board[\s>]/.test(text);
 
-interface Pkg { body: Box; pads: Box; smd: Array<{ x: number; y: number; w: number; h: number; rot: number; top: boolean }>; th: Array<{ x: number; y: number; d: number; drill: number }>; holes: Array<{ x: number; y: number; d: number }> }
+/** A package's own copper on the top (1) or bottom (16) layer: wires as traces, polygons as filled outlines (a printed antenna). */
+interface PkgCopper { wires: Array<{ x1: number; y1: number; x2: number; y2: number; w: number; layer: number }>; polygons: Array<{ layer: number; pts: number[] }> }
+
+interface Pkg { body: Box; pads: Box; copper: PkgCopper; smd: Array<{ x: number; y: number; w: number; h: number; rot: number; top: boolean }>; th: Array<{ x: number; y: number; d: number; drill: number }>; holes: Array<{ x: number; y: number; d: number }> }
 
 /** Eagle's rotation attribute: "R90", "MR180" (mirrored, so on the bottom), "SR45" (spin, text only). */
 export function eagleRot(rot: string | undefined): { deg: number; mirror: boolean } {
@@ -39,7 +42,7 @@ export function eagleDesign(text: string): BoardDesign {
     if (t.open) switch (t.name) {
       case 'plain': inPlain = true; break;
       case 'library': lib = a.name ?? ''; break;
-      case 'package': pkg = { body: emptyBox(), pads: emptyBox(), smd: [], th: [], holes: [] }; pkgs.set(`${lib}\u0000${a.name}`, pkg); break;
+      case 'package': pkg = { body: emptyBox(), pads: emptyBox(), copper: { wires: [], polygons: [] }, smd: [], th: [], holes: [] }; pkgs.set(`${lib}\u0000${a.name}`, pkg); break;
       case 'param': if (a.name) params.set(a.name, a.value ?? ''); break;
       case 'elements': inElements = true; break;
       case 'element': if (inElements) elements.push({ name: a.name ?? '', lib: a.library ?? '', pkg: a.package ?? '', value: a.value ?? '', x: num('x'), y: num('y'), rot: a.rot ?? 'R0' }); break;
@@ -68,6 +71,7 @@ export function eagleDesign(text: string): BoardDesign {
           const curve = num('curve');
           if (curve) for (const [x, y] of arcThrough(x1, y1, x2, y2, curve)) growBox(outline, x, y);
         }
+        else if (pkg && (layer === 1 || layer === 16)) pkg.copper.wires.push({ x1, y1, x2, y2, w: num('width') || 0.15, layer });
         else if (signal && (layer === 1 || layer === 16)) design.art.trace(x1, y1, x2, y2, num('width') || 0.15, layer === 16);
         break;
       }
@@ -79,7 +83,7 @@ export function eagleDesign(text: string): BoardDesign {
         break;
       }
       case 'via': if (signal) { const drill = num('drill'), d = Number(a.diameter) || Math.max(2 * drill, drill + 0.3); design.art.via(num('x'), num('y'), d, drill); design.holes.push({ x: num('x'), y: num('y'), dMm: drill, plated: true }); } break;
-      case 'polygon': if (signal && (a.layer === '1' || a.layer === '16')) poly = { layer: Number(a.layer), pts: [] }; break;
+      case 'polygon': if ((pkg || signal) && (a.layer === '1' || a.layer === '16')) poly = { layer: Number(a.layer), pts: [] }; break;
       case 'vertex': if (poly) poly.pts.push(num('x'), num('y')); break;
     }
     if (t.close) switch (t.name) {
@@ -87,7 +91,11 @@ export function eagleDesign(text: string): BoardDesign {
       case 'package': pkg = null; break;
       case 'elements': inElements = false; break;
       case 'signal': signal = false; break;
-      case 'polygon': if (poly) { design.art.pour(poly.pts, poly.layer === 16); pourCount++; poly = null; } break;
+      case 'polygon': if (poly) {
+        if (pkg) pkg.copper.polygons.push(poly);
+        else { design.art.pour(poly.pts, poly.layer === 16); pourCount++; }
+        poly = null;
+      } break;
     }
   }
 
@@ -114,16 +122,26 @@ export function eagleDesign(text: string): BoardDesign {
     if (!p || !Number.isFinite(e.x) || !Number.isFinite(e.y)) continue;
     const { deg, mirror } = eagleRot(e.rot);
     const place = (x: number, y: number) => { const b = placeBox({ x0: x, y0: y, x1: x, y1: y }, e.x, e.y, deg, mirror); return { x: b.x0, y: b.y0 }; };
+    // The body drawing and the pads together, as a courtyard would take them: tDocu sometimes draws only part of a
+    // body (SparkFun's power jacks mark just the end that hangs off the board).
     let local: Box | null = null, sizeFrom: SizeFrom = 'default';
-    if (okBox(p.body)) { local = p.body; sizeFrom = 'package outline'; }
-    else if (okBox(p.pads)) { local = p.pads; sizeFrom = 'pads'; }
+    if (okBox(p.body) || okBox(p.pads)) {
+      local = emptyBox();
+      for (const b of [p.body, p.pads].filter(okBox)) { growBox(local, b.x0, b.y0); growBox(local, b.x1, b.y1); }
+      sizeFrom = okBox(p.body) ? 'package outline' : 'pads';
+    }
     design.parts.push({ ref: e.name, value: e.value, pkg: e.pkg, box: placeBox(local ?? { x0: -1.5, y0: -1.5, x1: 1.5, y1: 1.5 }, e.x, e.y, deg, mirror), sizeFrom, bottom: mirror });
     // Pads: an SMD on the top of a mirrored part is on the bottom of the board; pads carry no side (buildDevice says so).
     for (const s of p.smd) { const q = place(s.x, s.y); design.art.pad(q.x, q.y, s.w, s.h, (((mirror ? -s.rot : s.rot) + deg) * Math.PI) / 180, false); }
     for (const h of p.th) { const q = place(h.x, h.y); design.art.pad(q.x, q.y, h.d, h.d, 0, true); design.holes.push({ x: q.x, y: q.y, dMm: h.drill, plated: true }); }
     for (const h of p.holes) { const q = place(h.x, h.y); design.holes.push({ x: q.x, y: q.y, dMm: h.d, plated: false }); }
+    // The package's own copper: a mirrored part's top layer lands on the board's bottom.
+    const bottom = (layer: number) => (layer === 16) !== mirror;
+    for (const w of p.copper.wires) { const a0 = place(w.x1, w.y1), b0 = place(w.x2, w.y2); design.art.trace(a0.x, a0.y, b0.x, b0.y, w.w, bottom(w.layer)); }
+    for (const poly of p.copper.polygons) design.art.pour(Array.from({ length: poly.pts.length / 2 }, (_, k) => place(poly.pts[2 * k], poly.pts[2 * k + 1])).flatMap((q) => [q.x, q.y]), bottom(poly.layer));
   }
   if (!design.art.empty) design.read.push('Copper: top and bottom wires, vias and pads, drawn on the board.');
+  if (pourCount) design.pourFills = 'outlines';
   if (pourCount) design.guessed.push(`Pours: Eagle saves a polygon's outline, not its fill, so ${pourCount} pour${pourCount === 1 ? ' is' : 's are'} drawn solid inside ${pourCount === 1 ? 'its' : 'their'} outline, without clearances.`);
   return design;
 }

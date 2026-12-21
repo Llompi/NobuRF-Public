@@ -28,6 +28,7 @@ const OPEN_GAPS: [string, string, string][] = [
   ['src/fem/line_section.ts', 'constant per triangle for first-order edge elements', 'alpha_c of a thick stripline against a closed form (Wheeler incremental inductance) at two refinements'],
   ['src/fem/project_driven.ts', 'edge elements need about ten edges per wavelength to start', 'pass-0 delta S on D01 and the patch against edges per wavelength, 6 to 14'],
   ['src/node/eigen_command.ts', 'staircased copper and sheet edges converge at order 1', 'noburf eigen --mesh-check 3 on a patch and a via cavity, reporting the observed order'],
+  ['src/live/device/device.ts', '5 V fans rate roughly 20 Pa at 25 mm', 'the shut-off pressure of the 30 mm fan Live adds, from its datasheet or a manometer, against FAN_PA_PER_MM * 30'],
   ['src/ui/format.ts', 'dip depth is not converged at 3000 steps', 'the demo patch solved at 3000 steps and to its energy stop, comparing dip depth (docs/validation.md, Step budget, measured it once: -16.5 against -19.4 dB)'],
 ];
 

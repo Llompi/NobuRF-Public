@@ -9,6 +9,7 @@
  * eps_eff 5.3 for a line whose closed-form value is 3.3. The field fit
  * looks only at the middle of the line, where the ports have no say.
  */
+import type { FieldPlanes } from './plane_dft';
 
 /** mm per ns, the speed of light. */
 const C_MM_PER_NS = 299.792458;
@@ -50,6 +51,11 @@ export interface LineFieldInput {
   substrateMm: number;
   planes: Array<{ frequencyGHz: number; ez: { re: ArrayLike<number>; im: ArrayLike<number> }; jx: { re: ArrayLike<number>; im: ArrayLike<number> }; jy: { re: ArrayLike<number>; im: ArrayLike<number> } }>;
   ports: [{ xMm: number; yMm: number }, { xMm: number; yMm: number }];
+}
+
+/** The field fit's planes from the solve's: Ez and the top copper layer's current, which the fit reads the strip from. */
+export function topLayerLinePlanes(planes: FieldPlanes[]): LineFieldInput['planes'] {
+  return planes.map((plane) => ({ frequencyGHz: plane.frequencyGHz, ez: plane.ez, jx: plane.layers[0].jx, jy: plane.layers[0].jy }));
 }
 
 /**

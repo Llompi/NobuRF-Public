@@ -26,7 +26,7 @@ self.onmessage = async (event: MessageEvent<{ projectText: string; method: Solve
     const largeBuffers = new Set<ArrayBuffer>();
     const addPlane = (plane: ComplexPlane) => [plane.re, plane.im].forEach((part) => largeBuffers.add(part.buffer as ArrayBuffer));
     const addViews = (planes: FieldPlanes[], nearField: NearFieldScan[] | null) => {
-      planes.forEach((plane) => [plane.ez, plane.jx, plane.jy].forEach(addPlane));
+      planes.forEach((plane) => [plane.ez, ...plane.layers.flatMap((layer) => [layer.jx, layer.jy, ...(layer.voltage ? [layer.voltage] : [])])].forEach(addPlane));
       nearField?.forEach((scan) => scan.planes.forEach((scanPlane) => SCAN_COMPONENTS.forEach((component) => addPlane(scanPlane[component]))));
     };
     for (const volume of result.fields?.volume?.accumulatorsPerRun ?? []) largeBuffers.add(volume.buffer as ArrayBuffer);

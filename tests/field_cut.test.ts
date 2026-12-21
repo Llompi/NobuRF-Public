@@ -31,7 +31,7 @@ function syntheticFields(): FieldMaps {
   }
   return {
     xMm, yMm, pml: { xLow: 1, xHigh: 1, yLow: 1, yHigh: 1 },
-    ezLayer: 'sub', ezZMm: 0.4, copperLayer: 'top', copperZMm: 0.8, copperMask: new Uint8Array(0), planes: [],
+    ezLayer: 'sub', ezZMm: 0.4, copperLayer: 'top', copperZMm: 0.8, copperMask: new Uint8Array(0), layers: [], units: { missing: 'none in this fixture' }, arrayDrive: false, planes: [],
     volume: { zMm, pmlZ: { low: 1, high: 1 }, frequencies: 2, accumulatorsPerRun: [accumulators], weightsPerRun: [[[1, 0], [1, 0]]] },
     volumeSkipped: null,
     volumeAsked: true,

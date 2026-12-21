@@ -57,6 +57,12 @@ const divide = ([ar, ai]: Complex, [br, bi]: Complex): Complex => {
   return [(ar * br + ai * bi) / den, (ai * br - ar * bi) / den];
 };
 
+/** Factors from the solver's normalised fields (e = E dRef, h = eta0 H dRef, engine/fdtd_cpu.ts) to V/m and A/m. */
+export function siPerNormalised(dRefMm: number): { e: number; h: number } {
+  const dRef = dRefMm * 1e-3;
+  return { e: 1 / dRef, h: 1 / (ETA0 * dRef) };
+}
+
 /** The plane DFT planes a scan at node plane k needs: H and Ez sit half a cell either side of it. */
 export function scanPlanesK(k: number): [number, number] {
   return [k - 1, k];
@@ -99,11 +105,10 @@ export function scanPlane(input: ScanPlaneInput): ScanPlane {
   const below = layout.planesK.indexOf(k - 1);
   const at = layout.planesK.indexOf(k);
   if (below < 0 || at < 0) throw new Error(`near-field scan at plane ${k} needs planes ${k - 1} and ${k} in the plane DFT, got [${layout.planesK.join(', ')}]`);
-  const dRef = input.dRefMm * 1e-3;
   const plane = (): ComplexPlane => ({ re: new Float32Array(nx * ny), im: new Float32Array(nx * ny) });
   const out: ScanPlane = { ex: plane(), ey: plane(), ez: plane(), hx: plane(), hy: plane(), hz: plane() };
   // Raw phasor of a component at Yee index (i, j) of a plane, in V/m or A/m for a 1 V source.
-  const scale = { e: 1 / dRef, h: 1 / (ETA0 * dRef) };
+  const scale = siPerNormalised(input.dRefMm);
   const raw = (p: number, component: PlaneDftComponent, i: number, j: number): Complex => {
     const n = planeDftIndex(layout, p, f, component, i, j);
     const s = component[0] === 'e' ? scale.e : scale.h;

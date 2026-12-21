@@ -1,0 +1,86 @@
+solid weather_case
+ facet normal 0 0 0
+  outer loop
+   vertex -34 -25 0
+   vertex 34 -25 0
+   vertex 34 25 0
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex -34 -25 0
+   vertex 34 25 0
+   vertex -34 25 0
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex -34 -25 22
+   vertex -34 25 22
+   vertex 34 25 22
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex -34 -25 22
+   vertex 34 25 22
+   vertex 34 -25 22
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex -34 -25 0
+   vertex -34 -25 22
+   vertex 34 -25 22
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex -34 -25 0
+   vertex 34 -25 22
+   vertex 34 -25 0
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex -34 25 0
+   vertex 34 25 0
+   vertex 34 25 22
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex -34 25 0
+   vertex 34 25 22
+   vertex -34 25 22
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex -34 -25 0
+   vertex -34 25 0
+   vertex -34 25 22
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex -34 -25 0
+   vertex -34 25 22
+   vertex -34 -25 22
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 34 -25 0
+   vertex 34 -25 22
+   vertex 34 25 22
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 34 -25 0
+   vertex 34 25 22
+   vertex 34 25 0
+  endloop
+ endfacet
+endsolid weather_case

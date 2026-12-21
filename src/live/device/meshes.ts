@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { Device, Part } from './device';
+import { CASE_MESH_PREFIX, CASE_WALL_GUESS_MM, caseAirRoomMm, withVenting, type Device, type Part } from './device';
 import { placePart } from './moves';
 
 /** Loaded geometry by part id, kept outside the (cloneable) device. Centered, y up, in mm. */
@@ -59,7 +59,36 @@ export function unitScale(sizeMax: number): { factor: number; note: string | nul
   return { factor: 1, note: null };
 }
 
-export interface MeshImport { device: Device; partId: string; notes: string[] }
+/** A part, or the case when the solid reaches round the whole board. */
+export interface MeshImport { device: Device; partId: string | null; notes: string[] }
+
+/** The solid as the board's case: turned to lie along the board, centered on it, and its inside taken as the air's room. */
+function asEnclosure(g: THREE.BufferGeometry, d: Device, label: string, room: { airRoomMm: number; snug: boolean }, notes: string[]): MeshImport {
+  const marginMm = room.airRoomMm;
+  g.computeBoundingBox();
+  let size = g.boundingBox!.getSize(new THREE.Vector3());
+  // Lie along the board: the case's longer side along the board's longer side.
+  if ((size.x >= size.z) !== (d.board.lengthMm >= d.board.widthMm)) { g.rotateY(Math.PI / 2); g.computeBoundingBox(); size = g.boundingBox!.getSize(new THREE.Vector3()); }
+  const c = g.boundingBox!.getCenter(new THREE.Vector3());
+  g.translate(-c.x, -c.y, -c.z);
+  g.computeVertexNormals();
+  // Each case shape keeps its own id, so undo back to an earlier case draws and saves that case's shape.
+  const meshId = newCaseMeshId();
+  meshRegistry.set(meshId, g);
+  notes.push(
+    `Read as the case round the board (${size.x.toFixed(0)} × ${size.z.toFixed(0)} × ${size.y.toFixed(0)} mm), drawn in place of the bench's box. The Case button hides it.`,
+    room.snug
+      ? `It fits the board snugly, so the air inside is taken as ${marginMm.toFixed(0)} mm round the board, the least the air view works with.`
+      : `The air flows inside it, about ${marginMm.toFixed(0)} mm round the board, taking its walls as ${CASE_WALL_GUESS_MM} mm thick.`,
+  );
+  notes.push('Its holes aren\'t read from the shape, so it starts sealed. Pick its vents, or a fan, in the heat or air view.');
+  // Sealed: no vent or fan is drawn on a case whose holes aren't known.
+  const sealed = withVenting(d, 'sealed');
+  return { device: { ...sealed, caseMarginMm: marginMm, enclosure: { meshId, label, lengthMm: size.x, widthMm: size.z, heightMm: size.y } }, partId: null, notes };
+}
+
+/** A fresh meshRegistry id for a case's shape. */
+export const newCaseMeshId = () => `${CASE_MESH_PREFIX}${Math.random().toString(36).slice(2, 10)}`;
 
 export async function importMesh(file: File, d: Device): Promise<MeshImport> {
   const { geometry, zUp } = await load(file);
@@ -71,9 +100,14 @@ export async function importMesh(file: File, d: Device): Promise<MeshImport> {
   const unit = unitScale(Math.max(size.x, size.y, size.z));
   if (unit.note) notes.push(unit.note);
   g.scale(unit.factor, unit.factor, unit.factor);
-  // Keep it a part, not a second board: at most 60 % of the board's length or width.
   g.computeBoundingBox();
   size = g.boundingBox!.getSize(new THREE.Vector3());
+  // Either way round: a case is turned to lie along the board.
+  const along = Math.max(size.x, size.z), across = Math.min(size.x, size.z);
+  const [caseLengthMm, caseWidthMm] = d.board.lengthMm >= d.board.widthMm ? [along, across] : [across, along];
+  const caseRoom = caseAirRoomMm(d.board, caseLengthMm, caseWidthMm, size.y);
+  if (caseRoom !== null) return asEnclosure(g, d, file.name.replace(/\.[^.]+$/, '').slice(0, 80), caseRoom, notes);
+  // Keep it a part, not a second board: at most 60 % of the board's length or width.
   const fit = Math.min(1, (0.6 * d.board.lengthMm) / size.x, (0.6 * d.board.widthMm) / size.z);
   if (fit < 1) { g.scale(fit, fit, fit); notes.push(`Scaled to ${(fit * 100).toFixed(0)} % to fit on the board.`); }
   g.computeBoundingBox();

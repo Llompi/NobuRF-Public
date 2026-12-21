@@ -44,7 +44,8 @@ describe('workbench solve (CPU)', () => {
     const n = r.fields!.xMm.length * r.fields!.yMm.length;
     expect(planes[0].ez.re.length).toBe(n);
     // The current flows on the patch: strongest well inside the board, near zero far outside it.
-    const mag = (k: number) => Math.hypot(planes[0].jx.re[k], planes[0].jx.im[k], planes[0].jy.re[k], planes[0].jy.im[k]);
+    const { jx, jy } = planes[0].layers[0];
+    const mag = (k: number) => Math.hypot(jx.re[k], jx.im[k], jy.re[k], jy.im[k]);
     const nx = r.fields!.xMm.length;
     const at = (x: number, y: number) => {
       const i = r.fields!.xMm.findIndex((v) => v >= x);
@@ -135,7 +136,8 @@ describe('workbench solve (CPU)', () => {
     expect(inPhase.fields!.shownDrive).toBe('ports driven d1 1 at 0°, d2 1 at 0°');
     const views = drivenFieldViews(inPhase.fields!, inPhase.fieldRuns!, arrayPortDrives(parseProject(antiphaseJson)), inPhase.portIds);
     expect(views.fields.shownDrive).toBe('ports driven d1 1 at 0°, d2 1 at 180°');
-    expect(Array.from(views.fields.planes[0].jx.re)).toEqual(Array.from(antiphase.fields!.planes[0].jx.re));
+    expect(Array.from(views.fields.planes[0].layers[0].jx.re)).toEqual(Array.from(antiphase.fields!.planes[0].layers[0].jx.re));
+    expect(Array.from(views.fields.planes[0].layers[0].voltage!.re)).toEqual(Array.from(antiphase.fields!.planes[0].layers[0].voltage!.re));
     expect(Array.from(views.nearField![0].planes[0].ez.im)).toEqual(Array.from(antiphase.nearField![0].planes[0].ez.im));
     const cut = { axis: 'z' as const, index: 10 };
     expect(Array.from(cutComponent(views.fields, views.fields.volume!, 0, cut, 'ez').re)).toEqual(Array.from(cutComponent(antiphase.fields!, antiphase.fields!.volume!, 0, cut, 'ez').re));

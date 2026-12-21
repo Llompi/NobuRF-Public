@@ -1,14 +1,17 @@
 /**
  * Two icon buttons in the bench bar. Parts opens the curated library: each
  * part with its key number and source, put in place of the picked part (or
- * one of its kind) or added to the board. Save writes the scene to a file
- * that loads back, or the live readings as CSV or JSON.
+ * one of its kind) or added to the board. Save takes the work away three ways
+ * (the scene as a file that loads back, a picture of each view, a short clip
+ * of the view on screen), or the live readings as CSV or JSON.
  */
 import { useEffect, useRef, useState } from 'react';
 import { deviceStore, useDevice } from './state';
 import { CATALOG, type CatalogPart, type Category } from './catalog';
 import { download, readingsCsv, readingsJson, SCENE_EXTENSION, sceneToJson } from './scene_file';
 import type { Device } from './device';
+import { CLIP_SECONDS, clipFileName, clipSupport, fileBase, VIEW_NAME, viewsZipName } from './take_away';
+import { pictureViews, recordClip } from './capture';
 
 const CATEGORY_LABEL: Record<Category, string> = { radio: 'Radios', regulator: 'Regulators', battery: 'Batteries', connector: 'Connectors' };
 const KIND_OF: Record<Category, string> = { radio: 'chip', regulator: 'regulator', battery: 'battery', connector: 'connector' };
@@ -40,6 +43,20 @@ function Icon({ d }: { d: string }) {
 }
 const CHIP = 'M8 8h8v8H8zM10 4v4m4-4v4m-4 8v4m4-4v4M4 10h4m-4 4h4m8-4h4m-4 4h4';
 const SAVE = 'M12 4v11m0 0-4-4m4 4 4-4M5 19h14';
+const CASE = 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8';
+
+/** Shows or hides the case, the bench's box or the person's own, so the board and the air inside read plainly. */
+export function CaseButton() {
+  const shown = useDevice((s) => s.caseShown);
+  const label = shown ? 'Hide the case' : 'Show the case';
+  return (
+    <div className="bench-tool">
+      <button type="button" className="tool-btn case-toggle" aria-pressed={shown} title={label} onClick={() => deviceStore.setCaseShown(!shown)}>
+        <Icon d={CASE} /><span className="visually-hidden">Case shown</span>
+      </button>
+    </div>
+  );
+}
 
 export function PartsButton() {
   const [open, setOpen, box] = usePopover();
@@ -85,15 +102,35 @@ export function PartsButton() {
   );
 }
 
+/** Whether this browser can record a clip, checked once. */
+const CLIP = clipSupport(typeof MediaRecorder === 'undefined' ? undefined : MediaRecorder, typeof HTMLCanvasElement !== 'undefined' && 'captureStream' in HTMLCanvasElement.prototype);
+
 export function SaveButton() {
   const [open, setOpen, box] = usePopover();
+  /** What is being saved now (pictures and the clip take a few seconds), and what went wrong last. */
+  const [working, setWorking] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const save = (what: 'scene' | 'csv' | 'json') => {
     const { device: d, readings: r, antennaGHz } = deviceStore.get();
-    const base = (d.name ?? 'noburf-live').replace(/[^A-Za-z0-9_-]+/g, '-').toLowerCase();
+    const base = fileBase(d);
     if (what === 'scene') download(`${base}${SCENE_EXTENSION}`, sceneToJson(d), 'application/json');
     else if (r && what === 'csv') download(`${base}-readings.csv`, readingsCsv(d, r, antennaGHz), 'text/csv');
     else if (r) download(`${base}-readings.json`, readingsJson(d, r, antennaGHz), 'application/json');
     setOpen(false);
+  };
+  /** Pictures and the clip keep the menu open to show progress, and close it once the file is handed over. */
+  const saveOverTime = async (what: 'images' | 'clip') => {
+    const { device: d, lens } = deviceStore.get();
+    setProblem(null);
+    try {
+      if (what === 'images') download(viewsZipName(d), await pictureViews((l) => setWorking(`Picturing the ${VIEW_NAME[l]} view`)), 'application/zip');
+      else if (CLIP.ok) { setWorking(`Recording ${CLIP_SECONDS} seconds of this view`); download(clipFileName(d, lens), await recordClip(CLIP), 'video/webm'); }
+      setOpen(false);
+    } catch (e) {
+      setProblem((e as Error).message);
+    } finally {
+      setWorking(null);
+    }
   };
   const hasReadings = useDevice((s) => s.readings !== null);
   return (
@@ -103,9 +140,16 @@ export function SaveButton() {
       </button>
       {open && (
         <div id="save-menu" className="tool-pop save-menu" role="menu" aria-label="Save">
-          <button type="button" role="menuitem" onClick={() => save('scene')}>Scene <span>{SCENE_EXTENSION}, opens here again</span></button>
-          <button type="button" role="menuitem" disabled={!hasReadings} onClick={() => save('csv')}>Readings <span>CSV</span></button>
-          <button type="button" role="menuitem" disabled={!hasReadings} onClick={() => save('json')}>Readings <span>JSON</span></button>
+          <button type="button" role="menuitem" disabled={!!working} onClick={() => save('scene')}>Scene <span>{SCENE_EXTENSION}, opens here again</span></button>
+          <button type="button" role="menuitem" disabled={!!working} onClick={() => void saveOverTime('images')}>Images <span>each view as PNG, in a zip</span></button>
+          {CLIP.ok
+            ? <button type="button" role="menuitem" disabled={!!working} onClick={() => void saveOverTime('clip')}>Clip <span>{CLIP_SECONDS} s WebM of this view</span></button>
+            : <p className="save-note">{CLIP.why}</p>}
+          {working && <p className="save-note" role="status">{working}</p>}
+          {problem && <p className="bad" role="alert">{problem}</p>}
+          <hr />
+          <button type="button" role="menuitem" disabled={!hasReadings || !!working} onClick={() => save('csv')}>Readings <span>CSV</span></button>
+          <button type="button" role="menuitem" disabled={!hasReadings || !!working} onClick={() => save('json')}>Readings <span>JSON</span></button>
         </div>
       )}
     </div>

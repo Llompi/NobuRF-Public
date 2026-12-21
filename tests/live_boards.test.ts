@@ -39,7 +39,7 @@ describe('what moved between two snapshots', () => {
   it('a board with no antenna keeps none in its outline or snapshot', () => {
     const d = { ...demoDevice(), hasAntenna: false };
     expect(outlineOf(d).antenna).toBeNull();
-    const r = { partTempC: { reg: 50 }, hottest: { c: 50, xMm: 0, yMm: 0 }, maxStrainMicro: 0, maxDeflectMm: 0, airPeakMps: 0.3, traceStrainMicro: {} };
+    const r = { partTempC: { reg: 50 }, caseAirC: 25, hottest: { c: 50, xMm: 0, yMm: 0 }, maxStrainMicro: 0, maxDeflectMm: 0, airPeakMps: 0.3, airPeakAtFanLimit: false, traceStrainMicro: {} };
     expect(snapshotOf(d, r, 2.4).antennaGHz).toBeNull();
     expect(Object.keys(snapshotOf(d, r, 2.4).parts)).toEqual(['reg']);
   });

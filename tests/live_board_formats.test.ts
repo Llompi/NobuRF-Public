@@ -145,6 +145,20 @@ describe('Eagle boards against KiCad\'s own Eagle importer', () => {
     }
     expect(e.art.vias.length).toBe(k.art.vias.length);
   });
+  it('sizes a part by its body drawing and its pads together', () => {
+    // SparkFun's RedBoard power jack draws on tDocu only the end that hangs off the board; its pads are on the board.
+    const brd = `<?xml version="1.0"?><eagle version="9.6.2"><drawing><board><plain>
+      <wire x1="0" y1="0" x2="30" y2="0" width="0" layer="20"/><wire x1="30" y1="0" x2="30" y2="20" width="0" layer="20"/>
+      <wire x1="30" y1="20" x2="0" y2="20" width="0" layer="20"/><wire x1="0" y1="20" x2="0" y2="0" width="0" layer="20"/></plain>
+      <libraries><library name="L"><packages><package name="JACK">
+      <wire x1="-5" y1="4.5" x2="-5" y2="-4.5" width="0.2" layer="51"/><wire x1="-5" y1="4.5" x2="-3.5" y2="4.5" width="0.2" layer="51"/>
+      <smd name="VIN" x="0" y="5.7" dx="2" dy="2.4" layer="1"/><smd name="GND" x="0" y="-5.7" dx="2" dy="2.4" layer="1"/>
+      </package></packages></library></libraries>
+      <elements><element name="J3" library="L" package="JACK" value="POWER_JACK" x="10" y="10"/></elements><signals></signals></board></drawing></eagle>`;
+    const [j3] = eagleDesign(brd).parts;
+    expect(j3.sizeFrom).toBe('package outline');
+    for (const [k, v] of Object.entries({ x0: 5, y0: 3.1, x1: 11, y1: 16.9 })) expect(j3.box[k as keyof typeof j3.box], k).toBeCloseTo(v, 9);
+  });
   it('reads the rotation attribute', () => {
     expect(eagleRot('MR90')).toEqual({ deg: 90, mirror: true });
     expect(eagleRot('R270')).toEqual({ deg: 270, mirror: false });

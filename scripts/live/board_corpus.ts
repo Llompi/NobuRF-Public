@@ -3,10 +3,9 @@
  * and write what each import read, guessed and left out to validation/live/board-import-corpus.json.
  * Usage: npm run live:board-corpus [-- <corpus dir>]
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
-import { openFiles } from '../../src/live/device/open_file';
-import { deviceStore } from '../../src/live/device/state';
+import { existsSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { recordImport } from './import_record';
 
 const root = join(process.argv[2] ?? '.cache/live-board-corpus', 'OdbDesignTestData', 'TEST_DATA');
 const FILES = [
@@ -25,19 +24,9 @@ const results = [];
 for (const rel of FILES) {
   const path = join(root, rel);
   if (!existsSync(path)) { results.push({ file: rel, error: 'not in the corpus' }); continue; }
-  const file = new File([readFileSync(path)], basename(path));
-  const t0 = performance.now();
-  const [one] = await openFiles([file]);
-  const ms = Math.round(performance.now() - t0);
-  if (!one.opened) { results.push({ file: rel, ms, error: one.error }); continue; }
-  const d = deviceStore.get().device;
-  results.push({
-    file: rel, ms,
-    boardMm: [d.board.lengthMm, d.board.widthMm, d.board.thicknessMm].map((v) => Math.round(v * 100) / 100),
-    copperLayers: d.board.copperLayers, parts: d.parts.length, screws: d.screws.length,
-    read: one.opened.report.read, guessed: one.opened.report.guessed, skipped: one.opened.report.skipped,
-  });
-  console.log(`${rel}: ${ms} ms, ${d.board.lengthMm.toFixed(1)} x ${d.board.widthMm.toFixed(1)} mm, ${d.parts.length} parts`);
+  const result = await recordImport(path, rel);
+  results.push(result);
+  console.log('error' in result ? `${rel}: ${result.error}` : `${rel}: ${result.ms} ms, ${result.boardMm[0]} x ${result.boardMm[1]} mm, ${result.parts} parts`);
 }
 const out = 'validation/live/board-import-corpus.json';
 writeFileSync(out, JSON.stringify({ source: 'https://github.com/nam20485/OdbDesignTestData @ b58ab88253b979df5fbcee56f1afb64263d4cf97', results }, null, 2) + '\n');

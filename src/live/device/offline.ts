@@ -11,7 +11,7 @@ const SCREENS: Array<{ match: RegExp; program: string }> = [
     program: [
       'root = Bench("Everything at once", "all", [c1, c2, c3, r, n])',
       'c1 = Callout("reg", "Hottest part on the board", ["fan"])',
-      'c2 = Callout("antenna", "Patch antenna and its beam", ["retune_antenna"])',
+      'c2 = Callout("antenna", "Patch antenna and the field near it", ["retune_antenna"])',
       'c3 = Callout("inlet", "Air comes in here", ["wider_vents"])',
       'r = Readings()',
       'n = NextSteps(["What if I press the board?", "What runs hot?"])',

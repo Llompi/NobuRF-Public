@@ -51,7 +51,7 @@ export const MAX_VISITS = 12;
 export function snapshotOf(d: Device, r: DeviceReadings, antennaGHz: number, atMs = Date.now()): Snapshot {
   const parts: Snapshot['parts'] = {};
   for (const p of d.parts) if (Number.isFinite(r.partTempC[p.id])) parts[p.id] = { label: p.label, c: r.partTempC[p.id] };
-  return { atMs, parts, hottestC: r.hottest.c, airPeakMps: r.airPeakMps, antennaGHz: d.hasAntenna === false ? null : antennaGHz, strainMicro: r.maxStrainMicro };
+  return { atMs, parts, hottestC: r.hottest.c, airPeakMps: r.airPeakMps, antennaGHz: d.hasAntenna === false || d.ownAntenna ? null : antennaGHz, strainMicro: r.maxStrainMicro };
 }
 
 export function outlineOf(d: Device): Outline {

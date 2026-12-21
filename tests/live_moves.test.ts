@@ -46,7 +46,9 @@ describe('device moves', () => {
 describe('set_power', () => {
   it('sets a part\'s watts and refuses nonsense', () => {
     const d = demoDevice();
-    expect(applyMove(d, { kind: 'set_power', part: 'reg', watts: 1.234 }).parts.find((p) => p.id === 'reg')!.watts).toBe(1.23);
+    expect(applyMove(d, { kind: 'set_power', part: 'reg', watts: 1.2345 }).parts.find((p) => p.id === 'reg')!.watts).toBe(1.235);
+    // A datasheet's 25 mW stays 25 mW.
+    expect(applyMove(d, { kind: 'set_power', part: 'reg', watts: 0.025 }).parts.find((p) => p.id === 'reg')!.watts).toBe(0.025);
     expect(applyMove(d, { kind: 'set_power', part: 'reg', watts: -1 })).toBe(d);
     expect(applyMove(d, { kind: 'set_power', part: 'nope', watts: 1 })).toBe(d);
   });

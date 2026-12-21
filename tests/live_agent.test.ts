@@ -7,6 +7,7 @@ import { createLiveMcp, livePageUrl, liveToken, originAllowed, tokenMatches } fr
 import { runTool, ToolError, type AgentEnv } from '../src/live/agent/actions';
 import { benchPort } from '../src/live/agent/port';
 import { driverName, TOOLS } from '../src/live/agent/protocol';
+import { settingOf, ventingOf } from '../src/live/device/device';
 import { deviceStore } from '../src/live/device/state';
 import { gestures, type Gesture } from '../src/live/device/gestures';
 import { RADIO_BAND } from '../src/live/device/moves';
@@ -121,7 +122,7 @@ describe('agent tools on the device', () => {
     const button = { click: () => { tapped++; deviceStore.apply({ kind: 'fan' }); } } as unknown as HTMLButtonElement;
     await runTool('make_move', { move: 'fan' }, env({ fixButton: () => button, pointEl: async () => true }));
     expect(tapped).toBe(1);
-    expect(deviceStore.get().device.inletMps).toBe(2);
+    expect(deviceStore.get().device.fan).toMatchObject({ onVent: 'inlet', blows: 'in', sizeMm: 30 });
   });
 
   it('reroute_trace redraws the trace through the new bends, on the board only', async () => {
@@ -130,6 +131,26 @@ describe('agent tools on the device', () => {
     expect(heard.at(-1)).toMatchObject({ kind: 'reroute', id: 'reg-mcu' });
     await expect(runTool('reroute_trace', { trace: 'reg-mcu', bends: [[44, 99]] }, env())).rejects.toThrow(/off the board/);
     await expect(runTool('reroute_trace', { trace: 'nope', bends: [] }, env())).rejects.toThrow(/traces: bat-reg/);
+  }, 10_000);
+
+  it('set_fan puts a fan on, turns it round, and takes it off', async () => {
+    await runTool('set_fan', { size_mm: 40, on: 'outlet' }, env());
+    expect(deviceStore.get().device.fan).toEqual({ onVent: 'outlet', blows: 'in', sizeMm: 40, directionKnown: true });
+    await runTool('set_fan', { blows: 'out' }, env());
+    expect(deviceStore.get().device.fan?.blows).toBe('out');
+    expect(await runTool('set_fan', { blows: 'out' }, env())).toMatchObject({ changed: [] });
+    await expect(runTool('set_fan', { size_mm: 33 }, env())).rejects.toThrow(/size_mm must be 0 \(no fan\) or one of 25, 30, 40, 50/);
+    await runTool('set_fan', { size_mm: 0 }, env());
+    expect(deviceStore.get().device.fan).toBeNull();
+  }, 10_000);
+
+  it('set_case seals the case and takes it outside, and says when nothing changes', async () => {
+    await runTool('set_case', { venting: 'sealed', setting: 'outdoors' }, env());
+    const d = deviceStore.get().device;
+    expect([ventingOf(d), settingOf(d)]).toEqual(['sealed', 'outdoors']);
+    expect(await runTool('set_case', { venting: 'sealed' }, env())).toMatchObject({ changed: [] });
+    await expect(runTool('set_case', { venting: 'toString' }, env())).rejects.toThrow(/venting must be one of sealed, vents, open/);
+    await expect(runTool('set_case', {}, env())).rejects.toThrow(/give venting, setting, or both/);
   }, 10_000);
 
   it('set_lens, set_power and point_at reach the store and the bench the way a hand does', async () => {

@@ -7,7 +7,7 @@
 import { escapeHtml, withMinus } from '../ui/format';
 import { LineChart, type Trace } from './line_chart';
 import { stepTdr } from '../engine/time_domain';
-import { lineFromFields, type LineFromFields } from './line_analysis';
+import { lineFromFields, topLayerLinePlanes, type LineFromFields } from './line_analysis';
 import type { WorkbenchResult } from './solve';
 
 const C_MM_PER_NS = 299.792458;
@@ -31,7 +31,7 @@ export function analyseLine(r: WorkbenchResult): LineAnalysis {
     const fit = lineFromFields({
       xMm: fields.xMm, yMm: fields.yMm, substrateMm: 2 * (fields.copperZMm - fields.ezZMm),
       // The fit reads the first run's fields (the first excited port driven), also when the views show an array's drives.
-      planes: r.fieldRuns?.[0].planes ?? fields.planes, ports: [r.ports[0], r.ports[1]],
+      planes: topLayerLinePlanes(r.fieldRuns?.[0].planes ?? fields.planes), ports: [r.ports[0], r.ports[1]],
     });
     return { ok: true, fit, fitProblem: null };
   } catch (error) {

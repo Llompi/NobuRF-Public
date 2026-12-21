@@ -11,8 +11,14 @@
  * 1 / (8 z0) W available; fields scale with the square root of power.
  */
 export function driveScale(driveDbm: number, z0Ohm: number): number {
-  const availableW = 1e-3 * 10 ** (driveDbm / 10);
-  return Math.sqrt(availableW * 8 * z0Ohm);
+  return sourceVoltsPeak(1e-3 * 10 ** (driveDbm / 10), z0Ohm);
+}
+
+/** Peak EMF behind `z0Ohm` that makes `availableW` available to a matched load: P = V^2 / (8 z0). */
+export function sourceVoltsPeak(availableW: number, z0Ohm: number): number {
+  if (!(availableW > 0)) throw new Error(`drive power must be positive, got ${availableW} W`);
+  if (!(z0Ohm > 0)) throw new Error(`reference impedance must be positive, got ${z0Ohm} Ω`);
+  return Math.sqrt(8 * availableW * z0Ohm);
 }
 
 /** dB(µV/m) of a peak phasor magnitude in V/m (RMS = peak / sqrt 2). */

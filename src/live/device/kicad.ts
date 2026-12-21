@@ -1,5 +1,5 @@
 /**
- * A KiCad board (.kicad_pcb, KiCad 6 to 9) read into the bench's Device: the
+ * A KiCad board (.kicad_pcb, KiCad 5 and later) read into the bench's Device: the
  * board outline from Edge.Cuts, thickness and copper layer count, every
  * footprint as a part sized from its pads (or courtyard), mounting holes as
  * screws, and the patch kept on the board. Parts' power is a guess from the
@@ -8,9 +8,10 @@
 import type { Device } from './device';
 import {
   buildDevice, classify, emptyBox, emptyDesign, growBox, okBox, placeBox, reportLines,
-  type ArtBuilder, type BoardDesign, type ImportReport, type SizeFrom,
+  type ArtBuilder, type BoardDesign, type DesignAntenna, type DesignPad, type ImportReport, type SizeFrom,
 } from './formats/board_design';
 
+import type { CopperSide } from './device';
 export { boardArt, classify, MAX_BOARD_AREA_MM2, MAX_BOARD_MM, registerBoardArt, type BoardArt } from './formats/board_design';
 
 type SExpr = string | SExpr[];
@@ -56,6 +57,24 @@ function refValue(fp: SExpr[]): { ref: string; value: string } {
   return { ref, value };
 }
 
+/**
+ * Points on a KiCad arc (gr_arc, fp_arc), in the file's coordinates. KiCad 6 and later write the arc's start, middle and
+ * end; corner arcs on a rounded outline or courtyard stay within a hair of those three. KiCad 5 wrote the center as
+ * start, the arc's first point as end, and the sweep in degrees (positive turns clockwise on the page, y down), so the
+ * arc is walked in steps: a half-round end of a board bulges a whole radius past its two ends.
+ */
+function arcPoints(g: SExpr[]): Array<[number, number]> {
+  const start = kid(g, 'start'), mid = kid(g, 'mid'), end = kid(g, 'end'), angle = kid(g, 'angle');
+  if (!start || !end) return [];
+  if (mid || !angle) return [start, ...(mid ? [mid] : []), end].map((p) => [num(p[1]), num(p[2])]);
+  const cx = num(start[1]), cy = num(start[2]), dx = num(end[1]) - cx, dy = num(end[2]) - cy;
+  const sweep = (num(angle[1]) * Math.PI) / 180, steps = 36;
+  return Array.from({ length: steps + 1 }, (_, k) => {
+    const c = Math.cos((sweep * k) / steps), s = Math.sin((sweep * k) / steps);
+    return [cx + dx * c - dy * s, cy + dx * s + dy * c];
+  });
+}
+
 export interface KicadImport { device: Device; notes: string[]; report: ImportReport }
 
 /** KiCad's page has y running down; the design's runs up. */
@@ -77,7 +96,8 @@ export function kicadDesign(text: string): BoardDesign {
   const grow = (x: number, y: number) => { const p = up(x, y); growBox(edge, p.x, p.y); };
   for (const g of (pcb as SExpr[]).filter(isList)) {
     if (!/^gr_(line|rect|arc|poly|circle)$/.test(head(g)) || kid(g, 'layer')?.[1] !== 'Edge.Cuts') continue;
-    for (const k of ['start', 'end', 'mid']) { const p = kid(g, k); if (p) grow(num(p[1]), num(p[2])); }
+    if (head(g) === 'gr_arc') for (const [x, y] of arcPoints(g)) grow(x, y);
+    else for (const k of ['start', 'end']) { const p = kid(g, k); if (p) grow(num(p[1]), num(p[2])); }
     for (const xy of kids(kid(g, 'pts') ?? [], 'xy')) grow(num(xy[1]), num(xy[2]));
     if (head(g) === 'gr_circle') { const c = kid(g, 'center'), e = kid(g, 'end'); if (c && e) { const r = Math.hypot(num(e[1]) - num(c[1]), num(e[2]) - num(c[2])); grow(num(c[1]) - r, num(c[2]) - r); grow(num(c[1]) + r, num(c[2]) + r); } }
   }
@@ -94,7 +114,7 @@ export function kicadDesign(text: string): BoardDesign {
     const c = classify(ref, value, lib);
     const center = up(ax, ay);
     if (c.kind === 'hole') { design.mounts.push(center); continue; }
-    if (c.kind === 'antenna') { design.antennas.push(center); continue; }
+    if (c.kind === 'antenna') { design.antennas.push(antennaFootprint(fp, ref, value, lib)); continue; }
     // Size from the courtyard if drawn, else from the pads (centers plus half their size), in the footprint's frame.
     const local = emptyBox();
     for (const g of (fp as SExpr[]).filter(isList)) {
@@ -104,8 +124,8 @@ export function kicadDesign(text: string): BoardDesign {
         if (c && e) { const r = Math.hypot(num(e[1]) - num(c[1]), num(e[2]) - num(c[2])); growBox(local, num(c[1]) - r, -num(c[2]) - r); growBox(local, num(c[1]) + r, -num(c[2]) + r); }
         continue;
       }
-      // An arc's start, middle and end: its corner arcs on a rounded courtyard stay within a hair of these.
-      for (const k of ['start', 'mid', 'end']) { const p = kid(g, k); if (p) growBox(local, num(p[1]), -num(p[2])); }
+      if (head(g) === 'fp_arc') { for (const [x, y] of arcPoints(g)) growBox(local, x, -y); continue; }
+      for (const k of ['start', 'end']) { const p = kid(g, k); if (p) growBox(local, num(p[1]), -num(p[2])); }
       for (const xy of kids(kid(g, 'pts') ?? [], 'xy')) growBox(local, num(xy[1]), -num(xy[2]));
     }
     let sizeFrom: SizeFrom = 'courtyard';
@@ -130,6 +150,35 @@ export function kicadDesign(text: string): BoardDesign {
 }
 
 /**
+ * An antenna footprint: its pads as the file names and wires them, and the box round its pads and its own copper
+ * (a printed antenna's meander is footprint copper, not a pad).
+ */
+function antennaFootprint(fp: SExpr[], ref: string, value: string, lib: string): DesignAntenna {
+  const onPage = footprintOnPage(fp)!;
+  const box = emptyBox();
+  const grow = (lx: number, ly: number) => { const p = up(...onPage(lx, ly)); growBox(box, p.x, p.y); };
+  const pads: DesignPad[] = [];
+  for (const pad of kids(fp, 'pad')) {
+    const pa = kid(pad, 'at'), sz = kid(pad, 'size'), side = padSide(pad);
+    if (!pa || !sz || !side) continue;
+    const lx = num(pa[1]), ly = num(pa[2]), w = num(sz[1]), h = num(sz[2]);
+    for (const [dx, dy] of [[-w / 2, -h / 2], [w / 2, h / 2]]) grow(lx + dx, ly + dy);
+    const net = kid(pad, 'net');
+    const p = up(...onPage(lx, ly));
+    pads.push({ name: String(pad[1] ?? ''), net: net ? String(net[net.length - 1]) : '', x: p.x, y: p.y, wMm: w, hMm: h, angleRad: ((num(pa[3]) || 0) * Math.PI) / 180, round: /^(circle|oval)$/.test(String(pad[3] ?? '')), side });
+  }
+  let drawsCopper = kids(fp, 'pad').some((pad) => (kid(pad, 'primitives') ?? []).length > 1);
+  for (const g of (fp as SExpr[]).filter(isList)) {
+    if (!/^fp_/.test(head(g)) || !outerSide(kid(g, 'layer')?.[1])) continue;
+    drawsCopper = true;
+    for (const [x, y] of copperShape(g)?.outline ?? []) grow(x, y);
+    for (const k of ['start', 'end']) { const q = kid(g, k); if (q) grow(num(q[1]), num(q[2])); }
+  }
+  if (!okBox(box)) { const p = up(...onPage(0, 0)); growBox(box, p.x - 0.5, p.y - 0.5); growBox(box, p.x + 0.5, p.y + 0.5); }
+  return { ref, value, pkg: lib, box, pads, drawsCopper };
+}
+
+/**
  * Read a .kicad_pcb into a Device built on `base` (whose patch antenna, vents,
  * case and air settings are kept). Small passives (R, C) are skipped; they
  * neither heat nor block the air at this scale.
@@ -139,18 +188,82 @@ export function importKicad(text: string, base: Device): KicadImport {
   return { device, notes: reportLines(report), report };
 }
 
-/** The copper a person would see on the board: tracks, vias, pads and filled pours, in bench mm. */
+/** Which outer copper a KiCad layer name is: F.Cu front, B.Cu back; inner layers (In1.Cu) and the rest are neither. */
+function outerSide(layer: SExpr | undefined): 'front' | 'back' | null {
+  return layer === 'F.Cu' ? 'front' : layer === 'B.Cu' ? 'back' : null;
+}
+
+/** A pad's outer copper from its layer list: "*.Cu" and "F&B.Cu" are both sides. A bare hole (np_thru_hole) has none. */
+function padSide(pad: SExpr[]): CopperSide | null {
+  if (pad[2] === 'np_thru_hole') return null;
+  const layers = (kid(pad, 'layers') ?? []).slice(1).map(String);
+  const front = layers.some((l) => l === 'F.Cu' || l === '*.Cu' || l === 'F&B.Cu');
+  const back = layers.some((l) => l === 'B.Cu' || l === '*.Cu' || l === 'F&B.Cu');
+  return front && back ? 'both' : front ? 'front' : back ? 'back' : null;
+}
+
+/** A drawn line's copper width: KiCad 5 and 6 write (width w), KiCad 7 and later (stroke (width w) ...); fallbackMm when the file gives none or zero. */
+const drawnWidth = (g: SExpr[], fallbackMm = 0.1) => num(kid(g, 'width')?.[1] ?? kid(kid(g, 'stroke') ?? [], 'width')?.[1]) || fallbackMm;
+
+/** Turn (x, y) by deg the way KiCad turns footprints and pads on its page (counterclockwise on screen, y down). */
+function turnOnPage(x: number, y: number, deg: number): [number, number] {
+  const r = (deg * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+  return [x * c + y * s, -x * s + y * c];
+}
+
+/** A footprint's local coordinates on KiCad's page (y down), or null when the footprint has no place. */
+function footprintOnPage(fp: SExpr[]): ((lx: number, ly: number) => [number, number]) | null {
+  const at = kid(fp, 'at');
+  const ax = num(at?.[1]), ay = num(at?.[2]), rot = num(at?.[3]) || 0;
+  if (!Number.isFinite(ax) || !Number.isFinite(ay)) return null;
+  return (lx, ly) => { const [tx, ty] = turnOnPage(lx, ly, rot); return [ax + tx, ay + ty]; };
+}
+
+/**
+ * A drawn copper shape (fp_poly, fp_rect, fp_circle, or a custom pad's gr_poly, gr_rect, gr_circle) as a closed outline
+ * in local page coordinates, and whether it is filled: KiCad 6 and later say so ((fill solid), (fill yes), (fill none));
+ * KiCad 5 filled every polygon and left rectangles and circles as outlines.
+ */
+function copperShape(g: SExpr[]): { outline: Array<[number, number]>; filled: boolean } | null {
+  const h = head(g).replace(/^(fp|gr)_/, '');
+  const fill = kid(g, 'fill')?.[1];
+  const filled = fill === undefined ? h === 'poly' : fill === 'solid' || fill === 'yes';
+  if (h === 'poly') { const pts = kids(kid(g, 'pts') ?? [], 'xy').map((xy): [number, number] => [num(xy[1]), num(xy[2])]); return pts.length >= 3 ? { outline: pts, filled } : null; }
+  if (h === 'rect') { const a = kid(g, 'start'), b = kid(g, 'end'); if (!a || !b) return null; const [x0, y0, x1, y1] = [num(a[1]), num(a[2]), num(b[1]), num(b[2])]; return { outline: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], filled }; }
+  if (h === 'circle') {
+    const c = kid(g, 'center'), e = kid(g, 'end');
+    if (!c || !e) return null;
+    const cx = num(c[1]), cy = num(c[2]), r = Math.hypot(num(e[1]) - cx, num(e[2]) - cy);
+    return { outline: Array.from({ length: 24 }, (_, k): [number, number] => [cx + r * Math.cos((k * Math.PI) / 12), cy + r * Math.sin((k * Math.PI) / 12)]), filled };
+  }
+  return null;
+}
+
+/** A copper shape into the board's copper: a filled one as a pour, an outline as tracks of its stroke width. */
+function drawCopperShape(g: SExpr[], out: ArtBuilder, back: boolean, place: (x: number, y: number) => { x: number; y: number }): void {
+  const shape = copperShape(g);
+  if (!shape) return;
+  const pts = shape.outline.map(([x, y]) => place(x, y));
+  if (shape.filled) { out.pour(pts.flatMap((q) => [q.x, q.y]), back); return; }
+  const w = drawnWidth(g);
+  for (let k = 0; k < pts.length; k++) { const a = pts[k], b = pts[(k + 1) % pts.length]; out.trace(a.x, a.y, b.x, b.y, w, back); }
+}
+
+/**
+ * The copper a person would see on the board's two outer layers, in bench mm: tracks, vias, pads (with their sides),
+ * filled zones, and the copper a footprint draws itself (a printed antenna's meander, a custom pad's shape). Inner
+ * layers are left out: the bench draws and solves the outer copper.
+ */
 function copperArt(pcb: SExpr, footprints: SExpr[][], out: ArtBuilder): void {
-  const back = (g: SExpr) => /^B\./.test(String(kid(g, 'layer')?.[1] ?? ''));
-  const track = (a: SExpr[] | undefined, b: SExpr[] | undefined, w: number, k: boolean) => {
+  const track = (a: SExpr[] | undefined, b: SExpr[] | undefined, w: number, back: boolean, place: (x: number, y: number) => { x: number; y: number } = up) => {
     if (!a || !b) return;
-    const p = up(num(a[1]), num(a[2])), q = up(num(b[1]), num(b[2]));
-    out.trace(p.x, p.y, q.x, q.y, w, k);
+    const p = place(num(a[1]), num(a[2])), q = place(num(b[1]), num(b[2]));
+    out.trace(p.x, p.y, q.x, q.y, w, back);
   };
   for (const g of (pcb as SExpr[]).filter(isList)) {
-    const h = head(g), w = num(kid(g, 'width')?.[1]) || 0.25;
-    if (h === 'segment') track(kid(g, 'start'), kid(g, 'end'), w, back(g));
-    else if (h === 'arc') { track(kid(g, 'start'), kid(g, 'mid'), w, back(g)); track(kid(g, 'mid'), kid(g, 'end'), w, back(g)); }
+    const h = head(g), side = outerSide(kid(g, 'layer')?.[1]), w = drawnWidth(g, 0.25);
+    if (h === 'segment' && side) track(kid(g, 'start'), kid(g, 'end'), w, side === 'back');
+    else if (h === 'arc' && side) { track(kid(g, 'start'), kid(g, 'mid'), w, side === 'back'); track(kid(g, 'mid'), kid(g, 'end'), w, side === 'back'); }
     else if (h === 'via') {
       const at = kid(g, 'at');
       if (!at) continue;
@@ -160,24 +273,43 @@ function copperArt(pcb: SExpr, footprints: SExpr[][], out: ArtBuilder): void {
     }
   }
   for (const fp of footprints) {
-    const at = kid(fp, 'at');
-    const ax = num(at?.[1]), ay = num(at?.[2]), rot = ((num(at?.[3]) || 0) * Math.PI) / 180;
-    if (!Number.isFinite(ax) || !Number.isFinite(ay)) continue;
+    const onPage = footprintOnPage(fp);
+    if (!onPage) continue;
+    const place = (lx: number, ly: number) => up(...onPage(lx, ly));
     for (const pad of kids(fp, 'pad')) {
-      const pa = kid(pad, 'at'), sz = kid(pad, 'size');
-      if (!pa || !sz) continue;
-      const lx = num(pa[1]), ly = num(pa[2]);
-      const p = up(ax + lx * Math.cos(rot) + ly * Math.sin(rot), ay - lx * Math.sin(rot) + ly * Math.cos(rot));
+      const pa = kid(pad, 'at'), sz = kid(pad, 'size'), side = padSide(pad);
+      if (!pa || !sz || !side) continue;
+      const padDeg = num(pa[3]) || 0;
+      const [cx, cy] = onPage(num(pa[1]), num(pa[2]));
+      const p = up(cx, cy);
       // KiCad writes a pad's angle on the page, footprint turn included, counterclockwise; with y up it stays counterclockwise.
       const shape = String(pad[3] ?? '');
-      out.pad(p.x, p.y, num(sz[1]), num(sz[2]), ((num(pa[3]) || 0) * Math.PI) / 180, shape === 'circle' || shape === 'oval');
+      out.pad(p.x, p.y, num(sz[1]), num(sz[2]), (padDeg * Math.PI) / 180, shape === 'circle' || shape === 'oval', side);
+      // A custom pad's shape is its primitives, drawn round the pad's anchor and turned with the pad.
+      const onPad = (x: number, y: number) => { const [tx, ty] = turnOnPage(x, y, padDeg); return up(cx + tx, cy + ty); };
+      for (const g of kid(pad, 'primitives')?.filter(isList) ?? []) {
+        for (const copperSide of side === 'both' ? ['front', 'back'] as const : [side]) {
+          if (head(g) === 'gr_line') track(kid(g, 'start'), kid(g, 'end'), drawnWidth(g), copperSide === 'back', onPad);
+          drawCopperShape(g, out, copperSide === 'back', onPad);
+        }
+      }
+    }
+    for (const g of (fp as SExpr[]).filter(isList)) {
+      const side = outerSide(kid(g, 'layer')?.[1]);
+      if (!side || !/^fp_/.test(head(g))) continue;
+      if (head(g) === 'fp_line') { track(kid(g, 'start'), kid(g, 'end'), drawnWidth(g), side === 'back', place); continue; }
+      if (head(g) === 'fp_arc') { const pts = arcPoints(g); for (let k = 1; k < pts.length; k++) { const a = place(...pts[k - 1]), b = place(...pts[k]); out.trace(a.x, a.y, b.x, b.y, drawnWidth(g), side === 'back'); } continue; }
+      drawCopperShape(g, out, side === 'back', place);
     }
   }
   for (const z of kids(pcb, 'zone')) {
     for (const fill of kids(z, 'filled_polygon')) {
+      // KiCad 6 and later name each fill's layer; KiCad 5 writes one layer on the zone.
+      const side = outerSide((kid(fill, 'layer') ?? kid(z, 'layer'))?.[1]);
+      if (!side) continue;
       const pts: number[] = [];
       for (const xy of kids(kid(fill, 'pts') ?? [], 'xy')) { const p = up(num(xy[1]), num(xy[2])); pts.push(p.x, p.y); }
-      out.pour(pts, kid(fill, 'layer') ? back(fill) : back(z));
+      out.pour(pts, side === 'back');
     }
   }
 }

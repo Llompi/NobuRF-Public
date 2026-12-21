@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DeviceSim, demoDevice } from '../src/live/device/device';
+import { DeviceSim, demoDevice, NEW_FAN, withFan } from '../src/live/device/device';
 
 describe('device simulation', () => {
   it('a fan cools the parts, and a press bends the board only between its screws', () => {
     const still = new DeviceSim({ ...demoDevice(), inletMps: 0 });
-    const fan = new DeviceSim({ ...demoDevice(), inletMps: 2 });
+    const fan = new DeviceSim(withFan(demoDevice(), NEW_FAN));
     for (let i = 0; i < 120; i++) { still.tick(20, 30); fan.tick(20, 30); }
     expect(fan.readings().partTempC.reg).toBeLessThan(still.readings().partTempC.reg - 3);
     const pressed = new DeviceSim({ ...demoDevice(), press: { xMm: 45, yMm: 28, newtons: 20 } });

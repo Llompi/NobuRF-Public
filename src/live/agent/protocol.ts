@@ -9,6 +9,7 @@
  * would (the same store, moves and gestures), and answers with a Reply that
  * says what changed. The server is a relay: every number comes from the tab.
  */
+import { SOURCE_LIMITS } from '../device/power_from';
 
 /** Where the server listens for the tab, on 127.0.0.1 only. */
 export const AGENT_PORT = 8788;
@@ -40,7 +41,7 @@ const quiet: Schema = { type: 'boolean', description: 'true: make the change wit
 export const TOOLS = [
   {
     name: 'look',
-    description: 'Read the device on screen: board, parts (id, label, position, size, watts, temperature), traces (id, label, length, strain), the antenna (best match GHz, in band or not), vents, fan, press, the lens, the moves made so far, and the OpenUI screen now shown. Call this first, and whenever you need numbers.',
+    description: 'Read the device on screen: board, parts (id, label, package when the board file gave one, position, size, watts and where they came from: library, your_ai, you or assumed, temperature), traces (id, label, length, strain), the antenna (best match GHz, in band or not; on a board with its own antenna the patch is a stand-in, marked standInFor, and ownAntenna gives that antenna and its solve), vents, fan, press, the lens, the moves made so far, and the OpenUI screen now shown. Call this first, and whenever you need numbers.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -70,8 +71,37 @@ export const TOOLS = [
   },
   {
     name: 'set_power',
-    description: 'Set how many watts a part turns into heat (0 to 10 W).',
-    inputSchema: { type: 'object', properties: { part: { type: 'string' }, watts: { type: 'number' } }, required: ['part', 'watts'], additionalProperties: false },
+    description: "Set how many watts a part turns into heat (0 to 10 W). Give source when the number comes from a datasheet you read: the part card and the readings export then show it, marked as from your AI and not checked by NobuRF. Without source the number reads as set by the person or their AI, with no source. Library parts take their power from their own datasheets and are refused.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        part: { type: 'string', description: 'part id from look' },
+        watts: { type: 'number', minimum: 0, maximum: 10 },
+        source: {
+          type: 'object',
+          description: 'the datasheet the number came from, as you read it',
+          properties: {
+            doc: { type: 'string', maxLength: SOURCE_LIMITS.doc, description: 'document title, e.g. the maker, part and datasheet revision' },
+            url: { type: 'string', maxLength: SOURCE_LIMITS.url, description: 'the http or https link you read it at' },
+            where: { type: 'string', maxLength: SOURCE_LIMITS.where, description: 'where in it: the table or section, and the conditions (voltage, mode)' },
+          },
+          required: ['doc', 'url', 'where'],
+          additionalProperties: false,
+        },
+      },
+      required: ['part', 'watts'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'set_case',
+    description: 'Say how the case vents and where the device stands, as the picks in the heat and air views do. venting: sealed (no holes that move air; mic and button holes count as sealed), vents (a few small slots), open (wide openings each end). setting: indoors (still 25 °C room air), outdoors (35 °C air and midday sun on the lid). Give either or both.',
+    inputSchema: { type: 'object', properties: { venting: { type: 'string', enum: ['sealed', 'vents', 'open'] }, setting: { type: 'string', enum: ['indoors', 'outdoors'] } }, additionalProperties: false },
+  },
+  {
+    name: 'set_fan',
+    description: 'Put a fan over one of the case vents, change it, or take it off, as the Fan picks in the heat and air views do. size_mm 0 takes it off; otherwise a frame size: 25, 30, 40 or 50 mm (its rough airflow in CFM follows from it). on: inlet (the left end vent) or outlet (the right). blows: in (into the case) or out. Give only what changes; a new fan starts on the inlet blowing in. A sealed case gets vents to let the air through.',
+    inputSchema: { type: 'object', properties: { size_mm: { type: 'number', enum: [0, 25, 30, 40, 50] }, on: { type: 'string', enum: ['inlet', 'outlet'] }, blows: { type: 'string', enum: ['in', 'out'] } }, additionalProperties: false },
   },
   {
     name: 'set_lens',

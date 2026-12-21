@@ -159,31 +159,40 @@ const modeOf = (c: CatalogPart, p: BoardPart): RadioMode | undefined => c.modes?
 const dbmToW = (dbm: number) => (Number.isFinite(dbm) ? 10 ** (dbm / 10) / 1000 : 0);
 
 /** The 3.3 V rail's regulator: the first regulator on the board; the others feed nothing. */
-const railRegulator = (d: Device) => d.parts.find((p) => p.kind === 'regulator');
+export const railRegulator = (d: Device) => d.parts.find((p) => p.kind === 'regulator');
 /** The supply socket: the first connector on the board carries the board's input current; the others carry none. */
-const supplyConnector = (d: Device) => d.parts.find((p) => p.kind === 'connector');
+export const supplyConnector = (d: Device) => d.parts.find((p) => p.kind === 'connector');
 
-/** Chips on the rail whose power is assumed (not from the library), so a figure built on them says so. */
+/** Chips on the rail whose power no datasheet backs (not from the library, and no source from your AI), so a figure built on them says so. */
 export function assumedLoads(d: Device): Part[] {
-  return d.parts.filter((p) => p.kind === 'chip' && !catalogPart(p.catalogId) && p.watts > 0);
+  return d.parts.filter((p) => p.kind === 'chip' && !catalogPart(p.catalogId) && p.watts > 0 && !p.powerFrom);
+}
+
+/** Chips on the rail whose power the person set themselves, with no source. */
+function yourLoads(d: Device): Part[] {
+  return d.parts.filter((p) => p.kind === 'chip' && !catalogPart(p.catalogId) && p.watts > 0 && p.powerFrom?.by === 'you');
+}
+
+/** Chips on the rail whose power your AI set from a datasheet it read, which NobuRF has not checked. */
+function aiSourcedLoads(d: Device): Part[] {
+  return d.parts.filter((p) => p.kind === 'chip' && !catalogPart(p.catalogId) && p.watts > 0 && p.powerFrom?.by === 'your_ai');
 }
 
 /** Power the rail's loads take, W: library radios from their mode (power at the voltage the datasheet measured), other chips from their assumed power. */
 export function railLoadW(d: Device): number {
-  let w = 0;
-  for (const p of d.parts as BoardPart[]) {
-    if (p.kind !== 'chip') continue;
-    const c = catalogPart(p.catalogId), m = c && modeOf(c, p);
-    w += m ? m.measuredV * m.currentA : p.watts;
-  }
-  return w;
+  return d.parts.reduce((w, p) => w + (p.kind === 'chip' ? supplyPowerW(p) : 0), 0);
 }
 
 export interface PowerWork { watts: number; how: string; caveats: string[] }
 
 const loadsNote = (d: Device): string[] => {
-  const a = assumedLoads(d);
-  return a.length ? [`Load includes ${a.map((p) => `${p.label} ${fmtW(p.watts)}`).join(', ')}, assumed, not from a datasheet`] : [];
+  const listed = (parts: Part[]) => parts.map((p) => `${p.label} ${fmtW(p.watts)}`).join(', ');
+  const assumed = assumedLoads(d), yours = yourLoads(d), fromAi = aiSourcedLoads(d);
+  return [
+    ...(assumed.length ? [`Load includes ${listed(assumed)}, assumed, not from a datasheet`] : []),
+    ...(yours.length ? [`Load includes ${listed(yours)}, set by you or your AI, no source`] : []),
+    ...(fromAi.length ? [`Load includes ${listed(fromAi)}, from your AI, not checked by NobuRF`] : []),
+  ];
 };
 
 /** How much heat a part makes on this board and how that was worked out. Parts not from the library say their power is assumed. */
@@ -223,13 +232,34 @@ export function powerOf(d: Device, part: Part): PowerWork | null {
   }
   if (c.connector) {
     if (supplyConnector(d)?.id !== p.id) return { watts: 0, how: 'Carries no current here (the first connector on the board is the supply)', caveats: [] };
-    const inA = (railLoadW(d) + railRegulatorLossW(d)) / USB_V;
+    const inA = supplyCurrentA(d);
     const watts = inA * inA * 2 * c.connector.contactOhm;
     return { watts, how: `${fmtA(inA)}² × 2 contacts × ${(c.connector.contactOhm * 1000).toFixed(0)} mΩ`, caveats: ['Worst case: one contact each way at the rated maximum resistance', ...loadsNote(d)] };
   }
   return supplyConnector(d)
     ? { watts: 0, how: 'The board runs from its connector here, so the cell carries no current', caveats: [] }
     : { watts: 0, how: 'No supply drawing on it is modeled here', caveats: [] };
+}
+
+/** The current the board draws from its supply connector, A: the rail's loads and the regulator's loss, at USB's 5 V. */
+export const supplyCurrentA = (d: Device) => (railLoadW(d) + railRegulatorLossW(d)) / USB_V;
+
+/** A part's own supply power, W: a library radio's mode (volts × amps), else its set watts. */
+export function supplyPowerW(p: Part): number {
+  const c = catalogPart((p as BoardPart).catalogId), m = c && modeOf(c, p as BoardPart);
+  return m ? m.measuredV * m.currentA : p.watts;
+}
+
+/** A library radio's supply current in its mode, A; null for anything else. */
+export function radioCurrentA(p: Part): number | null {
+  const c = catalogPart((p as BoardPart).catalogId), m = c && modeOf(c, p as BoardPart);
+  return m ? m.currentA : null;
+}
+
+/** What a library radio sends into its antenna in its mode, W; null for anything else. */
+export function radioOutW(p: Part): number | null {
+  const c = catalogPart((p as BoardPart).catalogId), m = c && modeOf(c, p as BoardPart);
+  return m ? dbmToW(m.rfOutDbm) : null;
 }
 
 function railRegulatorLossW(d: Device): number {
@@ -249,7 +279,7 @@ export function powerParts(d: Device): Device {
 }
 
 const round = (w: number) => Math.round(w * 1000) / 1000;
-export const fmtA = (a: number) => (a >= 0.1 ? `${(a * 1000).toFixed(0)} mA` : a >= 0.001 ? `${(a * 1000).toFixed(1)} mA` : `${(a * 1e6).toFixed(0)} µA`);
+export const fmtA = (a: number) => (a >= 1 ? `${a.toFixed(2)} A` : a >= 0.1 ? `${(a * 1000).toFixed(0)} mA` : a >= 0.001 ? `${(a * 1000).toFixed(1)} mA` : `${(a * 1e6).toFixed(0)} µA`);
 export const fmtW = (w: number) => (w >= 0.1 ? `${w.toFixed(2)} W` : `${(w * 1000).toFixed(0)} mW`);
 
 const overlaps = (a: { xMm: number; yMm: number; wMm: number; dMm: number }, b: { xMm: number; yMm: number; wMm: number; dMm: number }) =>
@@ -279,6 +309,9 @@ export function swapPart(d: Device, partId: string, catalogId: string, mode?: st
   if (!at) return null;
   const next: BoardPart = { ...old, ...at, wMm, dMm, kind: c.kind, label: c.name, heightMm: c.heightMm?.value ?? old.heightMm, catalogId: c.id, mode: c.modes ? (mode ?? c.modes[0].id) : undefined };
   if (!next.mode) delete next.mode;
+  // The library part brings its own package and power; the old part's no longer describe it.
+  delete next.pkg;
+  delete next.powerFrom;
   return powerParts({ ...d, parts: d.parts.map((p) => (p.id === old.id ? next : p)) });
 }
 

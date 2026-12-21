@@ -16,6 +16,7 @@ import { runCheck } from '../check';
 import { PartInfo } from './part_info';
 import { useRailPanel } from './drag_panel';
 import { inBand, readingAt, type LensReading } from './lens_read';
+import { ownAntennaBoardKey, runOwnAntennaCheck, stopOwnAntennaCheck, useOwnAntennaCheck, gpuAdapterOrWhyNot } from '../own_antenna_check';
 import { clampGeometry, geometryKey, live, useLive } from '../store';
 import type { PatchGeometry } from '../patch_estimate';
 
@@ -45,7 +46,7 @@ export function Tween({ value, digits = 1 }: { value: number; digits?: number })
 
 /** What the scene reads at a target, in the lens you are looking through (see readingAt). */
 function useReading(target: string): LensReading | null {
-  const r = useDevice((s) => s.readings);
+  const r = useDevice((s) => s.shownReadings);
   const ghz = useDevice((s) => s.antennaGHz);
   const device = useDevice((s) => s.device);
   const lens = useDevice((s) => s.lens);
@@ -56,11 +57,11 @@ function useReading(target: string): LensReading | null {
 function PowerStepper({ part }: { part: string }) {
   const p = useDevice((s) => s.device.parts.find((x) => x.id === part));
   if (!p || p.kind === 'battery' || p.kind === 'connector' || p.catalogId) return null;
-  const set = (w: number) => deviceStore.apply({ kind: 'set_power', part, watts: Math.max(0, w) }, `${p.label} at ${Math.max(0, w).toFixed(1)} W`);
+  const set = (w: number) => { const watts = Math.min(10, Math.max(0, w)); deviceStore.apply({ kind: 'set_power', part, watts }, `${p.label} at ${+watts.toFixed(3)} W`); };
   return (
     <div className="power" role="group" aria-label={`Power of ${p.label}`}>
       <button type="button" onClick={() => set(p.watts - 0.1)} aria-label="Less power" disabled={p.watts <= 0}>−</button>
-      <span><Tween value={p.watts} digits={1} /> W</span>
+      <span><Tween value={p.watts} digits={Math.abs(p.watts * 10 - Math.round(p.watts * 10)) < 1e-6 ? 1 : 3} /> W</span>
       <button type="button" onClick={() => set(p.watts + 0.1)} aria-label="More power">+</button>
     </div>
   );
@@ -75,8 +76,8 @@ function FixButton({ move }: { move: MoveKind }) {
   const [tapped, setTapped] = useState(false);
   useEffect(() => { if (!made) setTapped(false); }, [made]);
   if (made && !tapped) return null;
-  // A retune is not offered where the card itself says the antenna is in band.
-  if (move === 'retune_antenna' && !tapped && inBand(ghz)) return null;
+  // A retune is not offered where the card itself says the antenna is in band, or where the patch only stands in for the board's own antenna.
+  if (move === 'retune_antenna' && !tapped && (inBand(ghz) || device.ownAntenna)) return null;
   return (
     <button type="button" className={`fix${made ? ' done' : ''}`} onClick={() => { setTapped(true); if (!deviceStore.apply({ kind: move })) setTapped(false); }} disabled={made}>
       {made ? 'Applied' : moveLabel(move, device)}
@@ -196,11 +197,12 @@ const SHOWN_DELTAS = 3;
 
 /** Live readings with before and after for each move made. */
 export function ReadingsPanel() {
-  const r = useDevice((s) => s.readings);
+  const r = useDevice((s) => s.shownReadings);
   const ghz = useDevice((s) => s.antennaGHz);
   const log = useDevice((s) => s.log);
   const parts = useDevice((s) => s.device.parts);
   const hasAntenna = useDevice((s) => s.device.hasAntenna !== false);
+  const standInFor = useDevice((s) => s.device.ownAntenna?.ref ?? null);
   const sel = useDevice((s) => s.selected), lens = useDevice((s) => s.lens);
   const rail = useRailPanel(`${sel}|${lens}|${log[0]?.id ?? ''}`);
   if (!r || rail.gone) return null;
@@ -209,7 +211,7 @@ export function ReadingsPanel() {
   const shown = warm.slice(0, SHOWN_PARTS);
   const rows: Array<[string, number, string, number]> = [
     ...shown.map((p): [string, number, string, number] => [p.label, r.partTempC[p.id], '°C', 1]),
-    ...(hasAntenna ? [['Antenna', ghz, 'GHz', 3] as [string, number, string, number]] : []),
+    ...(hasAntenna ? [[standInFor ? `Stand-in patch at ${standInFor}` : 'Antenna', ghz, 'GHz', 3] as [string, number, string, number]] : []),
     ['Peak strain', r.maxStrainMicro, 'µε', 0],
     ['Air through the case', r.airPeakMps, 'm/s', 2],
   ];
@@ -222,9 +224,10 @@ export function ReadingsPanel() {
       {log.length > 0 && (
         <ol className="changes">
           {log.slice(0, 2).map((e, i) => {
-            // Each move's effect ends where the next move began (the log is newest first); the newest runs to now.
-            const after = (i > 0 && log[i - 1].before) || r;
-            const afterGHz = i > 0 ? log[i - 1].beforeGHz : ghz;
+            // Each move's effect ends where the board was next changed: by hand (after), or by the next move (the log is
+            // newest first). The newest, untouched since, runs to now.
+            const after = e.after !== undefined ? e.after ?? r : (i > 0 && log[i - 1].before) || r;
+            const afterGHz = e.afterGHz ?? (i > 0 ? log[i - 1].beforeGHz : ghz);
             const deltas: string[] = [];
             // The few parts that moved most; a big board would otherwise list every part.
             const moved = e.before ? parts.filter((p) => p.watts > 0)
@@ -236,7 +239,7 @@ export function ReadingsPanel() {
             for (const { p, d } of moved.slice(0, SHOWN_DELTAS)) deltas.push(`${self(p) ? 'It' : p.label} ${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(1)} °C`);
             if (moved.length > SHOWN_DELTAS) deltas.push(`${moved.length - SHOWN_DELTAS} more parts`);
             const dg = afterGHz - e.beforeGHz;
-            if (e.before && hasAntenna && Math.abs(dg) >= 0.002) deltas.push(`Antenna ${dg > 0 ? '+' : '−'}${Math.abs(dg * 1000).toFixed(0)} MHz`);
+            if (e.before && hasAntenna && Math.abs(dg) >= 0.002) deltas.push(`${standInFor ? 'Stand-in patch' : 'Antenna'} ${dg > 0 ? '+' : '−'}${Math.abs(dg * 1000).toFixed(0)} MHz`);
             // Strain compares only while a thumb still presses: letting go zeroes it, which no move did.
             if (e.before && e.before.maxStrainMicro > 0 && after.maxStrainMicro > 0) {
               const ds = after.maxStrainMicro / e.before.maxStrainMicro - 1;
@@ -255,8 +258,85 @@ function patchOf(a: PatchGeometry & { xMm: number; yMm: number }): PatchGeometry
   return { lMm: a.lMm, wMm: a.wMm, hMm: a.hMm, epsR: a.epsR, tanDelta: a.tanDelta, feedXMm: a.feedXMm, feedYMm: a.feedYMm };
 }
 
+/** |S11| over the solved band, the -10 dB line, and the radio band the board is meant for shaded. */
+function SolvedMatchChart({ fGHz, s11Db, bandGHz }: { fGHz: number[]; s11Db: number[]; bandGHz: readonly [number, number] }) {
+  const W = 220, H = 92, f0 = fGHz[0], f1 = fGHz[fGHz.length - 1], dbFloor = Math.min(-20, Math.floor(Math.min(...s11Db) / 5) * 5);
+  const x = (f: number) => ((f - f0) / (f1 - f0)) * W, y = (db: number) => (Math.min(0, db) / dbFloor) * H;
+  const path = fGHz.map((f, i) => `${i ? 'L' : 'M'}${x(f).toFixed(1)},${y(s11Db[i]).toFixed(1)}`).join('');
+  return (
+    <svg className="solved-chart" viewBox={`0 0 ${W} ${H + 14}`} role="img" aria-label={`Match of your antenna from ${f0.toFixed(1)} to ${f1.toFixed(1)} GHz`}>
+      <rect x={x(Math.max(f0, bandGHz[0]))} y={0} width={Math.max(0, x(Math.min(f1, bandGHz[1])) - x(Math.max(f0, bandGHz[0])))} height={H} className="solved-band" />
+      <line x1={0} x2={W} y1={y(-10)} y2={y(-10)} className="solved-ten" />
+      <path d={path} className="solved-curve" />
+      <text x={0} y={H + 12} className="solved-axis">{f0.toFixed(1)} GHz</text>
+      <text x={W} y={H + 12} textAnchor="end" className="solved-axis">{f1.toFixed(1)} GHz</text>
+      <text x={W} y={y(-10) - 3} textAnchor="end" className="solved-axis">−10 dB</text>
+    </svg>
+  );
+}
+
+/** The band the antenna is meant for, in words: the 2.4 GHz band, or the band round another frequency. */
+const bandName = (check: { centerGHz: number }) => `the ${check.centerGHz.toFixed(check.centerGHz < 1 ? 3 : 1)} GHz band`;
+
+/** The share of the power going into the antenna at a reflection of s11Db, in whole percent. */
+const powerTakenPercent = (s11Db: number) => Math.round((1 - 10 ** (s11Db / 10)) * 100);
+
+/** The full solve of an imported board's own antenna: their copper, solved in their browser on WebGPU. */
+function OwnAntennaSolvePanel() {
+  const device = useDevice((s) => s.device);
+  const check = useOwnAntennaCheck();
+  const key = ownAntennaBoardKey(device);
+  const [gpuMissing, setGpuMissing] = useState<string | null>(null);
+  useEffect(() => { let live = true; gpuAdapterOrWhyNot().then((adapter) => { if (live) setGpuMissing(typeof adapter === 'string' ? adapter : null); }); return () => { live = false; }; }, []);
+  const own = device.ownAntenna!;
+  const mine = check.status !== 'idle' && check.boardKey === key;
+  const cannot = own.unsolvableBecause ?? gpuMissing;
+  return (
+    <section className="rail-panel proof own-antenna">
+      <h2>Your antenna</h2>
+      {cannot ? (
+        <p className="proof-note">{cannot}</p>
+      ) : mine && check.status === 'unavailable' ? (
+        <>
+          <p className="proof-note">{check.reason}</p>
+          <button type="button" className="fix proof-go" onClick={() => runOwnAntennaCheck(device)}>Try {own.ref} again</button>
+        </>
+      ) : mine && check.status === 'running' ? (
+        <div className="proof-run">
+          <div className="proof-bar"><span style={{ transform: `scaleX(${check.progress})` }} /></div>
+          <p>{check.label}</p>
+          <button type="button" className="proof-stop" onClick={stopOwnAntennaCheck}>Stop</button>
+        </div>
+      ) : mine && check.status === 'done' ? (
+        <div className="proof-done">
+          <p className="proof-num"><span className="big"><Tween value={check.worstInBandDb} digits={1} /></span> <span className="unit">dB at worst across {bandName(check)}</span></p>
+          <p>{check.coversBand
+            ? `In this solve it is matched across ${bandName(check)}: at least 90 % of the power goes into the antenna.`
+            : `In this solve it is not matched across ${bandName(check)}: ${check.bestInBandDb <= -10 ? 'only part of the band takes the power' : `at best ${powerTakenPercent(check.bestInBandDb)} % of the power goes in`}, before any parts between the chip and the antenna match it.`}
+            {' '}{check.matchedBandGHz ? `Its best match is at ${check.bestGHz.toFixed(2)} GHz (${check.bestDb.toFixed(1)} dB).` : `Its deepest dip is at ${check.bestGHz.toFixed(2)} GHz (${check.bestDb.toFixed(1)} dB), short of a match.`}</p>
+          <SolvedMatchChart fGHz={check.fGHz} s11Db={check.s11Db} bandGHz={check.bandGHz} />
+          <ul className="solved-notes">{[...check.roughBecause, ...check.notes].map((n) => <li key={n}>{n}</li>)}</ul>
+          <p>Full-wave FDTD on {check.solver}, {check.seconds.toFixed(0)} s. No measured board has checked this solve yet, so take its numbers as a guide.</p>
+        </div>
+      ) : (
+        <>
+          {mine && check.status === 'error' && <p className="bad">The solve stopped: {check.message}</p>}
+          <button type="button" className="fix proof-go" onClick={() => runOwnAntennaCheck(device)}>Solve {own.ref}, your antenna</button>
+          <p className="proof-note">Runs NobuRF's field solver on your antenna's own copper and the ground round it, in your browser. A minute or more on a laptop GPU.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
 /** The real NobuRF field solve of the antenna on screen, run in the browser, set against the live estimate. */
 export function FullSolvePanel() {
+  const own = useDevice((s) => !!s.device.ownAntenna);
+  return own ? <OwnAntennaSolvePanel /> : <PatchSolvePanel />;
+}
+
+/** The full solve of the bench's own patch, set against the live estimate. */
+function PatchSolvePanel() {
   const antenna = useDevice((s) => s.device.antenna);
   const hasAntenna = useDevice((s) => s.device.hasAntenna !== false);
   const check = useLive((s) => s.check);

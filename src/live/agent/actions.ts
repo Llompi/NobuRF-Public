@@ -8,8 +8,13 @@
 import { deviceStore, strainOn, type Lens } from '../device/state';
 import { MOVE_LABEL, moveBlocked, moveIsMade, placePart, RADIO_BAND, type MoveKind } from '../device/moves';
 import { gestures, lowerFirst } from '../device/gestures';
-import { traceLengthMm } from '../device/traces';
-import type { Device } from '../device/device';
+import { traceLengthMm, type Trace } from '../device/traces';
+import { groundGapMm, traceSignal } from '../device/trace_signal';
+import { traceCapacityA, traceCurrent, traceRiseC, traceWidthNeededMm } from '../device/trace_current';
+import { FAN_SIZES_MM, fanFreeAirCfm, fanInCaseCfm, fanShareOf, groundGapAssumed, NEW_FAN, SETTING_LABEL, settingOf, VENTING_LABEL, ventingOf, type Device, type Fan, type Setting, type Venting } from '../device/device';
+import type { Cite } from '../device/catalog';
+import { powerOrigin, readPowerSource } from '../device/power_from';
+import { ownAntennaSolvedFor } from '../own_antenna_check';
 import { benchPort } from './port';
 import { LENS_NAMES, MOVE_NAMES, type ToolName } from './protocol';
 
@@ -58,7 +63,8 @@ export function vitals(): Vitals {
     hottestC: r1(r?.hottest.c),
     peakStrainMicro: r ? Math.round(r.maxStrainMicro) : null,
     airPeakMps: r ? Math.round(r.airPeakMps * 100) / 100 : null,
-    antennaGHz: d.hasAntenna === false ? null : Math.round(antennaGHz * 1000) / 1000,
+    // The stand-in patch on a board with its own antenna is no reading of that antenna, so no change to it is reported.
+    antennaGHz: d.hasAntenna === false || d.ownAntenna ? null : Math.round(antennaGHz * 1000) / 1000,
   };
 }
 
@@ -81,15 +87,26 @@ export function snapshot() {
   const s = deviceStore.get(), d = s.device, r = s.readings;
   return {
     board: { name: d.name ?? 'Demo sensor board', ...d.board },
-    parts: d.parts.map((p) => ({ id: p.id, label: p.label, kind: p.kind, xMm: r1(p.xMm), yMm: r1(p.yMm), wMm: p.wMm, dMm: p.dMm, watts: p.watts, tempC: r1(r?.partTempC[p.id]) })),
-    traces: (d.traces ?? []).map((t) => ({ id: t.id, label: t.label, from: t.from, to: t.to, bends: t.bends, lengthMm: r1(traceLengthMm(d, t)), ...(d.press && r ? { strainMicro: Math.round(r.traceStrainMicro[t.id] ?? 0) } : {}) })),
-    antenna: d.hasAntenna === false ? null : { xMm: r1(d.antenna.xMm), yMm: r1(d.antenna.yMm), lMm: r1(d.antenna.lMm), wMm: r1(d.antenna.wMm), substrateMm: d.antenna.hMm, bestMatchGHz: Math.round(s.antennaGHz * 1000) / 1000, band: RADIO_BAND, inBand: inBand(s.antennaGHz) },
-    case: { inlet: d.inlet, outlet: d.outlet, airInMps: d.inletMps, screws: d.screws },
+    parts: d.parts.map((p) => ({ id: p.id, label: p.label, kind: p.kind, ...(p.pkg ? { pkg: p.pkg } : {}), xMm: r1(p.xMm), yMm: r1(p.yMm), wMm: p.wMm, dMm: p.dMm, watts: p.watts, wattsFrom: powerOrigin(p), tempC: r1(r?.partTempC[p.id]) })),
+    traces: (d.traces ?? []).map((t) => ({ id: t.id, label: t.label, from: t.from, to: t.to, bends: t.bends, lengthMm: r1(traceLengthMm(d, t)), ...currentLook(d, t), ...signalLook(d, t), ...(d.press && r ? { strainMicro: Math.round(r.traceStrainMicro[t.id] ?? 0) } : {}) })),
+    antenna: d.hasAntenna === false ? null : { xMm: r1(d.antenna.xMm), yMm: r1(d.antenna.yMm), lMm: r1(d.antenna.lMm), wMm: r1(d.antenna.wMm), substrateMm: d.antenna.hMm, bestMatchGHz: Math.round(s.antennaGHz * 1000) / 1000, band: RADIO_BAND, ...(d.ownAntenna ? { standInFor: d.ownAntenna.ref } : { inBand: inBand(s.antennaGHz) }) },
+    ownAntenna: d.ownAntenna ? ownAntennaLook(d) : null,
+    case: { inlet: d.inlet, outlet: d.outlet, airInMps: ventingOf(d) === 'sealed' ? 0 : d.inletMps, screws: d.screws, airRoomMm: r1(d.caseMarginMm), yours: d.enclosure ? { label: d.enclosure.label, lengthMm: r1(d.enclosure.lengthMm), widthMm: r1(d.enclosure.widthMm), heightMm: r1(d.enclosure.heightMm) } : null, shown: s.caseShown, fan: d.fan ? { ...d.fan, freeAirCfm: Math.round(fanFreeAirCfm(d.fan.sizeMm)), inCaseCfm: Math.round(fanInCaseCfm(d.fan.sizeMm)), thisCaseCfm: r1(fanInCaseCfm(d.fan.sizeMm) * fanShareOf(d)) } : null, venting: ventingOf(d), setting: settingOf(d), sunOnLidWm2: d.sunWm2 ?? 0, roomC: d.airC, ...(r ? { insideAirC: r1(r.caseAirC) } : {}) },
     press: d.press,
     lens: s.lens,
-    readings: r ? { hottestC: r1(r.hottest.c), hottestAtMm: [r1(r.hottest.xMm), r1(r.hottest.yMm)], peakStrainMicro: Math.round(r.maxStrainMicro), maxDeflectMm: Math.round(r.maxDeflectMm * 1000) / 1000, airPeakMps: Math.round(r.airPeakMps * 100) / 100 } : null,
+    readings: r ? { hottestC: r1(r.hottest.c), hottestAtMm: [r1(r.hottest.xMm), r1(r.hottest.yMm)], peakStrainMicro: Math.round(r.maxStrainMicro), maxDeflectMm: Math.round(r.maxDeflectMm * 1000) / 1000, airPeakMps: Math.round(r.airPeakMps * 100) / 100, airPeakAtFanLimit: r.airPeakAtFanLimit } : null,
     movesSoFar: s.log.map((e) => e.label),
     screen: benchPort.get()?.screen() ?? null,
+  };
+}
+
+/** The board's own antenna as look reports it: whether it can be solved, and what its solve found once it has run. */
+function ownAntennaLook(d: Device) {
+  const own = d.ownAntenna!, solved = ownAntennaSolvedFor(d);
+  return {
+    ref: own.ref, label: own.label,
+    ...(own.unsolvableBecause ? { cannotSolveBecause: own.unsolvableBecause } : {}),
+    solved: solved ? { worstInBandDb: r1(solved.worstInBandDb), coversBand: solved.coversBand, bestMatchGHz: Math.round(solved.bestGHz * 1000) / 1000, bestMatchDb: r1(solved.bestDb), bandGHz: solved.bandGHz, roughBecause: solved.roughBecause } : null,
   };
 }
 
@@ -142,6 +159,18 @@ async function report(env: AgentEnv, did: string, before: Vitals, quiet: boolean
     ...(ok ? {} : { note: 'the live solves had not settled yet, so these numbers may still move; look again in a moment' }),
     ...(quiet ? {} : { screen: benchPort.get()?.screen() ?? null }),
   };
+}
+
+/** A trace's current against its copper (IPC-2221, outer layer, 10 °C rise), when the bench can tell what it carries. */
+function currentLook(d: Device, t: Trace) {
+  const c = traceCurrent(d, t);
+  return c ? { currentA: Math.round(c.amps * 1000) / 1000, currentIs: c.what, carriesAt10CRiseA: Math.round(traceCapacityA(t) * 100) / 100, warmsC: Math.round(traceRiseC(t, c.amps) * 10) / 10, widthFor10CRiseMm: Math.round(traceWidthNeededMm(t, c.amps) * 100) / 100, currentGuessed: c.guessed } : {};
+}
+
+/** A fast trace's flags: whether it acts like a transmission line, and the rough impedance its width gives. */
+function signalLook(d: Device, t: Trace) {
+  const s = traceSignal(d, t);
+  return s ? { signalGHz: Math.round(s.ghz * 1000) / 1000, actsLikeTransmissionLine: s.transmissionLine, wavelengthsLong: Math.round((s.lengthMm / s.wavelengthMm) * 100) / 100, roughOhms: Math.round(s.ohms), overGroundMm: groundGapMm(d), groundGapAssumed: groundGapAssumed(d), widthFor50OhmsMm: Math.round(s.width50Mm * 100) / 100 } : {};
 }
 
 const MOVE_TARGET: Record<string, string> = { fan: 'inlet', wider_vents: 'inlet', copper_pour: 'hottest', thicker_board: 'board', add_screw: 'press', retune_antenna: 'antenna' };
@@ -243,7 +272,7 @@ export async function runTool(tool: ToolName, args: Record<string, unknown>, env
       if (kind === 'add_screw' && !d.press) fail('add_screw puts a screw by the press: press the board first');
       if (kind === 'retune_antenna' && d.hasAntenna === false) fail('this board has no patch antenna to retune');
       const blocked = moveBlocked(d, kind);
-      if (blocked) fail(`${blocked} (release_press, then retune)`);
+      if (blocked) fail(d.ownAntenna ? blocked : `${blocked} (release_press, then retune)`);
       if (moveIsMade(d, kind)) return { did: `${MOVE_LABEL[kind]}: already made, nothing changed`, changed: [] };
       const before = vitals();
       // The button on a card when one offers it (the same tap a person makes); otherwise the move itself.
@@ -260,13 +289,65 @@ export async function runTool(tool: ToolName, args: Record<string, unknown>, env
 
     case 'set_power': {
       const p = partOf(d, args.part);
-      const w = Math.min(10, Math.max(0, num(args.watts, 'watts')));
+      if (p.catalogId) fail(`${p.id} is a library part: its power comes from its datasheet and the board. Swap it or change its mode on its card instead`);
+      const asked = num(args.watts, 'watts');
+      if (asked < 0 || asked > 10) fail('watts must be from 0 to 10');
+      // Kept to the milliwatt, as the part stores it, so the reply says what was set.
+      const w = Math.round(asked * 1000) / 1000;
+      let source: Cite | undefined;
+      if (args.source !== undefined) {
+        try { source = readPowerSource(args.source); } catch (e) { fail((e as Error).message); }
+      }
       const before = vitals();
       await pointAt(env, p.id);
       env.click();
-      deviceStore.apply({ kind: 'set_power', part: p.id, watts: w }, `${p.label} at ${w.toFixed(1)} W`);
-      gestures.say(`${p.label} at ${w.toFixed(1)} W`);
-      return report(env, `${p.id} now turns ${w} W into heat`, before, true);
+      deviceStore.apply({ kind: 'set_power', part: p.id, watts: w, ...(source ? { source } : {}) }, `${p.label} at ${+w.toFixed(3)} W`);
+      gestures.say(`${p.label} at ${+w.toFixed(3)} W${source ? ', from your AI with a source' : ''}`);
+      return report(env, `${p.id} now turns ${w} W into heat${source ? `, sourced to ${source.doc}` : ', with no source'}`, before, true);
+    }
+
+    case 'set_case': {
+      if (args.venting === undefined && args.setting === undefined) fail('give venting, setting, or both');
+      const venting = args.venting === undefined ? undefined : str(args.venting, 'venting');
+      const setting = args.setting === undefined ? undefined : str(args.setting, 'setting');
+      if (venting !== undefined && !Object.hasOwn(VENTING_LABEL, venting)) fail(`venting must be one of ${Object.keys(VENTING_LABEL).join(', ')}`);
+      if (setting !== undefined && !Object.hasOwn(SETTING_LABEL, setting)) fail(`setting must be one of ${Object.keys(SETTING_LABEL).join(', ')}`);
+      const newVenting = venting !== undefined && venting !== ventingOf(d) ? (venting as Venting) : null;
+      const newSetting = setting !== undefined && setting !== settingOf(d) ? (setting as Setting) : null;
+      if (!newVenting && !newSetting) return { did: 'The case was already so: nothing changed', changed: [] };
+      const before = vitals();
+      const did: string[] = [];
+      if (newVenting) { deviceStore.apply({ kind: 'set_venting', venting: newVenting }, `Case: ${VENTING_LABEL[newVenting].toLowerCase()}`); did.push(`case ${VENTING_LABEL[newVenting].toLowerCase()}`); }
+      if (newSetting) { deviceStore.apply({ kind: 'set_setting', setting: newSetting }, SETTING_LABEL[newSetting]); did.push(SETTING_LABEL[newSetting].toLowerCase()); }
+      gestures.say(did.join(', '));
+      return report(env, `Now ${did.join(', ')}`, before, true);
+    }
+
+    case 'set_fan': {
+      if (args.size_mm === undefined && args.on === undefined && args.blows === undefined) fail('give size_mm, on, blows, or some of them');
+      const sizeMm = args.size_mm === undefined ? undefined : num(args.size_mm, 'size_mm');
+      if (sizeMm !== undefined && sizeMm !== 0 && !(FAN_SIZES_MM as readonly number[]).includes(sizeMm)) fail(`size_mm must be 0 (no fan) or one of ${FAN_SIZES_MM.join(', ')}`);
+      const on = args.on === undefined ? undefined : str(args.on, 'on');
+      const blows = args.blows === undefined ? undefined : str(args.blows, 'blows');
+      if (on !== undefined && on !== 'inlet' && on !== 'outlet') fail('on must be inlet or outlet');
+      if (blows !== undefined && blows !== 'in' && blows !== 'out') fail('blows must be in or out');
+      const now = d.fan ?? null;
+      if (sizeMm === 0) {
+        if (!now) return { did: 'There was no fan: nothing changed', changed: [] };
+        const before = vitals();
+        deviceStore.apply({ kind: 'set_fan', fan: null }, 'No fan');
+        gestures.say('Fan taken off');
+        return report(env, 'Took the fan off', before, true);
+      }
+      const base = now ?? NEW_FAN;
+      const next: Fan = { onVent: (on as Fan['onVent'] | undefined) ?? base.onVent, blows: (blows as Fan['blows'] | undefined) ?? base.blows, sizeMm: sizeMm ?? base.sizeMm, directionKnown: blows !== undefined || (now?.directionKnown ?? true) };
+      if (JSON.stringify(next) === JSON.stringify(now)) return { did: 'The fan was already so: nothing changed', changed: [] };
+      const words = `${next.sizeMm} mm fan on the ${next.onVent}, blowing ${next.blows}`;
+      const before = vitals();
+      await pointAt(env, next.onVent);
+      deviceStore.apply({ kind: 'set_fan', fan: next }, words);
+      gestures.say(words);
+      return report(env, words, before, true);
     }
 
     case 'set_lens': {

@@ -78,6 +78,8 @@ describe('scene file', () => {
     for (let i = 0; i < 20; i++) s.tick(20, 40);
     const r = s.readings();
     const csv = readingsCsv(d, r, antennaGHz(d));
+    // A byte-order mark first, so Excel reads °C and µε.
+    expect(csv.startsWith('\uFEFFwhat,name,')).toBe(true);
     const lines = csv.trim().split('\n');
     expect(lines[0]).toBe('what,name,value,unit,how,caveats,sources');
     const reg = lines.find((l) => l.startsWith('part heat,AMS1117-3.3'))!;

@@ -3,7 +3,8 @@
  * For a part from the curated library it shows the datasheet numbers with
  * their sources, how its heat on this board was worked out, and the parts it
  * can be swapped for; a tap on a swap or a mode re-runs the physics. A part
- * not from the library says its power was set by hand and offers real ones.
+ * not from the library says where its power came from (assumed, set by you,
+ * or from your AI with the datasheet it read) and offers library parts.
  */
 import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -15,6 +16,7 @@ import { deviceStore, useDevice } from './state';
 import { useRailPanel } from './drag_panel';
 import { SHEET_ID, usePhone } from './phone';
 import { alternativesFor, catalogPart, citesOf, fmtW, powerOf, type CatalogPart, type Cite } from './catalog';
+import { powerFromSentence } from './power_from';
 
 export { strainUnder } from './lens_read';
 
@@ -36,7 +38,7 @@ export function lensLine(lens: string, d: Device, p: Part, tempC: number | undef
   if (L === 'radio') {
     if (d.hasAntenna === false) return 'This board has no patch antenna';
     const band = inBand(ghz) ? 'in band' : 'out of band';
-    if (feedsAntenna(d, p)) return `Drives the antenna, which tunes to ${ghz.toFixed(3)} GHz (${band})`;
+    if (feedsAntenna(d, p)) return d.ownAntenna ? `Drives ${d.ownAntenna.ref}, your antenna; ${d.ownAntenna.unsolvableBecause ? 'it can\'t be solved from this file' : 'ask about it to open the panel that solves it'}` : `Drives the antenna, which tunes to ${ghz.toFixed(3)} GHz (${band})`;
     const gap = gapToAntenna(d, p);
     return gap < NEAR_ANTENNA_MM ? `${gap.toFixed(0)} mm from the antenna: close enough to pull its tuning` : `${gap.toFixed(0)} mm from the antenna: clear of it`;
   }
@@ -71,12 +73,25 @@ function Source({ url, title }: { url: string; title: string }) {
   return <a className="src" href={url} target="_blank" rel="noreferrer" title={title} aria-label={`Source: ${title}`}>↗</a>;
 }
 
+/**
+ * The datasheet your AI says it read, as text: the link is there to copy or open by hand, never opened or fetched by
+ * the page, since NobuRF has not checked it.
+ */
+export function AiSource({ source }: { source: Cite }) {
+  return (
+    <p className="pi-ai-source">
+      <span className="pi-ai-source-doc">{source.doc}: {source.where}</span>
+      <span className="pi-ai-source-url">{source.url}</span>
+    </p>
+  );
+}
+
 export function PartInfoPanel({ part: id }: { part: string }) {
   const device = useDevice((s) => s.device);
-  const temp = useDevice((s) => s.readings?.partTempC[id]);
+  const temp = useDevice((s) => s.shownReadings?.partTempC[id]);
   const lens = useDevice((s) => s.lens);
   const ghz = useDevice((s) => s.antennaGHz);
-  useDevice((s) => s.readings);
+  useDevice((s) => s.shownReadings);
   const [showSources, setShowSources] = useState(false);
   // A library part's other parts stay folded until asked for: picking a part is the designer's call, so the card doesn't offer one.
   const [showOthers, setShowOthers] = useState(false);
@@ -103,7 +118,10 @@ export function PartInfoPanel({ part: id }: { part: string }) {
           {c.specs.slice(0, 3).map((s) => <div key={s.label}><dt>{s.label}</dt><dd>{s.text}<Source url={s.cite.url} title={`${s.cite.doc}, ${s.cite.where}`} /></dd></div>)}
         </dl>
       ) : (
-        <p className="pi-what">{p.watts > 0 ? `${fmtW(p.watts)} assumed, not from a datasheet.` : 'No datasheet behind it.'}{alts.length > 0 && ' Pick a catalog part:'}</p>
+        <>
+          <p className="pi-what">{p.watts > 0 || p.powerFrom ? `${fmtW(p.watts)} ${powerFromSentence(p)}.` : 'No datasheet behind it.'}{alts.length > 0 && ' Pick a catalog part:'}</p>
+          {p.powerFrom?.by === 'your_ai' && <AiSource source={p.powerFrom.source} />}
+        </>
       )}
       {c?.modes && (
         <div className="pi-modes" role="radiogroup" aria-label="Mode">
