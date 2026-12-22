@@ -45,7 +45,14 @@ button { font: inherit; color: inherit; }
 /* Containers with overflow hidden or scroll would clip an outside ring. */
 .segmented button:focus-visible, .tabs button:focus-visible, .tree button:focus-visible { outline-offset: -2px; }
 .number { font-family: var(--font-number); font-variant-numeric: tabular-nums; }
-.wordmark { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.03em; }
+/* The wordmark sets RF apart, so "NobuRF" never reads as one word: Nobu in Jost Medium, RF in Jost ExtraBold with
+   the films' rainbow. The weight alone still shows the split in grayscale. Same as the site's (site/assets/site.css). */
+.wordmark { font-family: "Jost", "Futura", system-ui, sans-serif; font-size: 1.25rem; font-weight: 500; letter-spacing: -0.01em; }
+/* The app pages are dark in every theme of the OS, so RF takes the bright stops; Live's light Pop look swaps in the deep ones. */
+.wordmark-rf {
+  margin-left: 0.04em; font-weight: 800; background: linear-gradient(100deg, #5fd0ef, #f06180 45%, #fcd47b 72%, #b585f5);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
 
 /* Status words sit next to coloured numbers so colour never carries meaning alone. */
 .good { color: var(--good); } .caution { color: var(--caution); } .bad { color: var(--bad); }
@@ -141,3 +148,6 @@ body.share .dev-only { display: none; }
 @media (prefers-reduced-motion: reduce) { .alpha-badge, .alpha-badge:hover, .alpha-badge:focus-visible { transition: none; transform: rotate(-1deg); } }
 /* Browsers without the Popover API would show the note inline under the app; leave the marker out there. */
 @supports not selector(:popover-open) { .alpha-badge, .alpha-note { display: none; } }
+@media print, (forced-colors: active) {
+  .wordmark-rf { background: none; color: inherit; }
+}

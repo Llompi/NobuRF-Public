@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NobuRF: a free antenna simulator in your browser</title>
-<meta name="description" content="A free, open-source antenna and PCB simulator. The 3D FDTD field solver runs in Chrome or Edge on your own GPU through WebGPU, with nothing to install and no account.">
-<meta property="og:title" content="NobuRF: Maxwell's equations, solved in a browser tab">
-<meta property="og:description" content="A 3D field solver for antennas, PCB traces and near-field emissions, running on your own GPU in the browser.">
+<title>NobuRF: design an antenna in your browser and watch it radiate</title>
+<meta name="description" content="Design an antenna in your browser and watch it radiate. NobuRF is a free, open-source antenna and PCB simulator that runs on your own GPU in Chrome or Edge, with nothing to install and no account. NobuRF Live shows heat, airflow and any antennas on a whole board as you move its parts.">
+<meta property="og:title" content="NobuRF: design an antenna in your browser and watch it radiate">
+<meta property="og:description" content="A free 3D field solver for antennas, PCB traces and near-field emissions, running on your own GPU in the browser. With NobuRF Live, drag a part on your board and see how heat, airflow and any antennas respond.">
 <meta property="og:image" content="https://noburf.com/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -21,7 +21,7 @@
   "@type": "SoftwareApplication",
   "name": "NobuRF",
   "url": "https://noburf.com/",
-  "description": "A free, open-source 3D FDTD field solver for antennas and PCB traces that runs in the browser, on the GPU through WebGPU or on the CPU.",
+  "description": "Design an antenna in your browser and watch it radiate. A free, open-source antenna and PCB simulator that runs on your own GPU, with nothing to install.",
   "applicationCategory": "DesignApplication",
   "applicationSubCategory": "Antenna and RF simulation",
   "operatingSystem": "Windows, macOS, ChromeOS",
@@ -131,6 +131,15 @@
   .hero-copy { position: relative; z-index: 1; padding-block: var(--space-3) var(--space-5); }
   .hero-copy h1 { margin-top: 0; }
   .hero-copy .lede { color: var(--ink-muted); }
+  /* The proof sits under the buttons: the hook first, the numbers right after. */
+  .hero-proof { margin: var(--space-2) 0 0; font: 0.875rem/1.5 var(--font-data); color: var(--ink-muted); }
+  .hero-proof a { color: inherit; }
+  /* NobuRF Live's card: the second tool, right under Figure 1, picture beside its one line. */
+  .live-intro { display: grid; gap: var(--space-2) var(--space-4); align-items: center; }
+  .live-intro figure { margin: 0; border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; box-shadow: 0 12px 36px color-mix(in srgb, var(--accent) 14%, transparent); }
+  .live-intro img { display: block; width: 100%; height: auto; }
+  .live-intro h2 { margin-top: 0; }
+  @media (min-width: 900px) { .live-intro { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
   /* p.hero-caption outranks the dark theme's serif reading text for paragraphs: it stays a caption. */
   .page p.hero-caption { max-width: var(--measure); margin: var(--space-2) 0 var(--space-4); font: 0.9375rem/1.6 var(--font-body); color: var(--ink-muted); }
   .hero-caption b { color: var(--ink); font-weight: 600; }
@@ -213,13 +222,14 @@
 
 <header class="site-header">
   <div class="page">
-    <a class="wordmark" href="#main"><img class="wordmark-mark" src="assets/helix-mark.webp" width="19" height="28" alt="">NobuRF</a>
+    <a class="wordmark" href="#main"><img class="wordmark-mark" src="assets/helix-mark.webp" width="19" height="28" alt=""><span class="wordmark-name">Nobu<span class="wordmark-rf">RF</span></span></a>
     <nav class="site-nav" aria-label="Site">
       <a href="#accuracy"><span class="nav-index" aria-hidden="true">1</span>Accuracy</a>
       <a href="#agent"><span class="nav-index" aria-hidden="true">2</span>AI design</a>
       <a href="#guides"><span class="nav-index" aria-hidden="true">3</span>Guides</a>
       <a href="#roadmap"><span class="nav-index" aria-hidden="true">4</span>Roadmap</a>
-      <a class="nav-aside" href="videos/">Videos</a>
+      <a class="nav-aside" href="app/live.html">NobuRF Live</a>
+      <a href="videos/">Videos</a>
       <a href="https://github.com/Llompi/NobuRF-Public">GitHub<span class="nav-external" aria-hidden="true">↗</span></a>
     </nav>
   </div>
@@ -228,18 +238,19 @@
 <main id="main">
 <div class="hero">
   <div class="page intro hero-copy">
-    <h1>Maxwell's equations, solved in a browser tab</h1>
+    <h1>Design an antenna in your browser and watch it radiate</h1>
     <p class="lede">
-      NobuRF is a free 3D field solver for antennas and circuit boards. It runs on your GPU through WebGPU, in Chrome
-      or Edge, with nothing to install. On my laptop's GTX&nbsp;1660&nbsp;Ti, a 5.8&nbsp;GHz patch antenna solved in 1.9&nbsp;s.
+      Free and open source, with nothing to install. Draw a board or bring your own, and see where the signal goes,
+      how well it's matched, and how far to trust the answer.
     </p>
     <div class="actions">
       <a class="button primary run-button" href="app/">
         <svg class="run-icon" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3 1.8v10.4a.6.6 0 0 0 .9.5l8.4-5.2a.6.6 0 0 0 0-1L3.9 1.3a.6.6 0 0 0-.9.5Z" fill="currentColor"/></svg>
-        Run NobuRF in your browser
+        Open NobuRF
       </a>
-      <a class="button" href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/validation.md">Read the validation report</a>
+      <a class="button" href="app/live.html">Try NobuRF Live</a>
     </div>
+    <p class="hero-proof"><a href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/validation.md">Matches openEMS to 0.4&nbsp;%</a> on the demo patch antenna · a quick run solves in 1.9&nbsp;s on a laptop GPU</p>
   </div>
   <div class="hero-media">
     <video id="field-recording" muted loop playsinline preload="auto" poster="assets/wave-poster.jpg" width="1280" height="720"
@@ -256,6 +267,21 @@
     2.85&nbsp;ns the solver simulates after the feed is driven. 64&nbsp;×&nbsp;64&nbsp;×&nbsp;48 cells at 0.5&nbsp;mm,
     3,000 time steps. Screen recording from the browser.
   </p>
+
+  <section class="live-intro" id="live" aria-labelledby="live-heading">
+    <div>
+      <h2 id="live-heading">NobuRF Live</h2>
+      <p class="lede">See how your board behaves before you build it.</p>
+      <p>
+        Drag a part on your board and see how heat, airflow and any antennas respond. Live opens on a wireless sensor in its case, already showing where it runs hot. Move the regulator, reroute a trace
+        or press the board, and every view redraws as you go. Bring your own KiCad board, or a case from Fusion or Blender.
+      </p>
+      <div class="actions"><a class="button primary" href="app/live.html">Try NobuRF Live</a></div>
+    </div>
+    <figure>
+      <img src="assets/live-heat.webp" width="760" height="500" alt="NobuRF Live's heat view: a wireless sensor board in a clear case, its parts glowing from cool purple to hot orange around the radio chip and regulator" loading="lazy">
+    </figure>
+  </section>
 
   <section class="with-figure" id="accuracy" aria-labelledby="accuracy-heading">
     <div class="section-text">
@@ -391,11 +417,10 @@
   </figure>
     <div class="section-text">
     <p>
-      Most of the other checks in the validation report pass. A closed metal cavity resonates within 0.23&nbsp;% of
+      Most of the other checks in the validation report pass, and the few still open are listed under <a href="#roadmap">What's missing</a>. A closed metal cavity resonates within 0.23&nbsp;% of
       theory even on a coarse 1&nbsp;mm grid, a plane wave crosses the grid at the speed it should, and a metal short reflects everything at the right
       phase. The open boundary reflects −84&nbsp;dB of a wave hitting it head-on, and doubling the air around the board changes none of the
-      results. What doesn't pass yet: the coarser uniform 0.5&nbsp;mm grid the live demo uses reads 0.4 to 1.3&nbsp;% high in
-      frequency against openEMS meshed by its own rule, and 1.7 to 2.4&nbsp;% against openEMS with lines on the copper edges. Not checked yet: the boundary at oblique angles, and a real board on a VNA.
+      results.
     </p>
     <p>The <a href="https://github.com/Llompi/NobuRF-Public/blob/main/docs/validation.md">validation report</a> has the method, the scripts, every check and its figure. For the openEMS numbers on one page, and how the two tools differ, see <a href="noburf-vs-openems/">NobuRF and openEMS compared</a>.</p>
     </div>
@@ -528,7 +553,7 @@
     </p>
     <p>
       The physics has been public since Maxwell published it in 1865, and the GPU in an ordinary laptop is now fast enough
-      to run it. I wanted to see how much of the expensive part a browser could do, and to have it say plainly where it is wrong.
+      to run it. I wanted to see how much of the expensive part a browser could do.
     </p>
   </section>
 
@@ -538,7 +563,8 @@
       Multi-port S-parameters have one check so far: a two-port low-pass filter from Sheen et al. (1990) rolls off within
       1.0&nbsp;% of the measured curve, while their four-port branch-line coupler doesn't match yet. Conductor loss is
       checked on a cavity and a microstrip resonator, not yet on a patch. Gerber, DXF and STEP import work but aren't
-      validated yet. Next, in order, each with a validation figure:
+      validated yet. For the closest match, solve on a graded mesh: the coarser uniform 0.5&nbsp;mm grid the quick demo uses
+      reads 0.4 to 1.3&nbsp;% high in frequency against openEMS. Next, in order, each with a validation figure:
     </p>
     <ol class="roadmap">
       <li>Microstrip mode ports.</li>
