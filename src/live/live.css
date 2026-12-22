@@ -6,7 +6,7 @@ body.live { min-height: 100vh; }
 
 .live-bar { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-5); border-bottom: 1px solid var(--rule); }
 .live-bar .wordmark { display: inline-flex; align-items: center; gap: 6px; font-size: 18px; }
-.live-bar .wordmark span { color: var(--accent); font-weight: 500; }
+.live-bar .wordmark > span:last-of-type { color: var(--accent); font-weight: 500; }
 .live-tagline { color: var(--text-muted); font-size: 14px; }
 .live-bar .source-link { margin-left: auto; color: var(--text-muted); font-size: 13px; text-decoration: none; }
 .live-bar .source-link:hover { color: var(--text); text-decoration: underline; }
@@ -143,7 +143,7 @@ body.bench-page { overflow: hidden; background: radial-gradient(ellipse 90% 75% 
 .bench-bar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: var(--space-5); padding: var(--space-4) var(--space-5); pointer-events: none; z-index: 3; }
 .bench-bar > * { pointer-events: auto; }
 .bench-bar .wordmark { display: inline-flex; align-items: center; gap: 6px; font-size: 18px; }
-.bench-bar .wordmark span { color: var(--accent); font-weight: 500; }
+.bench-bar .wordmark > span:last-of-type { color: var(--accent); font-weight: 500; }
 .bench-bar .reset { margin-left: auto; color: var(--text-muted); font-size: 13px; text-decoration: none; padding: 6px 12px; border-radius: 999px; border: 1px solid transparent; transition: color 160ms ease-out, border-color 160ms ease-out, background 160ms ease-out; }
 .bench-bar .reset:hover { color: var(--text); border-color: var(--glass-line); background: var(--glass); }
 
@@ -467,7 +467,8 @@ body.theme-pop.bench-page {
 .theme-pop .power button { border-color: #121a33; background: #fff; color: #121a33; }
 .theme-pop .callout-text { color: #121a33; font-weight: 500; }
 .theme-pop .bench-ask .mode-note, .theme-pop .bench-ask .error { background: rgba(255, 255, 255, 0.88); border: 1.5px solid #121a33; color: #46506b; }
-.theme-pop .bench-bar .wordmark span { color: #1f6fe0; }
+.theme-pop .bench-bar .wordmark > span:last-of-type { color: #1f6fe0; }
+.theme-pop .bench-bar .wordmark-rf { background-image: linear-gradient(100deg, #1d8fc4, #d6264f 45%, #b86e00 72%, #7a3fe0); }
 .theme-pop .readings dt, .theme-pop .rail-panel .callout-label, .theme-pop .lens-legend { color: #46506b; }
 .theme-pop .bench-ask .examples button { background: #fff !important; border: 2px solid #121a33 !important; color: #121a33 !important; border-radius: 999px; box-shadow: 3px 3px 0 #121a33; }
 .theme-pop .bench-ask .examples button:hover { background: rgb(var(--lens-rgb) / 0.15) !important; }
@@ -975,3 +976,16 @@ body:not(.theme-pop) .case-air > summary, body:not(.theme-pop) .case-air-label, 
 .theme-pop .view-trust { color: #3a4250; background: rgba(255, 255, 255, 0.94); }
 .theme-pop .view-trust-estimated { --trust-ink: #1d5fa8; }
 .theme-pop .view-trust-stand-in { --trust-ink: #6a3cb5; }
+/* Shown instead of an empty page when Live can't start here (src/live/app.tsx, CannotStart). */
+.cannot-start { position: fixed; inset: 0; overflow-y: auto; display: grid; place-items: center; padding: 24px 16px; }
+.cannot-start-card {
+  max-width: 30rem; padding: 28px; border-radius: 16px; background: var(--surface-raised); color: var(--text);
+  border: 1px solid #34404f;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 18px 48px rgba(0, 0, 0, 0.45), 0 0 60px rgba(98, 205, 232, 0.12);
+}
+.cannot-start-card .wordmark { display: inline-flex; align-items: center; gap: 6px; font-size: 18px; margin: 0 0 16px; }
+.cannot-start-card .wordmark > span:last-of-type { color: var(--accent); font-weight: 500; }
+.cannot-start-card h1 { font-size: 24px; line-height: 1.2; margin: 0 0 10px; }
+.cannot-start-card p { color: var(--text-muted); line-height: 1.55; margin: 0 0 18px; }
+.cannot-start-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.cannot-start-actions button { min-height: 44px; padding: 0 18px; }

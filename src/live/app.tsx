@@ -4,7 +4,7 @@
  * Renderer). Shaping the patch redraws the estimate at once; the real solve
  * runs only when asked.
  */
-import { StrictMode, useRef, useState, type FormEvent } from 'react';
+import { Component, StrictMode, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Renderer } from '@openuidev/react-lang';
 import { liveLibrary } from './library';
@@ -89,9 +89,9 @@ function App() {
   return (
     <>
       <header className="live-bar">
-        <h1 className="wordmark"><img src={helixMark} width="13" height="19" alt="" />NobuRF <span>Live</span><small className="prealpha" title="Early preview: rough estimates, changing fast">Pre-alpha</small></h1>
+        <h1 className="wordmark"><img src={helixMark} width="13" height="19" alt="" /><span className="wordmark-name">Nobu<b className="wordmark-rf">RF</b></span> <span>Live</span><small className="prealpha" title="Early preview: rough estimates, changing fast">Pre-alpha</small></h1>
         <p className="live-tagline">Shape a patch antenna by eye. Estimates redraw as you drag; the full solve runs when you ask</p>
-        <a className="source-link" href="https://github.com/Llompi/NobuRF-Public" target="_blank" rel="noopener">Source</a>
+        <a className="source-link" href="https://github.com/Llompi/NobuRF-Public#noburf-live" target="_blank" rel="noopener">Source</a>
       </header>
       <main className="live-main">
         <form className="ask" onSubmit={onSubmit}>
@@ -120,7 +120,57 @@ function App() {
   );
 }
 
+/**
+ * Whether this browser can draw the board. The device bench's scene (src/live/device/scene3d.tsx) needs WebGL 2,
+ * because the three.js in use dropped WebGL 1. The probe's context is released at once, so it never counts against
+ * the browser's limit on live contexts, and the answer is worked out once per page.
+ */
+function probeWebGl2(): boolean {
+  const context = document.createElement('canvas').getContext('webgl2');
+  context?.getExtension('WEBGL_lose_context')?.loseContext();
+  return context !== null;
+}
+const canDrawWebGl = probeWebGl2();
+
+/**
+ * What a visitor sees when Live can't run here, in place of an empty page: what happened, in plain words, and
+ * a way on. Without it, a browser without WebGL (or any error while the page starts) left only the grid paper.
+ */
+function CannotStart({ heading, reason }: { heading: string; reason: string }) {
+  return (
+    <main className="cannot-start" role="alert">
+      <div className="cannot-start-card">
+        <p className="wordmark"><img src={helixMark} width="13" height="19" alt="" /><span className="wordmark-name">Nobu<b className="wordmark-rf">RF</b></span> <span>Live</span></p>
+        <h1>{heading}</h1>
+        <p>{reason}</p>
+        <div className="cannot-start-actions">
+          <button type="button" className="primary" onClick={() => location.reload()}>Try again</button>
+          <a href="../">Back to NobuRF.com</a>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+const COULD_NOT_START = "NobuRF Live couldn't start in this browser";
+const NO_WEBGL = 'Live draws the board in 3D with WebGL 2, and this browser has it turned off, blocked or missing. It is often blocked on work computers and in some private windows. An up-to-date Chrome, Edge, Firefox or Safari has it.';
+
+/** Catches an error anywhere in the page, while it starts or later, and says so instead of leaving the page blank. */
+class StartGuard extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state: { error: Error | null } = { error: null };
+  static getDerivedStateFromError(error: Error) { return { error }; }
+  componentDidCatch(error: Error) { console.error('[live] the page stopped:', error); }
+  render() {
+    const { error } = this.state;
+    if (!error) return this.props.children;
+    return canDrawWebGl
+      ? <CannotStart heading="NobuRF Live stopped" reason={`Something went wrong and the page stopped: ${error.message}`} />
+      : <CannotStart heading={COULD_NOT_START} reason={NO_WEBGL} />;
+  }
+}
+
 // The device bench is the page; ?patch opens the patch antenna studio on its own.
 const patchOnly = new URLSearchParams(location.search).has('patch');
 if (!patchOnly) document.body.classList.add('bench-page');
-createRoot(document.getElementById('root')!).render(<StrictMode>{patchOnly ? <App /> : <BenchApp />}</StrictMode>);
+const page = patchOnly ? <App /> : canDrawWebGl ? <BenchApp /> : <CannotStart heading={COULD_NOT_START} reason={NO_WEBGL} />;
+createRoot(document.getElementById('root')!).render(<StrictMode><StartGuard>{page}</StartGuard></StrictMode>);

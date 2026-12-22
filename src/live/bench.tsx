@@ -368,7 +368,7 @@ export function BenchApp() {
       <DeviceScene />
       <div className="bench-vignette" aria-hidden="true" />
       <header className="bench-bar">
-        <h1 className="wordmark"><img src={helixMark} width="13" height="19" alt="" />NobuRF <span>Live</span><small className="prealpha" title="Early preview: rough estimates, changing fast">Pre-alpha</small></h1>
+        <h1 className="wordmark"><img src={helixMark} width="13" height="19" alt="" /><span className="wordmark-name">Nobu<b className="wordmark-rf">RF</b></span> <span>Live</span><small className="prealpha" title="Early preview: rough estimates, changing fast">Pre-alpha</small></h1>
         <nav className="lens-switch" aria-label="Lens">
           {(Object.keys(LENS_LABEL) as Lens[]).map((l) => (
             <button key={l} type="button" className={`lens-${l}${lens === l ? ' on' : ''}`} aria-pressed={lens === l}

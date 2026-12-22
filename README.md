@@ -1,14 +1,31 @@
 # NobuRF
 
-**Maxwell's equations, solved in a browser tab.**
+**Design an antenna in your browser and watch it radiate.** NobuRF is free and open source, and it runs on your own
+GPU through WebGPU in Chrome or Edge, with nothing to install.
 
-NobuRF is a 3D electromagnetic field solver for antennas and printed circuit boards. It runs the
-finite-difference time-domain (FDTD) method on your own GPU through WebGPU, in Chrome or Edge. Draw a board or
-import one, put a port on it, and read S-parameters, impedance, the radiation pattern and the fields on the
-copper.
+[Open NobuRF](https://noburf.com/app/) · [Try NobuRF Live](https://noburf.com/live) · [Website](https://noburf.com/) · [Validation report](docs/validation.md) · [Workbench guide](docs/workbench.md) · [All docs](docs/README.md) · [Run it](#run-it)
 
-[Open the workbench](https://noburf.com/app/) · [Website](https://noburf.com/) ·
-[Validation report](docs/validation.md) · [Workbench guide](docs/workbench.md) · [All docs](docs/README.md)
+## Two tools, one platform
+
+| | NobuRF | NobuRF Live |
+|---|---|---|
+| For | Serious, checked solves | Quick moves and visuals |
+| You do | Draw or import a board, place a port, solve | Drag parts and see where it runs hot, reroute traces |
+| You see | S-parameters, impedance, radiation pattern, fields | Heat, airflow, bending and any antennas, as you move things |
+| Open it | [noburf.com/app](https://noburf.com/app/) | [noburf.com/live](https://noburf.com/live) |
+
+## NobuRF Live
+
+**See how your board behaves before you build it.** Drag a part on your board and see how heat, airflow and any antennas respond. Live opens on a wireless sensor in its
+case, already showing where it runs hot; bring your own KiCad board, or a case from Fusion or Blender. It runs in
+your browser and draws the board with WebGL. To let your own AI drive it, see [docs/live-agent.md](docs/live-agent.md).
+
+## How close it gets
+
+On a laptop GTX 1660 Ti, a 5.8 GHz patch antenna (66 × 66 × 48 cells at 0.5 mm, run until the field energy has
+fallen 50 dB) solves in 1.9 s, about 3 s from click to results. Against openEMS on the same patch and port, both on
+graded meshes with 0.25 mm cells at the copper, the resonant frequency agrees to 0.4 % (edge-fed) and 0.2 %
+(inset-fed). The [validation report](docs/validation.md) has every check, its script and its figure.
 
 ![The NobuRF workbench: surface current on an inset-fed 5.8 GHz patch antenna, solved in the browser on a laptop GPU](docs/img/workbench-current.png)
 
