@@ -138,8 +138,8 @@ const canDrawWebGl = probeWebGl2();
  */
 function CannotStart({ heading, reason }: { heading: string; reason: string }) {
   return (
-    <main className="cannot-start" role="alert">
-      <div className="cannot-start-card">
+    <main className="cannot-start">
+      <div className="cannot-start-card" role="alert">
         <p className="wordmark"><img src={helixMark} width="13" height="19" alt="" /><span className="wordmark-name">Nobu<b className="wordmark-rf">RF</b></span> <span>Live</span></p>
         <h1>{heading}</h1>
         <p>{reason}</p>
@@ -153,7 +153,7 @@ function CannotStart({ heading, reason }: { heading: string; reason: string }) {
 }
 
 const COULD_NOT_START = "NobuRF Live couldn't start in this browser";
-const NO_WEBGL = 'Live draws the board in 3D with WebGL 2, and this browser has it turned off, blocked or missing. It is often blocked on work computers and in some private windows. An up-to-date Chrome, Edge, Firefox or Safari has it.';
+const NO_WEBGL = "Live draws the board in 3D with WebGL 2, which this browser can't start. Turn on hardware acceleration in its settings, or try a recent Chrome, Edge, Firefox or Safari.";
 
 /** Catches an error anywhere in the page, while it starts or later, and says so instead of leaving the page blank. */
 class StartGuard extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -164,7 +164,7 @@ class StartGuard extends Component<{ children: ReactNode }, { error: Error | nul
     const { error } = this.state;
     if (!error) return this.props.children;
     return canDrawWebGl
-      ? <CannotStart heading="NobuRF Live stopped" reason={`Something went wrong and the page stopped: ${error.message}`} />
+      ? <CannotStart heading="NobuRF Live stopped" reason={`Something went wrong and the page stopped (${String(error?.message || error)}). Try again reloads the page.`} />
       : <CannotStart heading={COULD_NOT_START} reason={NO_WEBGL} />;
   }
 }

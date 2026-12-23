@@ -92,7 +92,7 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .wordmark-rf {
   margin-left: 0.04em; font-weight: 800;
-  background: linear-gradient(100deg, #1d8fc4, #d6264f 45%, #b86e00 72%, #7a3fe0); -webkit-background-clip: text; background-clip: text;
+  background: linear-gradient(100deg, #13699a, #c81f47 45%, #965a00 72%, #7a3fe0); -webkit-background-clip: text; background-clip: text;
   color: transparent;
 }
 @media (prefers-color-scheme: dark) {

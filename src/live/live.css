@@ -468,7 +468,7 @@ body.theme-pop.bench-page {
 .theme-pop .callout-text { color: #121a33; font-weight: 500; }
 .theme-pop .bench-ask .mode-note, .theme-pop .bench-ask .error { background: rgba(255, 255, 255, 0.88); border: 1.5px solid #121a33; color: #46506b; }
 .theme-pop .bench-bar .wordmark > span:last-of-type { color: #1f6fe0; }
-.theme-pop .bench-bar .wordmark-rf { background-image: linear-gradient(100deg, #1d8fc4, #d6264f 45%, #b86e00 72%, #7a3fe0); }
+.theme-pop .bench-bar .wordmark-rf { background-image: linear-gradient(100deg, #13699a, #c81f47 45%, #965a00 72%, #7a3fe0); }
 .theme-pop .readings dt, .theme-pop .rail-panel .callout-label, .theme-pop .lens-legend { color: #46506b; }
 .theme-pop .bench-ask .examples button { background: #fff !important; border: 2px solid #121a33 !important; color: #121a33 !important; border-radius: 999px; box-shadow: 3px 3px 0 #121a33; }
 .theme-pop .bench-ask .examples button:hover { background: rgb(var(--lens-rgb) / 0.15) !important; }

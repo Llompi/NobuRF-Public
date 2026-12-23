@@ -1,0 +1,95 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.000
+[music]
+Simulating one antenna:
+
+00:00:01.000 --> 00:00:05.000
+Simulating one antenna:
+a five-figure license, a workstation, and
+waiting.
+
+00:00:05.000 --> 00:00:09.000
+NobuRF: a 3D field solver in a browser
+tab.
+Field shown: a NobuRF demo patch.
+
+00:00:09.000 --> 00:00:10.500
+Matches openEMS within 1%.
+
+00:00:10.500 --> 00:00:12.000
+Matches openEMS within 1%.
+Same test patch, solved by both. Resonance
+agrees within 1%.
+
+00:00:12.000 --> 00:00:16.000
+This weekend,
+we taught an AI to drive it.
+
+00:00:16.000 --> 00:00:20.500
+One sentence: "a 5.8 GHz patch on a 24 mm
+FR-4 board, then explain
+the final design and why each change
+helped in about 300 words"
+
+00:00:20.500 --> 00:00:22.500
+Kimi on Cerebras decides each step
+in under a second.
+
+00:00:22.500 --> 00:00:25.500
+Kimi K3.1 Pro, each of the agent's 13
+steps: model generation time
+Real logs: generation time, queue waits
+excluded
+
+00:00:25.500 --> 00:00:29.500
+Every try: a full 3D field solve.
+S11 of every design the agent tried, from
+the run log
+
+00:00:29.500 --> 00:00:31.500
+28 tries. Goal met.
+
+00:00:31.500 --> 00:00:33.500
+Then it explained its own design:
+
+00:00:33.500 --> 00:00:35.500
+Then it explained its own design: 2.6 s,
+843 tokens
+Shown in real time. Cerebras server
+timing.
+
+00:00:35.500 --> 00:00:38.500
+One sentence to a tuned antenna: 2:16
+AI thinking + 28 full 3D field solves
+
+00:00:38.500 --> 00:00:40.500
+Fast thinking. Fast physics.
+A design loop you can watch.
+
+00:00:40.500 --> 00:00:42.500
+From the logs: model generation + solver
+time.
+Hackathon queue and rate-limit waits not
+included.
+
+00:00:42.500 --> 00:00:44.500
+Then look inside it.
+
+00:00:44.500 --> 00:00:46.000
+Surface current on the copper. Ez through
+one RF cycle. Ez on a horizontal cut.
+E field arrows, vertical cut. |E| on a
+vertical cut. Far-field radiation pattern.
+
+00:00:46.000 --> 00:00:47.500
+All views from NobuRF.
+Cuts and fields: 5.8 GHz test patches.
+
+00:00:47.500 --> 00:00:50.000
+NobuRF
+Free. Open source. Runs in your browser.
+
+00:00:50.000 --> 00:00:53.500
+noburf.llom.party
+Kimi K3.1 Pro on Cerebras, in OpenClaw.

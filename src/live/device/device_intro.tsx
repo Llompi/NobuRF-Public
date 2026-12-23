@@ -62,7 +62,7 @@ export function DeviceIntro({ withTitle, onBring }: { withTitle: boolean; onBrin
         <div className="device-intro-head">
           <h1 className="bench-title device-intro-title">{demo ? 'A wireless sensor in its case' : 'Your board in its case'}</h1>
           <p className="device-intro-line">
-            Drag a part and see how heat, airflow and any antennas respond. Start with where it runs hot.
+            Drag a part and see how heat, airflow and any antennas respond.
           </p>
           <div className="device-intro-actions">
             <button type="button" className="device-intro-go" onClick={() => deviceStore.setLens('heat')}>See where it runs hot</button>
