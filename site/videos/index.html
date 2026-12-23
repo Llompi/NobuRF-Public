@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Videos · NobuRF</title>
-<meta name="description" content="NobuRF's hackathon entry, where an AI agent tunes an antenna from one sentence, and the teaser for the browser 3D field solver.">
+<meta name="description" content="Short videos about NobuRF: NobuRF Live showing heat, airflow, radio and bending as you move parts, an AI agent tuning an antenna from one sentence, and the teaser for the browser 3D field solver.">
 <meta property="og:title" content="NobuRF videos">
 <meta property="og:description" content="An AI agent tunes an antenna from one sentence, with a full 3D field solve on every try, in a browser tab.">
 <meta property="og:image" content="https://noburf.com/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Current on the copper of a patch antenna for the 5.8 GHz band, and the line: Maxwell's equations, solved in a browser tab.">
+<meta property="og:image:alt" content="Current on the copper of a patch antenna for the 5.8 GHz band, and the line: Design an antenna in your browser and watch it radiate.">
 <meta property="og:url" content="https://noburf.com/videos/">
 <link rel="canonical" href="https://noburf.com/videos/">
 <meta property="og:type" content="website">
@@ -20,7 +20,8 @@
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/ibm-plex-sans-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/source-serif-4-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../assets/fonts/jost-800-latin.woff2" as="font" type="font/woff2" crossorigin media="(prefers-color-scheme: dark)">
+<link rel="preload" href="../assets/fonts/jost-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jost-800-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/fonts.css">
 <link rel="stylesheet" href="../assets/site.css">
 <script src="../assets/guides.3972358d.js" defer></script>
@@ -32,7 +33,9 @@
     max-width: calc(max(100svh - 21rem, 24rem) * 25 / 16 + var(--space-4)); margin-bottom: var(--space-5);
   }
   .films figure { margin: 0; }
-  .films video { width: 100%; background: #1a1a19; }
+  .films video, .film-wide video { width: 100%; background: #1a1a19; }
+  /* The 16:9 film sits above the pair, held to the same height cap so its controls also show on a laptop. */
+  .film-wide { margin: 0 0 var(--space-5); max-width: calc(max(100svh - 21rem, 24rem) * 16 / 9); }
   @media (max-width: 720px) {
     .films { grid-template-columns: 1fr; max-width: none; }
     /* Keep each video from filling more than the screen. */
@@ -63,9 +66,25 @@
   <div class="intro">
     <h1>Videos</h1>
     <p class="lede">
-      Two short videos about NobuRF. Both have music and on-screen text, with no narration. To try the solver yourself, <a href="../app/">run it in your browser</a>.
+      Three short videos about NobuRF. All have music and on-screen text, with no narration, and English captions. To try the solver yourself, <a href="../app/">run it in your browser</a>.
     </p>
   </div>
+
+  <figure class="film-wide">
+    <div class="plate">
+      <video aria-label="NobuRF Live, 20 seconds" controls playsinline preload="none" poster="../assets/videos/live-promo-poster.jpg" width="1920" height="1080"
+             aria-describedby="live-promo-caption">
+        <source src="../assets/videos/live-promo.mp4" type="video/mp4">
+        <track kind="captions" srclang="en" label="English" src="../assets/videos/live-promo.vtt">
+      </video>
+    </div>
+    <figcaption id="live-promo-caption">
+      <b>Figure 1.</b> NobuRF Live, 20&nbsp;s. See how your board behaves before you build it: drag a part and its
+      heat follows it, then fix the airflow through the case (here with Claude Code connected as your own AI), check
+      the radio view of any antennas on the board, and press the board to see it bend.
+      <a href="../app/live.html">Try NobuRF Live</a> in your browser.
+    </figcaption>
+  </figure>
 
   <div class="films">
     <figure class="portrait">
@@ -73,10 +92,11 @@
         <video aria-label="NobuRF hackathon entry, 53 seconds" controls playsinline preload="none" poster="../assets/videos/hackathon-entry-poster.jpg" width="720" height="1280"
                aria-describedby="hackathon-entry-caption">
           <source src="../assets/videos/hackathon-entry.mp4" type="video/mp4">
+          <track kind="captions" srclang="en" label="English" src="../assets/videos/hackathon-entry.vtt">
         </video>
       </div>
       <figcaption id="hackathon-entry-caption">
-        <b>Figure 1.</b> My entry for the Kimi K3.1 Pro hackathon, 53&nbsp;s. From a one-line request, an
+        <b>Figure 2.</b> My entry for the Kimi K3.1 Pro hackathon, 53&nbsp;s. From a one-line request, an
         OpenClaw agent running Kimi K3.1 Pro on Cerebras tunes a 5.8&nbsp;GHz patch antenna, with a full 3D NobuRF solve
         on every try. The timings on screen come from the
         <a href="https://github.com/Llompi/NobuRF-Public/tree/main/launch/runs/race-2026-11-22T10-19-23">run logs</a>.
@@ -88,10 +108,11 @@
         <video aria-label="NobuRF teaser, 40 seconds" controls playsinline preload="none" poster="../assets/videos/teaser-poster.jpg" width="1080" height="1080"
                aria-describedby="teaser-caption">
           <source src="../assets/videos/teaser.mp4" type="video/mp4">
+          <track kind="captions" srclang="en" label="English" src="../assets/videos/teaser.vtt">
         </video>
       </div>
       <figcaption id="teaser-caption">
-        <b>Figure 2.</b> The teaser from November 21, 2026, 40&nbsp;s. I change a patch antenna in the workbench and solve it
+        <b>Figure 3.</b> The teaser from November 21, 2026, 40&nbsp;s. I change a patch antenna in the workbench and solve it
         again. The video then shows the field on the board and the radiation pattern.
       </figcaption>
     </figure>
