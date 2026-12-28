@@ -16,7 +16,7 @@ GPU through WebGPU in Chrome or Edge, with nothing to install.
 
 ## NobuRF Live
 
-**See how your board behaves before you build it.** Drag a part on your board and see how heat, airflow and any antennas respond. Live opens on a real
+**See how your board behaves before you build it.** Drag a part on your board and see how heat and airflow respond, and check any antennas on it. Live opens on a real
 board, the SparkFun ESP32 Thing, in a sample case with a fan, and one click shows where it runs hot; bring your own KiCad
 board, or a case from Fusion or Blender. It runs in your browser and draws the board with WebGL. To let your own AI drive it, see [docs/live-agent.md](docs/live-agent.md).
 
