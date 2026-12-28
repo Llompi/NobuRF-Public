@@ -287,15 +287,19 @@
         in a sample case with a fan, and one click shows where it runs hot. Move the regulator, change the fan or press the board, and the
         heat, airflow and bending update as you go. Bring your own KiCad board, or a case from Fusion or Blender.
       </p>
+      <p class="aside">
+        Board in the video: <a href="https://github.com/sparkfun/ESP32_Thing">SparkFun ESP32 Thing</a> by SparkFun Electronics,
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, adapted.
+      </p>
       <div class="actions"><a class="button primary" href="app/live.html">Try NobuRF Live</a></div>
     </div>
     <figure>
-      <video id="live-loop" muted loop playsinline preload="none" poster="assets/live-loop-poster.jpg" width="760" height="500"
-             aria-label="NobuRF Live's heat and airflow views: a wireless sensor board in a clear case, glowing from cool purple to warm orange around its chips, with air streaming in through one vent and out the other as the view slowly turns">
-        <source src="assets/live-loop-small.webm" type='video/webm; codecs="vp9"' media="(max-width: 640px)">
-        <source src="assets/live-loop-small.mp4" type="video/mp4" media="(max-width: 640px)">
-        <source src="assets/live-loop.webm" type='video/webm; codecs="vp9"'>
-        <source src="assets/live-loop.mp4" type="video/mp4">
+      <video id="live-loop" muted loop playsinline preload="none" poster="assets/live-loop-esp32-thing-poster.jpg" width="760" height="500"
+             aria-label="NobuRF Live's heat and airflow views: a small ESP32 board in a clear case, glowing from purple to warm orange around its hottest chips, with a fan blowing streams of air in through one side opening, across the board and out the other as the view slowly turns">
+        <source src="assets/live-loop-esp32-thing-small.webm" type='video/webm; codecs="vp9"' media="(max-width: 640px)">
+        <source src="assets/live-loop-esp32-thing-small.mp4" type="video/mp4" media="(max-width: 640px)">
+        <source src="assets/live-loop-esp32-thing.webm" type='video/webm; codecs="vp9"'>
+        <source src="assets/live-loop-esp32-thing.mp4" type="video/mp4">
       </video>
       <button class="motion-toggle" type="button" id="live-loop-toggle" hidden>Pause</button>
     </figure>
