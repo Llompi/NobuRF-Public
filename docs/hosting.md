@@ -35,8 +35,9 @@ The zone's Browser Cache TTL (four hours) raises `max-age` on every cached asset
 rule can't make a stylesheet revalidate. Instead `build_site.sh` adds `?v=<content hash>` to each
 `assets/*.css` link, and a deploy reaches returning visitors on their next page load. Other
 `/assets/` files can be up to four hours stale: give a replaced image or video a new name. The guide
-picker script carries its content hash in its name (`assets/guides.<hash>.js`), and
-`tests/site_layout.test.ts` fails when the name and the content disagree.
+picker script and the homepage's field lines carry their content hash in their names
+(`assets/guides.<hash>.js`, `assets/field-lines.<hash>.js`), and `tests/site_layout.test.ts` fails when a
+name and its content disagree.
 
 ## Domains
 

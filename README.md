@@ -10,15 +10,15 @@ GPU through WebGPU in Chrome or Edge, with nothing to install.
 | | NobuRF | NobuRF Live |
 |---|---|---|
 | For | Serious, checked solves | Quick moves and visuals |
-| You do | Draw or import a board, place a port, solve | Drag parts and see where it runs hot, reroute traces |
-| You see | S-parameters, impedance, radiation pattern, fields | Heat, airflow, bending and any antennas, as you move things |
+| You do | Draw or import a board, place a port, solve | Drag parts and see where it runs hot, try a case or a fan |
+| You see | S-parameters, impedance, radiation pattern, fields | Heat, airflow and bending as you move things, and any antennas on the board |
 | Open it | [noburf.com/app](https://noburf.com/app/) | [noburf.com/live](https://noburf.com/live) |
 
 ## NobuRF Live
 
-**See how your board behaves before you build it.** Drag a part on your board and see how heat, airflow and any antennas respond. Live opens on a wireless sensor in its
-case, already showing where it runs hot; bring your own KiCad board, or a case from Fusion or Blender. It runs in
-your browser and draws the board with WebGL. To let your own AI drive it, see [docs/live-agent.md](docs/live-agent.md).
+**See how your board behaves before you build it.** Drag a part on your board and see how heat and airflow respond, and check any antennas on it. Live opens on a real
+board, the SparkFun ESP32 Thing, in a sample case with a fan, and one click shows where it runs hot; bring your own KiCad
+board, or a case from Fusion or Blender. It runs in your browser and draws the board with WebGL. To let your own AI drive it, see [docs/live-agent.md](docs/live-agent.md).
 
 ## How close it gets
 
