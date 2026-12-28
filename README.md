@@ -10,8 +10,8 @@ GPU through WebGPU in Chrome or Edge, with nothing to install.
 | | NobuRF | NobuRF Live |
 |---|---|---|
 | For | Serious, checked solves | Quick moves and visuals |
-| You do | Draw or import a board, place a port, solve | Drag parts and see where it runs hot, reroute traces |
-| You see | S-parameters, impedance, radiation pattern, fields | Heat, airflow, bending and any antennas, as you move things |
+| You do | Draw or import a board, place a port, solve | Drag parts and see where it runs hot, try a case or a fan |
+| You see | S-parameters, impedance, radiation pattern, fields | Heat, airflow and bending as you move things, and any antennas on the board |
 | Open it | [noburf.com/app](https://noburf.com/app/) | [noburf.com/live](https://noburf.com/live) |
 
 ## NobuRF Live
