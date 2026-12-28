@@ -30,6 +30,8 @@ describe('co-design bus', () => {
       const { ws, received } = await open(bus.port, 'http://localhost:5173');
       ws.send(JSON.stringify({ type: 'say', text: '  keep patch_w at 14 mm  ' }));
       ws.send('not json');
+      // Valid JSON that is not an object used to throw out of the message handler and end the process.
+      for (const notAnObject of ['null', '[]', '[{"type":"stop"}]', '42', '"stop"', 'true']) ws.send(notAnObject);
       ws.send(JSON.stringify({ type: 'stop_solve' }));
       ws.send(JSON.stringify({ type: 'stop' }));
       await new Promise((r) => setTimeout(r, 100));

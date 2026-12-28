@@ -1,0 +1,66 @@
+{
+ "checked": "2026-12-25T08:01:55.366Z",
+ "results": [
+  {
+   "coreCells": 8,
+   "projectSha256": "a74624535d477c25950eb67c20b904f7ac29dafe78c3ae2503c6e69654f5cbe3",
+   "grid": [
+    267,
+    435,
+    148
+   ],
+   "cells": 17189460,
+   "dxMm": 0.2,
+   "courant": 0.5,
+   "dtPs": 0.33356,
+   "maxSteps": 75000,
+   "maxTimeNs": 25.017,
+   "rasteriseSeconds": 51.6,
+   "viaColumnWarnings": 135,
+   "otherWarnings": [
+    "mesh: uniform, so a copper edge drawn on a mesh line acts at least 0.071 mm (0.35 cell) outside it (tests/edge_placement.test.ts): strips read wider (Z0 low) and patches longer (resonance low). A graded mesh (mesh.graded) moves the edge lines to where the edges act"
+   ]
+  },
+  {
+   "coreCells": 10,
+   "projectSha256": "32335be42c7e61e2f2b3cb39286796aceca44e9326a53e45be0fb38ee1647abe",
+   "grid": [
+    329,
+    539,
+    180
+   ],
+   "cells": 31919580,
+   "dxMm": 0.16,
+   "courant": 0.5,
+   "dtPs": 0.26685,
+   "maxSteps": 93700,
+   "maxTimeNs": 25.004,
+   "rasteriseSeconds": 73.2,
+   "viaColumnWarnings": 26,
+   "otherWarnings": [
+    "mesh: uniform, so a copper edge drawn on a mesh line acts at least 0.057 mm (0.35 cell) outside it (tests/edge_placement.test.ts): strips read wider (Z0 low) and patches longer (resonance low). A graded mesh (mesh.graded) moves the edge lines to where the edges act"
+   ]
+  },
+  {
+   "coreCells": 11,
+   "projectSha256": "0e94a8e2514b8fc6bf12768e5fa1d5b39c6c193b27d7074ce37b700e23aaaa49",
+   "grid": [
+    361,
+    592,
+    197
+   ],
+   "cells": 42101264,
+   "dxMm": 0.1455,
+   "courant": 0.5,
+   "dtPs": 0.24267,
+   "maxSteps": 103100,
+   "maxTimeNs": 25.019,
+   "rasteriseSeconds": 83.6,
+   "viaColumnWarnings": 20,
+   "otherWarnings": [
+    "layer \"core\": 1.6 mm snapped to 11 cells (1.6004999999999998 mm)",
+    "mesh: uniform, so a copper edge drawn on a mesh line acts at least 0.051 mm (0.35 cell) outside it (tests/edge_placement.test.ts): strips read wider (Z0 low) and patches longer (resonance low). A graded mesh (mesh.graded) moves the edge lines to where the edges act"
+   ]
+  }
+ ]
+}

@@ -157,6 +157,21 @@ body.bench-page { overflow: hidden; background: radial-gradient(ellipse 90% 75% 
 .lens-heat .lens-dot { background: #f0607f; color: #f0607f; }
 .lens-air .lens-dot { background: #9fe6f5; color: #9fe6f5; }
 .lens-flex .lens-dot { background: #b684f5; color: #b684f5; }
+/* Narrower than the whole top bar (a phone turned sideways, a narrow window): its gaps and the view tabs tighten, so the
+   tools and the menu stay on the screen. At 844 x 390 the menu ran past the right edge, out of reach. */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .bench-bar { gap: 8px; padding: var(--space-4) 12px; }
+  .lens-switch button { padding: 6px 8px; }
+  /* The tabs' own dots: the dots on All's picks (inside the tabs' nav) still say which field each pick is. */
+  .lens-switch > button .lens-dot { display: none; }
+}
+/* Narrower still (667 x 375, and from 641 px): the mark keeps its helix and Pre-alpha tag, as on an upright phone, and
+   the bar's gaps close a little more. */
+@media (min-width: 641px) and (max-width: 800px) {
+  .bench-bar { gap: 6px; }
+  .bench-bar .wordmark { font-size: 0; gap: 0; }
+  .bench-bar .wordmark img { width: 18px; height: auto; }
+}
 
 /* The color scale of the lens on show. */
 .lens-legend { position: absolute; left: var(--space-5); bottom: var(--space-5); width: 208px; display: grid; gap: 6px; padding: 11px 13px 12px; border-radius: 12px; background: var(--glass-strong); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); pointer-events: none; z-index: 1; animation: rise 520ms cubic-bezier(0.2, 0.7, 0.1, 1) 500ms both; }
@@ -172,7 +187,6 @@ body.bench-page { overflow: hidden; background: radial-gradient(ellipse 90% 75% 
 .theme-pop .field-style-switch { background: #fff; border-color: #121a33; }
 .theme-pop .field-style-switch button { color: #39435c; }
 .theme-pop .field-style-switch button[aria-pressed='true'] { color: #121a33; border-color: #121a33; background: rgba(18, 26, 51, 0.08); }
-@media (max-width: 640px) { .field-style-switch { left: auto; right: 12px; transform: none; top: calc(var(--intro-bottom, 64px) + 8px); } }
 @media (max-width: 1180px) { .lens-legend { display: none; } }
 
 .bench-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
@@ -293,13 +307,15 @@ body.bench-page { overflow: hidden; background: radial-gradient(ellipse 90% 75% 
 .bench-bar .bring + input + .reset { margin-left: 0; }
 .drop-veil { position: fixed; inset: 12px; border: 1.5px dashed rgba(143, 220, 255, 0.6); border-radius: 18px; background: rgba(6, 12, 18, 0.55); display: grid; place-items: center; pointer-events: none; backdrop-filter: blur(3px); z-index: 5; }
 .drop-veil p { max-width: 420px; text-align: center; font-size: 17px; color: #e4f4ff; }
-/* The notes column: what changed, the import report, the power check and the view's trust card, stacked down the left */
+/* The notes column: the import report, the power check, what changed and the view's trust card, stacked down the left */
 /* between the intro and the legend; the right is the Full solve panel's and the rail's. */
-.import-stack { position: absolute; left: var(--space-5); top: calc(var(--intro-bottom, 74px) + 16px); bottom: calc(var(--space-5) + 128px); min-height: 120px; overflow-y: auto; width: 340px; pointer-events: none; display: flex; flex-direction: column; gap: 10px; z-index: 4; }
-/* The notes sit at the column's foot; when they outgrow it, the column scrolls from their top. */
-.import-stack > :first-child { margin-top: auto; }
-/* Each note keeps its own height (it scrolls inside itself past its cap); the column scrolls when they don't fit. */
-.import-stack > * { flex-shrink: 0; }
+.import-stack { position: absolute; left: var(--space-5); top: calc(var(--intro-bottom, 74px) + 16px); bottom: calc(var(--space-5) + 128px); min-height: 120px; width: 340px; pointer-events: none; display: flex; flex-direction: column; gap: 10px; z-index: 4; }
+/* The notes sit at the column's foot, above the trust card; when they outgrow the room, they scroll in their own box from
+   their top, so the trust card never covers a note and the first note's top is in view. */
+.import-notes { margin-top: auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; }
+.import-notes:empty { display: none; }
+/* Each note keeps its own height (it scrolls inside itself past its cap); the notes' box scrolls when they don't fit. */
+.import-notes > * { flex-shrink: 0; pointer-events: auto; }
 .import-toast { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: rgba(12, 16, 22, 0.86); border: 1px solid rgba(150, 190, 230, 0.2); backdrop-filter: blur(14px); font-size: 13px; color: var(--text-muted); animation: rise 360ms ease-out both; }
 .import-toast strong { color: var(--text); font-weight: 600; }
 .import-toast.bad strong { color: #ff8fa3; }
@@ -310,6 +326,11 @@ body.bench-page { overflow: hidden; background: radial-gradient(ellipse 90% 75% 
 .import-group { display: grid; gap: 4px; }
 .import-group h3 { margin: 4px 0 0; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text); opacity: 0.72; }
 .import-group p { margin: 0; line-height: 1.4; }
+.import-unit { display: grid; gap: 4px; }
+.import-unit p { margin: 0; line-height: 1.4; }
+.import-unit .pi-modes { margin: 0; }
+.import-unit .pi-modes button.on { cursor: default; }
+.import-unit .pi-modes button:disabled:not(.on) { opacity: 0.5; cursor: progress; }
 .import-group.guessed h3::before, .import-group.skipped h3::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; }
 .import-group.guessed h3::before { background: #f2d16b; }
 .import-group.skipped h3::before { background: rgba(150, 190, 230, 0.55); }
@@ -490,14 +511,11 @@ body.theme-pop.bench-page {
   .theme-pop .bench-bar .bench-menu .bring, .theme-pop .bench-bar .bench-menu .menu-key, .theme-pop .bench-bar .bench-menu .reset { border: 2px solid #121a33; color: #121a33; background: #fff; box-shadow: none !important; text-decoration: none; border-radius: 12px !important; }
 }
 @media (max-width: 640px) {
-  /* One row up top: the mark, the lenses, the menu. */
-  .bench-bar { flex-wrap: nowrap; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 12px 0; }
+  /* One row up top: the mark, the tools, the menu. Above the dock (z-index 5), so the tools' popovers open over it. */
+  .bench-bar { flex-wrap: nowrap; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 12px 0; z-index: 6; }
   .bench-bar .wordmark { font-size: 0; gap: 0; flex: none; }
   .bench-bar .wordmark img { width: 18px; height: auto; }
   .menu-toggle { margin-left: auto; }
-  .lens-switch { flex: 1; min-width: 0; margin: 0; justify-content: space-between; padding: 3px; }
-  .lens-switch button { flex: 1; justify-content: center; padding: 8px 0; font-size: 13px; min-height: 36px; }
-  .lens-switch .lens-dot { display: none; }
   .menu-toggle { flex: none; }
   /* The menu: look, model key, your own board, start over. */
   .bench-menu { display: none; }
@@ -508,57 +526,64 @@ body.theme-pop.bench-page {
   .bench-title { display: none; }
   .lens-legend { display: none; }
 
-  /* Parts keep a tag with their live number; the cards live in the sheet. */
-  .callout-dot { width: 14px; height: 14px; left: -7px; top: -7px; }
-  .callout-tag { display: block; position: absolute; left: 12px; top: -15px; pointer-events: auto; white-space: nowrap; padding: 5px 10px; min-height: 30px; border-radius: 999px; font-family: var(--mono); font-size: 13px; font-weight: 600; border: 2px solid var(--glass-line); background: var(--glass-strong); color: var(--text); box-shadow: var(--glass-shadow); cursor: pointer; transform: scale(var(--depth-scale, 1)); transform-origin: left center; transition: transform 200ms ease-out, box-shadow 200ms ease-out; }
-  .callout-tag.bad { color: var(--alert); }
-  .callout-tag.good { color: var(--good); }
-  .callout.active .callout-tag { transform: scale(calc(var(--depth-scale, 1) * 1.12)); box-shadow: 0 0 0 3px rgb(var(--lens-rgb) / 0.55), var(--glass-shadow); }
-  .callout-tag.surge-a, .callout-tag.surge-b { animation: pop 420ms both; }
+  /* The dock: everything that floats over the board on an upright phone, in one column above the view tabs (the panel
+     on show with the folded ones as chips, the gesture line, the Drag and Hold bar, the view's own controls), so
+     nothing overlaps and the board keeps the middle of the screen. */
+  .phone-dock { --dock-panel-most: min(28vh, 260px); position: fixed; left: 8px; right: 8px; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 72px); display: flex; flex-direction: column; gap: 8px; z-index: 5; pointer-events: none; }
+  .phone-dock > *, .phone-dock .import-notes > *, .phone-dock .bench-sheet > * { pointer-events: auto; }
+  .phone-dock .import-notes, .phone-dock .bench-sheet { display: contents; }
+  .phone-dock .import-notes > *, .phone-dock .bench-sheet > * { max-height: var(--dock-panel-most); overflow-y: auto; overscroll-behavior: contain; }
+  .view-controls { display: flex; justify-content: center; }
+  .view-controls:empty { display: none; }
+  .view-controls .field-style-switch { position: static; transform: none; }
 
-  /* Above the notes column (z-index 4): an open card is what the person is reading, so the Estimated note never covers it. */
-  .bench-sheet { display: flex; position: fixed; left: 0; right: 0; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 108px); gap: 10px; padding: 6px 12px 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 12px; scrollbar-width: none; z-index: 5; pointer-events: auto; }
-  .bench-sheet::-webkit-scrollbar { display: none; }
-  .bench-sheet.empty { display: none; }
-  .bench-sheet > * { flex: 0 0 calc(100% - 44px); scroll-snap-align: center; }
-  .bench-sheet:has(> :only-child) > * { flex-basis: 100%; }
-  .bench-sheet .callout-card { position: relative; left: auto; right: auto; top: auto; bottom: auto; min-width: 0; max-width: none; transform: none !important; padding: 12px 14px; display: grid; grid-template-columns: 1fr auto; column-gap: 10px; align-items: center; animation: rise 360ms both; }
-  .bench-sheet .callout-card::before { display: none; }
-  .bench-sheet .callout-text { grid-column: 1 / -1; font-size: 14px; }
-  .bench-sheet .callout-reading .big { font-size: 26px; }
-  .bench-sheet .power { justify-self: end; }
-  .bench-sheet .fixes { grid-column: 1 / -1; flex-direction: row; overflow-x: auto; margin-top: 8px; padding-top: 8px; scrollbar-width: none; }
-  .bench-sheet .fix { flex: none; min-height: 40px; font-size: 14px; }
-  .bench-sheet .rail-panel { position: relative; inset: auto; width: auto; transform: none !important; animation: rise 360ms both; max-height: 210px; overflow-y: auto; }
-
-  .bench .next-steps, .bench-ask .examples { position: fixed; left: 0; right: 0; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 62px); transform: none; display: flex; flex-wrap: nowrap; justify-content: flex-start; gap: 8px; padding: 4px 12px 6px; overflow-x: auto; scrollbar-width: none; pointer-events: auto; z-index: 3; }
-  .bench .next-steps::-webkit-scrollbar, .bench-ask .examples::-webkit-scrollbar { display: none; }
-  .bench .next-steps button, .bench-ask .examples button { flex: none; min-height: 38px; font-size: 14px; white-space: nowrap; }
-  .bench-ask { left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); width: auto; transform: none; }
+  .phone-dock .bench-ask { position: static; width: auto; transform: none; }
   .ask-bar .key-toggle { display: none; }
   .gesture-hints { font-size: 12px; gap: 4px 10px; padding: 6px 10px; flex-wrap: wrap; white-space: normal; }
   .gesture-hints .key-toggle { display: none; }
   .ask-bar button.primary { min-height: 40px; }
   .bench-ask .mode-note, .bench-ask .error { display: none; }
   .key-pop { position: fixed; left: 12px; right: 12px; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px); width: auto; z-index: 7; }
-  /* Phone: the column rises at most 30vh from above the ask bar, and never above the view's intro (open picks included). */
-  .import-stack { left: 12px; right: 12px; top: max(calc(var(--intro-bottom, 64px) + 8px), calc(100% - 150px - 30vh)); bottom: 150px; width: auto; min-height: 0; }
-  .import-toast { max-height: 24vh; }
   /* Opened on a phone, the picks scroll in a short box so the board keeps some room. */
   .case-air-rows { max-height: 28vh; overflow-y: auto; overscroll-behavior: contain; }
   .drop-veil { display: none; }
 }
-@media (max-width: 640px) {
-  .theme-pop .menu-toggle, .theme-pop .callout-tag { background: #fff; border-color: #121a33; color: #121a33; box-shadow: 2px 2px 0 #121a33; }
+/* A phone either way up: parts keep a tag with their live number, and the cards live in the sheet (the dock's upright,
+   the notes column's sideways). */
+@media (max-width: 640px), (max-height: 500px) {
+  .callout-dot { width: 14px; height: 14px; left: -7px; top: -7px; }
+  .callout-tag { display: block; position: absolute; left: 12px; top: -15px; pointer-events: auto; white-space: nowrap; padding: 5px 10px; min-height: 30px; border-radius: 999px; font-family: var(--mono); font-size: 13px; font-weight: 600; border: 2px solid var(--glass-line); background: var(--glass-strong); color: var(--text); box-shadow: var(--glass-shadow); cursor: pointer; transform: scale(var(--depth-scale, 1)); transform-origin: left center; transition: transform 200ms ease-out, box-shadow 200ms ease-out; }
+  .callout-tag.bad { color: var(--alert); }
+  .callout-tag.good { color: var(--good); }
+  .callout.active .callout-tag { transform: scale(calc(var(--depth-scale, 1) * 1.12)); box-shadow: 0 0 0 3px rgb(var(--lens-rgb) / 0.55), var(--glass-shadow); }
+  .callout-tag.surge-a, .callout-tag.surge-b { animation: pop 420ms both; }
+  .bench-sheet .callout-card { position: relative; left: auto; right: auto; top: auto; bottom: auto; min-width: 0; max-width: none; transform: none !important; padding: 12px 14px; display: grid; grid-template-columns: 1fr auto; column-gap: 10px; align-items: center; animation: rise 360ms both; }
+  .bench-sheet .callout-card::before { display: none; }
+  .bench-sheet .callout-text { grid-column: 1 / -1; font-size: 14px; }
+  .bench-sheet .callout-reading .big { font-size: 26px; }
+  .bench-sheet .power { justify-self: end; }
+  /* A long move wraps onto its own row rather than running past the card's edge. */
+  .bench-sheet .fixes { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; }
+  .bench-sheet .fix { flex: 1 1 auto; min-height: 40px; font-size: 14px; }
+  .bench-sheet .rail-panel { position: relative; inset: auto; width: auto; transform: none !important; animation: rise 360ms both; }
+  .theme-pop .callout-tag { background: #fff; border-color: #121a33; color: #121a33; box-shadow: 2px 2px 0 #121a33; }
   .theme-pop .callout-tag.bad { color: #d61f5b; }
   .theme-pop .callout-tag.good { color: #0a8a5f; }
   .theme-pop .callout.active .callout-tag { box-shadow: 0 0 0 3px rgb(var(--lens-rgb)), 2px 2px 0 #121a33; }
+}
+@media (max-width: 640px) {
+  .theme-pop .menu-toggle { background: #fff; border-color: #121a33; color: #121a33; box-shadow: 2px 2px 0 #121a33; }
   .theme-pop .bench-menu.open { background: #fff; border: 2px solid #121a33; box-shadow: 4px 4px 0 rgb(var(--lens-rgb)); }
   .theme-pop .bench-menu .bring, .theme-pop .bench-menu .menu-key, .theme-pop .bench-menu .reset { border: 2px solid #121a33; color: #121a33; background: #fff; box-shadow: none !important; text-decoration: none; }
 }
-/* Phones up to 700 px tall: the opening's explaining lines give their room to the board (its buttons stay). */
+/* Phones up to 800 px tall (a large phone's page between its browser's bars included): the opening's explaining lines
+   give their room to the board (its buttons stay; the menu keeps the board's credit). Up to 700 px tall a panel in the
+   dock is capped lower too. */
+@media (max-width: 640px) and (max-height: 800px) {
+  .device-intro-head > .device-intro-line, .device-intro-head > .device-intro-hint, .device-intro-head > .device-intro-credit { display: none; }
+}
 @media (max-width: 640px) and (max-height: 700px) {
-  .device-intro-head > .device-intro-line, .device-intro-head > .device-intro-hint { display: none; }
+  .phone-dock { --dock-panel-most: min(24vh, 200px); }
 }
 /* Short phones: the board needs the room more than the headline does. */
 @media (max-width: 640px) and (max-height: 620px) {
@@ -569,8 +594,8 @@ body.theme-pop.bench-page {
   .bench-sheet .callout-label { display: none; }
   .bench-sheet .fixes { margin-top: 6px; padding-top: 6px; }
 }
-@media (max-width: 640px) { .bench-sheet .power button { width: 36px; height: 36px; } }
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-height: 500px) { .bench-sheet .power button { width: 36px; height: 36px; } }
+@media (max-width: 640px), (max-height: 500px) {
   .bench-sheet .callout-card { padding: 10px 12px 10px; row-gap: 0; }
   .bench-sheet .callout-text { margin: 0 0 2px; }
   .bench-sheet .callout-reading .big { font-size: 24px; }
@@ -578,18 +603,17 @@ body.theme-pop.bench-page {
   .bench-sheet .power { margin-top: 0; }
   .bench-sheet .fixes { margin-top: 8px; padding-top: 0; border-top: 0; }
 }
-/* Phone, pop: one sticker at a time. Only the card in view keeps the bold shadow; the rest goes flat. */
-@media (max-width: 640px) {
-  .bench-sheet { align-items: flex-end; }
-  .bench-sheet .rail-panel { max-height: 160px; }
-  .theme-pop .bench-sheet .callout-card, .theme-pop .bench-sheet .rail-panel { box-shadow: none !important; border-width: 1.5px !important; }
-  .theme-pop .bench-sheet .callout-card.in-view { box-shadow: 4px 4px 0 rgb(var(--lens-rgb)) !important; border-width: 2px !important; }
-  .theme-pop .bench .next-steps button, .theme-pop .bench-ask .examples button, .theme-pop .menu-toggle, .theme-pop .lens-switch, .theme-pop .ask-bar { box-shadow: none !important; }
-  .theme-pop .bench .next-steps button, .theme-pop .bench-ask .examples button { border-width: 1.5px !important; background: rgba(255, 255, 255, 0.8) !important; }
+/* Phone, pop: the one panel on show keeps a small sticker shadow; the bars go flat. */
+@media (max-width: 640px), (max-height: 500px) {
+  .theme-pop .bench-sheet .callout-card, .theme-pop .bench-sheet .rail-panel { box-shadow: 4px 4px 0 rgb(var(--lens-rgb)) !important; }
   .theme-pop .callout-tag { box-shadow: none; border-width: 1.5px; }
   .theme-pop .callout.active .callout-tag { box-shadow: 0 0 0 3px rgb(var(--lens-rgb)); }
+  .bench .callout:nth-of-type(2) .callout-tag { left: auto; right: 12px; transform-origin: right center; }
 }
-@media (max-width: 640px) { .bench .callout:nth-of-type(2) .callout-tag { left: auto; right: 12px; transform-origin: right center; } }
+@media (max-width: 640px) {
+  .theme-pop .phone-dock .import-notes > * { box-shadow: 4px 4px 0 rgb(var(--lens-rgb)) !important; }
+  .theme-pop .menu-toggle, .theme-pop .lens-switch, .theme-pop .ask-bar { box-shadow: none !important; }
+}
 /* The key shows as dots without being a password field, so browsers never offer to save it. */
 .key-input { -webkit-text-security: disc; }
 .key-form button.primary { white-space: nowrap; }
@@ -616,19 +640,21 @@ body.theme-pop.bench-page {
 .theme-pop .part-menu button { color: #121a33; }
 .lens-icon, .lens-ask { display: none; }
 @media (max-width: 640px) {
-  .lens-switch { position: fixed; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 5; flex: none; padding: 4px; border-radius: 18px; }
+  /* The view tabs along the foot, after the dock in the markup (bench.tsx), so their All picks open over it. */
+  .lens-switch { position: fixed; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 5; padding: 4px; border-radius: 18px; }
   .theme-pop .lens-switch { border-radius: 18px !important; box-shadow: 3px 3px 0 #121a33 !important; }
-  .lens-switch button { flex-direction: column; gap: 2px; padding: 6px 0; min-height: 54px; font-size: 11.5px; border-radius: 14px; }
+  .lens-switch button { flex: 1; flex-direction: column; justify-content: center; gap: 2px; padding: 6px 0; min-height: 54px; font-size: 11.5px; border-radius: 14px; }
+  .lens-switch .lens-dot { display: none; }
   .theme-pop .lens-switch button { border-radius: 14px !important; }
   .lens-switch .lens-icon { display: block; }
   .lens-switch .lens-name { display: none; }
-  .lens-switch .lens-ask { display: inline; }
-  .bench-ask { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 70px); }
-  .bench-sheet { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 168px); }
-  .bench .next-steps, .bench-ask .examples { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 120px); }
+  /* One line each, so the tabs keep the height the dock above them is set off by (72px), even on a 360 px phone. */
+  .lens-switch .lens-ask { display: inline; white-space: nowrap; }
   .key-pop { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 124px); }
   .part-menu { display: none; }
 }
+
+@media (max-width: 380px) { .lens-switch button { font-size: 10.5px; } }
 
 /* Cards: a drawn leader to the pin (the card may sit out in the open space), drag to move, × to put away. */
 .callout-card::before { display: none !important; }
@@ -643,6 +669,13 @@ body.theme-pop.bench-page {
 .callout-close:hover { background: rgb(var(--lens-rgb) / 0.2); }
 .theme-pop .callout-close { color: #121a33; }
 .callout-text { padding-right: 18px; }
+/* A phone either way up: × takes the panel's top-right corner, 44 px square, as its touch target, inside the panel
+   (which scrolls, so it can't reach past it). The glyph keeps its place: the padding puts it 16 px down and 17 px in,
+   as above. A card's line holds its row to the target's foot, so the power steps beside the reading start below it. */
+@media (max-width: 640px), (max-height: 500px) {
+  .callout-close { top: 0; right: 0; width: 44px; height: 44px; padding: 0 0 12px 10px; }
+  .bench-sheet .callout-text { min-height: 34px; }
+}
 
 /* Click All again: pick which views it lays over each other. */
 @media (min-width: 641px) { .lens-switch { position: relative; } }
@@ -769,27 +802,50 @@ body.theme-pop.bench-page {
 .trace-check ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.45; color: var(--ink-soft, #39435c); }
 .trace-check li.over { color: #b4233c; }
 .device-intro-hint { margin: 10px 0 0; max-width: 440px; font-size: 14px; line-height: 1.4; color: var(--ink-soft, #39435c); animation: rise 560ms 260ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+.device-intro-credit { margin: 8px 0 0; max-width: 440px; font-size: 12px; line-height: 1.4; color: var(--ink-soft, #39435c); opacity: 0.85; animation: rise 560ms 320ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+.device-intro-credit a { color: inherit; }
+.bench-menu .bench-menu-credit { min-height: 0; font-size: 12px; line-height: 1.4; color: inherit; }
+.bench-menu-credit a { color: inherit; }
 .device-tag { position: absolute; top: 0; left: 0; pointer-events: none; will-change: transform; z-index: 1; }
 .device-tag-dot { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #121a33; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85); }
 .device-tag-text {
-  position: absolute; left: 14px; bottom: 12px; display: flex; flex-direction: column; gap: 1px; white-space: nowrap;
+  position: absolute; left: var(--tag-left); top: var(--tag-top); display: flex; flex-direction: column; gap: 1px; white-space: nowrap;
   padding: 5px 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.94); border: 1.5px solid #121a33; color: #121a33;
   font: 600 13px/1.2 'IBM Plex Sans', system-ui, sans-serif; animation: card-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1.1) both;
 }
 .device-tag-text small { font-weight: 400; font-size: 12px; color: #4a5570; }
-.device-tag[data-crowded='1'] .device-tag-text { visibility: hidden; }
-/* Near the right edge a label sits to the left of its pin instead. */
-.device-tag[data-flip='1'] .device-tag-text { left: auto; right: 14px; }
-.device-tag[data-flip='1'] .device-tag-text::before { left: auto; right: -11px; transform: rotate(38deg); transform-origin: left; }
 .device-tag-text b { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
-.device-tag-text::before { content: ''; position: absolute; left: -11px; bottom: -9px; width: 12px; height: 1.5px; background: #121a33; transform: rotate(-38deg); transform-origin: right; }
+/* The leader runs whole from the pin to the label's nearest edge; the scene sets its length and angle. */
+.device-tag-leader { position: absolute; left: 0; top: -0.75px; width: var(--leader-len); height: 1.5px; background: #121a33; transform: rotate(var(--leader-angle)); transform-origin: 0 50%; }
+/* Until the scene has placed it, and where no clear place is left, a label shows nothing, not even its pin. */
+.device-tag:not([data-crowded]) > *, .device-tag[data-crowded='1'] > * { visibility: hidden; }
+/* A phone turned sideways keeps its labels to one line, as an upright one does (below), so they sit near their pins. */
+@media (max-height: 500px) { .device-tag-text small { display: none; } }
+/* A narrow phone keeps the opening's two buttons on one row, so the board keeps the room a second row would take. */
+@media (max-width: 400px) {
+  .device-intro-actions { gap: 8px; }
+  .bench-app .device-intro-go { padding: 13px 11px; font-size: 14px; }
+}
 @media (max-width: 640px) {
-  .device-intro-head { top: 64px; left: 14px; right: 14px; }
+  .device-intro-head { --heading-top: 64px; top: var(--heading-top); left: 14px; right: 14px; }
   .device-intro-head .device-intro-title { display: block; font-size: 30px; }
   .device-intro-line { font-size: 15px; }
   .device-tag-text small { display: none; }
 }
 
+/* Shown instead of an empty page when Live can't start here (src/live/app.tsx, CannotStart). */
+.cannot-start { position: fixed; inset: 0; overflow-y: auto; display: grid; place-items: center; padding: 24px 16px; }
+.cannot-start-card {
+  max-width: 30rem; padding: 28px; border-radius: 16px; background: var(--surface-raised); color: var(--text);
+  border: 1px solid #34404f;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 18px 48px rgba(0, 0, 0, 0.45), 0 0 60px rgba(98, 205, 232, 0.12);
+}
+.cannot-start-card .wordmark { display: inline-flex; align-items: center; gap: 6px; font-size: 18px; margin: 0 0 16px; }
+.cannot-start-card .wordmark > span:last-child { color: var(--accent); font-weight: 500; }
+.cannot-start-card h1 { font-size: 24px; line-height: 1.2; margin: 0 0 10px; }
+.cannot-start-card p { color: var(--text-muted); line-height: 1.55; margin: 0 0 18px; }
+.cannot-start-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.cannot-start-actions button { min-height: 44px; padding: 0 18px; }
 
 /* The fix-it challenge: one big number, one goal, one "tap it", then a card of fixes. */
 .challenge-on .gesture-hints, .challenge-on .lens-switch, .challenge-on .lens-legend-note { visibility: hidden; }
@@ -873,12 +929,8 @@ body.theme-pop.bench-page {
 .welcome-board b { font-size: 13px; font-weight: 600; }
 .welcome-board small { font-size: 11.5px; color: var(--text-muted); }
 
-.import-stack > * { pointer-events: auto; }
-/* The trust card only reads; the board under it stays free to turn and drag. */
-.import-stack > .view-trust { pointer-events: none; }
-/* When the notes outgrow the column, the trust card stays in sight at its foot and the notes scroll above it. */
-.import-stack > .view-trust { position: sticky; bottom: 0; background: rgb(12 16 22); }
-.theme-pop .import-stack > .view-trust { background: #fff; }
+/* The trust card only reads; the board under it stays free to turn and drag. It keeps its height at the column's foot. */
+.import-stack > .view-trust { flex-shrink: 0; pointer-events: none; }
 .since-card { position: static; width: auto; display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: rgba(12, 16, 22, 0.86); border: 1px solid rgba(150, 190, 230, 0.2); backdrop-filter: blur(14px); font-size: 13px; color: var(--text); animation: rise 360ms ease-out both; }
 .since-card header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .since-card header strong { font-size: 13.5px; font-weight: 600; }
@@ -915,7 +967,7 @@ body.theme-pop.bench-page {
 .theme-pop .welcome-actions .link, .theme-pop .since-card .link { color: #1f4fd8; }
 /* The intro's button keeps its dark label and the line stays readable in the dark looks too. */
 .bench-app .device-intro-go { color: #121a33; }
-body:not(.theme-pop) .device-intro-line { color: var(--text-muted); }
+body:not(.theme-pop) .device-intro-line, body:not(.theme-pop) .device-intro-credit { color: var(--text-muted); }
 body:not(.theme-pop) .case-air > summary, body:not(.theme-pop) .case-air-label, body:not(.theme-pop) .case-air-note { color: var(--text-muted); }
 @media (max-width: 640px) { .since-card li:nth-of-type(n+4):not(.since-note) { display: none; } }
 
@@ -927,6 +979,24 @@ body:not(.theme-pop) .case-air > summary, body:not(.theme-pop) .case-air-label, 
 .solved-curve { fill: none; stroke: #5fd0ef; stroke-width: 1.6; }
 .solved-axis { fill: var(--text-muted); font-size: 9px; font-family: 'IBM Plex Mono', monospace; }
 .solved-notes { margin: 8px 0 0; padding-left: 16px; font-size: 11.5px; color: var(--text-muted); }
+/* A solved result can be taller than the room the panel has (a phone's dock and its sideways column cap it, a wider
+   screen below): its heading and headline stay in view and the rest scrolls under them, its foot fading out while
+   there is more below (.more-below, set by the panel). */
+.own-antenna:has(> .proof-done) { display: flex; flex-direction: column; }
+.own-antenna > .proof-done { display: flex; flex-direction: column; min-height: 0; }
+.own-antenna > .proof-done > .proof-num { margin-top: 0; }
+.own-antenna .proof-more { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.own-antenna .proof-more.more-below { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
+/* Focused from the keyboard, its outline shows whole (the fade would clip it). */
+.own-antenna .proof-more:focus-visible { outline: 2px solid rgb(var(--lens-rgb) / 0.8); outline-offset: -2px; -webkit-mask-image: none; mask-image: none; }
+/* On a wider screen the panel rises from above the ask bar and stops below the readings card while it shows (its bottom
+   is kept in --readings-bottom on the bench), or below the top bar, in the screen's own height. On a short window the
+   readings card gives up its height first, so the panel keeps at least 240 px in every state, solved or not: the readings'
+   rows scroll. A dragged readings card never squeezes the panel under 160 px. */
+@media (min-width: 641px) and (min-height: 501px) {
+  .bench .own-antenna { max-height: max(160px, calc(100% - max(76px, var(--readings-bottom, 0px) + 12px) - 112px)); }
+  .bench:has(.own-antenna) .rail-panel.readings { max-height: calc(100% - 76px - 12px - 240px - 112px); overflow-y: auto; overscroll-behavior: contain; }
+}
 
 /* The power check after an import: each part that makes heat, its watts and where the number came from. */
 .power-check {
@@ -976,16 +1046,97 @@ body:not(.theme-pop) .case-air > summary, body:not(.theme-pop) .case-air-label, 
 .theme-pop .view-trust { color: #3a4250; background: rgba(255, 255, 255, 0.94); }
 .theme-pop .view-trust-estimated { --trust-ink: #1d5fa8; }
 .theme-pop .view-trust-stand-in { --trust-ink: #6a3cb5; }
-/* Shown instead of an empty page when Live can't start here (src/live/app.tsx, CannotStart). */
-.cannot-start { position: fixed; inset: 0; overflow-y: auto; display: grid; place-items: center; padding: 24px 16px; }
-.cannot-start-card {
-  max-width: 30rem; padding: 28px; border-radius: 16px; background: var(--surface-raised); color: var(--text);
-  border: 1px solid #34404f;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 18px 48px rgba(0, 0, 0, 0.45), 0 0 60px rgba(98, 205, 232, 0.12);
+/* A phone turned sideways (wide but short): the notes take a narrow column down the left edge and the heading with its
+   picks a narrow column down the right, both from under the top bar, and the Drag / Hold bar sits at the foot of the
+   right-hand column, so the board has the middle from under the top bar to the screen's foot. */
+/* On a phone turned sideways (touch), the Drag / Hold bar (and the ask box once it opens) sits at the right-hand
+   column's foot: its words wrap in the column's width, so it is a rounded box rather than a pill. A short desktop window
+   keeps the whole bar, its right-click and keys among it, centered at the foot. */
+@media (min-width: 641px) and (max-height: 500px) and (pointer: coarse) {
+  .bench-ask { left: auto; right: var(--space-5); transform: none; width: 212px; align-items: stretch; }
+  .gesture-hints { flex-wrap: wrap; white-space: normal; border-radius: 22px; padding: 6px 10px; gap: 4px 12px; }
+  .ask-bar .key-toggle { display: none; }
 }
-.cannot-start-card .wordmark { display: inline-flex; align-items: center; gap: 6px; font-size: 18px; margin: 0 0 16px; }
-.cannot-start-card .wordmark > span:last-of-type { color: var(--accent); font-weight: 500; }
-.cannot-start-card h1 { font-size: 24px; line-height: 1.2; margin: 0 0 10px; }
-.cannot-start-card p { color: var(--text-muted); line-height: 1.55; margin: 0 0 18px; }
-.cannot-start-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.cannot-start-actions button { min-height: 44px; padding: 0 18px; }
+@media (min-width: 641px) and (max-height: 500px) {
+  /* The heading and the notes column start below the top bar, which ends 78 px down on a short screen. The heading's
+     column starts 608 px across at 844 x 390, clear of the board in its case, and the view's own controls (the radio
+     picker) sit in it under the heading. */
+  .device-intro-head { top: 86px; left: auto; right: var(--space-5); width: 212px; max-width: none; }
+  /* With its sections open (the Case bar, the trace list) the column scrolls, and its foot (the view's own controls
+     under the heading included) stops above the top of the Drag / Hold bar's footer. The bench keeps that top in
+     --ask-top and the controls' height, their gap above included, in --view-controls-height (bench.tsx). */
+  .device-intro-head:has(details[open]) { max-height: calc(var(--ask-top) - 86px - var(--space-3) - var(--view-controls-height)); overflow-y: auto; overscroll-behavior: contain; }
+  .view-controls { position: absolute; top: var(--intro-bottom); right: var(--space-5); padding-top: 12px; z-index: 2; }
+  .view-controls:empty { display: none; }
+  .view-controls .field-style-switch { position: static; transform: none; }
+  /* No room for the headline beside the top bar: the Case bar's summary says where the board sits, the tab names the view. */
+  .device-intro-head .device-intro-title { display: none; }
+  .device-intro-head > .device-intro-line, .device-intro-head > .device-intro-hint, .device-intro-head > .device-intro-credit { display: none; }
+  .device-intro-go { margin-top: 8px; padding: 6px 12px; font-size: 13px; }
+  .case-air, .device-intro-ask, .trace-check { margin-top: 8px; }
+  .case-air-rows { max-height: 34vh; overflow-y: auto; overscroll-behavior: contain; }
+  .import-stack { width: 264px; top: 86px; bottom: var(--space-5); min-height: 0; justify-content: flex-end; }
+  .import-toast, .since-card { padding: 8px 10px; font-size: 12px; }
+  /* A third of so short a screen is too little for a note: it takes the notes' room, which scrolls. */
+  .import-toast { max-height: none; }
+  /* No room for the screen's headline either: it would sit over the notes column. */
+  .bench-title { display: none; }
+  /* One panel at a time, notes and cards alike, at the column's foot (flex-end): the folded ones' chips just above it,
+     the trust badge below it. The one on show scrolls in the room left, so nothing runs past the column's foot. */
+  .import-stack > .import-notes, .import-stack > .bench-sheet { display: contents; }
+  .import-stack > .import-notes > *, .import-stack > .bench-sheet > * { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; }
+  /* A wide screen's rail panels sit at the top right, offset by their drag: in the column they sit in its flow. */
+  .import-stack > .bench-sheet > .rail-panel { inset: auto; }
+}
+/* A small phone turned sideways (667 x 375, 641 x 360): the two columns narrow and the radio picker's buttons tighten,
+   so the ESP32 Thing in the middle keeps its room. */
+@media (min-width: 641px) and (max-width: 767px) and (max-height: 500px) {
+  .device-intro-head, .bench-ask { width: 180px; }
+  .import-stack { width: 200px; }
+  .field-style-switch button { padding: 6px 8px; }
+}
+
+/* ------------------------------------------------------------ a phone either way up: one panel at a time */
+/* The panels folded behind the one on show (dock.ts); each has a chip that brings it back. */
+@media (max-width: 640px), (max-height: 500px) { .phone-dock [data-folded], .import-stack [data-folded] { display: none; } }
+.dock-chips { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+.dock-chips:empty { display: none; }
+/* The chips keep to one row, which scrolls sideways when they outrun it; each chip shortens a long name, which its title
+   gives whole. */
+.dock-chip-row { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.dock-chip-row::-webkit-scrollbar { display: none; }
+.dock-chip { flex: none; max-width: 13em; min-height: 30px; padding: 4px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 999px; border: 1px solid var(--glass-line); background: var(--glass-strong); color: var(--text); font-size: 12.5px; cursor: pointer; box-shadow: var(--glass-shadow), 0 0 14px -6px rgb(var(--lens-rgb) / 0.45); }
+.theme-pop .dock-chip { background: #fff; border: 1.5px solid #121a33; color: #121a33; box-shadow: 0 0 14px -6px rgb(var(--lens-rgb) / 0.7); }
+/* The trust line as a one-word badge at the edge; a tap opens the full line above it. */
+.view-trust.view-trust-badge { position: relative; padding: 0; border-radius: 999px; pointer-events: auto; }
+.view-trust-badge > button { min-height: 30px; padding: 4px 12px; border: 0; border-radius: inherit; background: none; color: var(--trust-ink); font: 600 11px/1 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+.view-trust-line { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 6; width: min(320px, calc(100vw - 24px)); margin: 0; padding: 8px 11px; border-radius: 10px; font-size: 12.5px; line-height: 1.4; color: var(--text-muted); background: var(--glass-strong); border: 1px solid var(--trust-line); box-shadow: var(--glass-shadow), 0 0 18px -6px var(--trust-glow); }
+.theme-pop .view-trust-line { color: #3a4250; background: #fff; }
+.import-stack > .view-trust-badge { align-self: flex-start; pointer-events: auto; }
+@media (max-width: 640px), (max-height: 500px) {
+  /* What changed takes a × like the other panels, which puts it away to its chip. */
+  .since-card { position: relative; }
+  .since-card header { padding-right: 24px; }
+}
+@media (max-width: 640px) {
+  .phone-dock .gesture-caption { max-width: 100%; text-align: center; }
+  /* A file's long name shortens to one line in the dock; the note's buttons stay right under it. */
+  .phone-dock .import-toast > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+/* Every headline is drawn once: no offset sticker copy behind it, which reads as a ghost at a phone's size. */
+@media (max-width: 640px), (max-height: 500px) { .theme-pop .bench-title, .theme-pop .device-intro-head .device-intro-title { text-shadow: none; } }
+/* A panel open in the dock, or a section of the heading open, takes the room the heading's explaining lines had, and
+   on a phone up to 700 px tall its headline's too (the view's tab names the view), so the board keeps its size. */
+@media (max-width: 640px) {
+  .panel-open .device-intro-head > .device-intro-line, .panel-open .device-intro-head > .device-intro-hint,
+  .panel-open .device-intro-head > .device-intro-credit, .heading-open .device-intro-head > .device-intro-credit,
+  .heading-open .device-intro-head > .device-intro-line, .heading-open .device-intro-head > .device-intro-hint { display: none; }
+  /* With a section of the heading open the dock shows only its chips (dock.ts), and the heading stops short of the
+     dock's top by the board's least room, scrolling in its own box. Only a dock taller than any chips-only dock (the
+     typing bar over a keyboard) takes the heading down to its floor, two folded rows. */
+  .bench-app { --board-room-least: calc(45vw + 24px); }
+  .heading-open .device-intro-head { max-height: max(96px, calc(var(--dock-top) - var(--heading-top) - var(--board-room-least))); overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (max-width: 640px) and (max-height: 700px) {
+  .panel-open .device-intro-head .device-intro-title, .heading-open .device-intro-head .device-intro-title { display: none; }
+}

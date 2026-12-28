@@ -26,8 +26,9 @@ function guessedPowers(d: Device): number {
 
 /** The radio view's label, and how the All view's line names the radio picture. */
 function radioTrust(d: Device, ownSolved: OwnSolve | null): (ViewTrust & { inAll: string }) | null {
-  if (d.hasAntenna === false) return null;
   const own = d.ownAntenna;
+  // The board's own copper with nothing solved on it yet is the board as it is: nothing to trust or doubt.
+  if (d.hasAntenna === false && !(own && ownSolved)) return null;
   if (own && ownSolved) return { kind: 'estimated', inAll: `${own.ref}'s full-wave solve`, line: `${own.ref}'s own copper, solved full-wave on your GPU${ownSolved.rough ? ', roughly (its panel says why)' : ''}. No measured board has checked this solve yet.` };
   if (own?.unsolvableBecause) return { kind: 'stand-in', inAll: 'a stand-in patch', line: `A 2.4 GHz patch drawn where ${own.ref} is, not your antenna, which can't be solved from this file.` };
   if (own) return { kind: 'stand-in', inAll: 'a stand-in patch', line: `A 2.4 GHz patch drawn where ${own.ref} is, not your antenna. Ask about your antenna to open the panel that solves it.` };

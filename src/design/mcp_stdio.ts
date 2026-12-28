@@ -1,8 +1,35 @@
 /** One JSON-RPC 2.0 request from an MCP client. */
 export interface McpRequest {
-  id?: number | string;
+  id?: number | string | null;
   method: string;
   params?: Record<string, unknown>;
+}
+
+/** What one input line asks for: a request to answer, an error to send back, or nothing (a notification). */
+export type McpLine = { request: McpRequest } | { reply: { id: number | string | null; error: { code: number; message: string } } } | null;
+
+const invalid = (id: number | string | null, message: string): McpLine => ({ reply: { id, error: { code: -32600, message } } });
+
+/**
+ * One line from the client, checked before any field is read: valid JSON that is not a request object
+ * (null, a list, a number, a string) is answered with a JSON-RPC invalid-request error instead of
+ * throwing, so one bad line cannot end the server.
+ */
+export function readMcpLine(line: string): McpLine {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(line);
+  } catch {
+    return { reply: { id: null, error: { code: -32700, message: 'parse error' } } };
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return invalid(null, 'invalid request: expected one JSON-RPC object per line');
+  const msg = parsed as { id?: unknown; method?: unknown; result?: unknown; error?: unknown };
+  if (msg.id === undefined) return null; // a notification: nothing to answer
+  // The client's answer to a request of ours: this server sends none, so there is nothing to do with it.
+  if (msg.method === undefined && ('result' in msg || 'error' in msg)) return null;
+  if (typeof msg.id !== 'number' && typeof msg.id !== 'string' && msg.id !== null) return invalid(null, 'invalid request: id must be a number, a string or null');
+  if (typeof msg.method !== 'string') return invalid(msg.id, 'invalid request: method must be a string');
+  return { request: msg as McpRequest };
 }
 
 /** Methods answered at once, even while a long tool call holds the queue. */
@@ -32,14 +59,13 @@ export async function serveMcpStdio(handle: (req: McpRequest) => Promise<unknown
       const line = buffer.slice(0, nl).trim();
       buffer = buffer.slice(nl + 1);
       if (!line) continue;
-      let req: McpRequest;
-      try {
-        req = JSON.parse(line);
-      } catch {
-        send({ id: null, error: { code: -32700, message: 'parse error' } });
+      const read = readMcpLine(line);
+      if (read === null) continue;
+      if ('reply' in read) {
+        send(read.reply);
         continue;
       }
-      if (req.id === undefined) continue;
+      const req = read.request;
       if (IMMEDIATE.has(req.method)) void answer(req);
       else queue = queue.then(() => answer(req));
     }

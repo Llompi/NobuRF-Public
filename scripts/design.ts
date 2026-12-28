@@ -31,6 +31,7 @@ import { replayFromJournal, servedBy } from '../src/design/replay';
 import { inboxFor, runOpenClawLane, type OpenClawLaneOptions } from '../src/design/openclaw_lane';
 import { DesignSession, type SensitivityReport, type SessionEvent, type SessionLimits } from '../src/design/session';
 import { appendToInbox, InboxReader } from '../src/design/inbox';
+import { serveMcpStdio, type McpRequest } from '../src/design/mcp_stdio';
 import { DEFAULT_LEDGER, MAX_PROVIDER_CAP_USD, MAX_RUN_CAP_USD, SpendGuard } from '../src/design/spend';
 import { EarlyStopRule, RulesWatcher, runCoDesign, SolveSignal, type ReviewEvent } from '../src/design/codesign';
 import { startCodesignBus, type CodesignBus } from '../src/design/codesign_bus';
@@ -573,10 +574,9 @@ async function mcp(argv: string[]): Promise<void> {
     record({ type: 'tool', name: 'start_design', args, result: { goal: design.goal, sizing }, ms: Math.round(performance.now() - t0) });
     return brief;
   };
-  const send = (msg: object): void => void process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...msg }) + '\n');
   const maxCalls = numberOpt(opts, '--max-calls', 40)!;
   let toolCalls = 0;
-  const handle = async (req: { id?: number | string; method: string; params?: Record<string, unknown> }) => {
+  const handle = async (req: McpRequest) => {
     switch (req.method) {
       case 'initialize':
         return {
@@ -626,40 +626,7 @@ async function mcp(argv: string[]): Promise<void> {
         throw Object.assign(new Error(`method not found: ${req.method}`), { code: -32601 });
     }
   };
-  // One request at a time: tool calls share the session and the solver.
-  let queue = Promise.resolve();
-  let buffer = '';
-  process.stdin.setEncoding('utf8');
-  process.stdin.on('data', (chunk: string) => {
-    buffer += chunk;
-    let nl;
-    while ((nl = buffer.indexOf('\n')) >= 0) {
-      const line = buffer.slice(0, nl).trim();
-      buffer = buffer.slice(nl + 1);
-      if (!line) continue;
-      let req: { id?: number | string; method: string; params?: Record<string, unknown> };
-      try {
-        req = JSON.parse(line);
-      } catch {
-        send({ id: null, error: { code: -32700, message: 'parse error' } });
-        continue;
-      }
-      if (req.id === undefined) continue; // a notification (cancellation is not supported: a started solve finishes)
-      // ping and tools/list answer at once, even while a long optimise holds the queue.
-      if (req.method === 'ping' || req.method === 'tools/list' || req.method === 'initialize') {
-        void handle(req).then((result) => send({ id: req.id, result }));
-        continue;
-      }
-      queue = queue.then(async () => {
-        try {
-          send({ id: req.id, result: await handle(req) });
-        } catch (e) {
-          send({ id: req.id, error: { code: (e as { code?: number }).code ?? -32603, message: (e as Error).message } });
-        }
-      });
-    }
-  });
-  await new Promise<void>((done) => process.stdin.on('end', () => void queue.then(done)));
+  await serveMcpStdio(handle);
   // --closing-confirm: when the client hangs up without a confirmed design that meets the goal, confirm its best
   // unconfirmed one, as `design run` does, so a lane is judged on the fine mesh whoever drives it.
   if (session && opts.has('--closing-confirm')) {

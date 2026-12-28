@@ -1,0 +1,265 @@
+{
+ "what": "E field and far field of a NobuRF Live solve, for the emissions graphics",
+ "project": {
+  "file": "validation\\live\\esp32thing-candidate\\mesh-check\\fine\\core10\\project.json",
+  "sha256": "32335be42c7e61e2f2b3cb39286796aceca44e9326a53e45be0fb38ee1647abe",
+  "name": "noburf-live-e1",
+  "board_file": "tests/fixtures/live/boards/real/sparkfun-esp32-thing.kicad_pcb.gz",
+  "commit": "49d8e7b563120075c61ea2b87b2a6cb2b879c001"
+ },
+ "frame": "board mm: the project frame moved by the solve window's corner; x across the board, y along it, z up, z = 0 on the top copper (back copper at z = -board thickness)",
+ "window_corner_board_mm": [
+  0,
+  0
+ ],
+ "top_copper_mesh_z_mm": 1.6,
+ "grid": {
+  "cells": [
+   329,
+   539,
+   180
+  ],
+  "cell_mm": 0.16,
+  "uniform": true,
+  "conformal_copper": true,
+  "air_margin_cells": {
+   "xy": 77,
+   "below": 77,
+   "above": 77
+  },
+  "solve_box_board_mm": [
+   [
+    -13.6,
+    38.88
+   ],
+   [
+    -13.6,
+    72.48
+   ],
+   [
+    -15.2,
+    13.440000000000001
+   ]
+  ]
+ },
+ "boundary": {
+  "absorbing": "CPML on all six faces",
+  "cells": 8,
+  "huygens_box_board_mm": [
+   [
+    -12,
+    37.28
+   ],
+   [
+    -12,
+    70.88000000000001
+   ],
+   [
+    -13.6,
+    11.84
+   ]
+  ]
+ },
+ "run": {
+  "max_steps": 93700,
+  "stop_at_energy_decay_dB": 40,
+  "dt_ps": 0.26685127615852167,
+  "solves": [
+   {
+    "frequenciesGHz": [
+     2.577
+    ],
+    "solver": "WebGPU (Dawn), nvidia turing D3D12 driver version 32.0.15.9649",
+    "seconds": 30244.8,
+    "steps": 87400,
+    "stoppedOnEnergy": true,
+    "energyDecayDb": 40.1
+   }
+  ]
+ },
+ "port": {
+  "id": "feed",
+  "board_mm": [
+   12.96,
+   47.2
+  ],
+  "between": [
+   "bottom",
+   "top"
+  ],
+  "reference_ohm": 50,
+  "source": "Gaussian-modulated sine across the analysis band (src/engine/source.ts); fields are divided by the source voltage's DFT, so they are the steady response to a 1 V peak sinusoid behind the reference resistance"
+ },
+ "best_match_first_solve": {
+  "f_GHz": 2.5766,
+  "S11_dB_vs_reference": -12.44,
+  "reference_ohm": 50
+ },
+ "normalisation": "E in V/m (peak phasor) for a 1 V peak source behind the port's reference resistance; instantaneous E = Re(E exp(j 2 pi f t)). Divide by sqrt(accepted_power_W) for V/m per square-root watt accepted. Far-field powers are normalised to 1 at their peak.",
+ "regions": {
+  "inside_huygens_box": "the solver's own field: each Yee component from the whole-grid DFT, interpolated linearly to the point",
+  "outside_huygens_box": "radiated by the box's equivalent currents (J = n x H, M = -n x E) with the full free-space Green's function (src/engine/near_field.ts); points far from the box use the currents summed over square blocks of patches no wider than 1/4 of the distance"
+ },
+ "copper_mask": "from the project's copper shapes (what the solver meshes, before the mesh): copper_<layer> is each copper layer on the output x, y nodes, z_<layer>_mm its height; copper (3D) puts each layer on the output plane nearest it (within half a spacing). Vias are left out.",
+ "case_in_solve": false,
+ "case_note": "Live's own-antenna project for a board solves the board alone; the case is not in this solve.",
+ "output_grid": {
+  "spacing_mm": 2,
+  "region_board_mm": {
+   "x": [
+    -60,
+    85
+   ],
+   "y": [
+    -55,
+    125
+   ],
+   "z": [
+    -55,
+    55
+   ]
+  },
+  "shape": [
+   73,
+   91,
+   56
+  ]
+ },
+ "rasterise_warnings": 27,
+ "frequencies": [
+  {
+   "f_GHz": 2.577,
+   "files": {
+    "field": "field_2g577.npz",
+    "farfield": "farfield_2g577.npz"
+   },
+   "port": {
+    "Z_ohm": [
+     31.802,
+     -7.372
+    ],
+    "S11_dB_vs_reference": -12.429
+   },
+   "accepted_power_W": 0.0023572164434476463,
+   "radiated_power_W": 0.0016153944118401373,
+   "radiation_efficiency": 0.6853,
+   "sphere_to_box_power_ratio": 1,
+   "peak_directivity_dBi": 4.63,
+   "peak_direction_deg": {
+    "theta": 90,
+    "phi": 330
+   },
+   "largest_E_V_per_m": 640.8,
+   "outside_box": [
+    {
+     "block": 1,
+     "patches": 581756,
+     "points": 2259,
+     "seconds": 607.9
+    },
+    {
+     "block": 2,
+     "patches": 145852,
+     "points": 2219,
+     "seconds": 148.7
+    },
+    {
+     "block": 4,
+     "patches": 36580,
+     "points": 5732,
+     "seconds": 90
+    },
+    {
+     "block": 8,
+     "patches": 9230,
+     "points": 15868,
+     "seconds": 59.9
+    },
+    {
+     "block": 16,
+     "patches": 2380,
+     "points": 42017,
+     "seconds": 39.4
+    },
+    {
+     "block": 32,
+     "patches": 610,
+     "points": 146894,
+     "seconds": 42.3
+    },
+    {
+     "block": 64,
+     "patches": 174,
+     "points": 143677,
+     "seconds": 16.6
+    },
+    {
+     "block": 128,
+     "patches": 62,
+     "points": 17,
+     "seconds": 0.7
+    }
+   ],
+   "checks": {
+    "box_currents_vs_solver_one_cell_outside_box": {
+     "points": 486,
+     "median": 0.0277,
+     "p90": 0.0612,
+     "max": 0.1039
+    },
+    "merged_vs_unmerged_box_currents": [
+     {
+      "block": 2,
+      "points": 64,
+      "median": 0.0017,
+      "p90": 0.0056,
+      "max": 0.0079
+     },
+     {
+      "block": 4,
+      "points": 64,
+      "median": 0.0011,
+      "p90": 0.0024,
+      "max": 0.0039
+     },
+     {
+      "block": 8,
+      "points": 64,
+      "median": 0.0007,
+      "p90": 0.0012,
+      "max": 0.0017
+     },
+     {
+      "block": 16,
+      "points": 64,
+      "median": 0.0007,
+      "p90": 0.0012,
+      "max": 0.0018
+     },
+     {
+      "block": 32,
+      "points": 64,
+      "median": 0.0017,
+      "p90": 0.0028,
+      "max": 0.0052
+     },
+     {
+      "block": 64,
+      "points": 64,
+      "median": 0.008,
+      "p90": 0.0148,
+      "max": 0.0167
+     },
+     {
+      "block": 128,
+      "points": 17,
+      "median": 0.0779,
+      "p90": 0.0809,
+      "max": 0.0814
+     }
+    ]
+   }
+  }
+ ],
+ "seconds": 32206
+}

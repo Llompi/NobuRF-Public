@@ -4,11 +4,12 @@
  *   your AI (Claude Desktop, Claude Code, any MCP client)
  *     --stdio MCP--> server/live_mcp.ts --WebSocket on 127.0.0.1--> the Live tab (src/live/agent/link.ts)
  *
- * The tab connects only when its URL carries the server's key (?agent=<key>), and only to this machine.
+ * The tab connects only when its URL carries the server's key (#agent=<key>), and only to this machine.
  * Each tool call becomes one Call; the tab acts on the device the way a hand
  * would (the same store, moves and gestures), and answers with a Reply that
  * says what changed. The server is a relay: every number comes from the tab.
  */
+import { PICKABLE_UNITS } from '../device/meshes';
 import { SOURCE_LIMITS } from '../device/power_from';
 
 /** Where the server listens for the tab, on 127.0.0.1 only. */
@@ -41,7 +42,7 @@ const quiet: Schema = { type: 'boolean', description: 'true: make the change wit
 export const TOOLS = [
   {
     name: 'look',
-    description: 'Read the device on screen: board, parts (id, label, package when the board file gave one, position, size, watts and where they came from: library, your_ai, you or assumed, temperature), traces (id, label, length, strain), the antenna (best match GHz, in band or not; on a board with its own antenna the patch is a stand-in, marked standInFor, and ownAntenna gives that antenna and its solve), vents, fan, press, the lens, the moves made so far, and the OpenUI screen now shown. Call this first, and whenever you need numbers.',
+    description: 'Read the device on screen: board, parts (id, label, package when the board file gave one, position, size, watts and where they came from: library, your_ai, you or assumed, temperature), traces (id, label, length, strain), the antenna (the bench\'s patch: best match GHz, in band or not; null when no patch is drawn), ownAntenna (the board\'s own antenna, its place and its solve; a patch drawn over it is a stand-in, marked standInFor), vents, fan, press, the lens, the moves made so far, solidUnit (for a solid dropped whose file names no unit: the unit it was read in and the units it can be read in with read_solid_in), and the OpenUI screen now shown. Call this first, and whenever you need numbers.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -95,13 +96,18 @@ export const TOOLS = [
   },
   {
     name: 'set_case',
-    description: 'Say how the case vents and where the device stands, as the picks in the heat and air views do. venting: sealed (no holes that move air; mic and button holes count as sealed), vents (a few small slots), open (wide openings each end). setting: indoors (still 25 °C room air), outdoors (35 °C air and midday sun on the lid). Give either or both.',
-    inputSchema: { type: 'object', properties: { venting: { type: 'string', enum: ['sealed', 'vents', 'open'] }, setting: { type: 'string', enum: ['indoors', 'outdoors'] } }, additionalProperties: false },
+    description: 'Set what surrounds the board, how a starter box vents, and where the device stands. surroundings: open_air (board on a bench in room air), own_case (an imported case shape, with the openings found in it), starter_box (the labeled starter box). venting (starter box only: the openings of your own case come from its shape, and open air has no case): sealed (no holes that move air; mic and button holes count as sealed), vents (a few small slots), open (wide openings each end). setting: indoors (still 25 °C room air), outdoors (35 °C air and midday sun on the lid). Give any of them.',
+    inputSchema: { type: 'object', properties: { surroundings: { type: 'string', enum: ['open_air', 'own_case', 'starter_box'] }, venting: { type: 'string', enum: ['sealed', 'vents', 'open'] }, setting: { type: 'string', enum: ['indoors', 'outdoors'] } }, additionalProperties: false },
   },
   {
     name: 'set_fan',
-    description: 'Put a fan over one of the case vents, change it, or take it off, as the Fan picks in the heat and air views do. size_mm 0 takes it off; otherwise a frame size: 25, 30, 40 or 50 mm (its rough airflow in CFM follows from it). on: inlet (the left end vent) or outlet (the right). blows: in (into the case) or out. Give only what changes; a new fan starts on the inlet blowing in. A sealed case gets vents to let the air through.',
-    inputSchema: { type: 'object', properties: { size_mm: { type: 'number', enum: [0, 25, 30, 40, 50] }, on: { type: 'string', enum: ['inlet', 'outlet'] }, blows: { type: 'string', enum: ['in', 'out'] } }, additionalProperties: false },
+    description: 'Put a fan on, change it, or take it off, as the Fan picks in the heat and air views do. size_mm 0 takes it off; otherwise a frame size: 25, 30, 40 or 50 mm (its rough airflow in CFM follows from it). Where it sits depends on the surroundings (case.surroundings in look): in the starter box, on: inlet (the left end vent) or outlet (the right), and a sealed box gets vents to let the air through; in your own case, on_opening: the number of one of case.openings (a fan needs two openings); in open air, from_side: xMin, xMax, yMin or yMax, the side of the board it blows across from. blows: in (into the case, or across the board) or out. Give only what changes; a new fan blows in from the left.',
+    inputSchema: { type: 'object', properties: { size_mm: { type: 'number', enum: [0, 25, 30, 40, 50] }, on: { type: 'string', enum: ['inlet', 'outlet'] }, on_opening: { type: 'integer', minimum: 0 }, from_side: { type: 'string', enum: ['xMin', 'xMax', 'yMin', 'yMax'] }, blows: { type: 'string', enum: ['in', 'out'] } }, additionalProperties: false },
+  },
+  {
+    name: 'read_solid_in',
+    description: "Read the solid just dropped on the bench again in another unit, as the unit buttons on its note do: millimeter, centimeter, inch, or micron (for a file far too large in millimeters). Only for a solid whose file names no unit, while its reading is on the bench: look's solidUnit gives the unit it was read in (a guess, or picked) and the units it can be read in, which hold the unit guessed itself when the guess chose how the solid stands. The file is read as a case or a part by the same rules as a file that names that unit, and the new reading replaces the earlier one, as one step undo takes back.",
+    inputSchema: { type: 'object', properties: { unit: { type: 'string', enum: [...PICKABLE_UNITS] } }, required: ['unit'], additionalProperties: false },
   },
   {
     name: 'set_lens',

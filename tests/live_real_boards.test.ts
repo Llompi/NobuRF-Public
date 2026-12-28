@@ -1,13 +1,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
+import { pointInPolygon } from '../src/import/geometry';
 import { demoDevice, DeviceSim, type Device } from '../src/live/device/device';
 import { textOf, unpack } from '../src/live/device/formats/archive';
 import { buildDevice, emptyDesign } from '../src/live/device/formats/board_design';
 import { readGerber } from '../src/live/device/formats/gerber_lite';
 import { gerberSetDesign, positionShift } from '../src/live/device/formats/gerber_set';
 import type { Placement } from '../src/live/device/formats/position_file';
-import { kicadDesign } from '../src/live/device/kicad';
+import { boardArt, kicadDesign } from '../src/live/device/kicad';
 import { openFiles } from '../src/live/device/open_file';
 import { deviceStore } from '../src/live/device/state';
 
@@ -21,6 +22,7 @@ const SIZE_MM: Record<string, [number, number]> = {
   'adafruit-feather-rp2040.brd.gz': [50.8, 22.86],
   'adafruit-metro-esp32-s2.brd.gz': [53.34, 68.58],
   'bresser-esp32-pico-d4.kicad_pcb.gz': [25, 27.5],
+  'electronut-bluey-v1.1.kicad_pcb.gz': [59.182, 41.001],
   'olimex-esp32-c3-devkit-lipo-rev-d.kicad_pcb.gz': [27.94, 38.1],
   'olimex-esp32-c6-evb-rev-a.kicad_pcb.gz': [100, 70],
   'olimex-esp32-devkit-lipo-rev-d.kicad_pcb.gz': [27.94, 48.26],
@@ -28,17 +30,23 @@ const SIZE_MM: Record<string, [number, number]> = {
   'rp2040-minimal-gerbers.zip': [52, 51],
   'rp2040-minimal.kicad_pcb.gz': [52, 51],
   'sparkfun-blynk-board-esp8266.brd.gz': [50.04, 41.91],
+  'sparkfun-esp32-thing.kicad_pcb.gz': [25.4, 58.93], // 1.00 x 2.32 in, through KiCad's Eagle importer
   'sparkfun-esp8266-thing-dev.brd.gz': [55.37, 25.91],
+  'sparkfun-esp8266-thing-dev.kicad_pcb.gz': [55.37, 25.91], // the same board through KiCad's Eagle importer
   'sparkfun-nrf52832-breakout.brd.gz': [17.78, 52.07],
+  'sparkfun-nrf52832-breakout.kicad_pcb.gz': [17.78, 52.07],
   'sparkfun-redboard.brd.gz': [68.58, 53.34],
+  'sqfmi-watchy.kicad_pcb.gz': [33.8, 45.96],
   'uecg-base.kicad_pcb.gz': [37.5, 18], // half-round end drawn as a KiCad 5 arc
   'uecg-rev4.kicad_pcb.gz': [63, 22], // half-round ends drawn as KiCad 5 arcs
   'wemos-c3-mini-clone.kicad_pcb.gz': [25.41, 34.18],
 };
 /** Boards with a 2.4 GHz antenna drawn in copper (KiCad's Texas_SWRA117D, SparkFun's TRACE_ANTENNA). */
 const TRACE_ANTENNA = [
-  'bresser-esp32-pico-d4.kicad_pcb.gz', 'sparkfun-blynk-board-esp8266.brd.gz', 'sparkfun-esp8266-thing-dev.brd.gz',
-  'sparkfun-nrf52832-breakout.brd.gz', 'uecg-base.kicad_pcb.gz', 'uecg-rev4.kicad_pcb.gz', 'wemos-c3-mini-clone.kicad_pcb.gz',
+  'bresser-esp32-pico-d4.kicad_pcb.gz', 'electronut-bluey-v1.1.kicad_pcb.gz', 'sparkfun-blynk-board-esp8266.brd.gz', 'sparkfun-esp32-thing.kicad_pcb.gz',
+  'sparkfun-esp8266-thing-dev.brd.gz', 'sparkfun-esp8266-thing-dev.kicad_pcb.gz', 'sparkfun-nrf52832-breakout.brd.gz',
+  'sparkfun-nrf52832-breakout.kicad_pcb.gz', 'sqfmi-watchy.kicad_pcb.gz', 'uecg-base.kicad_pcb.gz', 'uecg-rev4.kicad_pcb.gz',
+  'wemos-c3-mini-clone.kicad_pcb.gz',
 ];
 
 async function drop(file: string): Promise<Device> {
@@ -78,6 +86,32 @@ describe('real boards open on the first drop', () => {
       expect(Number.isFinite(v), k).toBe(true);
     }
   }, 60000);
+});
+
+describe('the SparkFun ESP32 Thing, converted from Eagle', () => {
+  /** Share of the antenna's box that filled copper covers on one side, sampled on a 40 x 40 grid. */
+  function pouredShare(d: Device, back: boolean): number {
+    const antenna = d.ownAntenna!;
+    const pours = boardArt(d.art)!.pours.filter((p) => p.back === back)
+      .map((p) => Array.from({ length: p.pts.length / 2 }, (_, i): [number, number] => [p.pts[2 * i], p.pts[2 * i + 1]]));
+    let covered = 0;
+    for (let i = 0; i < 40; i++) for (let j = 0; j < 40; j++) {
+      const point: [number, number] = [
+        antenna.x0Mm + (antenna.x1Mm - antenna.x0Mm) * (i + 0.5) / 40,
+        antenna.y0Mm + (antenna.y1Mm - antenna.y0Mm) * (j + 0.5) / 40,
+      ];
+      if (pours.some((pour) => pointInPolygon(pour, point))) covered++;
+    }
+    return covered / 1600;
+  }
+
+  it('has no ground poured over its antenna, as on the board SparkFun sells', async () => {
+    // The maker keeps ground off the antenna with zero-width lines on Eagle's restrict layers. KiCad's importer drops
+    // them; without them ground filled 84 % of the box on the front and all of it on the back.
+    const d = await drop('sparkfun-esp32-thing.kicad_pcb.gz');
+    expect(pouredShare(d, false)).toBeLessThan(0.45); // the antenna's own copper
+    expect(pouredShare(d, true)).toBeLessThan(0.05);
+  });
 });
 
 describe('a position list on another origin than its Gerbers', () => {

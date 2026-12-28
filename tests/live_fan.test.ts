@@ -78,7 +78,8 @@ describe('a fan found on an imported board', () => {
 
   it('sits over the vent at its end, takes its size from its name, and asks which way it blows', () => {
     const { device, report } = buildDevice(board('J4', '40mm FAN', 52), demoDevice());
-    expect(device.fan).toEqual({ onVent: 'outlet', blows: 'in', sizeMm: 40, directionKnown: false });
+    // A new board opens in open air, where the fan blows across from the side of the board it sits at.
+    expect(device.fan).toEqual({ onVent: 'outlet', blows: 'in', sizeMm: 40, directionKnown: false, fromSide: 'xMax' });
     expect(report.read.join(' ')).toMatch(/Which way it blows isn't in the file/);
   });
 

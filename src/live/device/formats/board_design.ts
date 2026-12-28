@@ -8,7 +8,7 @@
  * the report. Nothing a reader did not find in the file is passed off as read.
  */
 import { USB_V } from '../catalog';
-import { BENCH_CASE_MARGIN_MM, caseAirRoomMm, MAX_ANTENNA_PADS, withFan, type Fan, MAX_PACKAGE_NAME, type CopperSide, type Device, type OwnAntenna, type Part, type PartKind } from '../device';
+import { BENCH_CASE_MARGIN_MM, caseAirRoomMm, MAX_ANTENNA_PADS, MAX_FEED_PARTS, MAX_NET_NAME, MAX_PART_REF, namesInWords, ownCaseRechecked, surroundingsChange, surroundingsOf, withFan, withoutCase, type Fan, MAX_PACKAGE_NAME, type CopperSide, type Device, type OwnAntenna, type Part, type PartKind } from '../device';
 import { poursAroundPatch } from '../pour_import';
 
 /**
@@ -17,17 +17,32 @@ import { poursAroundPatch } from '../pour_import';
  *  traces: x0 y0 x1 y1 widthMm back(0|1) per track; vias: x y diameterMm drillMm; pads: x y wMm hMm angleRad round(0|1);
  *  pours: filled copper outlines as flat x y lists, with back(0|1).
  *  padSides: one PAD_SIDE code per pad, when the file says which copper layers a pad is on (KiCad does); absent otherwise.
+ *  innerPours: filled copper on inner layers (In1.Cu ...), kept for the antenna's solve and not drawn; absent on a board
+ *  with none. depthMm is from the middle of the front copper to the middle of that layer's.
  */
-export interface BoardArt { traces: Float32Array; vias: Float32Array; pads: Float32Array; pours: Array<{ pts: Float32Array; back: boolean }>; padSides?: Uint8Array }
+export interface BoardArt { traces: Float32Array; vias: Float32Array; pads: Float32Array; pours: Array<{ pts: Float32Array; back: boolean }>; padSides?: Uint8Array; innerPours?: InnerPour<Float32Array>[] }
+
+/** A filled zone on an inner copper layer: its outline, layer, depth under the front copper, and net. */
+export interface InnerPour<Pts = number[]> { pts: Pts; layer: string; depthMm: number; net: string; depthGuessed: boolean }
 
 export const PAD_SIDE: Record<CopperSide, number> = { front: 0, back: 1, both: 2 };
 export const PAD_SIDE_NAME: readonly CopperSide[] = ['front', 'back', 'both'];
 const ARTS = new Map<string, BoardArt>();
+/** Copper never dropped: the up-front board's, so Start over shows it with its copper after any number of imports. */
+const PINNED_ARTS = new Set<string>();
+/** How many boards' copper is kept besides the pinned, oldest dropped first. */
+const KEPT_ARTS = 4;
 export const boardArt = (id: string | undefined): BoardArt | undefined => (id ? ARTS.get(id) : undefined);
-/** Keep a board's copper under an id (a scene file brings it back); the oldest is dropped past four boards. */
+/** Keep a board's copper under an id (a scene file brings it back); past KEPT_ARTS boards the oldest unpinned is dropped. */
 export function registerBoardArt(id: string, art: BoardArt): void {
   ARTS.set(id, art);
-  if (ARTS.size > 4) ARTS.delete(ARTS.keys().next().value as string);
+  const unpinned = [...ARTS.keys()].filter((key) => !PINNED_ARTS.has(key));
+  for (const key of unpinned.slice(0, Math.max(0, unpinned.length - KEPT_ARTS))) ARTS.delete(key);
+}
+/** Keep a registered board's copper for the whole visit. */
+export function pinBoardArt(id: string): void {
+  if (!ARTS.has(id)) throw new Error(`No copper is registered under ${id} to pin`);
+  PINNED_ARTS.add(id);
 }
 
 /** Largest board the bench takes: a side in mm, and the area in mm² (the cost of a live solve goes with the area). */
@@ -152,7 +167,12 @@ export interface DesignAntenna {
   ref: string; value: string; pkg: string; box: Box; pads: DesignPad[] | null;
   /** True when the footprint draws its own copper (a printed antenna), false for a chip antenna or a connector. */
   drawsCopper: boolean;
+  /** The parts on its feed (see OwnAntenna.feedParts), from a reader that ties pads to nets and parts. */
+  feedParts?: DesignFeedPart[];
 }
+
+/** A part on an antenna's feed, placed on the board (mm, y up): see FeedPart. */
+export interface DesignFeedPart { ref: string; value: string; pkg: string; dnp: boolean; padCount: number; pads: DesignPad[] }
 
 /** Mutable copper lists in the file's frame (y up, mm), laid out as BoardArt (kicad.ts) lays them out. */
 export class ArtBuilder {
@@ -162,6 +182,7 @@ export class ArtBuilder {
   pours: Array<{ pts: number[]; back: boolean }> = [];
   /** Filled in step with pads by a reader that knows each pad's layers; left empty by one that does not. */
   padSides: number[] = [];
+  innerPours: InnerPour[] = [];
   trace(x0: number, y0: number, x1: number, y1: number, w: number, back: boolean) {
     if ([x0, y0, x1, y1, w].every(Number.isFinite)) this.traces.push(x0, y0, x1, y1, w, back ? 1 : 0);
   }
@@ -178,7 +199,10 @@ export class ArtBuilder {
   pour(pts: number[], back: boolean) {
     if (pts.length >= 6 && pts.every(Number.isFinite)) this.pours.push({ pts, back });
   }
-  get empty() { return !this.traces.length && !this.vias.length && !this.pads.length && !this.pours.length; }
+  innerPour(pour: InnerPour) {
+    if (pour.pts.length >= 6 && pour.pts.every(Number.isFinite) && Number.isFinite(pour.depthMm)) this.innerPours.push(pour);
+  }
+  get empty() { return !this.traces.length && !this.vias.length && !this.pads.length && !this.pours.length && !this.innerPours.length; }
 }
 
 export interface BoardDesign {
@@ -213,6 +237,10 @@ export interface ImportReport { read: string[]; guessed: string[]; skipped: stri
 
 /** Holes this size or larger, not plated and not in a part, are taken as screw holes (M2 clearance is 2.2 mm). */
 export const SCREW_HOLE_MIN_MM = 2.2;
+
+/** The screws the import puts in when a board file has no mounting holes: one 3 mm in from each corner, guessed. */
+export const guessedCornerScrews = (L: number, W: number): Device['screws'] =>
+  ([[3, 3], [L - 3, 3], [3, W - 3], [L - 3, W - 3]] as const).map(([xMm, yMm]) => ({ xMm, yMm, guessed: true as const }));
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -263,10 +291,12 @@ export function buildDevice(design: BoardDesign, base: Device): { device: Device
     let id = (dp.ref || `${c.kind}${parts.length + 1}`).replace(/[^A-Za-z0-9_]/g, '');
     while (ids.has(id)) id += '_';
     ids.add(id);
+    const at = { xMm: dp.box.x0 - ox, yMm: dp.box.y0 - oy, wMm: Math.max(1, dp.box.x1 - dp.box.x0), dMm: Math.max(1, dp.box.y1 - dp.box.y0) };
     parts.push({
-      id, kind: c.kind, label: dp.value ? `${dp.ref} ${dp.value}` : dp.ref,
-      xMm: dp.box.x0 - ox, yMm: dp.box.y0 - oy, wMm: Math.max(1, dp.box.x1 - dp.box.x0), dMm: Math.max(1, dp.box.y1 - dp.box.y0),
+      id, kind: c.kind, label: dp.value ? `${dp.ref} ${dp.value}` : dp.ref, ...at,
       heightMm: c.heightMm, watts: c.watts, ...(dp.pkg ? { pkg: dp.pkg.slice(0, MAX_PACKAGE_NAME) } : {}),
+      ...(dp.bottom ? { underside: true as const } : {}),
+      importedFootprint: at,
     });
     if (c.kind === 'regulator') bucks.set(id, c.buck === true);
     if (c.offRail) offRail.add(id);
@@ -279,6 +309,8 @@ export function buildDevice(design: BoardDesign, base: Device): { device: Device
   }
   if (design.parts.length) {
     read.push(`Parts: ${plural(design.parts.length, 'footprint')} with references and places; ${plural(parts.length, 'is', 'are')} drawn (chips, regulators, batteries, connectors)${passives ? `, ${passives} small passives and unknowns are left off since they neither heat nor block the air at this scale` : ''}.`);
+    const under = parts.filter((p) => p.underside).map((p) => p.id);
+    if (under.length) read.push(`Underside: ${under.length === 1 ? `${under[0]} sits` : `${namesInWords(under)} sit`} on the board's back, so ${under.length === 1 ? 'it heats' : 'they heat'} the board but stand clear of the air over its top.`);
     if (sizeGuessed) guessed.push(`Part sizes: ${plural(sizeGuessed, 'part')} had no outline in the file, so ${sizeGuessed === 1 ? 'its size comes' : 'their sizes come'} from the package name or a 3 mm default.`);
     guessed.push('Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).');
   }
@@ -325,15 +357,11 @@ export function buildDevice(design: BoardDesign, base: Device): { device: Device
     art: artId,
     inlet: base.inlet ? { yMm: W / 2, openMm: Math.min(base.inlet.openMm, W) } : null,
     outlet: base.outlet ? { yMm: W / 2, openMm: Math.min(base.outlet.openMm, W) } : null,
-    screws: screws.length ? screws : [{ xMm: 3, yMm: 3 }, { xMm: L - 3, yMm: 3 }, { xMm: 3, yMm: W - 3 }, { xMm: L - 3, yMm: W - 3 }],
+    screws: screws.length ? screws : guessedCornerScrews(L, W),
     press: null,
     traces: undefined,
-    ...caseFor(base, { lengthMm: L, widthMm: W, thicknessMm: thickness, copperLayers: copper }, skipped),
   };
-  // A fan carried over from the last board goes on only once its way was said; an unanswered one was that board's.
-  const fan = fanOnBoard(design, ox, L, read, guessed) ?? (base.fan?.directionKnown ? base.fan : null);
-  // Taking a dropped fan off also takes its push off the air.
-  const device = fan ? withFan(built, fan) : base.fan ? withFan(built, null) : built;
+  const device = surroundingsFor(base, built, fanOnBoard(design, ox, L, read, guessed), skipped);
   const sides = at && artId ? poursAroundPatch(antenna, boardArt(artId)!) : null;
   device.antennaPour = sides ? { gapMm: Math.min(...Object.values(sides).flatMap((s) => (s ? [s.gapMm] : []))), sides } : null;
   device.ownAntenna = own ? ownAntennaOf(own, design, ox, oy) : null;
@@ -365,14 +393,35 @@ function fanOnBoard(design: BoardDesign, ox: number, L: number, read: string[], 
   return { onVent: atLeftEnd ? 'inlet' : 'outlet', blows: 'in', sizeMm: sized ? Number(sized[1]) : FAN_SIZE_GUESS_MM, directionKnown: false };
 }
 
-/** The person's case carries over to a new board that it still fits round; otherwise the bench's box comes back. */
-function caseFor(base: Device, board: Device['board'], skipped: string[]): Pick<Device, 'enclosure' | 'caseMarginMm'> {
+/**
+ * The new board's surroundings and fan. The person's case carries over to a new board that it still fits round, as
+ * their own case when it was, rechecked round this board (ownCaseRechecked: when it can't hold the new board, the board
+ * goes where the refusal sends it, open air or the starter box sized to it); everything else opens in open air, the
+ * default for a new board. The fan goes on first in the starter box's terms (0.3.0's vents and speed, kept for the way
+ * back to the box), then follows the board into its surroundings. A fan carried over from the last board goes on only
+ * once its way was said (an unanswered one was that board's); in your own case it follows the opening it sat on round
+ * the last board. Nothing here throws for a fan that doesn't fit.
+ */
+function surroundingsFor(base: Device, built: Device, fanFromFile: Fan | null, skipped: string[]): Device {
   const enclosure = base.enclosure;
-  if (!enclosure) return { enclosure: null, caseMarginMm: base.caseMarginMm };
-  const room = caseAirRoomMm(board, enclosure.lengthMm, enclosure.widthMm, enclosure.heightMm);
-  if (room !== null) return { enclosure, caseMarginMm: room.airRoomMm };
-  skipped.push(`Case: ${enclosure.label} doesn't reach round this board, so the bench's own box stands in for it.`);
-  return { enclosure: null, caseMarginMm: BENCH_CASE_MARGIN_MM };
+  const room = enclosure ? caseAirRoomMm(built.board, enclosure.lengthMm, enclosure.widthMm, enclosure.heightMm) : null;
+  const boxed: Device = { ...built, surroundings: 'starter_box', enclosure: room ? enclosure : null, caseMarginMm: room ? room.airRoomMm : enclosure ? BENCH_CASE_MARGIN_MM : base.caseMarginMm };
+  const fan = fanFromFile ?? (base.fan?.directionKnown ? base.fan : null);
+  // Taking a dropped fan off also takes its push off the air.
+  const fanned = fan ? withFan(boxed, fan) : base.fan ? withFan(boxed, null) : boxed;
+  if (enclosure && !room) {
+    const { device, notes } = withoutCase(fanned, `Case: ${enclosure.label} doesn't reach round this board`);
+    skipped.push(...notes);
+    return device;
+  }
+  if (surroundingsOf(base) === 'own_case' && room) {
+    // A fan carried over follows the opening it sat on round the last board; a fan from the file starts at its end.
+    const carried = !!base.fan && fan === base.fan;
+    const { device, notes } = ownCaseRechecked({ ...fanned, surroundings: 'own_case' }, carried ? base : fanned);
+    skipped.push(...notes);
+    return device;
+  }
+  return surroundingsChange(fanned, 'open_air').device;
 }
 
 /** Why the full solve of this antenna can't run from the file the board came from, or null when it can. */
@@ -388,12 +437,22 @@ function whyUnsolvable(own: DesignAntenna, design: BoardDesign): string | null {
 /** The antenna footprint in bench mm, and why its full solve can't run from this file, when it can't. */
 function ownAntennaOf(own: DesignAntenna, design: BoardDesign, ox: number, oy: number): OwnAntenna {
   const unsolvableBecause = whyUnsolvable(own, design);
+  // Names cut to the scene file's limits, the antenna's pads and the feed parts' alike, so their nets still meet.
+  const benchPad = (p: DesignPad) => ({
+    name: p.name.slice(0, MAX_PART_REF), net: p.net.slice(0, MAX_NET_NAME), xMm: p.x - ox, yMm: p.y - oy, wMm: p.wMm, hMm: p.hMm, angleRad: p.angleRad, round: p.round, side: p.side,
+  });
   const keptPads = unsolvableBecause === null ? own.pads ?? [] : [];
   return {
     ref: own.ref, label: own.value ? `${own.ref} ${own.value}` : own.ref, footprint: own.pkg.slice(0, MAX_PACKAGE_NAME),
     x0Mm: own.box.x0 - ox, y0Mm: own.box.y0 - oy, x1Mm: own.box.x1 - ox, y1Mm: own.box.y1 - oy,
-    pads: keptPads.map((p) => ({ name: p.name, net: p.net, xMm: p.x - ox, yMm: p.y - oy, wMm: p.wMm, hMm: p.hMm, angleRad: p.angleRad, round: p.round, side: p.side })),
+    pads: keptPads.map(benchPad),
     unsolvableBecause,
+    ...(unsolvableBecause === null && own.feedParts ? {
+      feedParts: own.feedParts.slice(0, MAX_FEED_PARTS).map((f) => ({
+        ref: f.ref.slice(0, MAX_PART_REF), value: f.value.slice(0, MAX_PACKAGE_NAME), footprint: f.pkg.slice(0, MAX_PACKAGE_NAME), dnp: f.dnp, padCount: f.padCount,
+        pads: f.pads.slice(0, MAX_ANTENNA_PADS).map(benchPad),
+      })),
+    } : {}),
   };
 }
 
@@ -408,8 +467,9 @@ function shiftArt(a: ArtBuilder, ox: number, oy: number): BoardArt {
     traces: shift(a.traces, 6, [0, 2]),
     vias: shift(a.vias, 4, [0]),
     pads: shift(a.pads, 6, [0]),
-    pours: a.pours.map((p) => { const pts = new Float32Array(p.pts); for (let i = 0; i < pts.length; i += 2) { pts[i] -= ox; pts[i + 1] -= oy; } return { pts, back: p.back }; }),
+    pours: a.pours.map((p) => ({ pts: shift(p.pts, 2, [0]), back: p.back })),
     ...(a.padSides.length ? { padSides: new Uint8Array(a.padSides) } : {}),
+    ...(a.innerPours.length ? { innerPours: a.innerPours.map((p) => ({ ...p, pts: shift(p.pts, 2, [0]) })) } : {}),
   };
 }
 

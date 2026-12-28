@@ -1,0 +1,246 @@
+{
+ "TI, dongle: 1.0 mm, 44 mm ground, board edge close round the antenna": {
+  "best_ghz": 2.34,
+  "best_db": -16.61,
+  "in_band_db": [
+   -14.3,
+   -10.3
+  ],
+  "matched_ghz": [
+   2.22,
+   2.48
+  ],
+  "reactance_zero_ghz": [
+   2.169,
+   2.215
+  ],
+  "port_moved_mm": 0.18,
+  "cells": 178932,
+  "steps": 8500,
+  "rang_down": true,
+  "seconds": 24.9
+ },
+ "TI, dongle but 1.6 mm": {
+  "best_ghz": 2.23,
+  "best_db": -21.22,
+  "in_band_db": [
+   -7.8,
+   -5.5
+  ],
+  "matched_ghz": [
+   2.13,
+   2.35
+  ],
+  "reactance_zero_ghz": [
+   2.024,
+   2.196
+  ],
+  "port_moved_mm": 0.18,
+  "cells": 202020,
+  "steps": 9500,
+  "rang_down": true,
+  "seconds": 30.0
+ },
+ "TI, 1.4 mm more board beside, 0.65 mm beyond": {
+  "best_ghz": 2.26,
+  "best_db": -20.82,
+  "in_band_db": [
+   -9.2,
+   -6.3
+  ],
+  "matched_ghz": [
+   2.15,
+   2.38
+  ],
+  "reactance_zero_ghz": [
+   2.075,
+   2.206
+  ],
+  "port_moved_mm": 0.18,
+  "cells": 183303,
+  "steps": 7500,
+  "rang_down": true,
+  "seconds": 22.9
+ },
+ "TI, 30 mm ground": {
+  "best_ghz": 2.33,
+  "best_db": -9.69,
+  "in_band_db": [
+   -7.1,
+   -4.0
+  ],
+  "matched_ghz": null,
+  "reactance_zero_ghz": [
+   2.097,
+   2.377
+  ],
+  "port_moved_mm": 0.18,
+  "cells": 166842,
+  "steps": 12000,
+  "rang_down": true,
+  "seconds": 37.1
+ },
+ "TI, 60 mm ground": {
+  "best_ghz": 2.44,
+  "best_db": -12.27,
+  "in_band_db": [
+   -12.3,
+   -10.5
+  ],
+  "matched_ghz": [
+   2.4,
+   2.48
+  ],
+  "reactance_zero_ghz": [
+   2.241,
+   2.494
+  ],
+  "port_moved_mm": 0.18,
+  "cells": 191022,
+  "steps": 12000,
+  "rang_down": true,
+  "seconds": 44.1
+ },
+ "TI, 1.6 mm and 20 mm ground": {
+  "best_ghz": 2.27,
+  "best_db": -5.05,
+  "in_band_db": [
+   -2.3,
+   -1.4
+  ],
+  "matched_ghz": null,
+  "reactance_zero_ghz": [
+   2.042,
+   2.326
+  ],
+  "port_moved_mm": 0.18,
+  "cells": 180180,
+  "steps": 14500,
+  "rang_down": true,
+  "seconds": 45.7
+ },
+ "TI, eps_r 4.2": {
+  "best_ghz": 2.4,
+  "best_db": -14.71,
+  "in_band_db": [
+   -14.7,
+   -12.7
+  ],
+  "matched_ghz": [
+   2.27,
+   2.55
+  ],
+  "reactance_zero_ghz": [],
+  "port_moved_mm": 0.18,
+  "cells": 178932,
+  "steps": 8500,
+  "rang_down": true,
+  "seconds": 27.4
+ },
+ "SparkFun, fed at the antenna pad": {
+  "best_ghz": 2.74,
+  "best_db": -13.36,
+  "in_band_db": [
+   -5.4,
+   -4.4
+  ],
+  "matched_ghz": [
+   2.64,
+   2.83
+  ],
+  "reactance_zero_ghz": [
+   1.983,
+   2.77
+  ],
+  "port_moved_mm": 0.164,
+  "cells": 218120,
+  "steps": 6000,
+  "rang_down": true,
+  "seconds": 21.7
+ },
+ "SparkFun, fed 4.8 mm back, where C8 sits": {
+  "best_ghz": 2.61,
+  "best_db": -13.27,
+  "in_band_db": [
+   -9.0,
+   -6.7
+  ],
+  "matched_ghz": [
+   2.51,
+   2.71
+  ],
+  "reactance_zero_ghz": [
+   1.588,
+   2.621,
+   3.384
+  ],
+  "port_moved_mm": 0.184,
+  "cells": 231420,
+  "steps": 5500,
+  "rang_down": true,
+  "seconds": 19.8
+ },
+ "SparkFun, fed at C8, eps_r 4.8": {
+  "best_ghz": 2.56,
+  "best_db": -12.84,
+  "in_band_db": [
+   -10.8,
+   -8.2
+  ],
+  "matched_ghz": [
+   2.46,
+   2.66
+  ],
+  "reactance_zero_ghz": [
+   1.545,
+   2.57,
+   3.301
+  ],
+  "port_moved_mm": 0.184,
+  "cells": 231420,
+  "steps": 5500,
+  "rang_down": true,
+  "seconds": 22.4
+ },
+ "SparkFun, fed at C8, 43 mm ground": {
+  "best_ghz": 2.64,
+  "best_db": -37.89,
+  "in_band_db": [
+   -13.2,
+   -10.7
+  ],
+  "matched_ghz": [
+   2.38,
+   2.83
+  ],
+  "reactance_zero_ghz": [
+   1.592,
+   2.643,
+   3.418
+  ],
+  "port_moved_mm": 0.184,
+  "cells": 226100,
+  "steps": 5000,
+  "rang_down": true,
+  "seconds": 20.0
+ },
+ "SparkFun, fed at C8, 60 mm ground": {
+  "best_ghz": 2.57,
+  "best_db": -9.07,
+  "in_band_db": [
+   -7.5,
+   -5.5
+  ],
+  "matched_ghz": null,
+  "reactance_zero_ghz": [
+   1.614,
+   2.571,
+   3.34
+  ],
+  "port_moved_mm": 0.184,
+  "cells": 239400,
+  "steps": 6500,
+  "rang_down": true,
+  "seconds": 21.8
+ }
+}

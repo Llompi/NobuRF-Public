@@ -1,0 +1,83 @@
+{
+ "board": "tests/fixtures/live/boards/real/sparkfun-esp32-thing.kicad_pcb.gz",
+ "projectSha256": "aea65a559f0a6717c59100fff086a0da120152a9ac2fce2d27b8407213f2f082",
+ "cells": 7909576,
+ "window": {
+  "x0": 0,
+  "y0": 0,
+  "x1": 25.4,
+  "y1": 58.928
+ },
+ "centerGHz": 2.44,
+ "portPlace": {
+  "part": "C8",
+  "pad": "2",
+  "net": "TRACE_ANT",
+  "nodeMm": [
+   12.8016,
+   47.2059
+  ],
+  "padCenterMm": [
+   12.9032,
+   47.205
+  ],
+  "fromPadCenterMm": 0.1016,
+  "oldNodeMm": [
+   11.2014,
+   51.4731
+  ],
+  "oldPad": "ANT",
+  "fromOldNodeMm": 4.5574
+ },
+ "notes": [
+  "In the solve: E1 ANTENNA's copper and the board's front and back copper over the whole board (25 × 59 mm), on FR-4 1.60 mm thick, in 0.27 mm cells.",
+  "Fed at C8's pad on TRACE_ANT, the antenna side of C8 (5.6pF), the first part fitted in series on the antenna's feed, with a 50 Ω port from the back copper: the copper from pad ANT to C8 is solved in series, as on the board.",
+  "After the solve, the parts from C8 to U2 go on as ideal parts: C8 in series 5.6pF. Beside the bare reading against 50 Ω, the match is read against the ESP32's 25 + j0 Ω, the chip conjugate point in Espressif's ESP32 Hardware Design Guidelines v1.9, section 1.3.6.",
+  "Not fitted, so left out: L2 and L1.",
+  "Left out: inner copper layers, parts' bodies and the case."
+ ],
+ "roughBecause": [],
+ "bandGHz": [
+  2.4,
+  2.4835
+ ],
+ "port": {
+  "part": "C8",
+  "pad": "2",
+  "net": "TRACE_ANT"
+ },
+ "chain": [
+  {
+   "part": "C8",
+   "place": "series",
+   "value": "5.6pF",
+   "si": {
+    "kind": "C",
+    "si": 5.5999999999999996e-12
+   }
+  }
+ ],
+ "applied": true,
+ "whyNot": null,
+ "notFitted": [
+  "L2",
+  "L1"
+ ],
+ "unread": [],
+ "chip": {
+  "ref": "U2",
+  "value": "ESP3212"
+ },
+ "reference": {
+  "chip": "ESP32",
+  "ohm": [
+   25,
+   0
+  ],
+  "source": "the chip conjugate point in Espressif's ESP32 Hardware Design Guidelines v1.9, section 1.3.6"
+ },
+ "chipSourceOhm": [
+  25,
+  0
+ ]
+}

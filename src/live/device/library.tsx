@@ -4,19 +4,23 @@
  * design moves on them; the app owns every number and every move, so the
  * screen is the answer and nothing on it is the model's arithmetic.
  */
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-import { createLibrary, defineComponent } from '@openuidev/react-lang';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import { createLibrary, defineComponent, useIsStreaming } from '@openuidev/react-lang';
 import { z } from 'zod/v4';
-import { pinToPart } from './scene3d';
-import { SHEET_ID, showCard, usePhone } from './phone';
-import { deviceStore, useDevice, type Lens } from './state';
-import { cardTitleNow, fixedTitle, moveLabel, nextPressPhase, type PressPhase, moveIsMade, type MoveKind } from './moves';
+import { canPin, pinToPart } from './scene3d';
+import { SHEET_ID, showCard, usePhoneEitherWayUp } from './phone';
+import { putPanelAway } from './dock';
+import { InPhoneSlot } from './phone_slot';
+import { holdHeadingPlace, holdsHeadingPlace, leadCards, READINGS, ScreenAwayContext, screenAway, screenCards, usePutAway, type LeadCard } from './screen_cards';
+import { deviceStore, useDevice, type DeviceState, type Lens } from './state';
+import { UP_FRONT_DEMO } from './demo_board';
+import { cardTitleNow, fixedTitle, moveBlocked, moveLabel, nextPressPhase, type PressPhase, moveIsMade, type MoveKind } from './moves';
 import { runCheck } from '../check';
 import { PartInfo } from './part_info';
 import { useRailPanel } from './drag_panel';
 import { inBand, readingAt, type LensReading } from './lens_read';
-import { ownAntennaBoardKey, runOwnAntennaCheck, stopOwnAntennaCheck, useOwnAntennaCheck, gpuAdapterOrWhyNot } from '../own_antenna_check';
+import { ownAntennaBoardKey, ownAntennaSolvedFor, runOwnAntennaCheck, stopOwnAntennaCheck, useOwnAntennaCheck, gpuAdapterOrWhyNot } from '../own_antenna_check';
 import { clampGeometry, geometryKey, live, useLive } from '../store';
 import type { PatchGeometry } from '../patch_estimate';
 
@@ -78,23 +82,13 @@ function FixButton({ move }: { move: MoveKind }) {
   if (made && !tapped) return null;
   // A retune is not offered where the card itself says the antenna is in band, or where the patch only stands in for the board's own antenna.
   if (move === 'retune_antenna' && !tapped && (inBand(ghz) || device.ownAntenna)) return null;
+  // Vents to widen are the starter box's only: open air has none, and your own case's openings come from its shape.
+  if (move === 'wider_vents' && moveBlocked(device, move)) return null;
   return (
     <button type="button" className={`fix${made ? ' done' : ''}`} onClick={() => { setTapped(true); if (!deviceStore.apply({ kind: move })) setTapped(false); }} disabled={made}>
       {made ? 'Applied' : moveLabel(move, device)}
     </button>
   );
-}
-
-/** On a phone, its children join the card sheet; elsewhere they stay put. */
-function PhoneSheet({ children }: { children: ReactNode }) {
-  return usePhone() ? <InSheet>{children}</InSheet> : <>{children}</>;
-}
-
-/** Moves its children into the phone's card sheet. */
-function InSheet({ children }: { children: ReactNode }) {
-  const [sheet, setSheet] = useState<HTMLElement | null>(null);
-  useLayoutEffect(() => { setSheet(document.getElementById(SHEET_ID)); }, []);
-  return sheet ? createPortal(children, sheet) : null;
 }
 
 /** Which callout shows each move: the first card to offer it keeps it. */
@@ -111,12 +105,9 @@ function claimFixes(target: string, fixes: readonly string[]): () => void {
   return () => { for (const m of mine) if (fixOwners.get(m) === target) fixOwners.delete(m); bumpFixes(); };
 }
 
-/** Whether the screen these cards belong to was made in another view than the one on now (see Bench). */
-const AwayContext = createContext(false);
-
 const Callout = defineComponent({
   name: 'Callout',
-  description: 'A card pinned in 3D to one target on the device, with its live reading (the app adds the number). target: a part id from the device description in the ask (on the demo board: mcu radio chip, reg regulator, bat battery, usb connector), a trace id from the device description (power and RF traces: bat-reg, usb-reg, reg-mcu, feed on the demo board), antenna, inlet or outlet vent, press (where a thumb presses the board), hottest (the hottest spot), pour (the edge of a copper pour by the antenna, when the device description lists one; it reads the gap and the pull on the antenna). text: what to look at in at most five words, no numbers. fixes: one or two design moves to offer here; each move belongs on one callout only.',
+  description: 'A card pinned in 3D to one target on the device, with its live reading (the app adds the number). target: a part id from the device description in the ask, a trace id from the device description (its power and RF traces, when it lists any), antenna, inlet or outlet vent, press (where a thumb presses the board), hottest (the hottest spot), pour (the edge of a copper pour by the antenna, when the device description lists one; it reads the gap and the pull on the antenna). text: what to look at in at most five words, no numbers. fixes: one or two design moves to offer here; each move belongs on one callout only.',
   props: z.object({ target: z.string(), text: z.string(), fixes: z.array(z.enum(MOVES)).optional() }),
   component: ({ props }) => {
     const el = useRef<HTMLDivElement>(null);
@@ -135,11 +126,13 @@ const Callout = defineComponent({
     }, [reading?.value]);
     useEffect(() => { deviceStore.select(target); }, [target]);
     // A move offered on two cards shows on the first one only: fewer words, one place to tap.
-    // × puts a card away; a card for another target comes back. A put-away card lets go of its fixes, so another card can offer them.
-    const [gone, setGone] = useState(false);
-    useEffect(() => { setGone(false); }, [target]);
+    // × puts the card away, pin and all, and the part card on the same target with it (screen_cards.ts); the next screen
+    // brings them up again. Put away by the part card's ×, the pin stays (on a phone its tag, whose tap brings the cards
+    // back). A put-away card lets go of its fixes, so another card can offer them.
+    const putAway = usePutAway().get(target);
+    const gone = putAway !== undefined;
     // A screen made in another view: the card steps back (gone from the page, its fixes too) until that view returns.
-    const away = useContext(AwayContext);
+    const away = useContext(ScreenAwayContext);
     // A fix this card offered, made after it came up, retitles it with what the fix did (as Bench does).
     const [since, setSince] = useState(() => deviceStore.get().log[0]?.id ?? 0);
     // The press this card has seen: once that thumb lets go (or presses again), a strain card's words about the bend no
@@ -153,13 +146,13 @@ const Callout = defineComponent({
     const done = cardTitleNow({ text: props.text, fixes: props.fixes ?? [], newest: newest && newest.id > since ? newest : null, press: reading?.unit === 'µε' ? press : 'none', inBandNow: inBand(ghzNow) });
     const fixesKey = (props.fixes ?? []).join(',');
     useEffect(() => (gone || away ? undefined : claimFixes(target, (props.fixes ?? []).slice(0, 2))), [target, fixesKey, gone, away]); // eslint-disable-line react-hooks/exhaustive-deps
-    useSyncExternalStore(onFixOwners, fixOwnersVersion);
+    useSyncExternalStore(onFixOwners, fixOwnersVersion, fixOwnersVersion);
     const mine = (props.fixes ?? []).slice(0, 2).filter((m) => fixOwners.get(m) === target);
-    const phone = usePhone();
+    const phone = usePhoneEitherWayUp();
     const surgeClass = surge ? (surge % 2 ? ' surge-a' : ' surge-b') : '';
     const card = (
         <div className={`callout-card${surgeClass}`} data-target={target}>
-          <button type="button" className="callout-close" aria-label="Dismiss this card" onClick={() => setGone(true)}>×</button>
+          <button type="button" className="callout-close" aria-label="Dismiss this card" onClick={() => screenCards.putAway(target, 'cards and pin')}>×</button>
           <p className="callout-text">{done}</p>
           {reading && (
             <p className={`callout-reading ${reading.state ?? ''}`}>
@@ -171,20 +164,22 @@ const Callout = defineComponent({
           {mine.length > 0 && <div className="fixes">{mine.map((m) => <FixButton key={m} move={m} />)}</div>}
         </div>
     );
-    // On a phone the part keeps a tag with its live number, and the card moves to the sheet at the bottom.
-    if (gone || away) return null;
+    // On a phone either way up the part keeps a tag with its live number, and the card moves to the dock's sheet.
+    if (away || putAway === 'cards and pin') return null;
+    // A put-away card's tag brings its cards back, drawn before the dock is asked to show this one.
+    const showThisCard = () => { if (gone) flushSync(() => screenCards.bringBack(target)); showCard(target); };
     return (
       <div className="callout" ref={el} style={{ visibility: 'hidden' }} data-target={target}>
-        {!phone && <svg className="callout-leader" aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0" /></svg>}
+        {!phone && !gone && <svg className="callout-leader" aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0" /></svg>}
         <span className="callout-dot" aria-hidden="true" />
         {phone ? (
           <>
-            <button type="button" className={`callout-tag ${reading?.state ?? ''}${surgeClass}`} onClick={() => showCard(target)}>
+            <button type="button" className={`callout-tag ${reading?.state ?? ''}${surgeClass}`} onClick={showThisCard}>
               {reading ? <><Tween value={reading.value} digits={Math.min(reading.digits, 1)} /> {reading.unit}</> : props.text}
             </button>
-            <InSheet>{card}</InSheet>
+            {!gone && <InPhoneSlot id={SHEET_ID} sidewaysToo>{card}</InPhoneSlot>}
           </>
-        ) : card}
+        ) : !gone && card}
       </div>
     );
   },
@@ -205,6 +200,11 @@ export function ReadingsPanel() {
   const standInFor = useDevice((s) => s.device.ownAntenna?.ref ?? null);
   const sel = useDevice((s) => s.selected), lens = useDevice((s) => s.lens);
   const rail = useRailPanel(`${sel}|${lens}|${log[0]?.id ?? ''}`);
+  // On a phone × folds the readings to their chip (and they come up folded again after a move, as quiet panels do); on
+  // a wider screen it puts them away until the next move or pick. Either way, on a screen they lead, the view's heading
+  // comes back for the rest of the screen (screen_cards.ts).
+  const phone = usePhoneEitherWayUp();
+  const putAway = (panel: HTMLElement) => { if (phone) putPanelAway(panel); else rail.close(); screenCards.putAway(READINGS, 'cards'); };
   if (!r || rail.gone) return null;
   // A big imported board has dozens of warm parts: list the hottest few so the panel stays on screen.
   const warm = parts.filter((p) => p.watts > 0 && Number.isFinite(r.partTempC[p.id])).sort((a, b) => r.partTempC[b.id] - r.partTempC[a.id]);
@@ -217,7 +217,7 @@ export function ReadingsPanel() {
   ];
   return (
     <section className="rail-panel readings" {...rail.panelProps}>
-      <button type="button" className="callout-close" aria-label="Dismiss the readings" onClick={rail.close}>×</button>
+      <button type="button" className="callout-close" aria-label={phone ? 'Put the readings away' : 'Dismiss the readings'} onClick={(e) => putAway(e.currentTarget.parentElement!)}>×</button>
       <h2>Live</h2>
       <dl>{rows.map(([k, v, u, dg]) => <div key={k}><dt>{k}</dt><dd><Tween value={v} digits={dg} /> <span className="unit">{u}</span></dd></div>)}</dl>
       {warm.length > shown.length && <p className="more-parts">{warm.length - shown.length} cooler parts not listed</p>}
@@ -281,6 +281,22 @@ const bandName = (check: { centerGHz: number }) => `the ${check.centerGHz.toFixe
 /** The share of the power going into the antenna at a reflection of s11Db, in whole percent. */
 const powerTakenPercent = (s11Db: number) => Math.round((1 - 10 ** (s11Db / 10)) * 100);
 
+/** The part of a solved result that scrolls under its headline: it takes focus, since Safari scrolls by keyboard only
+ *  what can, and its foot fades while there is more below (live.css). */
+function ProofMore({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [moreBelow, setMoreBelow] = useState(false);
+  useEffect(() => {
+    const el = box.current!;
+    const check = () => setMoreBelow(el.scrollHeight - el.scrollTop - el.clientHeight > 1);
+    const sizes = new ResizeObserver(check);
+    sizes.observe(el);
+    el.addEventListener('scroll', check, { passive: true });
+    return () => { sizes.disconnect(); el.removeEventListener('scroll', check); };
+  }, []);
+  return <div ref={box} className={`proof-more${moreBelow ? ' more-below' : ''}`} tabIndex={0} role="region" aria-label="More on your antenna's solve">{children}</div>;
+}
+
 /** The full solve of an imported board's own antenna: their copper, solved in their browser on WebGPU. */
 function OwnAntennaSolvePanel() {
   const device = useDevice((s) => s.device);
@@ -289,8 +305,9 @@ function OwnAntennaSolvePanel() {
   const [gpuMissing, setGpuMissing] = useState<string | null>(null);
   useEffect(() => { let live = true; gpuAdapterOrWhyNot().then((adapter) => { if (live) setGpuMissing(typeof adapter === 'string' ? adapter : null); }); return () => { live = false; }; }, []);
   const own = device.ownAntenna!;
+  const solved = ownAntennaSolvedFor(device);
   const mine = check.status !== 'idle' && check.boardKey === key;
-  const cannot = own.unsolvableBecause ?? gpuMissing;
+  const cannot = solved ? null : own.unsolvableBecause ?? gpuMissing;
   return (
     <section className="rail-panel proof own-antenna">
       <h2>Your antenna</h2>
@@ -307,16 +324,19 @@ function OwnAntennaSolvePanel() {
           <p>{check.label}</p>
           <button type="button" className="proof-stop" onClick={stopOwnAntennaCheck}>Stop</button>
         </div>
-      ) : mine && check.status === 'done' ? (
+      ) : solved ? (
         <div className="proof-done">
-          <p className="proof-num"><span className="big"><Tween value={check.worstInBandDb} digits={1} /></span> <span className="unit">dB at worst across {bandName(check)}</span></p>
-          <p>{check.coversBand
-            ? `In this solve it is matched across ${bandName(check)}: at least 90 % of the power goes into the antenna.`
-            : `In this solve it is not matched across ${bandName(check)}: ${check.bestInBandDb <= -10 ? 'only part of the band takes the power' : `at best ${powerTakenPercent(check.bestInBandDb)} % of the power goes in`}, before any parts between the chip and the antenna match it.`}
-            {' '}{check.matchedBandGHz ? `Its best match is at ${check.bestGHz.toFixed(2)} GHz (${check.bestDb.toFixed(1)} dB).` : `Its deepest dip is at ${check.bestGHz.toFixed(2)} GHz (${check.bestDb.toFixed(1)} dB), short of a match.`}</p>
-          <SolvedMatchChart fGHz={check.fGHz} s11Db={check.s11Db} bandGHz={check.bandGHz} />
-          <ul className="solved-notes">{[...check.roughBecause, ...check.notes].map((n) => <li key={n}>{n}</li>)}</ul>
-          <p>Full-wave FDTD on {check.solver}, {check.seconds.toFixed(0)} s. No measured board has checked this solve yet, so take its numbers as a guide.</p>
+          <p className="proof-num"><span className="big"><Tween value={solved.worstInBandDb} digits={1} /></span> <span className="unit">dB at worst across {bandName(solved)}</span></p>
+          {/* Taller than the room the panel has, the rest scrolls under the headline. */}
+          <ProofMore>
+            <p>{solved.coversBand
+              ? `In this solve it is matched across ${bandName(solved)}: at least 90 % of the power goes into the antenna.`
+              : `In this solve it is not matched across ${bandName(solved)}: ${solved.bestInBandDb <= -10 ? 'only part of the band takes the power' : `at best ${powerTakenPercent(solved.bestInBandDb)} % of the power goes in`}, before any parts between the chip and the antenna match it.`}
+              {' '}{solved.matchedBandGHz ? `Its best match is at ${solved.bestGHz.toFixed(2)} GHz (${solved.bestDb.toFixed(1)} dB).` : `Its deepest dip is at ${solved.bestGHz.toFixed(2)} GHz (${solved.bestDb.toFixed(1)} dB), short of a match.`}</p>
+            <SolvedMatchChart fGHz={solved.fGHz} s11Db={solved.s11Db} bandGHz={solved.bandGHz} />
+            <ul className="solved-notes">{[...solved.roughBecause, ...solved.notes].map((n) => <li key={n}>{n}</li>)}</ul>
+            <p>Full-wave FDTD on {solved.solver}, {solved.seconds.toFixed(0)} s. No measured board has checked this solve yet, so take its numbers as a guide.</p>
+          </ProofMore>
         </div>
       ) : (
         <>
@@ -372,14 +392,14 @@ const FullSolve = defineComponent({
   name: 'FullSolve',
   description: 'Panel with a button that runs the NobuRF full-wave solve of the antenna on screen in the browser and shows how far the live estimate was off. Include it whenever the ask is about the antenna, tuning or trusting the numbers.',
   props: z.object({}),
-  component: () => <PhoneSheet><FullSolvePanel /></PhoneSheet>,
+  component: () => <InPhoneSlot id={SHEET_ID} sidewaysToo><FullSolvePanel /></InPhoneSlot>,
 });
 
 const Readings = defineComponent({
   name: 'Readings',
   description: 'Side panel of live readings (part temperatures, antenna frequency, strain, air) and what each move changed. Include it in most answers.',
   props: z.object({}),
-  component: () => <PhoneSheet><ReadingsPanel /></PhoneSheet>,
+  component: () => <InPhoneSlot id={SHEET_ID} sidewaysToo><ReadingsPanel /></InPhoneSlot>,
 });
 
 const NextSteps = defineComponent({
@@ -390,7 +410,14 @@ const NextSteps = defineComponent({
   component: () => null,
 });
 
-/** The headline a view shows before anything is asked in it (and when the screen on show was made in another view). */
+/** Whether a screen's lead card has its place now: a pinned card's target on the board, a part card's part, readings. */
+function leadOnBoard(card: LeadCard, s: DeviceState): boolean {
+  if (card.typeName === 'Callout') return canPin(s.device, card.target);
+  if (card.typeName === 'PartInfo') return s.device.parts.some((p) => p.id === card.target);
+  return s.shownReadings !== null;
+}
+
+/** The headline a view shows while no screen holds its place. */
 export const LENS_TITLE: Record<Lens, string> = { device: '', all: 'Everything at once', radio: 'How the antenna sends', heat: 'Where it runs hot', air: 'How air moves through it', flex: 'Where a thumb bends it' };
 
 const Bench = defineComponent({
@@ -405,11 +432,10 @@ const Bench = defineComponent({
       if (LENSES.includes(props.lens)) deviceStore.screenLens(props.lens as Lens);
       setHome(deviceStore.get().lens);
     }, [props.lens, props.title]);
-    // Each view owns its answers: switch to another single view and this screen's cards step back (they return with
-    // their view), so a flex card never reads out a trace length under a radio headline.
+    // Each view owns its answers: switch to another view and this screen's cards step back (they return with their
+    // view), so a flex card never reads out a trace length under a radio headline.
     const lens = useDevice((s) => s.lens);
-    const single = (l: Lens | null) => !!l && l !== 'all' && l !== 'device';
-    const away = single(home) && single(lens) && lens !== home;
+    const away = screenAway(home, lens);
     // A fix made after this screen came up retitles it with what the fix did (the newest one wins).
     const [since, setSince] = useState(() => deviceStore.get().log[0]?.id ?? 0);
     const programKey = JSON.stringify(props);
@@ -417,11 +443,18 @@ const Bench = defineComponent({
     const newest = useDevice((s) => s.log[0]);
     const ghzNow = useDevice((s) => s.antennaGHz);
     const fixed = newest && newest.id > since ? fixedTitle(newest.move.kind, inBand(ghzNow)) : null;
-    const title = away ? LENS_TITLE[lens] : fixed ?? props.title;
+    const title = fixed ?? props.title;
+    // The headline stands with the screen's lead cards: once they are put away or stepped back, the view's own heading
+    // shows in its place (bench.tsx). Taken before the page paints, so the two never show together for a frame.
+    const putAway = usePutAway();
+    const comingIn = useIsStreaming();
+    const leads = leadCards(props.children);
+    const holds = useDevice((s) => holdsHeadingPlace({ away, comingIn, leads, putAway }, (card) => leadOnBoard(card, s)));
+    useLayoutEffect(() => (holds ? holdHeadingPlace() : undefined), [holds]);
     return (
-      <div className={`bench${away ? ' bench-away' : ''}`}>
-        <h1 className="bench-title" key={away ? `away-${lens}` : title}>{title}</h1>
-        <AwayContext.Provider value={away}>{renderNode(props.children)}</AwayContext.Provider>
+      <div className="bench">
+        {holds && <h1 className="bench-title" key={title}>{title}</h1>}
+        <ScreenAwayContext.Provider value={away}>{renderNode(props.children)}</ScreenAwayContext.Provider>
       </div>
     );
   },
@@ -443,9 +476,9 @@ export const benchLibrary = createLibrary({
 
 export const BENCH_PROMPT_OPTIONS = {
   preamble: [
-    'You are NobuRF Live. On screen is a small wireless sensor in a case, in 3D: a 90 x 56 mm FR-4 board with a 2.4 GHz patch antenna at the left end, a radio chip (mcu, 0.6 W), a regulator (reg, 0.9 W), a coin cell (bat) and a USB connector (usb), a vent in each end wall, four corner screws.',
+    `You are NobuRF Live. ${UP_FRONT_DEMO.aiIntro}`,
     'Live coarse solvers run on it as the person edits: heat spreading in the board, airflow through the case, board bending under a press, and the antenna estimate. Answer each ask with a screen, not prose: pick the lens that shows it, pin callouts on what matters, offer design moves.',
-    'Physics to steer by: the regulator runs hottest; a fan or wider vents cool it; four copper layers spread heat. A thumb pressing the middle of the board bends it most (the case is open, no lid); a screw near the press or a thicker board stiffens it, but the antenna sits on the same board, so a thicker board pulls the antenna down out of the 2.4 GHz band and it then needs retuning. A press alone leaves the antenna estimate where it was: never say bending pulls the antenna off band. The strain on a trace is not the peak strain of the board: never call the strain on a trace the highest strain.',
+    'Physics to steer by: the part that burns the most power on the least copper runs hottest (the device description gives each part\'s temperature); a fan or wider vents cool it; four copper layers spread heat. A thumb pressing the middle of the board bends it most (the case is open, no lid); a screw near the press or a thicker board stiffens it, but the antenna sits on the same board, so where the bench\'s patch antenna is drawn a thicker board pulls it down out of the 2.4 GHz band and it then needs retuning. A press alone leaves the antenna estimate where it was: never say bending pulls the antenna off band. The strain on a trace is not the peak strain of the board: never call the strain on a trace the highest strain.',
     'The device description may list a copper pour on the antenna\'s own layer, a gap back from the patch: copper that close pulls the antenna down a little, which many shipping products live with, so the question is how close is too close, not whether copper may be there; when the pull eats into the band, pin a callout on pour and offer pour_back (pull the copper back), never a part swap.',
     'The person may load their own KiCad board or 3D solids; the device description that comes with each ask is the truth, so use its part ids. Write in US English, sentence case, no dashes as punctuation. Keep words few: the screen should show, not tell.',
   ].join(' '),

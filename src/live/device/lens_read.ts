@@ -5,7 +5,7 @@
  * it. The callout cards, the part card and the hover read all use these, so the
  * lens you picked owns every number on screen.
  */
-import type { Device, DeviceFields, DeviceReadings, Part } from './device';
+import { antennaBoxMm, antennaShownAsCopper, type Device, type DeviceFields, type DeviceReadings, type Part } from './device';
 import { traceLengthMm } from './traces';
 import { fmtA } from './catalog';
 import { TRACE_RISE_LIMIT_C, traceCapacityA, traceCurrent, traceRiseC } from './trace_current';
@@ -104,6 +104,8 @@ export const bandReading = (d: Device, ghz: number): LensReading => (d.ownAntenn
  */
 export function partLensReading(lens: FocusLens, d: Device, p: Part, f: { board: BoardField; air: AirField }, ghz: number): LensReading | null {
   if (lens === 'air') {
+    // The air solved is the layer over the board's top, which a part on the underside stands clear of.
+    if (p.underside) return null;
     const v = airNear(p, f.air);
     return { label: v < 0.05 ? 'still air around it' : 'air reaching it', value: v, unit: 'm/s', digits: 2 };
   }
@@ -121,16 +123,15 @@ export function partLensReading(lens: FocusLens, d: Device, p: Part, f: { board:
   return null;
 }
 
-/** The patch antenna's reading in a lens: the band in Radio (and All), else the lens's field over the patch. */
-export function antennaLensReading(lens: string, d: Device, f: { board: BoardField; air: AirField }, ghz: number): LensReading {
-  const a = d.antenna, rect = { xMm: a.xMm, yMm: a.yMm, wMm: a.lMm, dMm: a.wMm };
-  if (lens === 'heat') { const t = tempUnder(rect, f.board); return { label: 'patch temperature', value: t, unit: '°C', digits: 1 }; }
-  if (lens === 'air') return { label: 'air over the patch', value: airNear(rect, f.air, 0), unit: 'm/s', digits: 2 };
-  if (lens === 'flex') {
-    const s = strainUnder(d, rect, f.board.strainMicro, f.board.nx, f.board.ny, f.board.dMm);
-    return { label: d.press ? 'strain under the patch' : 'strain (no press now)', value: s, unit: 'µε', digits: 0 };
-  }
-  return bandReading(d, ghz);
+/** What the Heat, Air or Flex lens reads over the antenna drawn on the board: the bench's patch or the board's own copper. */
+export function antennaLensReading(lens: 'heat' | 'air' | 'flex', d: Device, f: { board: BoardField; air: AirField }): LensReading | null {
+  const box = antennaBoxMm(d);
+  if (!box) return null;
+  const rect = { xMm: box.xMm, yMm: box.yMm, wMm: box.lMm, dMm: box.wMm }, called = antennaShownAsCopper(d) ? 'antenna' : 'patch';
+  if (lens === 'heat') return { label: `${called} temperature`, value: tempUnder(rect, f.board), unit: '°C', digits: 1 };
+  if (lens === 'air') return { label: `air over the ${called}`, value: airNear(rect, f.air, 0), unit: 'm/s', digits: 2 };
+  const s = strainUnder(d, rect, f.board.strainMicro, f.board.nx, f.board.ny, f.board.dMm);
+  return { label: d.press ? `strain under the ${called}` : 'strain (no press now)', value: s, unit: 'µε', digits: 0 };
 }
 
 /** A vent's reading: the air through it. */
@@ -153,8 +154,8 @@ const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCa
 export function readingAt(target: string, lensIn: string, d: Device, r: DeviceReadings | null, f: { board: BoardField; air: AirField } | null, ghz: number): LensReading | null {
   const lens = focusLens(lensIn);
   if (target === 'antenna') {
-    if (d.hasAntenna === false) return null;
-    return lens && lens !== 'radio' && f ? antennaLensReading(lens, d, f, ghz) : bandReading(d, ghz);
+    if (lens && lens !== 'radio' && f) return antennaLensReading(lens, d, f);
+    return d.hasAntenna === false ? null : bandReading(d, ghz);
   }
   if (target === 'pour') return pourReading(d);
   if (!r || !f) return null;

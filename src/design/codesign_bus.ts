@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { isLocalHost, isLocalOrigin } from '../../server/bridge';
+import { dropConnectionOnError, isLocalHost, isLocalOrigin } from '../../server/bridge';
 
 /**
  * The co-design run's event stream, for the live view: every journal event
@@ -42,16 +42,20 @@ export async function startCodesignBus(port: number, handlers: CodesignBusHandle
   const clients = new Set<WebSocket>();
   wss.on('connection', (ws) => {
     clients.add(ws);
+    dropConnectionOnError(ws, (m) => console.error(`[codesign] dropped a page connection: ${m}`));
     // A page that opens mid-run gets everything so far first.
     for (const e of handlers.history()) ws.send(JSON.stringify(e));
     ws.on('close', () => clients.delete(ws));
     ws.on('message', (data) => {
-      let msg: { type?: unknown; text?: unknown };
+      let parsed: unknown;
       try {
-        msg = JSON.parse(String(data));
+        parsed = JSON.parse(String(data));
       } catch {
         return; // not JSON: ignored, the page is ours
       }
+      // Valid JSON that is not an object (null, a list, a number, a string) is ignored the same way.
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return;
+      const msg = parsed as { type?: unknown; text?: unknown };
       if (msg.type === 'say' && typeof msg.text === 'string' && msg.text.trim()) {
         const text = msg.text.trim().slice(0, MAX_SAY_CHARS);
         says.push(text);

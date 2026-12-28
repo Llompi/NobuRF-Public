@@ -6,15 +6,16 @@
  * not from the library says where its power came from (assumed, set by you,
  * or from your AI with the datasheet it read) and offers library parts.
  */
-import { useLayoutEffect, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useContext, useState } from 'react';
 import { defineComponent } from '@openuidev/react-lang';
 import { z } from 'zod/v4';
-import { BLOCKS_AIR_MM, type Device, type DeviceFields, type Part } from './device';
+import { antennaShownAsCopper, blocksTheAir, type Device, type DeviceFields, type Part } from './device';
 import { airNear, feedsAntenna, focusLens, gapToAntenna, inBand, NEAR_ANTENNA_MM, strainUnder } from './lens_read';
 import { deviceStore, useDevice } from './state';
 import { useRailPanel } from './drag_panel';
-import { SHEET_ID, usePhone } from './phone';
+import { SHEET_ID } from './phone';
+import { InPhoneSlot } from './phone_slot';
+import { ScreenAwayContext, screenCards, usePutAway } from './screen_cards';
 import { alternativesFor, catalogPart, citesOf, fmtW, powerOf, type CatalogPart, type Cite } from './catalog';
 import { powerFromSentence } from './power_from';
 
@@ -36,7 +37,9 @@ export function lensLine(lens: string, d: Device, p: Part, tempC: number | undef
     return d.press ? `${Math.round(s)} µε under it while pressed` : 'No press now: hold the board to bend it and read the strain here';
   }
   if (L === 'radio') {
-    if (d.hasAntenna === false) return 'This board has no patch antenna';
+    const copper = antennaShownAsCopper(d);
+    if (copper) return `The antenna is ${copper.ref}, drawn in the board's own copper`;
+    if (d.hasAntenna === false) return 'Live found no antenna on this board';
     const band = inBand(ghz) ? 'in band' : 'out of band';
     if (feedsAntenna(d, p)) return d.ownAntenna ? `Drives ${d.ownAntenna.ref}, your antenna; ${d.ownAntenna.unsolvableBecause ? 'it can\'t be solved from this file' : 'ask about it to open the panel that solves it'}` : `Drives the antenna, which tunes to ${ghz.toFixed(3)} GHz (${band})`;
     const gap = gapToAntenna(d, p);
@@ -50,7 +53,10 @@ export function whyItMatters(d: Device, p: Part, tempC: number | undefined, stra
   const out: string[] = [];
   if (tempC !== undefined && Number.isFinite(tempC) && p.watts > 0) out.push(`Runs at ${tempC.toFixed(1)} °C`);
   // Looking at heat, bend or radio, a line about the air is somebody else's story; Air and All carry it.
-  if (p.heightMm >= BLOCKS_AIR_MM && (!focusLens(lens) || lens === 'air')) out.push(`Stands ${p.heightMm} mm tall, so it blocks the air`);
+  if (!focusLens(lens) || lens === 'air') {
+    if (blocksTheAir(p)) out.push(`Stands ${p.heightMm} mm tall, so it blocks the air`);
+    else if (p.underside) out.push("On the board's underside, so it heats the board but stands clear of the air over the top");
+  }
   if (d.press && strainMicro > 0) out.push(`${Math.round(strainMicro)} µε under it while pressed`);
   const c = catalogPart(p.catalogId);
   const mode = c?.modes?.find((m) => m.id === p.mode) ?? c?.modes?.[0];
@@ -97,7 +103,11 @@ export function PartInfoPanel({ part: id }: { part: string }) {
   const [showOthers, setShowOthers] = useState(false);
   const rail = useRailPanel(id);
   const p = device.parts.find((x) => x.id === id);
-  if (!p || rail.gone) return null;
+  // × puts the card away with the pinned card on the same part, whose pin stays on the board (screen_cards.ts). A screen
+  // made in another view steps its cards back, this one with them, until that view returns.
+  const gone = usePutAway().has(id);
+  const away = useContext(ScreenAwayContext);
+  if (!p || gone || away) return null;
   const fields = deviceStore.sim.fields(), f = fields.board;
   const strain = strainUnder(device, p, f.strainMicro, f.nx, f.ny, f.dMm);
   const c = catalogPart(p.catalogId);
@@ -108,7 +118,7 @@ export function PartInfoPanel({ part: id }: { part: string }) {
   const swap = (to: CatalogPart) => deviceStore.apply({ kind: 'swap_part', part: id, catalogId: to.id }, `Swapped in ${to.name}`);
   return (
     <section className="rail-panel part-info" data-target={id} aria-label={`About ${c?.name ?? p.label}`} {...rail.panelProps}>
-      <button type="button" className="callout-close" aria-label="Dismiss this card" onClick={rail.close}>×</button>
+      <button type="button" className="callout-close" aria-label="Dismiss this card" onClick={() => screenCards.putAway(id, 'cards')}>×</button>
       <h2>{c ? c.maker : 'Part'}</h2>
       <p className="pi-name">{c?.name ?? p.label}</p>
       {lead && <p className="pi-lead">{lead}</p>}
@@ -153,18 +163,9 @@ export function PartInfoPanel({ part: id }: { part: string }) {
   );
 }
 
-/** On a phone the card joins the card sheet at the bottom. */
-function OnPhoneSheet({ children }: { children: ReactNode }) {
-  const phone = usePhone();
-  const [sheet, setSheet] = useState<HTMLElement | null>(null);
-  useLayoutEffect(() => { setSheet(phone ? document.getElementById(SHEET_ID) : null); }, [phone]);
-  if (!phone) return <>{children}</>;
-  return sheet ? createPortal(children, sheet) : null;
-}
-
 export const PartInfo = defineComponent({
   name: 'PartInfo',
   description: 'Card about one part: what it is, its datasheet numbers with sources, the heat it makes on this board and how that was worked out, and parts from the library it can be swapped for (a tap swaps and the physics re-runs). Use it when the ask is about one part (a tap on it), in place of Readings. part: the part id.',
   props: z.object({ part: z.string() }),
-  component: ({ props }) => <OnPhoneSheet><PartInfoPanel part={props.part} /></OnPhoneSheet>,
+  component: ({ props }) => <InPhoneSlot id={SHEET_ID} sidewaysToo><PartInfoPanel part={props.part} /></InPhoneSlot>,
 });

@@ -77,6 +77,17 @@ export function isLocalOrigin(origin: string | undefined): boolean {
   }
 }
 
+/**
+ * A malformed frame (bad UTF-8, unmasked, oversized) makes a ws socket raise 'error'; with no listener,
+ * Node throws it and the whole process ends. Every WebSocket server here drops just that connection.
+ */
+export function dropConnectionOnError(ws: WebSocket, log: (message: string) => void): void {
+  ws.on('error', (error) => {
+    log(error.message);
+    ws.terminate();
+  });
+}
+
 /** Rejects DNS rebinding: a page on evil.example that resolves to 127.0.0.1 still sends Host: evil.example. */
 export function isLocalHost(host: string | undefined): boolean {
   if (host === undefined) return false;
@@ -411,11 +422,7 @@ export async function startBridge(opts: BridgeOptions = {}): Promise<Bridge> {
   });
 
   wss.on('connection', (ws) => {
-    // A malformed frame (bad UTF-8, unmasked, oversized) raises 'error'; without a listener it kills the bridge.
-    ws.on('error', (error) => {
-      console.error(`[bridge] dropped a browser connection: ${error.message}`);
-      ws.terminate();
-    });
+    dropConnectionOnError(ws, (m) => console.error(`[bridge] dropped a browser connection: ${m}`));
     // Latest tab wins. Older tabs are closed so two GPUs never race on one edit.
     if (client && client !== ws) {
       client.close(4000, 'replaced by a newer tab');

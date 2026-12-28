@@ -330,7 +330,13 @@ Every call goes through a spend guard, `src/design/spend.ts`:
   refused when it would pass the run cap (`--run-cap`, default $0.50) or the
   provider's lifetime cap (`NOBURF_PROVIDER_CAP_USD`, default $4).
 - After the call the charge is corrected to the actual cost: OpenRouter's
-  reported cost, else usage × price, else the worst case.
+  reported cost, else usage × price, else the worst case. If the actual cost
+  is more than the reservation (the provider reports a higher price or more
+  tokens than the worst case allowed for), the ledger is charged the full
+  actual cost and the run prints a warning. So a call that costs more than
+  its reservation can take a run or a provider past its cap, by the
+  difference; once past it, every later reservation is refused. The
+  provider-side limit below is the hard stop.
 - An HTTP error answer is released (not billed). A call lost after sending
   (connection reset, unreadable body, the 3 minute timeout) keeps its worst
   case.

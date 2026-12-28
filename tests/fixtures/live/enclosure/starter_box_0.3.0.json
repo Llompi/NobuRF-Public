@@ -1,0 +1,89 @@
+{
+  "capturedFrom": "da1b3b7",
+  "ticks": 1500,
+  "flowSteps": 20,
+  "heatSweeps": 40,
+  "scenarios": {
+    "demo_few_vents": {
+      "partTempC": {
+        "mcu": 66.2303,
+        "reg": 76.2914,
+        "bat": 63.1143,
+        "usb": 58.5254
+      },
+      "hottestC": 76.2914,
+      "caseAirC": 25,
+      "airPeakMps": 0.6261,
+      "airMeanMps": 0.1229
+    },
+    "demo_open": {
+      "partTempC": {
+        "mcu": 61.22,
+        "reg": 70.9898,
+        "bat": 58.082,
+        "usb": 53.0384
+      },
+      "hottestC": 70.9898,
+      "caseAirC": 25,
+      "airPeakMps": 0.9262,
+      "airMeanMps": 0.3368
+    },
+    "demo_sealed": {
+      "partTempC": {
+        "mcu": 70.1015,
+        "reg": 79.9663,
+        "bat": 66.8108,
+        "usb": 61.9613
+      },
+      "hottestC": 79.9663,
+      "caseAirC": 32.4397,
+      "airPeakMps": 0,
+      "airMeanMps": 0
+    },
+    "demo_fan": {
+      "partTempC": {
+        "mcu": 53.4703,
+        "reg": 63.2412,
+        "bat": 50.2456,
+        "usb": 45.3456
+      },
+      "hottestC": 63.2412,
+      "caseAirC": 25,
+      "airPeakMps": 6.1237,
+      "airMeanMps": 1.1414
+    },
+    "pic_programmer_fan": {
+      "partTempC": {
+        "P3": 25.9334,
+        "U6": 25.5364,
+        "U1": 25.6051,
+        "U4": 26.0915,
+        "P2": 25.4465,
+        "U5": 25.3826,
+        "U2": 26.4484,
+        "D2": 26.8765,
+        "D3": 26.8585,
+        "D4": 26.8093,
+        "D5": 26.717,
+        "D11": 26.3207,
+        "D7": 26.8686,
+        "D6": 26.7813,
+        "Q3": 26.1329,
+        "Q2": 26.2049,
+        "Q1": 26.2647,
+        "D8": 26.3006,
+        "D9": 26.278,
+        "D12": 26.1844,
+        "D10": 26.2193,
+        "P1": 25.9335,
+        "U3": 25.9528,
+        "L1": 26.2051,
+        "D1": 26.134
+      },
+      "hottestC": 26.8765,
+      "caseAirC": 25,
+      "airPeakMps": 4.2757,
+      "airMeanMps": 0.7824
+    }
+  }
+}

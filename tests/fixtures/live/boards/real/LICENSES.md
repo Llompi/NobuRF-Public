@@ -102,6 +102,42 @@ Dedicated to the public domain under CC0 1.0 Universal by its author (sergiomd4)
 
 SparkFun hardware is released under Creative Commons Share-alike 4.0 International
 (http://creativecommons.org/licenses/by-sa/4.0/). The Eagle boards here are trimmed copies, as ../SOURCES.md says.
+sparkfun-esp8266-thing-dev.kicad_pcb.gz, sparkfun-esp32-thing.kicad_pcb.gz and sparkfun-nrf52832-breakout.kicad_pcb.gz are adaptations of SparkFun's
+Eagle boards (read by KiCad's Eagle importer, pours filled by KiCad), by SparkFun Electronics, adapted for NobuRF's
+tests, and released under the same CC BY-SA 4.0, as the Thing Dev's README asks ("Please maintain attribution to
+SparkFun Electronics and release anyThing Development Board derivative under the same license").
+
+## electronut-bluey-v1.1.kicad_pcb.gz
+
+Bluey by Electronut Labs (https://github.com/electronut/ElectronutLabs-bluey). Its LICENSE.md: "Creative Commons
+License for Bluey Hardware components ... This work is licensed under a Creative Commons Attribution 4.0
+International License" (http://creativecommons.org/licenses/by/4.0/). The file is unmodified.
+
+## sqfmi-watchy.kicad_pcb.gz
+
+```
+MIT License
+
+Copyright (c) 2026 SQFMI
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## Olimex boards
 

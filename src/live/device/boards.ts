@@ -44,6 +44,9 @@ export interface BoardMeta {
   last: Snapshot | null;
   /** Readings at the end of earlier visits, oldest first (at most MAX_VISITS). */
   visits: Snapshot[];
+  /** The up-front demo's version (UpFrontDemo.version) when this board began as the demo on the bench; false when it
+   *  began as a board of the person's own (a file, an import). Absent on records saved before 0.3.1's sample case. */
+  demo?: number | false;
 }
 
 export const MAX_VISITS = 12;

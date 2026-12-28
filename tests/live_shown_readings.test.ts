@@ -32,7 +32,8 @@ describe('the numbers on screen hold still while the solves settle', () => {
 describe('a move is credited only with what happened before the next change', () => {
   it('ends the newest move where a part is dragged by hand, and not where a thumb presses', () => {
     deviceStore.reset();
-    deviceStore.apply({ kind: 'fan' });
+    // A move the up-front board can take as it opens (it opens with its fan on, in its sample case).
+    deviceStore.apply({ kind: 'copper_pour' });
     const id = deviceStore.get().device.parts[0].id;
     deviceStore.update((d) => ({ ...d, press: { xMm: 10, yMm: 10, newtons: 12 } }));
     expect(deviceStore.get().log[0].after).toBeUndefined();

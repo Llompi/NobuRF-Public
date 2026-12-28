@@ -5,7 +5,8 @@
  */
 import type { NearFieldStyle } from '../near_field';
 import { useSyncExternalStore } from 'react';
-import { demoDevice, DeviceSim, type Device, type DeviceReadings } from './device';
+import { caseFitInputs, DeviceSim, ownCaseRechecked, surroundingsOf, type Device, type DeviceReadings } from './device';
+import { upFrontDevice } from './demo_board';
 import { antennaGHz, applyMove, moveLabel, type Move } from './moves';
 import { traceStrain } from './traces';
 
@@ -35,6 +36,9 @@ export interface DeviceState {
   /** Bumps when a different board takes the bench (a file that replaces the board, Start over), so saved boards
    *  know a new board began; a part added from a file or a move keeps it. */
   generation: number;
+  /** Bumps on each Start over: the scene hands the camera back to the framed opening view (a pinch or a turn the
+   *  person made stays until then). */
+  startOvers: number;
 }
 
 export type AllShows = { heat: boolean; radio: boolean; air: boolean; flex: boolean };
@@ -43,8 +47,8 @@ export type AllShows = { heat: boolean; radio: boolean; air: boolean; flex: bool
  *  the readings at that moment, so later changes aren't credited to this move. */
 export interface LogEntry { id: number; label: string; move: Move; before: DeviceReadings | null; beforeGHz: number; atMs: number; after?: DeviceReadings | null; afterGHz?: number }
 
-const sim = new DeviceSim(demoDevice());
-let state: DeviceState = { device: sim.device, lens: 'device', selected: null, readings: null, shownReadings: null, frame: 0, antennaGHz: antennaGHz(sim.device), log: [], allShows: { heat: true, radio: true, air: true, flex: true }, caseShown: true, nearField: 'arrows', generation: 0 };
+const sim = new DeviceSim(upFrontDevice());
+let state: DeviceState = { device: sim.device, lens: 'device', selected: null, readings: null, shownReadings: null, frame: 0, antennaGHz: antennaGHz(sim.device), log: [], allShows: { heat: true, radio: true, air: true, flex: true }, caseShown: true, nearField: 'arrows', generation: 0, startOvers: 0 };
 let nextId = 1;
 /** Whether the screen on its way answers a gesture; the lenses that look for one thing keep themselves then. */
 let answeringGesture = false;
@@ -56,6 +60,18 @@ const remember = () => { undoStack.push({ device: state.device, log: state.log }
 const emit = () => { for (const l of listeners) l(); };
 /** The board as laid out, leaving out a thumb's press, which comes and goes without changing the design. */
 const layoutOf = (d: Device) => JSON.stringify({ ...d, press: null });
+/**
+ * The device after a move or a load, as it can stand: one that changed the board or its tallest part re-seats the board
+ * in your case, so the case is read again (ownCaseRechecked): a case that no longer holds the board lets it go, and a
+ * fan follows the opening it sat on before the change, with notes saying why and where it went. Changes by hand
+ * (setDevice: drags, presses, trace bends) move things on the board and never change a height.
+ */
+function fitted(before: Device, next: Device): { device: Device; notes: string[] } {
+  if (surroundingsOf(next) !== 'own_case' || caseFitInputs(before) === caseFitInputs(next)) return { device: next, notes: [] };
+  return ownCaseRechecked(next, before);
+}
+/** A move list label and the notes on what the change did beyond it, each note a whole sentence. */
+const labelWith = (label: string, notes: string[]) => (notes.length ? `${label}. ${notes.join(' ')}` : label);
 /** Put a new device on the bench. */
 const placeDevice = (next: Device) => {
   sim.set(next);
@@ -82,23 +98,29 @@ export const deviceStore = {
   /** Make a design move and remember what things read just before it. */
   apply(move: Move, label = moveLabel(move.kind, state.device)) {
     const before = state.shownReadings, beforeGHz = state.antennaGHz;
-    const next = applyMove(structuredClone(state.device), move);
-    if (JSON.stringify(next) === JSON.stringify(state.device)) return false;
+    const moved = applyMove(structuredClone(state.device), move);
+    if (JSON.stringify(moved) === JSON.stringify(state.device)) return false;
+    const { device: next, notes } = fitted(state.device, moved);
     remember();
-    state = { ...state, log: [{ id: nextId++, label, move, before, beforeGHz, atMs: performance.now() }, ...state.log].slice(0, 6) };
+    state = { ...state, log: [{ id: nextId++, label: labelWith(label, notes), move, before, beforeGHz, atMs: performance.now() }, ...state.log].slice(0, 6) };
     placeDevice(next);
     return true;
   },
   /** A new board or a new part from a file: the device changes and the move list starts from here. fresh: a board
-   *  of its own even when it is the same size as the one on the bench (a saved board reopened). */
-  load(next: Device, label: string, fresh = false) {
+   *  of its own even when it is the same size as the one on the bench (a saved board reopened). readOnto: the device
+   *  the file was read onto, when that is not the one on the bench (a solid read again in another unit replaces its
+   *  earlier reading, as one step Z takes back). Returns the notes on where the board went when your case no longer
+   *  holds it (a taller part added from a file). */
+  load(loaded: Device, label: string, fresh = false, readOnto: Device = state.device): string[] {
+    const { device: next, notes } = fitted(readOnto, loaded);
     // A new board starts afresh (the screen and the talk restart too), so there is nothing to take back past it.
     const newBoard = next.board.lengthMm !== state.device.board.lengthMm || next.board.widthMm !== state.device.board.widthMm || next.art !== state.device.art;
     if (newBoard || fresh) undoStack.length = 0;
     else remember();
     sim.set(next);
-    state = { ...state, generation: state.generation + (newBoard || fresh ? 1 : 0), device: next, antennaGHz: antennaGHz(next), log: [{ id: nextId++, label, move: { kind: 'move_part' }, before: null, beforeGHz: state.antennaGHz, atMs: performance.now() }], selected: null };
+    state = { ...state, generation: state.generation + (newBoard || fresh ? 1 : 0), device: next, antennaGHz: antennaGHz(next), log: [{ id: nextId++, label: labelWith(label, notes), move: { kind: 'move_part' }, before: null, beforeGHz: state.antennaGHz, atMs: performance.now() }], selected: null };
     emit();
+    return notes;
   },
   /** Call before a change by hand (a press, a part drag), so Z can take it back. */
   checkpoint() { remember(); },
@@ -116,8 +138,8 @@ export const deviceStore = {
   },
   reset() {
     undoStack.length = 0;
-    sim.set(demoDevice());
-    state = { ...state, device: sim.device, antennaGHz: antennaGHz(sim.device), log: [], selected: null, lens: 'device', generation: state.generation + 1 };
+    sim.set(upFrontDevice());
+    state = { ...state, device: sim.device, antennaGHz: antennaGHz(sim.device), log: [], selected: null, lens: 'device', generation: state.generation + 1, startOvers: state.startOvers + 1 };
     emit();
   },
   /** Pick how the Radio lens draws the field near the antenna. */
@@ -177,7 +199,9 @@ export const deviceStore = {
 };
 
 export function useDevice<T>(select: (s: DeviceState) => T): T {
-  return useSyncExternalStore(deviceStore.subscribe, () => select(deviceStore.get()));
+  // The same snapshot serves a render outside the browser (renderToString, as the panel checks render it).
+  const snapshot = () => select(deviceStore.get());
+  return useSyncExternalStore(deviceStore.subscribe, snapshot, snapshot);
 }
 
 /** Peak strain along one trace of d on the board's current bend, µε (0 with no press). Reads the field, so a route
@@ -213,7 +237,9 @@ const SHARE_BY_READING: Record<string, number> = { airPeakMps: 0.08 };
  * wandering reading doesn't refresh the others. Returns shown itself when nothing moved, so nothing redraws.
  */
 export function heldReadings<T>(shown: T, next: T, share = READING_SHARE): T {
-  if (typeof shown !== 'object' || typeof next !== 'object' || shown === null || next === null) return readingsMoved(shown, next, share) ? next : shown;
+  // A list (the parts a reading is held for) is shown whole or not at all: merged item by item it would come back as a
+  // plain object, not a list.
+  if (typeof shown !== 'object' || typeof next !== 'object' || shown === null || next === null || Array.isArray(next)) return readingsMoved(shown, next, share) ? next : shown;
   const shownRecord = shown as Record<string, unknown>, nextRecord = next as Record<string, unknown>;
   if (Object.keys(shownRecord).length !== Object.keys(nextRecord).length || Object.keys(nextRecord).some((k) => !(k in shownRecord))) return next;
   let changed = false;

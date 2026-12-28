@@ -8,14 +8,14 @@ import { redesign } from '../analysis';
 import { bestMatchGHz, patchModel } from '../patch_estimate';
 import { pourCostLimit } from '../claims';
 import { pourCost, pourEffect, type PourCost, type PourLayout, type PourSide } from '../physics/pour';
-import { NEW_FAN, widestVentMm, withFan, withSetting, withVenting, type Device, type Fan, type Part, type PowerFrom, type Setting, type Venting } from './device';
+import { antennaKeepOutMm, caseOpenings, NEW_FAN, surroundingsOf, widestVentMm, withFan, withSetting, withSurroundings, withVenting, type Device, type Fan, type Part, type PowerFrom, type Setting, type Surroundings, type Venting } from './device';
 import { addPart, powerParts, setMode, swapPart, type Cite } from './catalog';
 
 /** The radio band the demo antenna must cover (2.4 GHz Wi-Fi and Bluetooth). */
 export const RADIO_BAND: [number, number] = [2.4, 2.4835];
 export const RADIO_CENTER_GHZ = (RADIO_BAND[0] + RADIO_BAND[1]) / 2;
 
-export type MoveKind = 'fan' | 'wider_vents' | 'copper_pour' | 'thicker_board' | 'add_screw' | 'retune_antenna' | 'pour_back' | 'move_part' | 'set_power' | 'swap_part' | 'add_part' | 'set_mode' | 'set_venting' | 'set_setting' | 'set_fan';
+export type MoveKind = 'fan' | 'wider_vents' | 'copper_pour' | 'thicker_board' | 'add_screw' | 'retune_antenna' | 'pour_back' | 'move_part' | 'set_power' | 'swap_part' | 'add_part' | 'set_mode' | 'set_venting' | 'set_setting' | 'set_fan' | 'set_surroundings';
 
 export const MOVE_LABEL: Record<MoveKind, string> = {
   fan: 'Add a small fan',
@@ -33,6 +33,7 @@ export const MOVE_LABEL: Record<MoveKind, string> = {
   set_venting: 'Change how the case vents',
   set_setting: 'Change where it stands',
   set_fan: 'Change the fan',
+  set_surroundings: 'Change surroundings',
 };
 
 /** A move's words for this device: the screw sits by the connector when a USB cable is what pushes. */
@@ -42,19 +43,20 @@ export function moveLabel(kind: MoveKind, d?: { press: { by?: 'usb' } | null } |
 }
 
 /** source (set_power only): the datasheet your AI says it read; without one the watts read as set by you. */
-export interface Move { kind: MoveKind; part?: string; xMm?: number; yMm?: number; watts?: number; source?: Cite; catalogId?: string; mode?: string; venting?: Venting; setting?: Setting; fan?: Fan | null }
+export interface Move { kind: MoveKind; part?: string; xMm?: number; yMm?: number; watts?: number; source?: Cite; catalogId?: string; mode?: string; venting?: Venting; setting?: Setting; fan?: Fan | null; surroundings?: Surroundings }
 
 const overlaps = (a: { xMm: number; yMm: number; wMm: number; dMm: number }, b: { xMm: number; yMm: number; wMm: number; dMm: number }) =>
   a.xMm < b.xMm + b.wMm && b.xMm < a.xMm + a.wMm && a.yMm < b.yMm + b.dMm && b.yMm < a.yMm + a.dMm;
 
-/** Where a part may sit: on the board, off the antenna, off other parts. Returns the clamped spot or null. */
+/** Where a part may sit: on the board, off the antenna, off other parts on its side. Returns the clamped spot or null. */
 export function placePart(d: Device, part: Part, xMm: number, yMm: number): { xMm: number; yMm: number } | null {
   const x = Math.min(Math.max(1, xMm), d.board.lengthMm - part.wMm - 1);
   const y = Math.min(Math.max(1, yMm), d.board.widthMm - part.dMm - 1);
   const next = { ...part, xMm: x, yMm: y };
-  const a = d.antenna;
-  if (overlaps(next, { xMm: a.xMm - 2, yMm: a.yMm - 2, wMm: a.lMm + 4, dMm: a.wMm + 4 })) return null;
-  if (d.parts.some((p) => p.id !== part.id && overlaps(next, p))) return null;
+  const keepOut = antennaKeepOutMm(d);
+  if (keepOut && overlaps(next, keepOut)) return null;
+  // A part on top and one on the underside can share a place.
+  if (d.parts.some((p) => p.id !== part.id && !p.underside === !part.underside && overlaps(next, p))) return null;
   return { xMm: x, yMm: y };
 }
 
@@ -64,6 +66,13 @@ export function placePart(d: Device, part: Part, xMm: number, yMm: number): { xM
  */
 export function moveBlocked(d: Device, kind: MoveKind): string | null {
   if (kind === 'retune_antenna' && d.ownAntenna) return `The patch only stands in for ${d.ownAntenna.ref}, your own antenna, so there is nothing to retune`;
+  // Only the starter box has vents to widen: open air has no case, and your own case's openings come from its shape.
+  if (kind === 'wider_vents' && surroundingsOf(d) === 'open_air') return 'Open air has no case, so there are no vents to widen';
+  if (kind === 'wider_vents' && surroundingsOf(d) === 'own_case') return "Your case's openings come from its shape, so widen them in the case file";
+  if (kind === 'fan' && !d.fan && surroundingsOf(d) === 'own_case') {
+    const found = caseOpenings(d).length;
+    if (found < 2) return `Your case has ${found === 0 ? 'no side openings' : 'one side opening'} at board height, and a fan needs two: one to blow through and one for the air to leave by`;
+  }
   return kind === 'retune_antenna' && d.press ? 'Let go of the press first' : null;
 }
 
@@ -73,12 +82,19 @@ export const POUR_BACK_HEIGHTS = 3;
 /** Apply a move. Unknown or impossible moves return the device unchanged. */
 export function applyMove(d: Device, m: Move): Device {
   switch (m.kind) {
-    case 'fan':
+    case 'fan': {
       // A new fan, or the one already there.
-      return withFan(d, d.fan ?? NEW_FAN);
+      if (d.fan) return withFan(d, d.fan);
+      const surr = surroundingsOf(d);
+      if (surr === 'open_air') return withFan(d, { ...NEW_FAN, fromSide: 'xMin' });
+      if (surr === 'own_case') return moveBlocked(d, m.kind) ? d : withFan(d, { ...NEW_FAN, onOpening: 0 });
+      return withFan(d, NEW_FAN);
+    }
     case 'set_fan':
       return m.fan === undefined ? d : withFan(d, m.fan);
     case 'wider_vents': {
+      // Outside the starter box the vents aren't the air's way in, so widening them would change nothing the solve reads.
+      if (moveBlocked(d, m.kind)) return d;
       const open = (v: Device['inlet']) => {
         const openMm = Math.min(widestVentMm(d), (v?.openMm ?? 0) + 14);
         return { yMm: (d.board.widthMm) / 2, openMm };
@@ -145,6 +161,8 @@ export function applyMove(d: Device, m: Move): Device {
       return m.venting ? withVenting(d, m.venting) : d;
     case 'set_setting':
       return m.setting ? withSetting(d, m.setting) : d;
+    case 'set_surroundings':
+      return m.surroundings ? withSurroundings(d, m.surroundings) : d;
     default:
       return d;
   }

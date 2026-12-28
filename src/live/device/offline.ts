@@ -3,7 +3,7 @@
  * (heat, air, flex, radio) and answered in OpenUI Lang with the same library,
  * so the page works with no key. The page says when this answered.
  */
-import type { Device } from './device';
+import { antennaShownAsCopper, type Device } from './device';
 import { pourMatters } from './pour';
 const SCREENS: Array<{ match: RegExp; program: string }> = [
   {
@@ -147,6 +147,12 @@ function withPour(program: string, d?: Device): string {
     .replace(/^(root = .*)$/m, '$1\ncp = Callout("pour", "Copper close to antenna", ["pour_back"])');
 }
 
+/** On a board whose own antenna is shown as its copper, a callout on the antenna says so: there is no patch to describe or retune. */
+function withOwnCopper(program: string, d?: Device): string {
+  const copper = d && antennaShownAsCopper(d);
+  return copper ? program.replace(/Callout\("antenna", [^\n]*\)$/m, `Callout("antenna", "${copper.ref}, in the board's own copper")`) : program;
+}
+
 /**
  * parts: the device's parts, hottest first, when it is not the demo board; the
  * demo's part ids in the canned screens are swapped for the hottest ones, and
@@ -156,10 +162,10 @@ function withPour(program: string, d?: Device): string {
  */
 export function composeBenchOffline(ask: string, parts?: Array<{ id: string; label: string; kind?: string }>, d?: Device): string {
   const about = partScreen(ask, parts) ?? ventScreen(ask) ?? antennaScreen(ask);
-  if (about) return about;
+  if (about) return withOwnCopper(about, d);
   const view = viewOf(ask);
   const pressed = /^I just pressed the board/.test(ask) && view ? PRESS_IN[view] : undefined;
-  const program = withPour(inView(pressed ?? (/hot|heat|temp|cool|warm|therm/i.test(ask) ? HEAT : SCREENS.find((s) => s.match.test(ask))?.program ?? HEAT), view), d);
+  const program = withOwnCopper(withPour(inView(pressed ?? (/hot|heat|temp|cool|warm|therm/i.test(ask) ? HEAT : SCREENS.find((s) => s.match.test(ask))?.program ?? HEAT), view), d), d);
   if (!parts || ['reg', 'mcu', 'bat'].every((id) => parts.some((p) => p.id === id))) return program;
   // On another board the canned words would be wrong, so a swapped callout says which part it is.
   const swap: Record<string, { id: string; label: string } | undefined> = { reg: parts[0], mcu: parts[1], bat: parts[2] };

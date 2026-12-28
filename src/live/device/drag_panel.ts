@@ -3,7 +3,7 @@
  * the pinned cards are. A panel put away stays away until the screen or the target changes (the key).
  */
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { isPhone } from './phone';
+import { isPhoneEitherWayUp } from './phone';
 
 export interface Box { left: number; top: number; width: number; height: number }
 
@@ -24,7 +24,7 @@ export function useRailPanel(resetKey: string) {
   const drag = useRef<{ id: number; sx: number; sy: number; o: { x: number; y: number }; home: Box } | null>(null);
   useEffect(() => { setGone(false); setOff({ x: 0, y: 0 }); }, [resetKey]);
   const onPointerDown = useCallback((e: ReactPointerEvent<HTMLElement>) => {
-    if (e.button !== 0 || isPhone() || drag.current) return;
+    if (e.button !== 0 || isPhoneEitherWayUp() || drag.current) return;
     if ((e.target as Element).closest(SKIP)) return;
     const r = e.currentTarget.getBoundingClientRect();
     // Where the panel would sit with no offset: its box now, less the move so far.
