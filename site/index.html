@@ -124,7 +124,10 @@
 
   /* The work comes first. Figure 1 fills the top of the page on its own dark plate, and the headline,
      lede and buttons sit on the plate to its left. Below 1100 px the recording stacks above them. */
-  .hero { display: grid; background: var(--plate); overflow: hidden; }
+  .hero { position: relative; display: grid; background: var(--plate); overflow: hidden; }
+  /* The moving field lines (assets/field-lines.<hash>.js): under the recording and the text at every width. */
+  .hero-field-lines { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.2; pointer-events: none; }
+  @media (prefers-contrast: more), (forced-colors: active), print { .hero-field-lines { display: none; } }
   /* Light text on the plate in both themes (in dark mode these match the page's own colors). */
   .hero { --ink: #eceef2; --ink-muted: #b4bac5; --accent: #62cde8; --page: var(--plate); color: var(--ink); }
   .hero-media { position: relative; }
@@ -145,7 +148,9 @@
   .page p.hero-caption { max-width: var(--measure); margin: var(--space-2) 0 var(--space-4); font: 0.9375rem/1.6 var(--font-body); color: var(--ink-muted); }
   .hero-caption b { color: var(--ink); font-weight: 600; }
   @media (max-width: 1099px) {
-    .hero-media { order: -1; aspect-ratio: 16 / 9; }
+    /* The text moves after the recording, not the recording before it: an earlier order would paint it under the field lines. */
+    .hero-copy { order: 1; }
+    .hero-media { aspect-ratio: 16 / 9; }
     .hero-media video {
       --fade-edges: linear-gradient(to bottom, #000 80%, transparent), var(--fade-y, linear-gradient(#000, #000));
       -webkit-mask-image: var(--fade-edges); -webkit-mask-composite: source-in; mask-image: var(--fade-edges); mask-composite: intersect;
@@ -163,7 +168,8 @@
       justify-self: end; align-self: center; width: 75%; aspect-ratio: 16 / 9; margin-right: calc(-1 * var(--recording-nudge));
     }
     .hero-media video {
-      --fade-edges: linear-gradient(to right, transparent, #000 24%), var(--fade-y, linear-gradient(#000, #000));
+      /* The top and bottom fade too: where the text is taller than the recording, the field lines show above and below it. */
+      --fade-edges: linear-gradient(to right, transparent, #000 24%), var(--fade-y, linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent));
       -webkit-mask-image: var(--fade-edges); -webkit-mask-composite: source-in; mask-image: var(--fade-edges); mask-composite: intersect;
     }
     .hero-media .motion-toggle { right: calc(9% + var(--space-1)); }
@@ -202,6 +208,8 @@
     .intro .lede { font-size: 1.3125rem; }
     /* On the posters the recording sits on the page itself: its navy background lightens to the page color. */
     .hero { background: none; }
+    /* With no plate edge to stop at, the field lines fade out before the caption. */
+    .hero-field-lines { -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent); mask-image: linear-gradient(to bottom, #000 72%, transparent); }
     .hero-media video { --fade-y: linear-gradient(to bottom, transparent, #000 12%, #000 85%, transparent); }
     .hero-media video { mix-blend-mode: lighten; }
     .figure-svg .grid { stroke: #2f2f2b; }
@@ -238,6 +246,7 @@
 
 <main id="main">
 <div class="hero">
+  <canvas class="hero-field-lines" id="hero-field-lines" aria-hidden="true"></canvas>
   <div class="page intro hero-copy">
     <h1>Design an antenna in your browser and watch it radiate</h1>
     <p class="lede">
@@ -274,8 +283,8 @@
       <h2 id="live-heading">NobuRF Live</h2>
       <p class="lede">See how your board behaves before you build it.</p>
       <p>
-        Drag a part on your board and see how heat, airflow and any antennas respond. Live opens on a wireless sensor in its case, already showing where it runs hot. Move the regulator, reroute a trace
-        or press the board, and every view redraws as you go. Bring your own KiCad board, or a case from Fusion or Blender.
+        Drag a part on your board and see how heat, airflow and any antennas respond. Live opens on a real board, the SparkFun ESP32 Thing,
+        in a sample case with a fan, already showing where it runs hot. Move the regulator, change the fan or press the board, and every view redraws as you go. Bring your own KiCad board, or a case from Fusion or Blender.
       </p>
       <div class="actions"><a class="button primary" href="app/live.html">Try NobuRF Live</a></div>
     </div>
@@ -655,7 +664,7 @@ npm run dev</code></pre>
     showToggleLabel();
   }
 
-  wireLoopingFigureVideo(document.getElementById('field-recording'), document.getElementById('field-recording-toggle'), 'Figure 1');
+  wireLoopingFigureVideo(document.getElementById('field-recording'), document.getElementById('field-recording-toggle'), 'Figure 1 and the field lines');
   wireLoopingFigureVideo(document.getElementById('live-loop'), document.getElementById('live-loop-toggle'), 'the NobuRF Live loop');
 
   // The header tab for the section being read is marked current: the last numbered section whose
@@ -721,6 +730,18 @@ npm run dev</code></pre>
       },
     );
   });
+</script>
+<script type="module">
+  import { startFieldLines } from './assets/field-lines.28a05d9f.js';
+
+  // The field lines behind the headline move only while Figure 1 plays, so its one button stills the whole
+  // first screen, and they start still for reduced motion or where the browser won't play the video by itself.
+  const recording = document.getElementById('field-recording');
+  const setFieldLinesPaused = startFieldLines(
+    document.getElementById('hero-field-lines'), document.querySelector('.hero'), document.querySelector('.hero-media'),
+    { paused: recording.paused },
+  );
+  for (const change of ['play', 'pause']) recording.addEventListener(change, () => setFieldLinesPaused(recording.paused));
 </script>
 </body>
 </html>

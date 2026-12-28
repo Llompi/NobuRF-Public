@@ -147,3 +147,20 @@ describe('guide list', () => {
     for (const slug of howTos) expect(listed.map((g) => g.slug)).toContain(slug);
   });
 });
+
+describe("the homepage's field lines", () => {
+  const names = readdirSync(join(SITE, 'assets')).filter((name) => name.startsWith('field-lines.'));
+  const script = readFileSync(join(SITE, 'assets', names[0]), 'utf8');
+
+  it('the drawing code is named for its content, and the homepage loads that name', () => {
+    expect(names).toHaveLength(1);
+    const named = `field-lines.${createHash('sha256').update(script).digest('hex').slice(0, 8)}.js`;
+    expect(names[0], `rename site/assets/${names[0]} to ${named} and update site/index.html`).toBe(named);
+    expect(html('index.html')).toContain(`from './assets/${named}'`);
+  });
+
+  it('the table of the solved field is whole', () => {
+    const { axialCount, rhoCount, psi } = JSON.parse(script.match(/^const TABLE = (.*);$/m)![1]);
+    expect(Buffer.from(psi, 'base64')).toHaveLength(2 * axialCount * rhoCount);
+  });
+});
