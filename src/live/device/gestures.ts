@@ -5,7 +5,7 @@
  * nobody has to type. The words also show on screen as a caption, so a
  * viewer can read what the hand just asked.
  */
-import type { Device } from './device';
+import { antennaName, type Device } from './device';
 import { focusLens } from './lens_read';
 
 export type Gesture =
@@ -183,7 +183,7 @@ function askFor(g: Gesture, d: Device, lens: GestureLens): { caption: string; as
     return { caption: `Picked the ${VENT_NAME[g.id].toLowerCase()}`, ask: `Tell me about the ${g.id} vent: ${ABOUT_VENT[lens]}` };
   }
   const p = d.parts.find((x) => x.id === g.id);
-  const name = p ? p.label : g.id === 'antenna' ? 'Patch antenna' : d.traces?.find((x) => x.id === g.id)?.label ?? g.id;
+  const name = p ? p.label : g.id === 'antenna' ? antennaName(d) : d.traces?.find((x) => x.id === g.id)?.label ?? g.id;
   if (g.kind === 'drag') {
     const moved = Math.hypot(g.toMm[0] - g.fromMm[0], g.toMm[1] - g.fromMm[1]);
     return {

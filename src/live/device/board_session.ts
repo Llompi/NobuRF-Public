@@ -10,7 +10,8 @@
  *   visit, until you mark a new one.
  */
 import { useSyncExternalStore } from 'react';
-import { demoDevice, DeviceSim, type Device, type DeviceReadings } from './device';
+import { creditTextOf, isDemoBoard, isUnchangedUpFrontDemo, isUpFrontBoard, UP_FRONT_DEMO, upFrontDevice, withUpFrontMarks } from './demo_board';
+import { DeviceSim, type Device, type DeviceReadings } from './device';
 import { antennaGHz } from './moves';
 import { deviceStore } from './state';
 import { settled } from './settle';
@@ -63,7 +64,12 @@ let starting: Promise<void> | null = null;
 /** The generation whose starting board is being settled on the side (once per board). */
 let startSettling = -1;
 let settleToken = 0;
-const DEMO = JSON.stringify(demoDevice());
+const DEMO = JSON.stringify(upFrontDevice());
+/** The record holding the board that began as the up-front demo as it opens now: its saves carry the demo's version. */
+let demoRecordId: string | null = null;
+/** A changed copy of an older opening of the up-front demo stays among the boards this visit: a saved copy of the demo as
+ *  it opens now takes UP_FRONT_DEMO.nameBesideOlderCopy, so the two are told apart. */
+let olderDemoCopyKept = false;
 
 const current = () => state.boards.find((b) => b.id === state.currentId) ?? null;
 const putBoards = (boards: BoardMeta[]) => set({ boards: [...boards].sort((a, b) => b.openedAt - a.openedAt || b.savedAt - a.savedAt) });
@@ -81,17 +87,18 @@ async function saveNow(m = current(), d = deviceStore.get().device) {
   clearTimeout(lastTimer);
   lastTimer = undefined;
   if (!m || !store) return;
-  const next: BoardMeta = { ...m, savedAt: Date.now(), outline: outlineOf(d) };
+  const next: BoardMeta = { ...m, savedAt: Date.now(), outline: outlineOf(d), ...(m.id === demoRecordId ? { demo: UP_FRONT_DEMO.version } : {}) };
   if (state.boards.some((b) => b.id === m.id)) replace(next);
-  try { await store.put(next, sceneToJson(d)); if (state.error) set({ error: null }); } catch (e) { fail(e); }
+  try { await store.put(next, sceneToJson(d, creditTextOf(d))); if (state.error) set({ error: null }); } catch (e) { fail(e); }
 }
 
 async function create() {
   if (!store || paused()) return;
   const d = deviceStore.get().device;
-  const now = Date.now();
-  const want = d.name ?? (d.parts.some((p) => p.id === 'mcu') ? 'Wireless sensor' : 'Untitled board');
-  const m: BoardMeta = { id: `b${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`, name: freeName(want, state.boards.map((b) => b.name)), createdAt: now, savedAt: now, openedAt: now, outline: outlineOf(d), last: state.now, visits: [] };
+  const now = Date.now(), fromDemo = pristine === DEMO;
+  const want = fromDemo && olderDemoCopyKept ? UP_FRONT_DEMO.nameBesideOlderCopy : d.name ?? (d.parts.some((p) => p.id === 'mcu') ? 'Wireless sensor' : 'Untitled board');
+  const m: BoardMeta = { id: `b${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`, name: freeName(want, state.boards.map((b) => b.name)), createdAt: now, savedAt: now, openedAt: now, outline: outlineOf(d), last: state.now, visits: [], demo: fromDemo ? UP_FRONT_DEMO.version : false };
+  if (fromDemo) demoRecordId = m.id;
   set({ currentId: m.id });
   replace(m);
   await saveNow();
@@ -201,13 +208,15 @@ export async function openBoard(id: string, welcome = false): Promise<boolean> {
   const text = await store.scene(id).catch(() => null);
   if (!m || !text) { set({ error: 'That board could not be read back from this browser.' }); return false; }
   let device: Device;
-  try { device = sceneFromJson(text).device; } catch (e) { set({ error: `${m.name}: ${(e as Error).message}` }); return false; }
+  try { device = withUpFrontMarks(sceneFromJson(text).device); } catch (e) { set({ error: `${m.name}: ${(e as Error).message}` }); return false; }
   opening = true;
   try { deviceStore.load(device, `Opened ${m.name}`, true); } finally { opening = false; }
   const now = Date.now();
   // A visit is a page load: readings from before this one count once; reopening a board within it adds none.
   const visits = m.last && m.last.atMs < pageLoadedAt && m.visits.at(-1)?.atMs !== m.last.atMs ? [...m.visits, m.last].slice(-MAX_VISITS) : m.visits;
-  const next: BoardMeta = { ...m, openedAt: now, visits };
+  // Opened from the list by the person: theirs from here on, so a later visit resumes it (a record saved before the
+  // stamp, with no demo field, would otherwise open the demo beside it).
+  const next: BoardMeta = { ...m, openedAt: now, visits, ...(welcome ? {} : { demo: m.demo ?? false }) };
   detached = false;
   set({ currentId: id, baseline: m.last ? { snap: m.last, kind: 'visit' } : null, now: null, welcome, error: null });
   replace(next);
@@ -262,6 +271,27 @@ export function sinceLine(): string {
 }
 
 /**
+ * What a returning visit does with the board opened last: 'open' it as saved (a board of the person's own, or the demo
+ * as it opens now with changes of theirs); 'adopt' it, opening the demo as it opens now in its place and keeping the
+ * record as the one the next change saves over (the up-front demo with no change of theirs, as it opens now or opened
+ * before); or open the demo as it opens now 'beside' it, the record kept untouched among their boards (a copy of an
+ * older opening of a demo with changes of theirs, or of the made-up sensor that opened 0.3.0).
+ */
+async function onReturn(m: BoardMeta): Promise<{ action: 'open' | 'adopt' | 'beside'; upFront: boolean }> {
+  const open = { action: 'open' as const, upFront: false };
+  if (m.demo === false) return open;
+  const text = await store!.scene(m.id).catch(() => null);
+  // The device as written, not read back through the scene reader, so its copper isn't registered a second time. Text
+  // that isn't JSON is no copy of the demo: openBoard then says the board can't be read.
+  let saved: Device | undefined;
+  try { saved = text ? (JSON.parse(text) as { device?: Device }).device : undefined; } catch { return open; }
+  if (!saved || !isDemoBoard(saved)) return open;
+  const upFront = isUpFrontBoard(saved);
+  if (isUnchangedUpFrontDemo(saved)) return { action: 'adopt', upFront };
+  return { action: m.demo === UP_FRONT_DEMO.version ? 'open' : 'beside', upFront };
+}
+
+/**
  * Start keeping boards. resume: reopen the board opened last (a returning
  * visit picks up where it left off). Resolves once the list is read.
  */
@@ -283,14 +313,19 @@ async function start(opts: { resume: boolean; store?: BoardStore; paused?: () =>
   lastDevice = startDevice = deviceStore.get().device;
   startedAt = Date.now();
   pristine = JSON.stringify(lastDevice);
-  if (opts.resume && boards.length && await openBoard(boards[0].id, true)) return;
+  const onReturnTo = opts.resume && boards.length ? await onReturn(boards[0]) : null;
+  if (onReturnTo?.action === 'open' && await openBoard(boards[0].id, true)) return;
+  if (onReturnTo?.action === 'adopt') { demoRecordId = boards[0].id; set({ currentId: boards[0].id }); }
+  // A changed copy of an older opening of the up-front board is kept beside it (one of the made-up sensor has a name of
+  // its own).
+  olderDemoCopyKept = onReturnTo?.action === 'beside' && onReturnTo.upFront;
   if (pristine !== DEMO) void create();
   void snapshotWhenSettled();
 }
 
 /** For tests: forget everything, as a new page load would (the store is not touched). */
 export function resetBoardsForTest(): void {
-  pageLoadedAt = Date.now(); store = null; starting = null; paused = () => false; generation = -1; lastDevice = startDevice = null; pristine = ''; detached = false; opening = false; tracking = false; lastReadings = null; startSettling = -1; clearTimeout(saveTimer); clearTimeout(lastTimer); lastTimer = undefined; settleToken++;
+  pageLoadedAt = Date.now(); store = null; starting = null; demoRecordId = null; olderDemoCopyKept = false; paused = () => false; generation = -1; lastDevice = startDevice = null; pristine = ''; detached = false; opening = false; tracking = false; lastReadings = null; startSettling = -1; clearTimeout(saveTimer); clearTimeout(lastTimer); lastTimer = undefined; settleToken++;
   state = { ready: false, lasting: false, boards: [], currentId: null, baseline: null, now: null, welcome: false, error: null };
 }
 

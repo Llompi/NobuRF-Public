@@ -1,0 +1,3 @@
+# Exports are large and go to the graphics lab, not the repo.
+out/
+*.npz

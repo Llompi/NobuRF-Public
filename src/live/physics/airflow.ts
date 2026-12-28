@@ -13,6 +13,18 @@ const EX = [0, 1, 0, -1, 0, 1, -1, -1, 1];
 const EY = [0, 0, 1, 0, -1, 1, 1, -1, -1];
 const W = [4 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 36, 1 / 36, 1 / 36, 1 / 36];
 
+export interface VelocityCell {
+  k: number;
+  neighbor: number;
+  ux: number;
+  uy: number;
+}
+
+export interface PressureCell {
+  k: number;
+  neighbor: number;
+}
+
 export interface FlowSetup {
   nx: number;
   ny: number;
@@ -27,6 +39,12 @@ export interface FlowSetup {
   tau: number;
   /** Solid cells (walls and parts), row-major. */
   solid: Uint8Array;
+  /** Optional general velocity boundary cells (for open air and own-case openings). */
+  velocityCells?: VelocityCell[];
+  /** Optional general ambient-pressure boundary cells (for open edges). */
+  pressureCells?: PressureCell[];
+  /** Optional initial fluid velocity [ux, uy] in lattice units for uniform open-air starts. */
+  initVelocity?: [number, number];
 }
 
 export interface FlowState {
@@ -59,8 +77,28 @@ export function addSolid(setup: FlowSetup, i0: number, j0: number, i1: number, j
 export function startFlow(setup: FlowSetup): FlowState {
   const n = setup.nx * setup.ny;
   const f = new Float32Array(n * 9);
-  for (let k = 0; k < n; k++) for (let q = 0; q < 9; q++) f[k * 9 + q] = W[q];
-  return { setup, f, next: new Float32Array(n * 9), rho: new Float32Array(n).fill(1), ux: new Float32Array(n), uy: new Float32Array(n), steps: 0 };
+  const ux = new Float32Array(n);
+  const uy = new Float32Array(n);
+  const init = setup.initVelocity;
+  if (init && (init[0] !== 0 || init[1] !== 0)) {
+    const [ix, iy] = init;
+    const usq = ix * ix + iy * iy;
+    for (let k = 0; k < n; k++) {
+      if (setup.solid[k]) {
+        for (let q = 0; q < 9; q++) f[k * 9 + q] = W[q];
+      } else {
+        ux[k] = ix;
+        uy[k] = iy;
+        for (let q = 0; q < 9; q++) {
+          const eu = EX[q] * ix + EY[q] * iy;
+          f[k * 9 + q] = W[q] * (1 + 3 * eu + 4.5 * eu * eu - 1.5 * usq);
+        }
+      }
+    }
+  } else {
+    for (let k = 0; k < n; k++) for (let q = 0; q < 9; q++) f[k * 9 + q] = W[q];
+  }
+  return { setup, f, next: new Float32Array(n * 9), rho: new Float32Array(n).fill(1), ux, uy, steps: 0 };
 }
 
 const CS = 0.1; // Smagorinsky constant (lattice units, as in Hou et al. 1996)
@@ -129,11 +167,27 @@ export function stepFlow(s: FlowState, steps: number): void {
     };
     // A vent cell with a solid cell just inside it (a part across the opening) has no air to take its state from:
     // it stays shut, as the part shuts it.
-    for (let j = inlet[0]; j < inlet[1]; j++) if (!solid[j * nx + 1]) setEq(j * nx, moments(j * nx + 1).rho, uIn, 0);
-    for (let j = s.setup.outlet[0]; j < s.setup.outlet[1]; j++) {
-      if (solid[j * nx + nx - 2]) continue;
-      const m = moments(j * nx + nx - 2);
-      setEq(j * nx + nx - 1, 1, m.ux, m.uy);
+    if (s.setup.velocityCells || s.setup.pressureCells) {
+      if (s.setup.velocityCells) {
+        for (const c of s.setup.velocityCells) {
+          if (solid[c.neighbor]) continue;
+          setEq(c.k, moments(c.neighbor).rho, c.ux, c.uy);
+        }
+      }
+      if (s.setup.pressureCells) {
+        for (const c of s.setup.pressureCells) {
+          if (solid[c.neighbor]) continue;
+          const m = moments(c.neighbor);
+          setEq(c.k, 1, m.ux, m.uy);
+        }
+      }
+    } else {
+      for (let j = inlet[0]; j < inlet[1]; j++) if (!solid[j * nx + 1]) setEq(j * nx, moments(j * nx + 1).rho, uIn, 0);
+      for (let j = s.setup.outlet[0]; j < s.setup.outlet[1]; j++) {
+        if (solid[j * nx + nx - 2]) continue;
+        const m = moments(j * nx + nx - 2);
+        setEq(j * nx + nx - 1, 1, m.ux, m.uy);
+      }
     }
     s.f = next; s.next = f; f = s.f;
     s.steps++;

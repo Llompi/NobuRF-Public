@@ -13,6 +13,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { patchModel } from '../../src/live/patch_estimate';
 import { pourCost, pourEffect, type PourLayout } from '../../src/live/physics/pour';
 import { CASES, MAX_GAP_MM, POUR_MM, RUNG_DOWN_DB, TAN_DELTA, type PourCase } from '../validate/live_pour';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 
 /** The estimate for a reference case: f with the pour over f without, and loaded Q with over without. */
 export function estimateFor(c: PourCase): { factor: number; qRatio: number } {
@@ -73,4 +75,4 @@ function main(): void {
   console.table(rows.map(({ id, solverShiftPct, estimateShiftPct, differencePct, solverQRatio, estimateQRatio }) => ({ id, solverShiftPct, estimateShiftPct, differencePct, solverQRatio, estimateQRatio })));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

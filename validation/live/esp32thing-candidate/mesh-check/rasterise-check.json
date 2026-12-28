@@ -1,0 +1,67 @@
+{
+ "checked": "2026-12-25T04:52:19.010Z",
+ "results": [
+  {
+   "coreCells": 6,
+   "projectSha256": "aea65a559f0a6717c59100fff086a0da120152a9ac2fce2d27b8407213f2f082",
+   "grid": [
+    206,
+    331,
+    116
+   ],
+   "cells": 7909576,
+   "dxMm": 0.2667,
+   "courant": 0.5,
+   "dtPs": 0.44481,
+   "maxSteps": 30000,
+   "maxTimeNs": 13.344,
+   "rasteriseSeconds": 40.5,
+   "viaColumnWarnings": 165,
+   "otherWarnings": [
+    "layer \"core\": 1.6 mm snapped to 6 cells (1.6002 mm)",
+    "mesh: uniform, so a copper edge drawn on a mesh line acts at least 0.094 mm (0.35 cell) outside it (tests/edge_placement.test.ts): strips read wider (Z0 low) and patches longer (resonance low). A graded mesh (mesh.graded) moves the edge lines to where the edges act"
+   ]
+  },
+  {
+   "coreCells": 7,
+   "projectSha256": "4635aa91ddb4f7dccaaf9dbfbb7a11c54235cba68e57334c9490f2093a2144d4",
+   "grid": [
+    236,
+    382,
+    131
+   ],
+   "cells": 11809912,
+   "dxMm": 0.2286,
+   "courant": 0.5,
+   "dtPs": 0.38126,
+   "maxSteps": 30000,
+   "maxTimeNs": 11.438,
+   "rasteriseSeconds": 51.1,
+   "viaColumnWarnings": 156,
+   "otherWarnings": [
+    "layer \"core\": 1.6 mm snapped to 7 cells (1.6002 mm)",
+    "mesh: uniform, so a copper edge drawn on a mesh line acts at least 0.081 mm (0.35 cell) outside it (tests/edge_placement.test.ts): strips read wider (Z0 low) and patches longer (resonance low). A graded mesh (mesh.graded) moves the edge lines to where the edges act"
+   ]
+  },
+  {
+   "coreCells": 8,
+   "projectSha256": "9ce9a4a08bbe13871718e54f81ca8f2a3a8bb8378a3b7b991fddee6c863173c4",
+   "grid": [
+    267,
+    435,
+    148
+   ],
+   "cells": 17189460,
+   "dxMm": 0.2,
+   "courant": 0.5,
+   "dtPs": 0.33356,
+   "maxSteps": 30000,
+   "maxTimeNs": 10.007,
+   "rasteriseSeconds": 67.8,
+   "viaColumnWarnings": 135,
+   "otherWarnings": [
+    "mesh: uniform, so a copper edge drawn on a mesh line acts at least 0.071 mm (0.35 cell) outside it (tests/edge_placement.test.ts): strips read wider (Z0 low) and patches longer (resonance low). A graded mesh (mesh.graded) moves the edge lines to where the edges act"
+   ]
+  }
+ ]
+}

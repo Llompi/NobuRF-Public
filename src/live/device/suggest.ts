@@ -5,7 +5,7 @@
  * same target wins over these rules; the rules keep the page useful between
  * answers and without a model.
  */
-import { BLOCKS_AIR_MM, type Device, type DeviceReadings } from './device';
+import { blocksTheAir, type Device, type DeviceReadings } from './device';
 import { focusLens, gapToAntenna, NEAR_ANTENNA_MM, type FocusLens } from './lens_read';
 import { moveBlocked, moveIsMade, moveLabel, RADIO_BAND, type Move, type MoveKind } from './moves';
 import { catalogPart } from './catalog';
@@ -87,7 +87,7 @@ export function suggestionFor(d: Device, r: DeviceReadings | null, ghz: number, 
     }
     if (L === 'air') {
       if (hot) return first(d, LENS_MOVES.air);
-      return p && p.heightMm >= BLOCKS_AIR_MM ? { hint: 'It stands in the stream: drag it aside' } : null;
+      return p && blocksTheAir(p) ? { hint: 'It stands in the stream: drag it aside' } : null;
     }
     if (L === 'flex') return d.press && r && r.maxStrainMicro > 0 ? first(d, LENS_MOVES.flex) : null;
     return hot ? sourceFix(d, t.id) ?? first(d, LENS_MOVES.heat) : null;

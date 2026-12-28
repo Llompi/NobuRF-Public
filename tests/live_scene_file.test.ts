@@ -62,6 +62,18 @@ describe('scene file', () => {
     expect(tamper((f) => { (f.device as unknown as { name: number }).name = 7; })).toThrow(/bad name/);
     expect(tamper((f) => { f.device.parts[0].xMm = 900; })).toThrow(/off the board/);
     expect(tamper((f) => { (f as unknown as { art: unknown }).art = { traces: [], vias: [], pads: [] }; })).toThrow(/bad board copper/);
+    // A screw the import guessed is marked true; any other mark is no scene this Live wrote.
+    const screwMarked = (guessed: unknown) => tamper((f) => { (f.device.screws[0] as { guessed?: unknown }).guessed = guessed; });
+    expect(screwMarked(true)).not.toThrow();
+    for (const junk of [false, 'yes', 1, null]) expect(screwMarked(junk)).toThrow(/bad screws/);
+    // Where a part sat in its board file: a place on the board, or nothing.
+    const placed = (at: unknown) => tamper((f) => { (f.device.parts[0] as { importedFootprint?: unknown }).importedFootprint = at; });
+    expect(placed({ xMm: 10, yMm: 10, wMm: 4, dMm: 3 })).not.toThrow();
+    for (const junk of [null, 'here', { xMm: 10, yMm: 10, wMm: 0, dMm: 3 }, { xMm: 900, yMm: 10, wMm: 4, dMm: 3 }, { xMm: 10, yMm: 10, wMm: 4 }]) expect(placed(junk)).toThrow(/bad place in its board file/);
+    // An unreleased 0.3.1 build wrote an antenna marked by hand inside a module; Live no longer reads one.
+    const marked = { ref: 'mcu', label: "mcu's antenna (estimate)", footprint: '', x0Mm: 40, y0Mm: 20, x1Mm: 50, y1Mm: 30, pads: [], unsolvableBecause: null,
+      marked: { part: 'mcu', module: { x0Mm: 40, y0Mm: 20, x1Mm: 50, y1Mm: 30 }, antennaEnd: 'yMax', feedAt: 'high' } };
+    expect(tamper((f) => { (f.device as unknown as { ownAntenna: unknown }).ownAntenna = marked; })).toThrow(/marks an antenna by hand/);
   });
 
   it('a library part this version does not know keeps its saved power and says so', () => {

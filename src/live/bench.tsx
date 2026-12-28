@@ -5,6 +5,7 @@
  * come back through the Renderer's onAction as the next ask.
  */
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { Renderer } from '@openuidev/react-lang';
 import { DeviceScene, enableTilt, tiltNeedsTap } from './device/scene3d';
 import { benchLibrary, BENCH_PROMPT_OPTIONS, LENS_TITLE } from './device/library';
@@ -13,11 +14,16 @@ import { deviceStore, useDevice, type Lens } from './device/state';
 import { ViewTrustCard } from './device/view_trust_card';
 import { askModel, byoKey, type Turn } from './model_client';
 import { KeyPanel } from './keys';
-import { ACCEPT, OPENS, openFiles } from './device/open_file';
+import { ACCEPT, OPENS, openFiles, readSolidAgainIn, solidNoteOnBench, type Opened } from './device/open_file';
+import type { PickableUnit } from './device/meshes';
+import { solidNoteReplaces, SolidUnitPicks } from './device/solid_unit_picks';
 import type { ImportReport } from './device/formats/board_design';
-import { isPhone, SHEET_ID, usePhone } from './device/phone';
+import { isPhone, SHEET_ID, useCoarsePointer, usePhone, usePhoneEitherWayUp, VIEW_CONTROLS_ID } from './device/phone';
+import { dockScreenStarts, useDock } from './device/dock';
+import { screenCards, useScreenHoldsHeadingPlace } from './device/screen_cards';
 import { gestureAsk, gestures } from './device/gestures';
 import { traceLengthMm, traceStrain } from './device/traces';
+import { airInWords, antennaShownAsCopper } from './device/device';
 import { hovered, offerMove } from './device/suggest';
 import { pourPullMHz } from './device/pour';
 import { Challenge, challenge, libraryBoard, useChallenge } from './device/challenge';
@@ -27,14 +33,15 @@ import { CaseButton, PartsButton, SaveButton } from './device/parts_panel';
 import { PowerCheck } from './device/power_check';
 import { CaseAirPicks } from './device/case_air';
 import { TraceCheck, TraceSignalCheck } from './device/trace_check';
-import { DeviceIntro } from './device/device_intro';
+import { BoardCredit, DeviceIntro } from './device/device_intro';
 import { BoardsButton, SinceCard, WelcomeBack } from './device/boards_panel';
 import { dismissWelcome, sinceLine, startBoards, useBoards } from './device/board_session';
 import helixMark from '../ui/assets/helix-mark.webp';
 
 /** The looks: pop charge (default), studio (dark), blueprint, liquid glass, electric glass. */
-/** The headings a view or a challenge opens with, at the top left: the notes column starts below whichever shows. */
-const INTRO_HEADS = '.device-intro-head, .challenge-head';
+/** The headings a view or a challenge opens with, at the top left, or a screen's headline in their place: the notes
+ *  column starts below whichever shows. */
+const INTRO_HEADS = '.device-intro-head, .challenge-head, .bench > .bench-title';
 const THEMES = { studio: 'Studio', pop: 'Pop charge', blueprint: 'Blueprint', glass: 'Liquid glass', electric: 'Electric glass' } as const;
 type Theme = keyof typeof THEMES;
 const initialTheme = (() => { const t = new URLSearchParams(location.search).get('theme'); return t && t in THEMES ? (t as Theme) : 'pop'; })();
@@ -51,6 +58,8 @@ const LENS_HINT: Record<Lens, string> = {
   air: 'Streaks follow the air from vent to vent. Tap a part or a vent to see what reaches it.',
   flex: 'Hold anywhere on the board to press it with a thumb. The bend is drawn larger than life.',
 };
+/** The Radio view's line on a board shown with its own antenna's copper, true before and after its solve. */
+const COPPER_ANTENNA_HINT = "The antenna, lit in the board's own copper. Once it is solved, brighter copper carries more current.";
 const LENS_KEYS: Lens[] = ['all', 'radio', 'heat', 'air', 'flex'];
 /** On a phone the lenses become a tab bar named for what you are looking for. */
 const LENS_ASK: Record<Lens, string> = { device: 'What it is', all: 'Everything', radio: 'Signal', heat: 'Hot spots', air: 'Airflow', flex: 'Bending' };
@@ -100,7 +109,7 @@ function deviceContext(): string {
   // Strain on every trace read once off the bend field now (not last frame's readings), only under a press.
   const strain = d.press ? (() => { const b = deviceStore.sim.fields().board; return traceStrain(d, b.strainMicro, b.nx, b.ny, b.dMm); })() : null;
   const parts = d.parts.map((p) => `${p.id} at (${p.xMm.toFixed(0)}, ${p.yMm.toFixed(0)}) mm${r ? ` ${r.partTempC[p.id].toFixed(1)} °C` : ''}`).join('; ');
-  return `(Device now: board ${d.board.thicknessMm} mm, ${d.board.copperLayers} copper layers; ${parts}; air in ${d.inletMps} m/s; ${d.hasAntenna === false ? 'no antenna on this board' : d.ownAntenna ? `antenna ${d.ownAntenna.ref} is the board's own copper, which the FullSolve panel solves; the patch drawn there is a stand-in at ${antennaGHz.toFixed(3)} GHz` : `antenna best match ${antennaGHz.toFixed(3)} GHz${d.antennaPour ? `, copper pour ${d.antennaPour.gapMm.toFixed(1)} mm from the patch pulling it down ${Math.round(pourPullMHz(d))} MHz` : ''}`}; ${d.press ? `press ${d.press.newtons} N at (${d.press.xMm.toFixed(0)}, ${d.press.yMm.toFixed(0)})` : 'no press'}; traces: ${d.traces?.length ? d.traces.map((t) => `${t.id} (${t.label}, ${t.wMm} mm wide, ${traceLengthMm(d, t).toFixed(0)} mm long${strain ? `, ${Math.round(strain[t.id] ?? 0)} µε peak strain` : ''})`).join('; ') : 'none named'}; moves so far: ${log.map((e) => e.label).join(', ') || 'none'})${since ? `\n${since}` : ''}${isPhone() ? '\n(Screen: a phone in portrait. Pin one or two callouts at most, keep each text to six words, and give at most three NextSteps.)' : ''}`;
+  return `(Device now: board ${d.board.thicknessMm} mm, ${d.board.copperLayers} copper layers; ${parts}; ${airInWords(d, r)}; ${antennaShownAsCopper(d) ? `antenna ${d.ownAntenna!.ref} is the board's own copper, drawn as it is with no patch in its place; the FullSolve panel solves it` : d.hasAntenna === false ? 'no antenna found on this board' : d.ownAntenna ? `antenna ${d.ownAntenna.ref} is the board's own copper, which the FullSolve panel solves; the patch drawn there is a stand-in at ${antennaGHz.toFixed(3)} GHz` : `antenna best match ${antennaGHz.toFixed(3)} GHz${d.antennaPour ? `, copper pour ${d.antennaPour.gapMm.toFixed(1)} mm from the patch pulling it down ${Math.round(pourPullMHz(d))} MHz` : ''}`}; ${d.press ? `press ${d.press.newtons} N at (${d.press.xMm.toFixed(0)}, ${d.press.yMm.toFixed(0)})` : 'no press'}; traces: ${d.traces?.length ? d.traces.map((t) => `${t.id} (${t.label}, ${t.wMm} mm wide, ${traceLengthMm(d, t).toFixed(0)} mm long${strain ? `, ${Math.round(strain[t.id] ?? 0)} µε peak strain` : ''})`).join('; ') : 'none named'}; moves so far: ${log.map((e) => e.label).join(', ') || 'none'})${since ? `\n${since}` : ''}${isPhone() ? '\n(Screen: a phone in portrait. Pin one or two callouts at most, keep each text to six words, and give at most three NextSteps.)' : ''}`;
 }
 
 /** The device's parts, hottest first, for the keyword screens. */
@@ -135,13 +144,23 @@ function ImportGroups({ report, bad = false }: { report: ImportReport; bad?: boo
   );
 }
 
+/** The note on a file opened, or on one that could not be opened (bad). */
+interface FileNote { id: number; title: string; report: ImportReport; bad?: boolean; solidUnit?: Opened['solidUnit'] }
+
 export function BenchApp() {
   const prompt = useMemo(() => benchLibrary.prompt(BENCH_PROMPT_OPTIONS), []);
   // The conversation lives in a ref, so a queued gesture ask sees the turn that just finished.
   const turnsRef = useRef<Turn[]>([]);
   const setTurns = (t: Turn[]) => { turnsRef.current = t; };
   const [response, setResponse] = useState<string | null>(null);
+  // A screen takes the view's heading's place (its headline, the Case bar, the trace check) while it comes in and while
+  // its lead cards are up (screen_cards.ts): with them put away, or stepped back for another view, the heading comes back.
+  const screenHoldsHeadingPlace = useScreenHoldsHeadingPlace();
+  /** An ask is out: the Ask button reads Composing and the caption shows its dots, from the ask to the answer's end. */
   const [streaming, setStreaming] = useState(false);
+  /** The new screen is coming in: from its first frame to the answer's end. Until that frame the last screen stays on
+   *  show as it was left (its cards put away stay away, and it is not taken for a screen coming in). */
+  const [screenComingIn, setScreenComingIn] = useState(false);
   const [offline, setOffline] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ask, setAsk] = useState('');
@@ -154,6 +173,7 @@ export function BenchApp() {
   const [keyOpen, setKeyOpen] = useState(false);
   const [keyed, setKeyed] = useState(byoKey.has());
   const lens = useDevice((s) => s.lens);
+  const copperAntenna = useDevice((s) => antennaShownAsCopper(s.device) !== null);
   const allShows = useDevice((s) => s.allShows);
   const [allOpen, setAllOpen] = useState(false);
   const allFilter = useRef<HTMLDivElement>(null);
@@ -168,6 +188,41 @@ export function BenchApp() {
     return () => { document.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', esc); };
   }, [allOpen]);
   const phone = usePhone();
+  const phoneEitherWayUp = usePhoneEitherWayUp();
+  const touch = useCoarsePointer();
+  // On a phone one panel shows at a time (in the dock upright, in the notes column sideways); the rest fold into chips.
+  // The layer holds the view's heading, whose open sections the dock makes room for.
+  const panelHost = useRef<HTMLDivElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
+  const dock = useDock(panelHost, layer, phoneEitherWayUp ? (phone ? 'upright' : 'sideways') : null);
+  // On an upright phone the dock's top is kept in --dock-top on the bench, so the heading's open sections stop short of
+  // it and leave the board its room (live.css).
+  useEffect(() => {
+    if (!phone) return;
+    const dockBox = panelHost.current!, bench = dockBox.parentElement!;
+    const place = () => bench.style.setProperty('--dock-top', `${Math.round(dockBox.getBoundingClientRect().top - bench.getBoundingClientRect().top)}px`);
+    const sizes = new ResizeObserver(place);
+    sizes.observe(dockBox);
+    sizes.observe(bench);
+    place();
+    return () => { sizes.disconnect(); bench.style.removeProperty('--dock-top'); };
+  }, [phone]);
+  // Turned sideways, the heading's column stops above the Drag / Hold bar's footer with the view's own controls under
+  // it: the footer's top is kept in --ask-top on the bench and the controls' height in --view-controls-height (live.css).
+  const askFooterBox = useRef<HTMLElement>(null);
+  const viewControlsSlot = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (phone || !phoneEitherWayUp) return;
+    const footer = askFooterBox.current!, controls = viewControlsSlot.current!, bench = footer.parentElement!;
+    const place = () => {
+      bench.style.setProperty('--ask-top', `${Math.round(footer.getBoundingClientRect().top - bench.getBoundingClientRect().top)}px`);
+      bench.style.setProperty('--view-controls-height', `${controls.offsetHeight}px`);
+    };
+    const sizes = new ResizeObserver(place);
+    for (const box of [bench, footer, controls]) sizes.observe(box);
+    place();
+    return () => { sizes.disconnect(); bench.style.removeProperty('--ask-top'); bench.style.removeProperty('--view-controls-height'); };
+  }, [phone, phoneEitherWayUp]);
   const [menuOpen, setMenuOpen] = useState(false);
   const chall = useChallenge();
   // A visit opens on the free bench (every view, the gestures, the AI); ?challenge starts the fix-it challenge.
@@ -176,6 +231,9 @@ export function BenchApp() {
   // board is not yours, so nothing is saved while it runs.
   useEffect(() => { void startBoards({ resume: resumeOnOpen(), paused: () => challenge.active() }); }, []);
   const welcome = useBoards((s) => s.welcome);
+  // The welcome card stands in for the Device view's heading until the first screen; with a screen's cards put away,
+  // the view's own heading comes back in its place.
+  const welcomeShown = welcome && response === null;
   useEffect(() => { if (lens !== 'device') dismissWelcome(); }, [lens]);
   // A different board on the bench (a file, a saved board, Start over): the last screen and talk were about the old one.
   const generation = useDevice((s) => s.generation);
@@ -184,7 +242,6 @@ export function BenchApp() {
   const [tilting, setTilting] = useState(false);
   // On a phone, tilting it turns the view a little (Android straight away; iOS asks after a tap in the menu).
   useEffect(() => { if (phone && !tiltNeedsTap) void enableTilt().then(setTilting); }, [phone]);
-  const sheet = useRef<HTMLDivElement>(null);
   const theme = initialTheme;
   useEffect(() => {
     for (const t of Object.keys(THEMES)) document.body.classList.toggle(`theme-${t}`, t === theme);
@@ -197,67 +254,77 @@ export function BenchApp() {
   useEffect(() => { if (lens !== lastLens.current && !busy.current && !showing.current) setCaption(null); lastLens.current = lens; }, [lens]);
   const picker = useRef<HTMLInputElement>(null);
   // The notes column starts below whichever intro (or challenge heading) is showing, however tall its picks make it
-  // (below the top bar when none is): that bottom is kept in --intro-bottom on the bench, measured again whenever the
-  // intro changes size or is swapped for another.
-  const layer = useRef<HTMLDivElement>(null);
+  // (below the top bar when none is): that bottom is kept in --intro-bottom on the bench. On a wider screen the Your
+  // antenna panel stops below the readings card in the right rail while it shows: its bottom is kept in
+  // --readings-bottom. Both are measured again whenever the intro or the card changes size or is swapped for another,
+  // and the card when it is dragged.
   useEffect(() => {
     const host = layer.current!, bench = host.parentElement!;
-    let watched: Element | null = null;
+    let head: Element | null = null, readings: HTMLElement | null = null;
     const place = () => {
-      const above = watched ?? bench.querySelector('.bench-bar')!;
+      // A headline the screen's size hides (a phone's) takes no room: the column starts below the top bar.
+      const above = head?.getClientRects().length ? head : bench.querySelector('.bench-bar')!;
       bench.style.setProperty('--intro-bottom', `${Math.round(above.getBoundingClientRect().bottom - bench.getBoundingClientRect().top)}px`);
+      // From the screen's top, as the panel's own top is: its offset parent is the screen (.bench), and the card's
+      // turn toward the camera (a transform) moves nothing.
+      if (readings) bench.style.setProperty('--readings-bottom', `${readings.offsetTop + readings.offsetHeight}px`);
+      else bench.style.removeProperty('--readings-bottom');
     };
     const sizes = new ResizeObserver(place);
+    const drags = new MutationObserver(place);
     sizes.observe(host);
-    const swaps = new MutationObserver(() => {
-      const head = host.querySelector(INTRO_HEADS);
-      if (head === watched) return;
-      if (watched) sizes.unobserve(watched);
-      watched = head;
-      if (watched) sizes.observe(watched);
+    const watch = () => {
+      const headNow = host.querySelector(INTRO_HEADS), readingsNow = host.querySelector<HTMLElement>('.rail-panel.readings');
+      if (headNow === head && readingsNow === readings) return;
+      if (headNow !== head) { if (head) sizes.unobserve(head); head = headNow; if (head) sizes.observe(head); }
+      if (readingsNow !== readings) {
+        if (readings) sizes.unobserve(readings);
+        drags.disconnect();
+        readings = readingsNow;
+        if (readings) { sizes.observe(readings); drags.observe(readings, { attributes: true, attributeFilter: ['style'] }); }
+      }
       place();
-    });
+    };
+    const swaps = new MutationObserver(watch);
     swaps.observe(host, { childList: true, subtree: true });
-    watched = host.querySelector(INTRO_HEADS);
-    if (watched) sizes.observe(watched);
+    watch();
     place();
-    return () => { sizes.disconnect(); swaps.disconnect(); };
+    return () => { sizes.disconnect(); drags.disconnect(); swaps.disconnect(); };
   }, []);
   const [dragging, setDragging] = useState(false);
   /** The note on the last file opened; each opening gets its own id, so its fold starts fresh. */
-  const [toast, setToast] = useState<{ id: number; title: string; report: ImportReport; bad?: boolean } | null>(null);
+  const [toast, setToast] = useState<FileNote | null>(null);
   const toastsShown = useRef(0);
   /** The board (by generation) whose power check is open: it opens after a board import and goes with that board. */
   const [powerCheckFor, setPowerCheckFor] = useState<number | null>(null);
-
-  // On a phone, the card in the middle of the sheet lights up its part's tag.
-  useEffect(() => {
-    const el = sheet.current;
-    if (!phone || !el) return;
-    const sync = () => {
-      const mid = el.scrollLeft + el.clientWidth / 2;
-      let best: string | null = null, gap = Infinity;
-      for (const c of Array.from(el.children) as HTMLElement[]) {
-        const g = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid);
-        if (g < gap) { gap = g; best = c.dataset.target ?? null; }
-      }
-      for (const pin of Array.from(document.querySelectorAll<HTMLElement>('.callout[data-target]'))) pin.classList.toggle('active', pin.dataset.target === best);
-      for (const c of Array.from(el.children) as HTMLElement[]) c.classList.toggle('in-view', c.dataset.target === best && best !== null);
-    };
-    const mo = new MutationObserver(() => { el.classList.toggle('empty', el.children.length === 0); sync(); });
-    mo.observe(el, { childList: true });
-    el.addEventListener('scroll', sync, { passive: true });
-    sync();
-    return () => { mo.disconnect(); el.removeEventListener('scroll', sync); };
-  }, [phone]);
 
   async function take(files: FileList | null) {
     for (const r of await openFiles(Array.from(files ?? []))) {
       if (r.error) { setToast({ id: ++toastsShown.current, title: r.title, report: { read: [], guessed: [], skipped: [r.error] }, bad: true }); continue; }
       // A new board makes the old screen and conversation about a device that is gone: start the talk afresh.
       if (r.opened!.replacesBoard) { setResponse(null); setTurns([]); setCaption(null); pending.current = null; if (r.opened!.fromBoardFile) setPowerCheckFor(deviceStore.get().generation); }
-      setToast({ id: ++toastsShown.current, title: r.title, report: r.opened!.report });
+      showFileNote(r.opened!);
     }
+  }
+  function showFileNote(opened: Opened) {
+    setToast({ id: ++toastsShown.current, title: opened.title, report: opened.report, solidUnit: opened.solidUnit });
+  }
+  // After a unit picked and then Z (by key, by the AI or in the scene), the note shows the reading back on the bench
+  // again, with its buttons. Watched on the store, so the bench doesn't draw again on every change to the device.
+  useEffect(() => {
+    let seen = deviceStore.get().device;
+    const stopWatching = deviceStore.subscribe(() => {
+      const now = deviceStore.get().device;
+      if (now === seen) return;
+      seen = now;
+      const onBench = solidNoteOnBench();
+      if (onBench) setToast((shown) => solidNoteReplaces(shown, onBench) ? { id: ++toastsShown.current, title: onBench.title, report: onBench.report, solidUnit: onBench.solidUnit } : shown);
+    });
+    return () => { stopWatching(); };
+  }, []);
+  async function readSolidIn(unit: PickableUnit) {
+    try { showFileNote(await readSolidAgainIn(unit)); }
+    catch (e) { setToast({ id: ++toastsShown.current, title: 'Read again', report: { read: [], guessed: [], skipped: [(e as Error).message] }, bad: true }); }
   }
   useEffect(() => {
     let depth = 0;
@@ -275,12 +342,22 @@ export function BenchApp() {
     busy.current = true;
     // A screen answering a hand gesture keeps the lens it was made in; a typed ask lets the screen pick.
     deviceStore.answering(byHand);
+    // On a phone the new screen's lead card takes the dock's front, however its parts stream in.
+    dockScreenStarts();
     setError(null);
     setStreaming(true);
     setAsk('');
     const turns = turnsRef.current;
     let history: Turn[] = turns;
     let answer = '';
+    // The new screen's first frame starts its cards afresh (none of the last screen's put away, screen_cards.ts) and
+    // marks it coming in, in the same commit as the frame, so the last screen's put-away cards never flash back.
+    let drawn = false;
+    const draw = (program: string) => {
+      if (drawn) { setResponse(program); return; }
+      drawn = true;
+      flushSync(() => { screenCards.start(); setScreenComingIn(true); setResponse(program); });
+    };
     try {
       history = [...turns, { role: 'user' as const, content: `${words}\n\n${deviceContext()}` }];
       // Dev only: a video take can play back the screens the model composed in an earlier run.
@@ -290,25 +367,26 @@ export function BenchApp() {
         setOffline(false);
         answer = canned.answer;
         await new Promise((r) => setTimeout(r, 900));
-        await trickle(answer, setResponse);
+        await trickle(answer, draw);
       } else if (!reply) {
         setOffline(true);
         answer = composeBenchOffline(words, hottestParts(), deviceStore.get().device);
-        await trickle(answer, setResponse);
+        await trickle(answer, draw);
       } else {
         setOffline(false);
-        for await (const piece of reply.text) { answer += piece; setResponse(answer); }
+        for await (const piece of reply.text) { answer += piece; draw(answer); }
         if (import.meta.env.DEV) replay.record(words, answer);
       }
     } catch (e) {
       setError(`The model did not answer (${(e as Error).message}), so this screen was picked from keywords instead.`);
       setOffline(true);
       answer = composeBenchOffline(words, hottestParts(), deviceStore.get().device);
-      setResponse(answer);
+      draw(answer);
     } finally {
       // Keep turns paired: if the ask never made it into the history, its answer stays out too.
       if (history !== turns) setTurns([...history, { role: 'assistant' as const, content: answer }].slice(-8));
       setStreaming(false);
+      setScreenComingIn(false);
       busy.current = false;
       // A gesture made while the last screen was composing is asked now (only the latest one).
       const next = pending.current;
@@ -330,10 +408,11 @@ export function BenchApp() {
   // A driver that is not a hand (your own AI, through src/live/agent): asks like a gesture, or shows a screen it composed.
   useEffect(() => benchPort.register({
     ask: async (text, c) => { setCaption(c ?? text); while (busy.current) await new Promise((r) => setTimeout(r, 100)); await submit(text); },
-    show: (program, c) => { showing.current = true; setTimeout(() => { showing.current = false; }, 1000); deviceStore.answering(false); setCaption(c ?? null); setError(null); setOffline(false); setResponse(program); setTurns([...turnsRef.current, { role: 'user' as const, content: `(Your AI composed this screen.)\n\n${deviceContext()}` }, { role: 'assistant' as const, content: program }].slice(-8)); },
+    show: (program, c) => { dockScreenStarts(); showing.current = true; setTimeout(() => { showing.current = false; }, 1000); deviceStore.answering(false); setCaption(c ?? null); setError(null); setOffline(false); flushSync(() => { screenCards.start(); setResponse(program); }); setTurns([...turnsRef.current, { role: 'user' as const, content: `(Your AI composed this screen.)\n\n${deviceContext()}` }, { role: 'assistant' as const, content: program }].slice(-8)); },
     clear: () => { setResponse(null); setTurns([]); setCaption(null); pending.current = null; },
     screen: () => response,
     busy: () => busy.current,
+    showFileNote,
   }));
 
   // Keys: 1-5 lenses, F the first fix on screen, Z undo, / type, Esc put the typing away.
@@ -363,31 +442,104 @@ export function BenchApp() {
 
   const onSubmit = (e: FormEvent) => { e.preventDefault(); setCaption(ask.trim() || null); setTyping(false); void submit(ask); };
 
+  /* Notes that come and go: what an import read (first, so its buttons are the first thing in view), the power check,
+     and what changed since the board was opened. On a wide screen they stack in a column at the left between the intro
+     and the view's legend, scrolling in their own box above the card on how far to trust the view; on a phone one shows
+     at a time (in the dock upright, in the column sideways) and the trust line is a badge. */
+  const notes = (
+    <div className="import-notes">
+      {toast && (
+        <aside key={toast.id} className={`import-toast${toast.bad ? ' bad' : ''}`} role="status">
+          <strong>{toast.title}</strong>
+          {toast.solidUnit && <SolidUnitPicks solidUnit={toast.solidUnit} onRead={readSolidIn} />}
+          {/* On a phone what was read folds to one line, so the note stays short; a problem shows whole. */}
+          {toast.bad ? <ImportGroups report={toast.report} bad /> : (
+            <details className="import-groups" open={!phone}>
+              <summary>What it read</summary>
+              <ImportGroups report={toast.report} />
+            </details>
+          )}
+          <button type="button" className="link" onClick={() => setToast(null)}>Dismiss</button>
+        </aside>
+      )}
+      {powerCheckFor === generation && <PowerCheck onClose={() => setPowerCheckFor(null)} />}
+      {chall === 'off' && <SinceCard />}
+    </div>
+  );
+  // The folded panels' chips sit in one row that scrolls sideways when they outrun it (upright, after the badge); a
+  // chip's panel is announced as it comes up.
+  const panelChips = phoneEitherWayUp && (
+    <>
+      <div className="dock-chips">
+        {phone && <ViewTrustCard badge />}
+        {dock.chips.length > 0 && (
+          <div className="dock-chip-row">
+            {dock.chips.map((chip) => <button key={chip.key} type="button" className="dock-chip" data-chip-key={chip.key} title={chip.label} onClick={chip.show}>{chip.label}</button>)}
+          </div>
+        )}
+      </div>
+      <p className="visually-hidden" aria-live="polite">{dock.announcement}</p>
+    </>
+  );
+  const askFooter = (
+    <footer ref={askFooterBox} className="bench-ask">
+      {caption && !typing && <p className={`gesture-caption${streaming ? ' composing' : ''}`} role="status">{caption}{streaming && <span className="dots" aria-label="composing" />}</p>}
+      {!typing && (
+        <div className="gesture-hints" aria-label="How to ask">
+          <span title="Drag a part or a trace"><Glyph name="grab" /><b>Drag</b></span>
+          <span title="Hold the board to press it"><Glyph name="press" /><b>Hold</b></span>
+          {/* A touch screen has no right-click or keys to show; a short desktop window keeps them. */}
+          {!touch && <span title="Right-click for actions"><Glyph name="menu" /><b>Right-click</b></span>}
+          {!touch && <span className="keys" title="Lenses, apply the suggested fix, undo"><kbd>1</kbd>–<kbd>5</kbd> <kbd>F</kbd> <kbd>Z</kbd></span>}
+          <button type="button" className="type-open" onClick={() => { setTyping(true); requestAnimationFrame(() => askInput.current?.focus()); }}>{touch ? 'Type' : <kbd>/</kbd>}</button>
+          <button type="button" className={`key-toggle${keyed ? ' on' : ''}`} onClick={() => setKeyOpen((o) => !o)} aria-expanded={keyOpen} title={keyed ? undefined : 'Screens come from built-in rules now. Add your own AI model key to have the AI compose each screen.'}>{keyed ? byoKey.model() : 'Let an AI compose'}</button>
+        </div>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+      {typing && <form className="ask-bar" onSubmit={onSubmit}>
+        <label htmlFor="ask" className="visually-hidden">Ask about the device</label>
+        <input id="ask" ref={askInput} value={ask} autoComplete="off" placeholder="Ask about the device, or tell it what to change" onChange={(e) => setAsk(e.target.value)} />
+        <button type="submit" className="primary" disabled={streaming || !ask.trim()}>{streaming ? 'Composing' : 'Ask'}</button>
+        <button type="button" className={`key-toggle${keyed ? ' on' : ''}`} onClick={() => setKeyOpen((o) => !o)} aria-expanded={keyOpen}>
+          {keyed ? byoKey.model() : 'Model'}
+        </button>
+      </form>}
+      {typing && offline && !keyed && response !== null && <p className="mode-note">Picked from keywords in your ask. Add a model key to have a model compose the screen.</p>}
+      {keyOpen && <div className="key-pop"><KeyPanel keyed={keyed} onChange={(k) => { setKeyed(k); if (k) setKeyOpen(false); }} /></div>}
+    </footer>
+  );
+
+  // The view tabs: in the top bar on a wider screen, at the foot of an upright phone. There they come last in the
+  // markup too, so Tab takes the page in the order it reads: the top bar, the heading, the board, the dock, the tabs.
+  const viewTabs = (
+    <nav className="lens-switch" aria-label="Lens">
+      {(Object.keys(LENS_LABEL) as Lens[]).map((l) => (
+        <button key={l} type="button" className={`lens-${l}${lens === l ? ' on' : ''}`} aria-pressed={lens === l}
+          {...(l === 'all' ? { 'aria-expanded': allOpen && lens === 'all', 'aria-controls': 'all-filter' } : {})}
+          onClick={() => { if (l === 'all' && lens === 'all') setAllOpen((o) => !o); else { setAllOpen(false); deviceStore.setLens(l); } }}>
+          <span className="lens-dot" aria-hidden="true" /><LensIcon lens={l} /><span className="lens-name">{LENS_LABEL[l]}</span><span className="lens-ask">{LENS_ASK[l]}</span>
+        </button>
+      ))}
+      {allOpen && lens === 'all' && (
+        <div id="all-filter" ref={allFilter} className="all-filter" role="group" aria-label="What All shows">
+          {(['heat', 'radio', 'air', 'flex'] as const).map((v) => (
+            <label key={v} className={`lens-${v}`}>
+              <input type="checkbox" checked={allShows[v]} disabled={allShows[v] && Object.values(allShows).filter(Boolean).length === 1} onChange={(e) => deviceStore.setAllShows(v, e.target.checked)} />
+              <span className="lens-dot" aria-hidden="true" />{LENS_LABEL[v]}
+            </label>
+          ))}
+        </div>
+      )}
+    </nav>
+  );
+
   return (
-    <div className={`bench-app${chall !== 'off' ? ` challenge-on challenge-${chall}` : ''}`} style={{ ['--lens-rgb' as string]: LENS_RGB[lens] }} data-lens={lens}>
+    <div className={`bench-app${chall !== 'off' ? ` challenge-on challenge-${chall}` : ''}${dock.hasPanel ? ' panel-open' : ''}${dock.headingOpen ? ' heading-open' : ''}`} style={{ ['--lens-rgb' as string]: LENS_RGB[lens] }} data-lens={lens}>
       <DeviceScene />
       <div className="bench-vignette" aria-hidden="true" />
       <header className="bench-bar">
         <h1 className="wordmark"><img src={helixMark} width="13" height="19" alt="" /><span className="wordmark-name">Nobu<b className="wordmark-rf">RF</b></span> <span>Live</span><small className="prealpha" title="Early preview: rough estimates, changing fast">Pre-alpha</small></h1>
-        <nav className="lens-switch" aria-label="Lens">
-          {(Object.keys(LENS_LABEL) as Lens[]).map((l) => (
-            <button key={l} type="button" className={`lens-${l}${lens === l ? ' on' : ''}`} aria-pressed={lens === l}
-              {...(l === 'all' ? { 'aria-expanded': allOpen && lens === 'all', 'aria-controls': 'all-filter' } : {})}
-              onClick={() => { if (l === 'all' && lens === 'all') setAllOpen((o) => !o); else { setAllOpen(false); deviceStore.setLens(l); } }}>
-              <span className="lens-dot" aria-hidden="true" /><LensIcon lens={l} /><span className="lens-name">{LENS_LABEL[l]}</span><span className="lens-ask">{LENS_ASK[l]}</span>
-            </button>
-          ))}
-          {allOpen && lens === 'all' && (
-            <div id="all-filter" ref={allFilter} className="all-filter" role="group" aria-label="What All shows">
-              {(['heat', 'radio', 'air', 'flex'] as const).map((v) => (
-                <label key={v} className={`lens-${v}`}>
-                  <input type="checkbox" checked={allShows[v]} disabled={allShows[v] && Object.values(allShows).filter(Boolean).length === 1} onChange={(e) => deviceStore.setAllShows(v, e.target.checked)} />
-                  <span className="lens-dot" aria-hidden="true" />{LENS_LABEL[v]}
-                </label>
-              ))}
-            </div>
-          )}
-        </nav>
+        {!phone && viewTabs}
         <BoardsButton onBring={() => picker.current?.click()} onDemo={startOver} />
         <PartsButton />
         <CaseButton />
@@ -404,17 +556,18 @@ export function BenchApp() {
         {phone && tiltNeedsTap && !tilting && <button type="button" className="menu-key" onClick={() => void enableTilt().then(setTilting)}>Tilt the phone to look around</button>}
         {phone && <button type="button" className="menu-key" onClick={() => setKeyOpen(true)}>{keyed ? `Model: ${byoKey.model()}` : 'Screens come from keywords. Add a model key'}</button>}
         <button type="button" className="link reset" onClick={startOver}>Start over</button>
+        {/* Short phones hide the opening's credit line, so the menu keeps it within reach on every screen. */}
+        <BoardCredit className="bench-menu-credit" />
         </div>
       </header>
-      {phone && <div id={SHEET_ID} ref={sheet} className="bench-sheet empty" aria-label="Cards" />}
       <div className="bench-layer" ref={layer}>
         {chall !== 'off' && <Challenge />}
-        {chall === 'off' && lens === 'device' && welcome && response === null && <WelcomeBack onDemo={startOver} />}
-        {chall === 'off' && lens === 'device' && <DeviceIntro withTitle={response === null && !welcome} onBring={() => picker.current?.click()} />}
-        {chall === 'off' && lens !== 'device' && response === null && (
-          <div className="device-intro-head lens-intro" key={lens}>
+        {chall === 'off' && lens === 'device' && welcomeShown && <WelcomeBack onDemo={startOver} />}
+        {chall === 'off' && lens === 'device' && <DeviceIntro withTitle={!screenHoldsHeadingPlace && !welcomeShown} onBring={() => picker.current?.click()} />}
+        {chall === 'off' && lens !== 'device' && !screenHoldsHeadingPlace && (
+          <div className="device-intro-head lens-intro" key={`${lens}-${generation}`}>
             <h1 className="bench-title device-intro-title">{LENS_TITLE[lens]}</h1>
-            <p className="device-intro-line">{LENS_HINT[lens]}</p>
+            <p className="device-intro-line">{lens === 'radio' && copperAntenna ? COPPER_ANTENNA_HINT : LENS_HINT[lens]}</p>
             {(lens === 'heat' || lens === 'air') && <CaseAirPicks />}
             {lens === 'heat' && <TraceCheck />}
             {lens === 'radio' && <TraceSignalCheck />}
@@ -422,57 +575,34 @@ export function BenchApp() {
         )}
         {response !== null && (
           <Renderer
-            response={response} library={benchLibrary} isStreaming={streaming}
+            response={response} library={benchLibrary} isStreaming={screenComingIn}
             onAction={(e) => { if (e.humanFriendlyMessage) void submit(e.humanFriendlyMessage); }}
           />
         )}
       </div>
       {dragging && <div className="drop-veil"><p>Drop {OPENS}</p></div>}
-      {/* Notes that come and go (what changed since you opened it, what an import read, the power check) and how far to
-          trust the view stack in one column at the left, between the intro above and the view's legend below, so none
-          can cover another. */}
-      <div className="import-stack">
-        {chall === 'off' && <SinceCard />}
-        {toast && (
-          <aside key={toast.id} className={`import-toast${toast.bad ? ' bad' : ''}`} role="status">
-            <strong>{toast.title}</strong>
-            {/* On a phone what was read folds to one line, so the board keeps the room above the notes; a problem shows whole. */}
-            {toast.bad ? <ImportGroups report={toast.report} bad /> : (
-              <details className="import-groups" open={!phone}>
-                <summary>What it read</summary>
-                <ImportGroups report={toast.report} />
-              </details>
-            )}
-            <button type="button" className="link" onClick={() => setToast(null)}>Dismiss</button>
-          </aside>
-        )}
-        {powerCheckFor === generation && <PowerCheck onClose={() => setPowerCheckFor(null)} />}
-        <ViewTrustCard />
-      </div>
-      <footer className="bench-ask">
-        {caption && !typing && <p className={`gesture-caption${streaming ? ' composing' : ''}`} role="status">{caption}{streaming && <span className="dots" aria-label="composing" />}</p>}
-        {!typing && (
-          <div className="gesture-hints" aria-label="How to ask">
-            <span title="Drag a part or a trace"><Glyph name="grab" /><b>Drag</b></span>
-            <span title="Hold the board to press it"><Glyph name="press" /><b>Hold</b></span>
-            {!phone && <span title="Right-click for actions"><Glyph name="menu" /><b>Right-click</b></span>}
-            {!phone && <span className="keys" title="Lenses, apply the suggested fix, undo"><kbd>1</kbd>–<kbd>5</kbd> <kbd>F</kbd> <kbd>Z</kbd></span>}
-            <button type="button" className="type-open" onClick={() => { setTyping(true); requestAnimationFrame(() => askInput.current?.focus()); }}>{phone ? 'Type' : <kbd>/</kbd>}</button>
-            <button type="button" className={`key-toggle${keyed ? ' on' : ''}`} onClick={() => setKeyOpen((o) => !o)} aria-expanded={keyOpen} title={keyed ? undefined : 'Screens come from built-in rules now. Add your own AI model key to have the AI compose each screen.'}>{keyed ? byoKey.model() : 'Let an AI compose'}</button>
+      {phone ? (
+        <div ref={panelHost} className={`phone-dock${dock.hasPanel ? ' has-panel' : ''}`}>
+          {panelChips}
+          {notes}
+          <div id={SHEET_ID} className="bench-sheet" />
+          {askFooter}
+          <div id={VIEW_CONTROLS_ID} className="view-controls" />
+        </div>
+      ) : (
+        <>
+          {/* Sideways the view's own controls sit under the heading, so they come next in the markup too. */}
+          {phoneEitherWayUp && <div ref={viewControlsSlot} id={VIEW_CONTROLS_ID} className="view-controls" />}
+          <div ref={panelHost} className="import-stack">
+            {panelChips}
+            {notes}
+            {phoneEitherWayUp && <div id={SHEET_ID} className="bench-sheet" />}
+            <ViewTrustCard badge={phoneEitherWayUp} />
           </div>
-        )}
-        {error && <p className="error" role="alert">{error}</p>}
-        {typing && <form className="ask-bar" onSubmit={onSubmit}>
-          <label htmlFor="ask" className="visually-hidden">Ask about the device</label>
-          <input id="ask" ref={askInput} value={ask} autoComplete="off" placeholder="Ask about the device, or tell it what to change" onChange={(e) => setAsk(e.target.value)} />
-          <button type="submit" className="primary" disabled={streaming || !ask.trim()}>{streaming ? 'Composing' : 'Ask'}</button>
-          <button type="button" className={`key-toggle${keyed ? ' on' : ''}`} onClick={() => setKeyOpen((o) => !o)} aria-expanded={keyOpen}>
-            {keyed ? byoKey.model() : 'Model'}
-          </button>
-        </form>}
-        {typing && offline && !keyed && response !== null && <p className="mode-note">Picked from keywords in your ask. Add a model key to have a model compose the screen.</p>}
-        {keyOpen && <div className="key-pop"><KeyPanel keyed={keyed} onChange={(k) => { setKeyed(k); if (k) setKeyOpen(false); }} /></div>}
-      </footer>
+          {askFooter}
+        </>
+      )}
+      {phone && viewTabs}
     </div>
   );
 }

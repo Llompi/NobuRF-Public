@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { deviceStore, useDevice } from './state';
 import { CATALOG, type CatalogPart, type Category } from './catalog';
+import { creditTextOf } from './demo_board';
 import { download, readingsCsv, readingsJson, SCENE_EXTENSION, sceneToJson } from './scene_file';
 import type { Device } from './device';
 import { CLIP_SECONDS, clipFileName, clipSupport, fileBase, VIEW_NAME, viewsZipName } from './take_away';
@@ -113,7 +114,7 @@ export function SaveButton() {
   const save = (what: 'scene' | 'csv' | 'json') => {
     const { device: d, readings: r, antennaGHz } = deviceStore.get();
     const base = fileBase(d);
-    if (what === 'scene') download(`${base}${SCENE_EXTENSION}`, sceneToJson(d), 'application/json');
+    if (what === 'scene') download(`${base}${SCENE_EXTENSION}`, sceneToJson(d, creditTextOf(d)), 'application/json');
     else if (r && what === 'csv') download(`${base}-readings.csv`, readingsCsv(d, r, antennaGHz), 'text/csv');
     else if (r) download(`${base}-readings.json`, readingsJson(d, r, antennaGHz), 'application/json');
     setOpen(false);

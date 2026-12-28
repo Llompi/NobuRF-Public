@@ -1,0 +1,52 @@
+{
+ "project": "validation/live/esp32thing-candidate/mesh-check/fine/core11/project.json",
+ "projectSha256": "0e94a8e2514b8fc6bf12768e5fa1d5b39c6c193b27d7074ce37b700e23aaaa49",
+ "solver": "WebGPU, nvidia turing D3D12 driver version 32.0.15.9649",
+ "seconds": 3852.8,
+ "solveMs": 3738772,
+ "grid": {
+  "nx": 361,
+  "ny": 592,
+  "nz": 197,
+  "smallestCellMm": 0.14549999999999663,
+  "largestCellMm": 0.14550000000001262,
+  "boardCellMm": 0.14536612530035897
+ },
+ "cells": 42101264,
+ "steps": 97000,
+ "stoppedOnEnergy": true,
+ "energyDecayDb": 40.05819820717406,
+ "referenceOhm": 50,
+ "bestMatch": {
+  "fGHz": 2.5593,
+  "s11Db": -15.18,
+  "onGridGHz": 2.55712
+ },
+ "warnings": [
+  "layer \"core\": 1.6 mm snapped to 11 cells (1.6004999999999998 mm)",
+  "mesh: uniform, so a copper edge drawn on a mesh line acts at least 0.051 mm (0.35 cell) outside it (tests/edge_placement.test.ts): strips read wider (Z0 low) and patches longer (resonance low). A graded mesh (mesh.graded) moves the edge lines to where the edges act",
+  "$.vias[63]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[74]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[75]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[82]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[83]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[86]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[102]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[108]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[117]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[122]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[126]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[131]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[137]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[152]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[154]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[169]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[177]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[191]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[192]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "$.vias[193]: the drill holds at most one grid node, so each via is the one grid column nearest its center; its inductance follows the cells there (0.145 mm), not the drill. Refine the mesh (graded mesh lines go on the via) to resolve it",
+  "outside the validated range: eps_r of \"core\" is 4.4 (validated: 2.2 to 2.33), so the model is unproven against measurement here. measured benchmarks that agree: eps_r 2.2 (Sheen 1990 patch, -0.3 %) and 2.33 (Chang 1986 patches, -0.5 to +1.9 % on the three in section 7.1, -1.8 to +4.0 % on all six up to h/lambda_d 0.11). The alumina line (9.9) reads eps_eff 0.7 to 1.6 % high, so it is not included: docs/validation.md section 7",
+  "outside the validated range: band (GHz) is 1.464 to 3.416 (validated: 2 to 8), so the model is unproven against measurement here. the measured resonances that agree lie between 2.31 GHz (Chang 1986) and 7.5 GHz (Sheen 1990 patch): docs/validation.md section 7",
+  "outside the validated range: copper edges is some slanted or curved, conformal (validated: axis-aligned), so the model is unproven against measurement here. conformal copper lands a patch turned 30 deg within 0.5 % of the aligned one at 0.75 mm cells, but every measured benchmark has axis-aligned copper"
+ ]
+}

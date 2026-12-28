@@ -3,6 +3,8 @@
 ## Using NobuRF
 
 - [Workbench guide](workbench.md): build or import a board, solve it in the browser, read the results.
+- [What surrounds your board in NobuRF Live](live-enclosures.md): open air, your own case read from its 3D file, and the
+  labeled starter box, how each is solved and how it was checked.
 - [Hosting](hosting.md): how the public site is built and served from Cloudflare Pages, and why traffic costs nothing.
 - [Project file](project-file.md): the JSON format the workbench and the `noburf` command share, the
   `noburf solve` and `noburf import` commands, and what each output file holds.

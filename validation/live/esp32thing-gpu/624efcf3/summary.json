@@ -1,0 +1,57 @@
+{
+ "solved_commit": "a28858f4 (project built by 624efcf3)",
+ "project_sha256": "aea65a559f0a6717c59100fff086a0da120152a9ac2fce2d27b8407213f2f082",
+ "solver": "WebGPU, nvidia turing",
+ "grid": {
+  "nx": 206,
+  "ny": 331,
+  "nz": 116,
+  "cells": 7909576,
+  "cell_mm": 0.2667
+ },
+ "steps": 30000,
+ "max_steps": 30000,
+ "stoppedOnEnergy_ringing_died_down": false,
+ "sweep_points": 201,
+ "sweep_GHz": [
+  1.464,
+  3.416
+ ],
+ "best_match_anywhere_bare_50ohm": {
+  "f_GHz": 2.8011,
+  "s11_dB": -8.88,
+  "z_re": 30.24,
+  "z_im": 22.58
+ },
+ "best_in_2.4_band": {
+  "f_GHz": 2.401,
+  "s11_dB": -7.05,
+  "z_re": 28.99,
+  "z_im": -31.38
+ },
+ "worst_in_2.4_band": {
+  "f_GHz": 2.479,
+  "s11_dB": -3.49,
+  "z_re": 14.48,
+  "z_im": -32.94
+ },
+ "at_2.40": {
+  "f_GHz": 2.401,
+  "s11_dB": -7.05,
+  "z_re": 28.99,
+  "z_im": -31.38
+ },
+ "at_2.44": {
+  "f_GHz": 2.44,
+  "s11_dB": -4.81,
+  "z_re": 23.06,
+  "z_im": -39.37
+ },
+ "at_2.4835": {
+  "f_GHz": 2.479,
+  "s11_dB": -3.49,
+  "z_re": 14.48,
+  "z_im": -32.94
+ },
+ "panel_seconds": 293
+}

@@ -5,7 +5,7 @@
  * regulator's loss carrying that current, the connector's contact loss.
  * Sizes the datasheet text did not give are kept from the part it replaces.
  */
-import type { Device, Part, PartKind } from './device';
+import { antennaKeepOutMm, type Device, type Part, type PartKind } from './device';
 
 export interface Cite { doc: string; url: string; where: string }
 export interface Spec { label: string; text: string; cite: Cite }
@@ -287,8 +287,8 @@ const overlaps = (a: { xMm: number; yMm: number; wMm: number; dMm: number }, b: 
 
 /** A spot for a part of this size: as close to (cx, cy) as possible, on the board, clear of the antenna and the other parts. */
 function freeSpot(d: Device, ignore: string | null, wMm: number, dMm: number, cx: number, cy: number): { xMm: number; yMm: number } | null {
-  const a = d.antenna, keepOut = d.hasAntenna === false ? [] : [{ xMm: a.xMm - 2, yMm: a.yMm - 2, wMm: a.lMm + 4, dMm: a.wMm + 4 }];
-  const others = [...keepOut, ...d.parts.filter((p) => p.id !== ignore)];
+  const keepOut = antennaKeepOutMm(d);
+  const others = [...(keepOut ? [keepOut] : []), ...d.parts.filter((p) => p.id !== ignore)];
   let best: { xMm: number; yMm: number } | null = null, bestGap = Infinity;
   for (let y = 1; y <= d.board.widthMm - dMm - 1; y += 0.5) for (let x = 1; x <= d.board.lengthMm - wMm - 1; x += 0.5) {
     const gap = Math.hypot(x + wMm / 2 - cx, y + dMm / 2 - cy);
@@ -309,9 +309,10 @@ export function swapPart(d: Device, partId: string, catalogId: string, mode?: st
   if (!at) return null;
   const next: BoardPart = { ...old, ...at, wMm, dMm, kind: c.kind, label: c.name, heightMm: c.heightMm?.value ?? old.heightMm, catalogId: c.id, mode: c.modes ? (mode ?? c.modes[0].id) : undefined };
   if (!next.mode) delete next.mode;
-  // The library part brings its own package and power; the old part's no longer describe it.
+  // The library part brings its own package and power; the old part's (and the pads it sat on) no longer describe it.
   delete next.pkg;
   delete next.powerFrom;
+  delete next.importedFootprint;
   return powerParts({ ...d, parts: d.parts.map((p) => (p.id === old.id ? next : p)) });
 }
 

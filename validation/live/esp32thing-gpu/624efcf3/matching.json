@@ -1,0 +1,56 @@
+{
+ "board": "validation/live/esp32thing-candidate/624efcf3/plan.json",
+ "portAt": {
+  "part": "C8",
+  "pad": "2",
+  "net": "TRACE_ANT"
+ },
+ "notFitted": [
+  "L2",
+  "L1"
+ ],
+ "chipPart": {
+  "ref": "U2",
+  "value": "ESP3212"
+ },
+ "chip": "ESP32",
+ "chipSourceOhm": [
+  25,
+  0
+ ],
+ "referenceSource": "the chip conjugate point in Espressif's ESP32 Hardware Design Guidelines v1.9, section 1.3.6",
+ "parts": [
+  "C8 series 5.6pF"
+ ],
+ "solve": {},
+ "bareAgainst50": {
+  "bestGHz": 2.801,
+  "bestDb": -8.88,
+  "bandDb": [
+   -7.05,
+   -3.49
+  ],
+  "under10GHz": null
+ },
+ "bareAgainstChip": {
+  "bestGHz": 2.791,
+  "bestDb": -8.22,
+  "bandDb": [
+   -5.91,
+   -3.42
+  ],
+  "under10GHz": null
+ },
+ "withParts": {
+  "bestGHz": 2.791,
+  "bestDb": -12.57,
+  "bandDb": [
+   -4.05,
+   -2.29
+  ],
+  "under10GHz": [
+   2.723,
+   2.83
+  ]
+ }
+}

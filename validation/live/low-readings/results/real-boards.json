@@ -1,0 +1,240 @@
+{
+ "sparkfun-esp8266-thing-dev": {
+  "16 mm window": {
+   "best_ghz": 2.68,
+   "best_db": -6.8,
+   "matched_ghz": null,
+   "in_band_db": [
+    -5.3,
+    -6.3
+   ],
+   "reactance_zero_ghz": [
+    1.849,
+    2.5,
+    3.844
+   ]
+  },
+  "whole board": {
+   "best_ghz": 2.6,
+   "best_db": -36.85,
+   "matched_ghz": [
+    2.47,
+    2.83
+   ],
+   "in_band_db": [
+    -4.3,
+    -12.3
+   ],
+   "reactance_zero_ghz": [
+    1.93,
+    2.489,
+    3.854
+   ]
+  }
+ },
+ "sparkfun-nrf52832-breakout": {
+  "whole board": {
+   "best_ghz": 2.37,
+   "best_db": -9.49,
+   "matched_ghz": null,
+   "in_band_db": [
+    -8.9,
+    -5.3
+   ],
+   "reactance_zero_ghz": [
+    1.568,
+    2.249,
+    2.734,
+    3.893
+   ]
+  },
+  "16 mm window": {
+   "best_ghz": 2.59,
+   "best_db": -36.26,
+   "matched_ghz": [
+    2.57,
+    2.61
+   ],
+   "in_band_db": [
+    -2.5,
+    -2.8
+   ],
+   "reactance_zero_ghz": [
+    1.541,
+    2.192,
+    2.518,
+    2.589,
+    2.743,
+    3.924
+   ]
+  }
+ },
+ "sqfmi-watchy": {
+  "16 mm window": {
+   "best_ghz": 2.17,
+   "best_db": -4.5,
+   "matched_ghz": null,
+   "in_band_db": [
+    -1.3,
+    -1.0
+   ],
+   "reactance_zero_ghz": [
+    1.853,
+    2.211,
+    3.674
+   ]
+  },
+  "whole board": {
+   "best_ghz": 2.15,
+   "best_db": -12.17,
+   "matched_ghz": [
+    2.11,
+    2.2
+   ],
+   "in_band_db": [
+    -3.0,
+    -2.3
+   ],
+   "reactance_zero_ghz": [
+    1.848,
+    2.177,
+    3.767
+   ]
+  }
+ },
+ "uecg-base": {
+  "16 mm window": {
+   "best_ghz": 2.19,
+   "best_db": -3.37,
+   "matched_ghz": null,
+   "in_band_db": [
+    -1.4,
+    -1.1
+   ],
+   "reactance_zero_ghz": [
+    1.799,
+    2.231,
+    3.242
+   ]
+  },
+  "whole board": {
+   "best_ghz": 2.15,
+   "best_db": -6.23,
+   "matched_ghz": null,
+   "in_band_db": [
+    -2.6,
+    -2.3
+   ],
+   "reactance_zero_ghz": [
+    1.777,
+    2.176,
+    3.241
+   ]
+  }
+ },
+ "uecg-rev4": {
+  "16 mm window": {
+   "best_ghz": 1.9,
+   "best_db": -6.45,
+   "matched_ghz": null,
+   "in_band_db": [
+    -2.8,
+    -1.1
+   ],
+   "reactance_zero_ghz": [
+    1.712,
+    1.934
+   ]
+  },
+  "whole board": {
+   "best_ghz": 1.98,
+   "best_db": -5.8,
+   "matched_ghz": null,
+   "in_band_db": [
+    -0.5,
+    -0.4
+   ],
+   "reactance_zero_ghz": [
+    1.847,
+    2.04,
+    3.792
+   ]
+  }
+ },
+ "wemos-c3-mini-clone": {
+  "16 mm window": {
+   "best_ghz": 1.97,
+   "best_db": -8.52,
+   "matched_ghz": null,
+   "in_band_db": [
+    -0.8,
+    -0.7
+   ],
+   "reactance_zero_ghz": [
+    1.712,
+    2.155,
+    3.244
+   ]
+  },
+  "whole board": {
+   "best_ghz": 2.08,
+   "best_db": -3.57,
+   "matched_ghz": null,
+   "in_band_db": [
+    -1.2,
+    -0.8
+   ],
+   "reactance_zero_ghz": [
+    1.713,
+    2.124,
+    3.268
+   ]
+  }
+ },
+ "sparkfun-esp32-thing (431b105a)": {
+  "whole board, port at pad ANT": {
+   "best_ghz": 2.94,
+   "best_db": -10.84,
+   "matched_ghz": [
+    2.86,
+    3.02
+   ],
+   "in_band_db": [
+    -3.3,
+    -3.9
+   ]
+  },
+  "the same, ground 0.4 mm wider along the free half of both long edges": {
+   "best_ghz": 2.93,
+   "best_db": -10.8,
+   "in_band_db": [
+    -3.2,
+    -3.8
+   ]
+  },
+  "whole board, port at C8": {
+   "best_ghz": 2.68,
+   "best_db": -8.54,
+   "in_band_db": [
+    -4.9,
+    -6.2
+   ]
+  },
+  "whole board, port at C8, 0.14 mm mesh": {
+   "best_ghz": 2.81,
+   "best_db": -9.45,
+   "in_band_db": [
+    -3.9,
+    -8.5
+   ]
+  },
+  "whole board, port at C8, eps_r 4.8": {
+   "best_ghz": 2.66,
+   "best_db": -8.25,
+   "in_band_db": [
+    -5.4,
+    -6.5
+   ]
+  }
+ }
+}

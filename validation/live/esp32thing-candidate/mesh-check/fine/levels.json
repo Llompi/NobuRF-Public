@@ -1,0 +1,54 @@
+{
+ "board": "tests/fixtures/live/boards/real/sparkfun-esp32-thing.kicad_pcb.gz",
+ "appProjectSha256": "aea65a559f0a6717c59100fff086a0da120152a9ac2fce2d27b8407213f2f082",
+ "levels": [
+  {
+   "coreCells": 8,
+   "cellMm": 0.2,
+   "cells": 17189460,
+   "maxSteps": 75000,
+   "projectSha256": "a74624535d477c25950eb67c20b904f7ac29dafe78c3ae2503c6e69654f5cbe3",
+   "portNodeMm": [
+    13,
+    47.2
+   ],
+   "portFromPadCenterMm": 0.0969,
+   "portFromAppNodeMm": 0.1985,
+   "viaCount": 212,
+   "airMarginCells": 62,
+   "airMarginMm": 12.4
+  },
+  {
+   "coreCells": 10,
+   "cellMm": 0.16,
+   "cells": 31919580,
+   "maxSteps": 93700,
+   "projectSha256": "32335be42c7e61e2f2b3cb39286796aceca44e9326a53e45be0fb38ee1647abe",
+   "portNodeMm": [
+    12.96,
+    47.2
+   ],
+   "portFromPadCenterMm": 0.057,
+   "portFromAppNodeMm": 0.1585,
+   "viaCount": 212,
+   "airMarginCells": 77,
+   "airMarginMm": 12.32
+  },
+  {
+   "coreCells": 11,
+   "cellMm": 0.1455,
+   "cells": 42101264,
+   "maxSteps": 103100,
+   "projectSha256": "0e94a8e2514b8fc6bf12768e5fa1d5b39c6c193b27d7074ce37b700e23aaaa49",
+   "portNodeMm": [
+    12.9495,
+    47.142
+   ],
+   "portFromPadCenterMm": 0.0782,
+   "portFromAppNodeMm": 0.1611,
+   "viaCount": 212,
+   "airMarginCells": 85,
+   "airMarginMm": 12.3675
+  }
+ ]
+}

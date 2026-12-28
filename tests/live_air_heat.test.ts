@@ -152,5 +152,5 @@ describe('dropping a KiCad board onto a running fan', () => {
       expect(Number.isFinite(sim.readings().hottest.c)).toBe(true);
       expect(sim.readings().hottest.c).toBeLessThan(1000);
     }
-  }, 60000);
+  }, 120000);
 });

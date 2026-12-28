@@ -1,0 +1,280 @@
+{
+ "levels": [
+  {
+   "coreCells": 6,
+   "cellMm": 0.2667,
+   "grid": [
+    78,
+    74,
+    46
+   ],
+   "steps": [
+    2700,
+    2700
+   ],
+   "decayDb": [
+    55.5,
+    55.3
+   ],
+   "cpuSeconds": 131.868,
+   "at": {
+    "2": {
+     "capacitanceAtC8Pf": 0.9667,
+     "capacitanceAtAntPf": 1.0198,
+     "imageOhm": 63.88,
+     "lengthDeg": 37.82
+    },
+    "2.44": {
+     "capacitanceAtC8Pf": 1.0655,
+     "capacitanceAtAntPf": 1.1655,
+     "imageOhm": 63.96,
+     "lengthDeg": 46.25
+    },
+    "3": {
+     "capacitanceAtC8Pf": 1.2699,
+     "capacitanceAtAntPf": 1.5044,
+     "imageOhm": 64.7,
+     "lengthDeg": 57.11
+    }
+   }
+  },
+  {
+   "coreCells": 7,
+   "cellMm": 0.2286,
+   "grid": [
+    89,
+    84,
+    51
+   ],
+   "steps": [
+    3100,
+    3100
+   ],
+   "decayDb": [
+    55.3,
+    55.1
+   ],
+   "cpuSeconds": 216.528,
+   "at": {
+    "2": {
+     "capacitanceAtC8Pf": 0.8978,
+     "capacitanceAtAntPf": 0.9302,
+     "imageOhm": 67.14,
+     "lengthDeg": 37.15
+    },
+    "2.44": {
+     "capacitanceAtC8Pf": 0.989,
+     "capacitanceAtAntPf": 1.049,
+     "imageOhm": 66.88,
+     "lengthDeg": 45.39
+    },
+    "3": {
+     "capacitanceAtC8Pf": 1.1774,
+     "capacitanceAtAntPf": 1.3138,
+     "imageOhm": 66.83,
+     "lengthDeg": 55.97
+    }
+   }
+  },
+  {
+   "coreCells": 8,
+   "cellMm": 0.2,
+   "grid": [
+    96,
+    91,
+    54
+   ],
+   "steps": [
+    3600,
+    3600
+   ],
+   "decayDb": [
+    55.6,
+    55.5
+   ],
+   "cpuSeconds": 314.84,
+   "at": {
+    "2": {
+     "capacitanceAtC8Pf": 0.8892,
+     "capacitanceAtAntPf": 0.9222,
+     "imageOhm": 68.3,
+     "lengthDeg": 37.36
+    },
+    "2.44": {
+     "capacitanceAtC8Pf": 0.981,
+     "capacitanceAtAntPf": 1.0427,
+     "imageOhm": 68.04,
+     "lengthDeg": 45.65
+    },
+    "3": {
+     "capacitanceAtC8Pf": 1.1715,
+     "capacitanceAtAntPf": 1.3132,
+     "imageOhm": 68.03,
+     "lengthDeg": 56.31
+    }
+   }
+  },
+  {
+   "coreCells": 10,
+   "cellMm": 0.16,
+   "grid": [
+    118,
+    111,
+    64
+   ],
+   "steps": [
+    4500,
+    4500
+   ],
+   "decayDb": [
+    55.9,
+    55.7
+   ],
+   "cpuSeconds": 698.834,
+   "at": {
+    "2": {
+     "capacitanceAtC8Pf": 0.8191,
+     "capacitanceAtAntPf": 0.8545,
+     "imageOhm": 73.55,
+     "lengthDeg": 37.13
+    },
+    "2.44": {
+     "capacitanceAtC8Pf": 0.9006,
+     "capacitanceAtAntPf": 0.9664,
+     "imageOhm": 73.42,
+     "lengthDeg": 45.38
+    },
+    "3": {
+     "capacitanceAtC8Pf": 1.0682,
+     "capacitanceAtAntPf": 1.2179,
+     "imageOhm": 73.7,
+     "lengthDeg": 55.99
+    }
+   }
+  },
+  {
+   "coreCells": 11,
+   "cellMm": 0.1455,
+   "grid": [
+    127,
+    121,
+    69
+   ],
+   "steps": [
+    4900,
+    4900
+   ],
+   "decayDb": [
+    55.6,
+    55.4
+   ],
+   "cpuSeconds": 967.672,
+   "at": {
+    "2": {
+     "capacitanceAtC8Pf": 0.8263,
+     "capacitanceAtAntPf": 0.8601,
+     "imageOhm": 74.29,
+     "lengthDeg": 37.65
+    },
+    "2.44": {
+     "capacitanceAtC8Pf": 0.9125,
+     "capacitanceAtAntPf": 0.9757,
+     "imageOhm": 74.07,
+     "lengthDeg": 46.01
+    },
+    "3": {
+     "capacitanceAtC8Pf": 1.0919,
+     "capacitanceAtAntPf": 1.2383,
+     "imageOhm": 74.25,
+     "lengthDeg": 56.76
+    }
+   }
+  },
+  {
+   "coreCells": 12,
+   "cellMm": 0.1333,
+   "grid": [
+    138,
+    130,
+    74
+   ],
+   "steps": [
+    5300,
+    5300
+   ],
+   "decayDb": [
+    55.3,
+    55.2
+   ],
+   "cpuSeconds": 1324.468,
+   "at": {
+    "2": {
+     "capacitanceAtC8Pf": 0.8163,
+     "capacitanceAtAntPf": 0.8501,
+     "imageOhm": 74.79,
+     "lengthDeg": 37.5
+    },
+    "2.44": {
+     "capacitanceAtC8Pf": 0.9005,
+     "capacitanceAtAntPf": 0.9637,
+     "imageOhm": 74.57,
+     "lengthDeg": 45.83
+    },
+    "3": {
+     "capacitanceAtC8Pf": 1.0754,
+     "capacitanceAtAntPf": 1.221,
+     "imageOhm": 74.75,
+     "lengthDeg": 56.54
+    }
+   }
+  },
+  {
+   "coreCells": 16,
+   "cellMm": 0.1,
+   "grid": [
+    176,
+    166,
+    92
+   ],
+   "steps": [
+    7100,
+    7100
+   ],
+   "decayDb": [
+    55.7,
+    55.5
+   ],
+   "cpuSeconds": 3121.74,
+   "at": {
+    "2": {
+     "capacitanceAtC8Pf": 0.7947,
+     "capacitanceAtAntPf": 0.8273,
+     "imageOhm": 78.05,
+     "lengthDeg": 37.94
+    },
+    "2.44": {
+     "capacitanceAtC8Pf": 0.88,
+     "capacitanceAtAntPf": 0.9415,
+     "imageOhm": 77.77,
+     "lengthDeg": 46.37
+    },
+    "3": {
+     "capacitanceAtC8Pf": 1.0592,
+     "capacitanceAtAntPf": 1.2033,
+     "imageOhm": 77.9,
+     "lengthDeg": 57.22
+    }
+   }
+  }
+ ],
+ "cutCheck": {
+  "predictedAtC8": [
+   2.3925,
+   -19.43
+  ],
+  "wholeBoardAtC8": [
+   2.801,
+   -8.88
+  ]
+ }
+}

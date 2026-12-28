@@ -1,9 +1,10 @@
 /**
  * The full solve of an imported board's own antenna, run in the person's
- * browser on WebGPU by the same solver worker as "Check with NobuRF". When the
- * browser has no WebGPU, or the board's grid is bigger than this GPU's
- * buffers take, the solve does not run and the panel says why; Live never
- * falls back to the much slower CPU solver for it.
+ * browser on WebGPU by the same solver worker as "Check with NobuRF". A GPU
+ * whose buffers can't take the whole board solves as much ground round the
+ * antenna as they can. When the browser has no WebGPU, or even the least
+ * ground is too much for this GPU, the solve does not run and the panel says
+ * why; Live never falls back to the much slower CPU solver for it.
  */
 import { useSyncExternalStore } from 'react';
 import { startSolve, SolveCancelled } from '../workbench/solve_client';
@@ -13,10 +14,8 @@ import { deviceStore } from './device/state';
 import type { Device } from './device/device';
 import { MATCH_DB } from './analysis';
 import type { OwnSolve } from './device/view_trust';
-import { ownAntennaProject, type OwnAntennaPlan } from './own_antenna_project';
+import { OWN_ANTENNA_MAX_CELLS, ownAntennaProject, type OwnAntennaPlan } from './own_antenna_project';
 
-/** Most cells Live asks of a visitor's GPU: past this a solve takes minutes even on a fast card. */
-export const OWN_ANTENNA_MAX_CELLS = 12_000_000;
 /** Bytes per cell of the largest field buffer the engine holds (one vec4 of f32 per cell, to be safe). */
 const BYTES_PER_CELL_LARGEST_BUFFER = 16;
 
@@ -148,16 +147,18 @@ export async function runOwnAntennaCheck(device: Device): Promise<void> {
   running = null;
   const art = boardArt(device.art);
   if (!art) { set({ status: 'unavailable', boardKey, reason: 'This board\'s copper isn\'t loaded any more. Drop the board file again to solve its antenna.' }); return; }
-  let plan: OwnAntennaPlan;
-  try { plan = ownAntennaProject(device, art); }
-  catch (e) { set({ status: 'unavailable', boardKey, reason: (e as Error).message }); return; }
-  if (plan.cells > OWN_ANTENNA_MAX_CELLS) { set({ status: 'unavailable', boardKey, reason: `${tooManyCells(plan.cells)} ${OTHER_VIEWS_STILL_RUN}` }); return; }
+  set({ status: 'running', boardKey, progress: 0, label: 'Meshing your board' });
   const adapter = await gpuAdapterOrWhyNot();
   if (mine !== generation) return;
   if (typeof adapter === 'string') { set({ status: 'unavailable', boardKey, reason: adapter }); return; }
   const bufferLimit = Math.min(adapter.limits.maxStorageBufferBindingSize, adapter.limits.maxBufferSize);
+  // A smaller card takes less of the board's ground, down to the least that is worth solving.
+  const cellsThisGpuTakes = Math.min(OWN_ANTENNA_MAX_CELLS, Math.floor(bufferLimit / BYTES_PER_CELL_LARGEST_BUFFER));
+  let plan: OwnAntennaPlan;
+  try { plan = ownAntennaProject(device, art, cellsThisGpuTakes); }
+  catch (e) { set({ status: 'unavailable', boardKey, reason: (e as Error).message }); return; }
+  if (plan.cells > OWN_ANTENNA_MAX_CELLS) { set({ status: 'unavailable', boardKey, reason: `${tooManyCells(plan.cells)} ${OTHER_VIEWS_STILL_RUN}` }); return; }
 
-  set({ status: 'running', boardKey, progress: 0, label: 'Meshing your board' });
   const t0 = performance.now();
   const run = startSolve(JSON.stringify(plan.project), 'auto', 'off', false, {
     onStart(start) {
@@ -189,7 +190,6 @@ export async function runOwnAntennaCheck(device: Device): Promise<void> {
     const roughBecause = [
       ...plan.roughBecause,
       ...(run0.stoppedOnEnergy ? [] : [`The solve stopped at its ${run0.steps.toLocaleString('en-US')}-step limit before the antenna's ringing died down, so the curve's sharp parts are rough.`]),
-      ...(device.board.copperLayers > 2 ? [`The board has ${device.board.copperLayers} copper layers and the solve only its outer two, so an inner ground plane is missing.`] : []),
     ];
     set({
       status: 'done', boardKey, fGHz: Array.from(spectrum.fGHz), s11Db: Array.from(spectrum.s11Db), centerGHz: plan.centerGHz, bandGHz: plan.bandGHz,

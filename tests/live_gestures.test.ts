@@ -39,13 +39,14 @@ describe('undo', () => {
   it('takes back a move and a change by hand, newest first, and skips checkpoints that changed nothing', () => {
     deviceStore.reset();
     const start = JSON.stringify(deviceStore.get().device);
-    expect(deviceStore.apply({ kind: 'fan' })).toBe(true);
-    const withFan = JSON.stringify(deviceStore.get().device);
+    // A move the up-front board can take as it opens (it opens with its fan on, in its sample case).
+    expect(deviceStore.apply({ kind: 'copper_pour' })).toBe(true);
+    const withPour = JSON.stringify(deviceStore.get().device);
     deviceStore.checkpoint();
     deviceStore.update((dev) => ({ ...dev, press: { xMm: 40, yMm: 20, newtons: 20 } }));
     deviceStore.checkpoint(); // a tap that moved nothing
     expect(deviceStore.undo()).toBe(true);
-    expect(JSON.stringify(deviceStore.get().device)).toBe(withFan);
+    expect(JSON.stringify(deviceStore.get().device)).toBe(withPour);
     expect(deviceStore.undo()).toBe(true);
     expect(JSON.stringify(deviceStore.get().device)).toBe(start);
     expect(deviceStore.get().log).toEqual([]);

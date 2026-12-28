@@ -18,9 +18,11 @@ import { ipc2581Design, looksLikeIpc2581 } from './formats/ipc2581';
 import { odbDesign, odbRoot } from './formats/odb';
 import { looksLikePositions } from './formats/position_file';
 import { kicadDesign } from './kicad';
-import { importMesh, MESH_EXTENSIONS } from './meshes';
+import { importMesh, MESH_EXTENSIONS, unitWords, type PickableUnit, type UnitReading } from './meshes';
 import { SCENE_EXTENSION, sceneFromJson } from './scene_file';
+import type { Device } from './device';
 import { deviceStore } from './state';
+import { benchForNewBoard, withUpFrontMarks } from './demo_board';
 
 /** Board files by extension; fab-package members (Gerber layers, drills, position lists) are any extension, sniffed. */
 const BOARD_EXTENSIONS = ['kicad_pcb', 'brd', 'xml', 'cvg', 'zip', 'tgz', 'gz', 'tar'];
@@ -48,6 +50,11 @@ export interface Opened {
   replacesBoard: boolean;
   /** True when a board file was read (its parts' powers are guesses to check), false for a saved scene or a solid. */
   fromBoardFile: boolean;
+  /**
+   * A solid whose file names no unit, read in a unit guessed or picked: that unit, the others it can be read in again,
+   * and the device the reading made, which those readings replace while it is still on the bench.
+   */
+  solidUnit?: { reading: UnitReading; device: Device };
 }
 
 const extOf = (name: string) => name.split('.').pop()!.toLowerCase();
@@ -55,7 +62,7 @@ const bytesOf = async (f: File) => new Uint8Array(await f.arrayBuffer());
 
 /** Put a board design on the bench under a name. */
 function loadBoard(design: BoardDesign, fallbackName: string): ImportReport {
-  const { device, report } = buildDevice(design, deviceStore.get().device);
+  const { device, report } = buildDevice(design, benchForNewBoard(deviceStore.get().device));
   device.name ??= fallbackName;
   deviceStore.load(device, `Loaded ${fallbackName}`, true);
   return report;
@@ -135,6 +142,47 @@ export async function openFiles(list: File[]): Promise<Array<{ title: string; op
   return out;
 }
 
+/**
+ * Each device made by reading a solid whose file names no unit, with the file, the device it was read onto and its note,
+ * so that while that reading is on the bench (and after an undo back to it) the file can be read again in another unit
+ * and its note shown again.
+ */
+const solidReadings = new WeakMap<Device, { file: File; readOnto: Device; opened: Opened & { solidUnit: NonNullable<Opened['solidUnit']> } }>();
+
+/** Puts a solid on the bench read onto that device, in the unit picked or (with none) as its file and shape say. */
+async function readSolid(file: File, readOnto: Device, picked: PickableUnit | null): Promise<Opened> {
+  const { device, partId, notes, unitReading } = await importMesh(file, readOnto, picked);
+  const label = picked ? `Read ${file.name} in ${unitWords(picked)}` : partId ? `Added ${file.name}` : `Added ${file.name} as the case`;
+  const fitNotes = deviceStore.load(device, label, false, readOnto);
+  if (partId) deviceStore.select(partId);
+  const onBench = deviceStore.get().device;
+  const opened: Opened = { title: file.name, report: { read: [], guessed: [...notes, ...fitNotes], skipped: [] }, replacesBoard: false, fromBoardFile: false };
+  if (!unitReading) return opened;
+  const withUnit = { ...opened, solidUnit: { reading: unitReading, device: onBench } };
+  solidReadings.set(onBench, { file, readOnto, opened: withUnit });
+  return withUnit;
+}
+
+/** The unit the solid on the bench was read in and the others it can be read in, when its file names none. */
+export const solidUnitOnBench = (): UnitReading | null => solidReadings.get(deviceStore.get().device)?.opened.solidUnit.reading ?? null;
+
+/** The note of the solid reading on the bench, with its unit buttons, when its file names no unit. */
+export const solidNoteOnBench = (): Opened | null => solidReadings.get(deviceStore.get().device)?.opened ?? null;
+
+/**
+ * Reads the solid on the bench again in another unit (or in the unit guessed, where the guess chose how it stands), as a
+ * case or a part by the rules a file naming that unit gets.
+ * The new reading replaces the earlier one, as one step Z takes back. Throws when the bench shows no solid read in a
+ * unit its file doesn't name (the board changed since, or none was dropped), or the unit is not one it can be read in.
+ */
+export async function readSolidAgainIn(unit: PickableUnit): Promise<Opened> {
+  const shown = solidReadings.get(deviceStore.get().device);
+  if (!shown) throw new Error('The bench shows no solid read in a unit its file doesn\'t name (or the board changed since it was read), so there is nothing to read again. Drop the file again to read it afresh.');
+  const { reading } = shown.opened.solidUnit;
+  if (!reading.canReadIn.includes(unit)) throw new Error(`${shown.file.name} is read in ${unitWords(reading.readIn)} now; it can be read in ${reading.canReadIn.map(unitWords).join(', ')}.`);
+  return readSolid(shown.file, shown.readOnto, unit);
+}
+
 async function openOne(file: File, extra?: Files): Promise<Opened> {
   const name = file.name, e = extOf(name);
   for (const [re, why] of CLOSED) if (re.test(name)) throw new Error(why);
@@ -142,15 +190,10 @@ async function openOne(file: File, extra?: Files): Promise<Opened> {
     const text = await file.text();
     if (/"docType"\s*:|"editorVersion"\s*:/.test(text.slice(0, 2000))) throw new Error('This is an EasyEDA file, which keeps its board in its own format. In EasyEDA, use Export > Gerber with a Pick and Place file (or Export > PCB > IPC-2581) and drop that here.');
     const { device, notes } = sceneFromJson(text);
-    deviceStore.load({ ...device, name: device.name ?? name.replace(/(\.noburf-live)?\.json$/i, '') }, `Opened ${name}`, true);
+    deviceStore.load({ ...withUpFrontMarks(device), name: device.name ?? name.replace(/(\.noburf-live)?\.json$/i, '') }, `Opened ${name}`, true);
     return { title: name, report: { read: notes.length ? notes : ['Board, parts, traces and press as saved.'], guessed: [], skipped: [] }, replacesBoard: true, fromBoardFile: false };
   }
-  if (MESH_EXTENSIONS.includes(e)) {
-    const { device, partId, notes } = await importMesh(file, deviceStore.get().device);
-    deviceStore.load(device, partId ? `Added ${name}` : `Added ${name} as the case`);
-    if (partId) deviceStore.select(partId);
-    return { title: name, report: { read: [], guessed: notes, skipped: [] }, replacesBoard: false, fromBoardFile: false };
-  }
+  if (MESH_EXTENSIONS.includes(e)) return readSolid(file, deviceStore.get().device, null);
   const bytes = await bytesOf(file);
   const files = unpack(bytes, name);
   if (files) {

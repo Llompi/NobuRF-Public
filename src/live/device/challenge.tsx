@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { swapPart } from './catalog';
 import { demoDevice, type Device } from './device';
 import { gestures } from './gestures';
-import { applyMove, type Move } from './moves';
+import { applyMove, moveBlocked, type Move } from './moves';
 import { pinToPart } from './scene3d';
 import { deviceStore, useDevice, type Lens } from './state';
 
@@ -46,16 +46,24 @@ export const challenge = {
 
 export const useChallenge = () => useSyncExternalStore(challenge.subscribe, challenge.phase);
 
-/** The fixes, in the order a designer would try them: air first, then copper, then the source. */
+/**
+ * The fixes, in the order a designer would try them: air first, then copper, then the source. A fix whose move is null
+ * on this board isn't one the card offers.
+ */
 interface Fix { id: string; label: string; why: string; move: (d: Device) => Move | null }
 const FIXES: Fix[] = [
-  { id: 'vents', label: 'Widen the vents', why: 'More air through the case', move: () => ({ kind: 'wider_vents' }) },
+  // Only the starter box has vents to widen (moveBlocked says why elsewhere), so the card leaves the fix out there.
+  { id: 'vents', label: 'Widen the vents', why: 'More air through the case', move: (d) => (moveBlocked(d, 'wider_vents') ? null : { kind: 'wider_vents' }) },
   { id: 'copper', label: 'Add more copper', why: 'Four copper layers instead of two spread the heat across the board', move: () => ({ kind: 'copper_pour' }) },
   {
     id: 'radio', label: 'Make the radio send less', why: 'A firmware setting, not a new part. It sends Wi-Fi nonstop; listening takes a quarter of the power (datasheet: 335 mA sending, 84 mA listening)',
     move: (d) => (d.parts.some((p) => p.id === 'mcu' && p.catalogId === 'esp32-c3') ? { kind: 'set_mode', part: 'mcu', mode: 'rx' } : null),
   },
 ];
+
+/** The fixes the card offers for this device, with the move each makes, in the card's order. */
+export const fixesOffered = (d: Device): Array<{ fix: Fix; move: Move }> =>
+  FIXES.flatMap((fix) => { const move = fix.move(d); return move ? [{ fix, move }] : []; });
 
 const whole = (c: number) => `${Math.round(c)} °C`;
 /** A before and after: whole degrees, or tenths when they would read the same. */
@@ -118,9 +126,7 @@ export function Challenge() {
         <section className="challenge-card" aria-label="Ways to cool it">
           <h2>Ways to cool it</h2>
           <ol>
-            {FIXES.map((f) => {
-              const m = f.move(d);
-              if (!m) return null;
+            {fixesOffered(d).map(({ fix: f, move: m }) => {
               const mk = made[f.id];
               const isMade = mk !== undefined || JSON.stringify(applyMove(structuredClone(d), m)) === JSON.stringify(d);
               return (

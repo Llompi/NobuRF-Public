@@ -6,14 +6,14 @@
  */
 import { TRUST_WORD, viewTrust, type OwnSolve } from './view_trust';
 import { zipSync } from 'fflate';
-import type { Device } from './device';
+import { airMoving, antennaShownAsCopper, showsRadio, type Device } from './device';
 import type { AllShows, Lens } from './state';
 
 export const VIEW_NAME: Record<Lens, string> = { device: 'Device', all: 'All', radio: 'Radio', heat: 'Heat', air: 'Air', flex: 'Flex' };
 
 /** The views pictured, in the order of the lens keys 1 to 5; Radio only when the board has an antenna. */
 export function picturedViews(d: Device): Lens[] {
-  return (['all', 'radio', 'heat', 'air', 'flex'] as const).filter((lens) => lens !== 'radio' || d.hasAntenna !== false);
+  return (['all', 'radio', 'heat', 'air', 'flex'] as const).filter((lens) => lens !== 'radio' || showsRadio(d));
 }
 
 /** The board's name as people read it on a picture. */
@@ -36,9 +36,11 @@ export function viewShows(d: Device, lens: Lens, allShows: AllShows, ownAntennaS
   switch (lens) {
     case 'device': return 'The board and its parts';
     case 'heat': return 'Board temperature, brighter is hotter';
-    case 'air': return d.inlet && d.outlet && d.inletMps > 0 ? 'Air through the case, colored by its warmth' : 'Air warmth, no air moving';
+    case 'air': return airMoving(d) ? 'Air through the case, colored by its warmth' : 'Air warmth, no air moving';
     case 'flex': return d.press ? `Board strain under a ${d.press.newtons} N press, bend drawn larger` : 'Board strain, nothing pressing the board';
-    case 'radio': return ownAntennaSolved ? 'Current on your antenna, brighter copper carries more' : d.ownAntenna ? 'Stand-in patch current, not your antenna' : 'Patch current, brighter carries more';
+    case 'radio':
+      if (!ownAntennaSolved && antennaShownAsCopper(d)) return `${d.ownAntenna!.ref}, the antenna in the board's own copper, not solved yet`;
+      return ownAntennaSolved ? 'Current on your antenna, brighter copper carries more' : d.ownAntenna ? 'Stand-in patch current, not your antenna' : 'Patch current, brighter carries more';
     case 'all': {
       const words = (Object.keys(ALL_WORDS) as Array<keyof AllShows>).filter((v) => allShows[v]).map((v) => ALL_WORDS[v]);
       if (words.length === 0) throw new Error('the All view is set to show nothing');

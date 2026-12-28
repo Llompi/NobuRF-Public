@@ -1,0 +1,85 @@
+{
+ "board": "tests/fixtures/live/boards/real/sparkfun-esp32-thing.kicad_pcb.gz",
+ "coreCells": 8,
+ "cellMm": 0.2,
+ "cells": 17189460,
+ "maxSteps": 75000,
+ "projectSha256": "a74624535d477c25950eb67c20b904f7ac29dafe78c3ae2503c6e69654f5cbe3",
+ "portNodeMm": [
+  13,
+  47.2
+ ],
+ "portFromPadCenterMm": 0.0969,
+ "portFromAppNodeMm": 0.1985,
+ "viaCount": 212,
+ "airMarginCells": 62,
+ "airMarginMm": 12.4,
+ "window": {
+  "x0": 0,
+  "y0": 0,
+  "x1": 25.4,
+  "y1": 58.928
+ },
+ "centerGHz": 2.44,
+ "analysis": {
+  "f_min_ghz": 1.464,
+  "f_max_ghz": 3.416,
+  "n_freq": 201,
+  "loss_reference_ghz": 2.44,
+  "stop": {
+   "energy_decay_db": 40,
+   "max_steps": 75000
+  }
+ },
+ "notes": [
+  "In the solve: E1 ANTENNA's copper and the board's front and back copper over the whole board (25 × 59 mm), on FR-4 1.60 mm thick, in 0.20 mm cells.",
+  "Fed at C8's pad on TRACE_ANT, the antenna side of C8 (5.6pF), the first part fitted in series on the antenna's feed, with a 50 Ω port from the back copper: the copper from pad ANT to C8 is solved in series, as on the board.",
+  "After the solve, the parts from C8 to U2 go on as ideal parts: C8 in series 5.6pF. Beside the bare reading against 50 Ω, the match is read against the ESP32's 25 + j0 Ω, the chip conjugate point in Espressif's ESP32 Hardware Design Guidelines v1.9, section 1.3.6.",
+  "Not fitted, so left out: L2 and L1.",
+  "Left out: inner copper layers, parts' bodies and the case."
+ ],
+ "roughBecause": [],
+ "bandGHz": [
+  2.4,
+  2.4835
+ ],
+ "port": {
+  "part": "C8",
+  "pad": "2",
+  "net": "TRACE_ANT"
+ },
+ "chain": [
+  {
+   "part": "C8",
+   "place": "series",
+   "value": "5.6pF",
+   "si": {
+    "kind": "C",
+    "si": 5.5999999999999996e-12
+   }
+  }
+ ],
+ "applied": true,
+ "whyNot": null,
+ "notFitted": [
+  "L2",
+  "L1"
+ ],
+ "unread": [],
+ "chip": {
+  "ref": "U2",
+  "value": "ESP3212"
+ },
+ "reference": {
+  "chip": "ESP32",
+  "ohm": [
+   25,
+   0
+  ],
+  "source": "the chip conjugate point in Espressif's ESP32 Hardware Design Guidelines v1.9, section 1.3.6"
+ },
+ "chipSourceOhm": [
+  25,
+  0
+ ]
+}

@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ago, changeText, compare, type BoardMeta, type Snapshot } from './boards';
 import { dismissWelcome, downloadBoard, mark, openBoard, remove, rename, clearError, useBoards, type BaselineKind } from './board_session';
 import { deviceStore } from './state';
+import { usePhoneEitherWayUp } from './phone';
+import { putPanelAway } from './dock';
 
 /** Board top view: outline, antenna, parts tinted by their last temperature (cool blue to hot pink). */
 export function BoardThumb({ m, size = 64 }: { m: BoardMeta; size?: number }) {
@@ -166,12 +168,15 @@ export function SinceCard() {
   const baseline = useBoards((s) => s.baseline);
   const now = useBoards((s) => s.now);
   const error = useBoards((s) => s.error);
+  // On a phone the card can be put away to its chip like the other panels, so the dock can empty.
+  const phone = usePhoneEitherWayUp();
   if (error) return <aside className="since-card bad" role="alert"><span>{error}</span><button type="button" className="link" onClick={clearError}>Dismiss</button></aside>;
   if (!baseline || !now) return null;
   const { changes, added, removed } = compare(baseline.snap, now);
   if (!changes.length && !added.length && !removed.length) return null;
   return (
     <aside className="since-card" aria-label="What moved">
+      {phone && <button type="button" className="callout-close" aria-label="Put this away" onClick={(e) => putPanelAway(e.currentTarget.parentElement!)}>×</button>}
       <header><strong>{SINCE[baseline.kind]}</strong><span>{ago(baseline.snap.atMs)}</span></header>
       <ul>
         {changes.slice(0, 5).map((c) => (

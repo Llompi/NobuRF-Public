@@ -4,18 +4,21 @@
  */
 import { fmtA } from './catalog';
 import { groundGapAssumed } from './device';
+import { usePhone } from './phone';
 import { useDevice } from './state';
 import { TRACE_RISE_LIMIT_C, traceCapacityA, traceCurrent, traceRiseC, traceWidthNeededMm } from './trace_current';
 import { groundGapMm, RF_MATCH_OHMS, traceSignal } from './trace_signal';
 
 export function TraceCheck() {
   const d = useDevice((s) => s.device);
+  const phone = usePhone();
   const rows = (d.traces ?? []).flatMap((t) => { const c = traceCurrent(d, t); return c ? [{ t, c }] : []; });
   if (!rows.length) return null;
   const overCount = rows.filter(({ t, c }) => traceRiseC(t, c.amps) > TRACE_RISE_LIMIT_C).length;
-  // Folded to one line unless a trace runs over, so the list doesn't cover the board.
+  // Folded to one line unless a trace runs over, so the list doesn't cover the board. On an upright phone it stays
+  // folded (its line says how many run over): its sections open only when the person opens them (dock.ts).
   return (
-    <details className="trace-check" open={overCount > 0}>
+    <details className="trace-check" open={overCount > 0 && !phone}>
       <summary>Trace current: {overCount ? `${overCount} over the ${TRACE_RISE_LIMIT_C} °C limit` : `all within the ${TRACE_RISE_LIMIT_C} °C limit`}</summary>
       <ul>
         {rows.map(({ t, c }) => {

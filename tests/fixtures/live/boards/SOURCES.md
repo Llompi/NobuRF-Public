@@ -38,8 +38,10 @@ checked against.
 ## real/
 
 Openly licensed boards from outside the repo, of the kinds a visitor drops on Live: ESP32, ESP8266, nRF52 and RP2040
-boards, an Arduino Uno-style board, and seven with a 2.4 GHz antenna drawn in copper. Each is pinned to the commit it
+boards, an Arduino Uno-style board, and eleven with a 2.4 GHz antenna drawn in copper. Each is pinned to the commit it
 was taken from. `npm run live:real-boards` writes what each import gives to validation/live/real-board-set.json.
+The SparkFun ESP32 Thing is also the board Live opens with: `scripts/live/make_demo_board.ts` reads it into
+src/live/device/demo_boards/, which carries its credit and license.
 
 | File | Board | Source, commit | Tool | License |
 |---|---|---|---|---|
@@ -59,8 +61,16 @@ was taken from. `npm run live:real-boards` writes what each import gives to vali
 | sparkfun-esp8266-thing-dev.brd.gz | SparkFun ESP8266 Thing Dev, TRACE_ANTENNA_2.4GHZ_25.7MM | https://github.com/sparkfun/ESP8266_Thing_Dev, e2f5277a9f49694436a95733a86f40216b845bbd, Hardware/ESP8266-Thing-Dev.brd | Eagle | CC BY-SA 4.0 (SparkFun) |
 | sparkfun-blynk-board-esp8266.brd.gz | SparkFun Blynk Board ESP8266, TRACE_ANTENNA_2.4GHZ_25.7MM | https://github.com/sparkfun/Blynk_Board_ESP8266, 5e2e1e1be77f8019862451008581cd586367b83b, Hardware/SparkFun-Blynk-Board-ESP8266.brd | Eagle | CC BY-SA 4.0 (SparkFun) |
 | sparkfun-nrf52832-breakout.brd.gz | SparkFun nRF52832 Breakout, TRACE_ANTENNA_2.4GHZ_15.2MM | https://github.com/sparkfun/nRF52832_Breakout, 5ec26d8fab88fd07b2bd83e1ec6898b84da76ae5, Hardware/sparkfun-nrf52832-breakout.brd | Eagle | CC BY-SA 4.0 (SparkFun) |
+| sparkfun-esp8266-thing-dev.kicad_pcb.gz | SparkFun ESP8266 Thing Dev (the .brd above) read by KiCad 7.0.11's Eagle importer, zones filled by KiCad's zone filler | same commit as the .brd (its SHA-256 123a7efd...346b0b), converted by `validation/live/board-search/eagle_to_kicad.py` | KiCad 7 (from Eagle) | CC BY-SA 4.0 (SparkFun; adapted) |
+| sparkfun-nrf52832-breakout.kicad_pcb.gz | SparkFun nRF52832 Breakout (the .brd above), converted the same way | same commit as the .brd (SHA-256 48b339ef...21b86f) | KiCad 7 (from Eagle) | CC BY-SA 4.0 (SparkFun; adapted) |
+| electronut-bluey-v1.1.kicad_pcb.gz | Electronut Labs Bluey v1.1 (nRF52832 BLE board), TI's SWRA117D meander drawn as pads | https://github.com/electronut/ElectronutLabs-bluey, aabbe42fb05f33ec9ea40f29a127f3de87cd730a, pcb/ver1.1/bluey.kicad_pcb | KiCad 5 | CC BY 4.0 (Electronut Labs) |
+| sqfmi-watchy.kicad_pcb.gz | SQFMI Watchy v3 (ESP32-S3 chip-down e-paper watch, 4 layers, 1.0 mm), SWRA117D trace antenna | https://github.com/sqfmi/watchy-hardware, 5f147972aa2148d4971f3c41fc3ce39ff8c48131, Watchy.kicad_pcb | KiCad 7 | MIT (SQFMI) |
+| sparkfun-esp32-thing.kicad_pcb.gz | SparkFun ESP32 Thing (ESP32-D0WDQ6 chip-down, 2 layers, 1.6 mm), TRACE_ANTENNA_2.4GHZ_25.7MM_TUNED, ../eagle/esp32-thing.brd read by KiCad 7.0.11's Eagle importer, the maker's copper keep-out lines (Eagle layers 41 and 42) put back because the importer drops them, zones filled by KiCad's zone filler | https://github.com/sparkfun/ESP32_Thing, fb2dac4c1c493854c3db8a74acc9377a38db2b4a, Hardware/esp32-thing.brd (its SHA-256 35caa64b...b30c88), converted by `validation/live/board-search/eagle_to_kicad.py` | KiCad 7 (from Eagle) | CC BY-SA 4.0 (SparkFun; adapted) |
 
-The KiCad boards are the files as committed, gzipped. The Eagle boards are trimmed before gzipping: drawings
+The KiCad boards are the files as committed, gzipped, except the three SparkFun `.kicad_pcb` files: those are KiCad's
+reading of SparkFun's Eagle boards (KiCad 7.0.11's own Eagle importer, then its zone filler, so the pours have fills
+and Live can solve the antenna; drawings on Eagle layers KiCad has no layer for, logos mostly, moved to Cmts.User).
+They are adaptations under CC BY-SA 4.0, credited to SparkFun Electronics, and carry the same license. The Eagle boards are trimmed before gzipping: drawings
 (wires, rectangles, circles, polygons, text) on layers the bench doesn't read are taken out (silkscreen 21/22,
 names and values 25 to 28, stop, cream, keepout and restrict 29 to 43, measures, document and reference 47 to 49,
 and user layers 100 and up, where the boards keep their logos as thousands of rectangles), as are library

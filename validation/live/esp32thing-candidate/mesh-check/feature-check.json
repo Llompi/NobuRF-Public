@@ -1,0 +1,3769 @@
+{
+ "checked": "2026-12-25T07:43:22.554Z",
+ "levels": [
+  {
+   "folder": "core6",
+   "cellMm": 0.267,
+   "grid": [
+    206,
+    331,
+    116
+   ],
+   "rasteriseSeconds": 26.729,
+   "planes": {
+    "bottom": 55,
+    "top": 61
+   },
+   "antenna": [
+    {
+     "name": "feed stub width (pad ANT up to the arm)",
+     "kind": "copper",
+     "drawnMm": 0.463,
+     "cells": 1.735,
+     "meshLinesInside": 1,
+     "firstLineFromEdgeMm": 0.257,
+     "lastLineFromEdgeMm": 0.206,
+     "edgesAlongInside": 5,
+     "pecEdgesAlongInside": 5,
+     "bareEdgesAlongInside": 0
+    },
+    {
+     "name": "gap, feed stub to ground tab (GND pad)",
+     "kind": "gap",
+     "drawnMm": 0.447,
+     "cells": 1.678,
+     "meshLinesInside": 2,
+     "firstLineFromEdgeMm": 0.171,
+     "lastLineFromEdgeMm": 0.01,
+     "edgesAlongInside": 12,
+     "pecEdgesAlongInside": 0,
+     "bareEdgesAlongInside": 12
+    },
+    {
+     "name": "gap, ground bar to the feed band",
+     "kind": "gap",
+     "drawnMm": 0.657,
+     "cells": 2.465,
+     "meshLinesInside": 2,
+     "firstLineFromEdgeMm": 0.14,
+     "lastLineFromEdgeMm": 0.25,
+     "edgesAlongInside": 52,
+     "pecEdgesAlongInside": 0,
+     "bareEdgesAlongInside": 52
+    },
+    {
+     "name": "feed band width",
+     "kind": "copper",
+     "drawnMm": 1.213,
+     "cells": 4.547,
+     "meshLinesInside": 5,
+     "firstLineFromEdgeMm": 0.016,
+     "lastLineFromEdgeMm": 0.129,
+     "edgesAlongInside": 50,
+     "pecEdgesAlongInside": 50,
+     "bareEdgesAlongInside": 0
+    },
+    {
+     "name": "gap, feed band to the block under the arm",
+     "kind": "gap",
+     "drawnMm": 0.797,
+     "cells": 2.99,
+     "meshLinesInside": 3,
+     "firstLineFromEdgeMm": 0.137,
+     "lastLineFromEdgeMm": 0.127,
+     "edgesAlongInside": 6,
+     "pecEdgesAlongInside": 0,
+     "bareEdgesAlongInside": 6
+    },
+    {
+     "name": "long arm width",
+     "kind": "copper",
+     "drawnMm": 1.213,
+     "cells": 4.547,
+     "meshLinesInside": 4,
+     "firstLineFromEdgeMm": 0.207,
+     "lastLineFromEdgeMm": 0.206,
+     "edgesAlongInside": 196,
+     "pecEdgesAlongInside": 196,
+     "bareEdgesAlongInside": 0
+    },
+    {
+     "name": "ground bar width",
+     "kind": "copper",
+     "drawnMm": 1.293,
+     "cells": 4.847,
+     "meshLinesInside": 5,
+     "firstLineFromEdgeMm": 0.099,
+     "lastLineFromEdgeMm": 0.126,
+     "edgesAlongInside": 120,
+     "pecEdgesAlongInside": 120,
+     "bareEdgesAlongInside": 0
+    },
+    {
+     "name": "shorting column width (left end)",
+     "kind": "copper",
+     "drawnMm": 2.183,
+     "cells": 8.184,
+     "meshLinesInside": 8,
+     "firstLineFromEdgeMm": 0.219,
+     "lastLineFromEdgeMm": 0.097,
+     "edgesAlongInside": 72,
+     "pecEdgesAlongInside": 72,
+     "bareEdgesAlongInside": 0
+    }
+   ],
+   "port": {
+    "nodeMm": [
+     12.802,
+     47.206
+    ],
+    "fromPadCentreMm": 0.102,
+    "zCells": 6,
+    "topEdgesCovered": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "bottomEdgesCovered": [
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   "portPad": {
+    "across": {
+     "cells": 3.7495313085864246,
+     "lines": 4,
+     "firstFromEdgeMm": 0.1316999999999986,
+     "lastFromEdgeMm": 0.06820000000000093
+    },
+    "up": {
+     "cells": 4.124484439445072,
+     "lines": 5,
+     "firstFromEdgeMm": 0.017499999999998295,
+     "lastFromEdgeMm": 0.01570000000000249
+    },
+    "clearanceRow": {
+     "at": 47.206,
+     "line": [
+      12.404,
+      13.402
+     ],
+     "gapLow": 0.202,
+     "gapHigh": 0.204,
+     "linesInLine": 4,
+     "linesInGapLow": 1,
+     "linesInGapHigh": 1
+    }
+   },
+   "feed": {
+    "runsAlong": "y",
+    "rows": 16,
+    "lineWidthMm": {
+     "min": 0.724,
+     "median": 0.977
+    },
+    "gapsBesideLine": 32,
+    "gapMm": {
+     "min": 0.202,
+     "median": 0.217,
+     "max": 0.802
+    },
+    "gapCells": {
+     "min": 0.757,
+     "median": 0.814
+    },
+    "gapsWithNoMeshLine": 8,
+    "shareOfGapsWithNoMeshLine": 0.25,
+    "rowsWithOneLineOrNoneInLine": 0,
+    "rowsDetail": [
+     {
+      "at": 47.206,
+      "line": [
+       12.404,
+       13.402
+      ],
+      "gapLow": 0.202,
+      "gapHigh": 0.204,
+      "linesInLine": 4,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 47.473,
+      "line": [
+       12.405,
+       13.403
+      ],
+      "gapLow": 0.202,
+      "gapHigh": 0.202,
+      "linesInLine": 4,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 47.739,
+      "line": [
+       12.38,
+       13.402
+      ],
+      "gapLow": 0.254,
+      "gapHigh": 0.204,
+      "linesInLine": 4,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 48.006,
+      "line": [
+       12.201,
+       13.111
+      ],
+      "gapLow": 0.232,
+      "gapHigh": 0.218,
+      "linesInLine": 4,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 0
+     },
+     {
+      "at": 48.273,
+      "line": [
+       12.07,
+       12.93
+      ],
+      "gapLow": 0.5,
+      "gapHigh": 0.254,
+      "linesInLine": 3,
+      "linesInGapLow": 2,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 48.539,
+      "line": [
+       11.732,
+       12.83
+      ],
+      "gapLow": 0.204,
+      "gapHigh": 0.202,
+      "linesInLine": 5,
+      "linesInGapLow": 0,
+      "linesInGapHigh": 0
+     },
+     {
+      "at": 48.806,
+      "line": [
+       11.731,
+       12.829
+      ],
+      "gapLow": 0.202,
+      "gapHigh": 0.202,
+      "linesInLine": 5,
+      "linesInGapLow": 0,
+      "linesInGapHigh": 0
+     },
+     {
+      "at": 49.073,
+      "line": [
+       11.732,
+       12.83
+      ],
+      "gapLow": 0.204,
+      "gapHigh": 0.202,
+      "linesInLine": 5,
+      "linesInGapLow": 0,
+      "linesInGapHigh": 0
+     },
+     {
+      "at": 49.339,
+      "line": [
+       11.701,
+       12.829
+      ],
+      "gapLow": 0.242,
+      "gapHigh": 0.202,
+      "linesInLine": 5,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 0
+     },
+     {
+      "at": 49.606,
+      "line": [
+       11.495,
+       12.423
+      ],
+      "gapLow": 0.802,
+      "gapHigh": 0.23,
+      "linesInLine": 3,
+      "linesInGapLow": 3,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 49.873,
+      "line": [
+       11.275,
+       12.261
+      ],
+      "gapLow": 0.258,
+      "gapHigh": 0.242,
+      "linesInLine": 3,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 50.14,
+      "line": [
+       11.07,
+       12.038
+      ],
+      "gapLow": 0.234,
+      "gapHigh": 0.274,
+      "linesInLine": 4,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 50.406,
+      "line": [
+       10.938,
+       11.822
+      ],
+      "gapLow": 0.218,
+      "gapHigh": 0.258,
+      "linesInLine": 3,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 50.673,
+      "line": [
+       10.856,
+       11.652
+      ],
+      "gapLow": 0.21,
+      "gapHigh": 0.222,
+      "linesInLine": 3,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 50.94,
+      "line": [
+       10.812,
+       11.576
+      ],
+      "gapLow": 0.204,
+      "gapHigh": 0.206,
+      "linesInLine": 3,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 51.206,
+      "line": [
+       10.812,
+       11.536
+      ],
+      "gapLow": 0.222,
+      "gapHigh": 0.216,
+      "linesInLine": 3,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     }
+    ]
+   },
+   "vias": {
+    "count": 52,
+    "maxMovedMm": 0.18,
+    "notPecOnTop": [],
+    "notPecOnBottom": [],
+    "groundPadVias": [
+     {
+      "id": "via-95",
+      "drawnMm": [
+       7.62,
+       50.927
+      ],
+      "nodeMm": [
+       7.734,
+       50.94
+      ],
+      "movedMm": 0.115,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-150",
+      "drawnMm": [
+       10.16,
+       50.927
+      ],
+      "nodeMm": [
+       10.135,
+       50.94
+      ],
+      "movedMm": 0.028,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     }
+    ],
+    "list": [
+     {
+      "id": "via-18",
+      "drawnMm": [
+       24.13,
+       44.45
+      ],
+      "nodeMm": [
+       24.003,
+       44.539
+      ],
+      "movedMm": 0.155,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-19",
+      "drawnMm": [
+       24.13,
+       46.99
+      ],
+      "nodeMm": [
+       24.003,
+       46.939
+      ],
+      "movedMm": 0.137,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-20",
+      "drawnMm": [
+       24.13,
+       49.53
+      ],
+      "nodeMm": [
+       24.003,
+       49.606
+      ],
+      "movedMm": 0.148,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-38",
+      "drawnMm": [
+       1.27,
+       44.45
+      ],
+      "nodeMm": [
+       1.333,
+       44.539
+      ],
+      "movedMm": 0.109,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-39",
+      "drawnMm": [
+       1.27,
+       46.99
+      ],
+      "nodeMm": [
+       1.333,
+       46.939
+      ],
+      "movedMm": 0.081,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-40",
+      "drawnMm": [
+       1.27,
+       49.53
+      ],
+      "nodeMm": [
+       1.333,
+       49.606
+      ],
+      "movedMm": 0.099,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-61",
+      "drawnMm": [
+       1.27,
+       50.927
+      ],
+      "nodeMm": [
+       1.333,
+       50.94
+      ],
+      "movedMm": 0.065,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-69",
+      "drawnMm": [
+       18.542,
+       49.657
+      ],
+      "nodeMm": [
+       18.669,
+       49.606
+      ],
+      "movedMm": 0.137,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-70",
+      "drawnMm": [
+       13.97,
+       45.339
+      ],
+      "nodeMm": [
+       13.868,
+       45.339
+      ],
+      "movedMm": 0.102,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-71",
+      "drawnMm": [
+       17.272,
+       50.927
+      ],
+      "nodeMm": [
+       17.335,
+       50.94
+      ],
+      "movedMm": 0.065,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-74",
+      "drawnMm": [
+       18.542,
+       50.927
+      ],
+      "nodeMm": [
+       18.669,
+       50.94
+      ],
+      "movedMm": 0.128,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-76",
+      "drawnMm": [
+       16.002,
+       50.927
+      ],
+      "nodeMm": [
+       16.002,
+       50.94
+      ],
+      "movedMm": 0.013,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-79",
+      "drawnMm": [
+       6.35,
+       49.657
+      ],
+      "nodeMm": [
+       6.401,
+       49.606
+      ],
+      "movedMm": 0.072,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-80",
+      "drawnMm": [
+       6.35,
+       50.927
+      ],
+      "nodeMm": [
+       6.401,
+       50.94
+      ],
+      "movedMm": 0.052,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-84",
+      "drawnMm": [
+       12.954,
+       49.911
+      ],
+      "nodeMm": [
+       13.068,
+       49.873
+      ],
+      "movedMm": 0.12,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-88",
+      "drawnMm": [
+       10.541,
+       49.911
+      ],
+      "nodeMm": [
+       10.668,
+       49.873
+      ],
+      "movedMm": 0.133,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-93",
+      "drawnMm": [
+       2.54,
+       50.927
+      ],
+      "nodeMm": [
+       2.667,
+       50.94
+      ],
+      "movedMm": 0.128,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-95",
+      "drawnMm": [
+       7.62,
+       50.927
+      ],
+      "nodeMm": [
+       7.734,
+       50.94
+      ],
+      "movedMm": 0.115,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-96",
+      "drawnMm": [
+       11.557,
+       47.879
+      ],
+      "nodeMm": [
+       11.468,
+       48.006
+      ],
+      "movedMm": 0.155,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-97",
+      "drawnMm": [
+       15.24,
+       46.609
+      ],
+      "nodeMm": [
+       15.202,
+       46.672
+      ],
+      "movedMm": 0.074,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-99",
+      "drawnMm": [
+       14.224,
+       49.911
+      ],
+      "nodeMm": [
+       14.135,
+       49.873
+      ],
+      "movedMm": 0.097,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-102",
+      "drawnMm": [
+       19.812,
+       49.657
+      ],
+      "nodeMm": [
+       19.736,
+       49.606
+      ],
+      "movedMm": 0.092,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-104",
+      "drawnMm": [
+       10.541,
+       47.879
+      ],
+      "nodeMm": [
+       10.668,
+       48.006
+      ],
+      "movedMm": 0.18,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-109",
+      "drawnMm": [
+       14.097,
+       47.879
+      ],
+      "nodeMm": [
+       14.135,
+       48.006
+      ],
+      "movedMm": 0.133,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-112",
+      "drawnMm": [
+       15.24,
+       44.069
+      ],
+      "nodeMm": [
+       15.202,
+       44.005
+      ],
+      "movedMm": 0.074,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-113",
+      "drawnMm": [
+       7.62,
+       49.657
+      ],
+      "nodeMm": [
+       7.734,
+       49.606
+      ],
+      "movedMm": 0.125,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-114",
+      "drawnMm": [
+       19.812,
+       50.927
+      ],
+      "nodeMm": [
+       19.736,
+       50.94
+      ],
+      "movedMm": 0.077,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-115",
+      "drawnMm": [
+       15.367,
+       47.879
+      ],
+      "nodeMm": [
+       15.469,
+       48.006
+      ],
+      "movedMm": 0.163,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-116",
+      "drawnMm": [
+       3.81,
+       50.927
+      ],
+      "nodeMm": [
+       3.734,
+       50.94
+      ],
+      "movedMm": 0.077,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-118",
+      "drawnMm": [
+       5.08,
+       50.927
+      ],
+      "nodeMm": [
+       5.067,
+       50.94
+      ],
+      "movedMm": 0.018,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-121",
+      "drawnMm": [
+       13.97,
+       46.609
+      ],
+      "nodeMm": [
+       13.868,
+       46.672
+      ],
+      "movedMm": 0.12,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-122",
+      "drawnMm": [
+       17.272,
+       49.657
+      ],
+      "nodeMm": [
+       17.335,
+       49.606
+      ],
+      "movedMm": 0.081,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-123",
+      "drawnMm": [
+       24.892,
+       50.927
+      ],
+      "nodeMm": [
+       24.803,
+       50.94
+      ],
+      "movedMm": 0.09,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-125",
+      "drawnMm": [
+       23.622,
+       50.927
+      ],
+      "nodeMm": [
+       23.736,
+       50.94
+      ],
+      "movedMm": 0.115,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-126",
+      "drawnMm": [
+       13.462,
+       50.927
+      ],
+      "nodeMm": [
+       13.335,
+       50.94
+      ],
+      "movedMm": 0.128,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-127",
+      "drawnMm": [
+       8.89,
+       50.927
+      ],
+      "nodeMm": [
+       8.801,
+       50.94
+      ],
+      "movedMm": 0.09,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-128",
+      "drawnMm": [
+       10.541,
+       46.609
+      ],
+      "nodeMm": [
+       10.668,
+       46.672
+      ],
+      "movedMm": 0.142,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-129",
+      "drawnMm": [
+       8.89,
+       49.657
+      ],
+      "nodeMm": [
+       8.801,
+       49.606
+      ],
+      "movedMm": 0.102,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-131",
+      "drawnMm": [
+       15.24,
+       45.339
+      ],
+      "nodeMm": [
+       15.202,
+       45.339
+      ],
+      "movedMm": 0.038,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-135",
+      "drawnMm": [
+       14.732,
+       50.927
+      ],
+      "nodeMm": [
+       14.668,
+       50.94
+      ],
+      "movedMm": 0.065,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-136",
+      "drawnMm": [
+       11.811,
+       45.339
+      ],
+      "nodeMm": [
+       11.735,
+       45.339
+      ],
+      "movedMm": 0.076,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-137",
+      "drawnMm": [
+       14.732,
+       48.768
+      ],
+      "nodeMm": [
+       14.668,
+       48.806
+      ],
+      "movedMm": 0.074,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-138",
+      "drawnMm": [
+       21.082,
+       50.927
+      ],
+      "nodeMm": [
+       21.069,
+       50.94
+      ],
+      "movedMm": 0.018,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-144",
+      "drawnMm": [
+       13.462,
+       48.768
+      ],
+      "nodeMm": [
+       13.335,
+       48.806
+      ],
+      "movedMm": 0.133,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-145",
+      "drawnMm": [
+       21.082,
+       49.657
+      ],
+      "nodeMm": [
+       21.069,
+       49.606
+      ],
+      "movedMm": 0.052,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-147",
+      "drawnMm": [
+       11.811,
+       46.609
+      ],
+      "nodeMm": [
+       11.735,
+       46.672
+      ],
+      "movedMm": 0.099,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-148",
+      "drawnMm": [
+       16.002,
+       49.657
+      ],
+      "nodeMm": [
+       16.002,
+       49.606
+      ],
+      "movedMm": 0.051,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-149",
+      "drawnMm": [
+       10.16,
+       43.2054
+      ],
+      "nodeMm": [
+       10.135,
+       43.205
+      ],
+      "movedMm": 0.025,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-150",
+      "drawnMm": [
+       10.16,
+       50.927
+      ],
+      "nodeMm": [
+       10.135,
+       50.94
+      ],
+      "movedMm": 0.028,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-151",
+      "drawnMm": [
+       10.541,
+       45.339
+      ],
+      "nodeMm": [
+       10.668,
+       45.339
+      ],
+      "movedMm": 0.127,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-152",
+      "drawnMm": [
+       12.192,
+       50.927
+      ],
+      "nodeMm": [
+       12.268,
+       50.94
+      ],
+      "movedMm": 0.077,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-153",
+      "drawnMm": [
+       13.97,
+       44.069
+      ],
+      "nodeMm": [
+       13.868,
+       44.005
+      ],
+      "movedMm": 0.12,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     }
+    ]
+   }
+  },
+  {
+   "folder": "core7",
+   "cellMm": 0.229,
+   "grid": [
+    236,
+    382,
+    131
+   ],
+   "rasteriseSeconds": 32.202,
+   "planes": {
+    "bottom": 62,
+    "top": 69
+   },
+   "antenna": [
+    {
+     "name": "feed stub width (pad ANT up to the arm)",
+     "kind": "copper",
+     "drawnMm": 0.463,
+     "cells": 2.024,
+     "meshLinesInside": 2,
+     "firstLineFromEdgeMm": 0.028,
+     "lastLineFromEdgeMm": 0.206,
+     "edgesAlongInside": 12,
+     "pecEdgesAlongInside": 12,
+     "bareEdgesAlongInside": 0
+    },
+    {
+     "name": "gap, feed stub to ground tab (GND pad)",
+     "kind": "gap",
+     "drawnMm": 0.447,
+     "cells": 1.957,
+     "meshLinesInside": 2,
+     "firstLineFromEdgeMm": 0.018,
+     "lastLineFromEdgeMm": 0.2,
+     "edgesAlongInside": 14,
+     "pecEdgesAlongInside": 0,
+     "bareEdgesAlongInside": 14
+    },
+    {
+     "name": "gap, ground bar to the feed band",
+     "kind": "gap",
+     "drawnMm": 0.657,
+     "cells": 2.876,
+     "meshLinesInside": 3,
+     "firstLineFromEdgeMm": 0.026,
+     "lastLineFromEdgeMm": 0.174,
+     "edgesAlongInside": 93,
+     "pecEdgesAlongInside": 0,
+     "bareEdgesAlongInside": 93
+    },
+    {
+     "name": "feed band width",
+     "kind": "copper",
+     "drawnMm": 1.213,
+     "cells": 5.304,
+     "meshLinesInside": 6,
+     "firstLineFromEdgeMm": 0.054,
+     "lastLineFromEdgeMm": 0.015,
+     "edgesAlongInside": 72,
+     "pecEdgesAlongInside": 72,
+     "bareEdgesAlongInside": 0
+    },
+    {
+     "name": "gap, feed band to the block under the arm",
+     "kind": "gap",
+     "drawnMm": 0.797,
+     "cells": 3.488,
+     "meshLinesInside": 3,
+     "firstLineFromEdgeMm": 0.213,
+     "lastLineFromEdgeMm": 0.127,
+     "edgesAlongInside": 6,
+     "pecEdgesAlongInside": 0,
+     "bareEdgesAlongInside": 6
+    },
+    {
+     "name": "long arm width",
+     "kind": "copper",
+     "drawnMm": 1.213,
+     "cells": 5.304,
+     "meshLinesInside": 6,
+     "firstLineFromEdgeMm": 0.016,
+     "lastLineFromEdgeMm": 0.053,
+     "edgesAlongInside": 342,
+     "pecEdgesAlongInside": 342,
+     "bareEdgesAlongInside": 0
+    },
+    {
+     "name": "ground bar width",
+     "kind": "copper",
+     "drawnMm": 1.293,
+     "cells": 5.654,
+     "meshLinesInside": 5,
+     "firstLineFromEdgeMm": 0.176,
+     "lastLineFromEdgeMm": 0.203,
+     "edgesAlongInside": 145,
+     "pecEdgesAlongInside": 145,
+     "bareEdgesAlongInside": 0
+    },
+    {
+     "name": "shorting column width (left end)",
+     "kind": "copper",
+     "drawnMm": 2.183,
+     "cells": 9.548,
+     "meshLinesInside": 9,
+     "firstLineFromEdgeMm": 0.143,
+     "lastLineFromEdgeMm": 0.211,
+     "edgesAlongInside": 90,
+     "pecEdgesAlongInside": 90,
+     "bareEdgesAlongInside": 0
+    }
+   ],
+   "port": {
+    "nodeMm": [
+     12.802,
+     47.092
+    ],
+    "fromPadCentreMm": 0.152,
+    "zCells": 7,
+    "topEdgesCovered": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "bottomEdgesCovered": [
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   "portPad": {
+    "across": {
+     "cells": 4.374453193350829,
+     "lines": 4,
+     "firstFromEdgeMm": 0.16979999999999862,
+     "lastFromEdgeMm": 0.14440000000000097
+    },
+    "up": {
+     "cells": 4.811898512685918,
+     "lines": 4,
+     "firstFromEdgeMm": 0.2079999999999984,
+     "lastFromEdgeMm": 0.2062000000000026
+    },
+    "clearanceRow": {
+     "at": 47.092,
+     "line": [
+      12.404,
+      13.402
+     ],
+     "gapLow": 0.202,
+     "gapHigh": 0.204,
+     "linesInLine": 4,
+     "linesInGapLow": 1,
+     "linesInGapHigh": 1
+    }
+   },
+   "feed": {
+    "runsAlong": "y",
+    "rows": 19,
+    "lineWidthMm": {
+     "min": 0.724,
+     "median": 0.982
+    },
+    "gapsBesideLine": 38,
+    "gapMm": {
+     "min": 0.202,
+     "median": 0.216,
+     "max": 0.802
+    },
+    "gapCells": {
+     "min": 0.884,
+     "median": 0.945
+    },
+    "gapsWithNoMeshLine": 0,
+    "shareOfGapsWithNoMeshLine": 0,
+    "rowsWithOneLineOrNoneInLine": 0,
+    "rowsDetail": [
+     {
+      "at": 47.092,
+      "line": [
+       12.404,
+       13.402
+      ],
+      "gapLow": 0.202,
+      "gapHigh": 0.204,
+      "linesInLine": 4,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 47.32,
+      "line": [
+       12.405,
+       13.403
+      ],
+      "gapLow": 0.202,
+      "gapHigh": 0.202,
+      "linesInLine": 4,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 47.549,
+      "line": [
+       12.404,
+       13.402
+      ],
+      "gapLow": 0.202,
+      "gapHigh": 0.204,
+      "linesInLine": 4,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 47.777,
+      "line": [
+       12.351,
+       13.205
+      ],
+      "gapLow": 0.254,
+      "gapHigh": 0.4,
+      "linesInLine": 3,
+      "linesInGapLow": 2,
+      "linesInGapHigh": 2
+     },
+     {
+      "at": 48.006,
+      "line": [
+       12.2,
+       13.11
+      ],
+      "gapLow": 0.232,
+      "gapHigh": 0.22,
+      "linesInLine": 4,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 48.235,
+      "line": [
+       12.083,
+       12.959
+      ],
+      "gapLow": 0.474,
+      "gapHigh": 0.26,
+      "linesInLine": 4,
+      "linesInGapLow": 2,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 48.463,
+      "line": [
+       11.731,
+       12.829
+      ],
+      "gapLow": 0.202,
+      "gapHigh": 0.218,
+      "linesInLine": 5,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 48.692,
+      "line": [
+       11.732,
+       12.83
+      ],
+      "gapLow": 0.204,
+      "gapHigh": 0.202,
+      "linesInLine": 5,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 48.92,
+      "line": [
+       11.731,
+       12.829
+      ],
+      "gapLow": 0.202,
+      "gapHigh": 0.202,
+      "linesInLine": 5,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 49.149,
+      "line": [
+       11.732,
+       12.83
+      ],
+      "gapLow": 0.204,
+      "gapHigh": 0.202,
+      "linesInLine": 5,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 49.378,
+      "line": [
+       11.675,
+       12.829
+      ],
+      "gapLow": 0.25,
+      "gapHigh": 0.202,
+      "linesInLine": 5,
+      "linesInGapLow": 2,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 49.606,
+      "line": [
+       11.496,
+       12.424
+      ],
+      "gapLow": 0.802,
+      "gapHigh": 0.23,
+      "linesInLine": 4,
+      "linesInGapLow": 4,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 49.835,
+      "line": [
+       11.304,
+       12.286
+      ],
+      "gapLow": 0.258,
+      "gapHigh": 0.24,
+      "linesInLine": 4,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 50.063,
+      "line": [
+       11.123,
+       12.107
+      ],
+      "gapLow": 0.248,
+      "gapHigh": 0.27,
+      "linesInLine": 4,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 2
+     },
+     {
+      "at": 50.292,
+      "line": [
+       10.991,
+       11.913
+      ],
+      "gapLow": 0.224,
+      "gapHigh": 0.26,
+      "linesInLine": 4,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 50.521,
+      "line": [
+       10.898,
+       11.732
+      ],
+      "gapLow": 0.21,
+      "gapHigh": 0.258,
+      "linesInLine": 4,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 50.749,
+      "line": [
+       10.837,
+       11.623
+      ],
+      "gapLow": 0.21,
+      "gapHigh": 0.216,
+      "linesInLine": 3,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 50.978,
+      "line": [
+       10.808,
+       11.572
+      ],
+      "gapLow": 0.204,
+      "gapHigh": 0.204,
+      "linesInLine": 3,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 51.206,
+      "line": [
+       10.812,
+       11.536
+      ],
+      "gapLow": 0.222,
+      "gapHigh": 0.216,
+      "linesInLine": 3,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     }
+    ]
+   },
+   "vias": {
+    "count": 52,
+    "maxMovedMm": 0.144,
+    "notPecOnTop": [],
+    "notPecOnBottom": [],
+    "groundPadVias": [
+     {
+      "id": "via-95",
+      "drawnMm": [
+       7.62,
+       50.927
+      ],
+      "nodeMm": [
+       7.544,
+       50.978
+      ],
+      "movedMm": 0.092,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-150",
+      "drawnMm": [
+       10.16,
+       50.927
+      ],
+      "nodeMm": [
+       10.058,
+       50.978
+      ],
+      "movedMm": 0.114,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     }
+    ],
+    "list": [
+     {
+      "id": "via-18",
+      "drawnMm": [
+       24.13,
+       44.45
+      ],
+      "nodeMm": [
+       24.232,
+       44.348
+      ],
+      "movedMm": 0.144,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-19",
+      "drawnMm": [
+       24.13,
+       46.99
+      ],
+      "nodeMm": [
+       24.232,
+       47.092
+      ],
+      "movedMm": 0.144,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-20",
+      "drawnMm": [
+       24.13,
+       49.53
+      ],
+      "nodeMm": [
+       24.232,
+       49.606
+      ],
+      "movedMm": 0.127,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-38",
+      "drawnMm": [
+       1.27,
+       44.45
+      ],
+      "nodeMm": [
+       1.372,
+       44.348
+      ],
+      "movedMm": 0.144,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-39",
+      "drawnMm": [
+       1.27,
+       46.99
+      ],
+      "nodeMm": [
+       1.372,
+       47.092
+      ],
+      "movedMm": 0.144,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-40",
+      "drawnMm": [
+       1.27,
+       49.53
+      ],
+      "nodeMm": [
+       1.372,
+       49.606
+      ],
+      "movedMm": 0.127,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-61",
+      "drawnMm": [
+       1.27,
+       50.927
+      ],
+      "nodeMm": [
+       1.372,
+       50.978
+      ],
+      "movedMm": 0.114,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-69",
+      "drawnMm": [
+       18.542,
+       49.657
+      ],
+      "nodeMm": [
+       18.517,
+       49.606
+      ],
+      "movedMm": 0.057,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-70",
+      "drawnMm": [
+       13.97,
+       45.339
+      ],
+      "nodeMm": [
+       13.945,
+       45.263
+      ],
+      "movedMm": 0.08,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-71",
+      "drawnMm": [
+       17.272,
+       50.927
+      ],
+      "nodeMm": [
+       17.374,
+       50.978
+      ],
+      "movedMm": 0.114,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-74",
+      "drawnMm": [
+       18.542,
+       50.927
+      ],
+      "nodeMm": [
+       18.517,
+       50.978
+      ],
+      "movedMm": 0.057,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-76",
+      "drawnMm": [
+       16.002,
+       50.927
+      ],
+      "nodeMm": [
+       16.002,
+       50.978
+      ],
+      "movedMm": 0.051,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-79",
+      "drawnMm": [
+       6.35,
+       49.657
+      ],
+      "nodeMm": [
+       6.401,
+       49.606
+      ],
+      "movedMm": 0.072,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-80",
+      "drawnMm": [
+       6.35,
+       50.927
+      ],
+      "nodeMm": [
+       6.401,
+       50.978
+      ],
+      "movedMm": 0.072,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-84",
+      "drawnMm": [
+       12.954,
+       49.911
+      ],
+      "nodeMm": [
+       13.03,
+       49.835
+      ],
+      "movedMm": 0.108,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-88",
+      "drawnMm": [
+       10.541,
+       49.911
+      ],
+      "nodeMm": [
+       10.516,
+       49.835
+      ],
+      "movedMm": 0.08,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-93",
+      "drawnMm": [
+       2.54,
+       50.927
+      ],
+      "nodeMm": [
+       2.515,
+       50.978
+      ],
+      "movedMm": 0.057,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-95",
+      "drawnMm": [
+       7.62,
+       50.927
+      ],
+      "nodeMm": [
+       7.544,
+       50.978
+      ],
+      "movedMm": 0.092,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-96",
+      "drawnMm": [
+       11.557,
+       47.879
+      ],
+      "nodeMm": [
+       11.659,
+       47.777
+      ],
+      "movedMm": 0.144,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-97",
+      "drawnMm": [
+       15.24,
+       46.609
+      ],
+      "nodeMm": [
+       15.316,
+       46.634
+      ],
+      "movedMm": 0.08,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-99",
+      "drawnMm": [
+       14.224,
+       49.911
+      ],
+      "nodeMm": [
+       14.173,
+       49.835
+      ],
+      "movedMm": 0.092,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-102",
+      "drawnMm": [
+       19.812,
+       49.657
+      ],
+      "nodeMm": [
+       19.888,
+       49.606
+      ],
+      "movedMm": 0.092,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-104",
+      "drawnMm": [
+       10.541,
+       47.879
+      ],
+      "nodeMm": [
+       10.516,
+       47.777
+      ],
+      "movedMm": 0.105,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-109",
+      "drawnMm": [
+       14.097,
+       47.879
+      ],
+      "nodeMm": [
+       14.173,
+       47.777
+      ],
+      "movedMm": 0.127,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-112",
+      "drawnMm": [
+       15.24,
+       44.069
+      ],
+      "nodeMm": [
+       15.316,
+       44.12
+      ],
+      "movedMm": 0.092,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-113",
+      "drawnMm": [
+       7.62,
+       49.657
+      ],
+      "nodeMm": [
+       7.544,
+       49.606
+      ],
+      "movedMm": 0.092,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-114",
+      "drawnMm": [
+       19.812,
+       50.927
+      ],
+      "nodeMm": [
+       19.888,
+       50.978
+      ],
+      "movedMm": 0.092,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-115",
+      "drawnMm": [
+       15.367,
+       47.879
+      ],
+      "nodeMm": [
+       15.316,
+       47.777
+      ],
+      "movedMm": 0.114,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-116",
+      "drawnMm": [
+       3.81,
+       50.927
+      ],
+      "nodeMm": [
+       3.886,
+       50.978
+      ],
+      "movedMm": 0.092,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-118",
+      "drawnMm": [
+       5.08,
+       50.927
+      ],
+      "nodeMm": [
+       5.029,
+       50.978
+      ],
+      "movedMm": 0.072,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-121",
+      "drawnMm": [
+       13.97,
+       46.609
+      ],
+      "nodeMm": [
+       13.945,
+       46.634
+      ],
+      "movedMm": 0.036,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-122",
+      "drawnMm": [
+       17.272,
+       49.657
+      ],
+      "nodeMm": [
+       17.374,
+       49.606
+      ],
+      "movedMm": 0.114,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-123",
+      "drawnMm": [
+       24.892,
+       50.927
+      ],
+      "nodeMm": [
+       24.917,
+       50.978
+      ],
+      "movedMm": 0.057,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-125",
+      "drawnMm": [
+       23.622,
+       50.927
+      ],
+      "nodeMm": [
+       23.546,
+       50.978
+      ],
+      "movedMm": 0.092,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-126",
+      "drawnMm": [
+       13.462,
+       50.927
+      ],
+      "nodeMm": [
+       13.487,
+       50.978
+      ],
+      "movedMm": 0.057,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-127",
+      "drawnMm": [
+       8.89,
+       50.927
+      ],
+      "nodeMm": [
+       8.915,
+       50.978
+      ],
+      "movedMm": 0.057,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-128",
+      "drawnMm": [
+       10.541,
+       46.609
+      ],
+      "nodeMm": [
+       10.516,
+       46.634
+      ],
+      "movedMm": 0.036,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-129",
+      "drawnMm": [
+       8.89,
+       49.657
+      ],
+      "nodeMm": [
+       8.915,
+       49.606
+      ],
+      "movedMm": 0.057,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-131",
+      "drawnMm": [
+       15.24,
+       45.339
+      ],
+      "nodeMm": [
+       15.316,
+       45.263
+      ],
+      "movedMm": 0.108,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-135",
+      "drawnMm": [
+       14.732,
+       50.927
+      ],
+      "nodeMm": [
+       14.63,
+       50.978
+      ],
+      "movedMm": 0.114,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-136",
+      "drawnMm": [
+       11.811,
+       45.339
+      ],
+      "nodeMm": [
+       11.887,
+       45.263
+      ],
+      "movedMm": 0.108,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-137",
+      "drawnMm": [
+       14.732,
+       48.768
+      ],
+      "nodeMm": [
+       14.63,
+       48.692
+      ],
+      "movedMm": 0.127,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-138",
+      "drawnMm": [
+       21.082,
+       50.927
+      ],
+      "nodeMm": [
+       21.031,
+       50.978
+      ],
+      "movedMm": 0.072,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-144",
+      "drawnMm": [
+       13.462,
+       48.768
+      ],
+      "nodeMm": [
+       13.487,
+       48.692
+      ],
+      "movedMm": 0.08,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-145",
+      "drawnMm": [
+       21.082,
+       49.657
+      ],
+      "nodeMm": [
+       21.031,
+       49.606
+      ],
+      "movedMm": 0.072,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-147",
+      "drawnMm": [
+       11.811,
+       46.609
+      ],
+      "nodeMm": [
+       11.887,
+       46.634
+      ],
+      "movedMm": 0.08,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-148",
+      "drawnMm": [
+       16.002,
+       49.657
+      ],
+      "nodeMm": [
+       16.002,
+       49.606
+      ],
+      "movedMm": 0.051,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-149",
+      "drawnMm": [
+       10.16,
+       43.2054
+      ],
+      "nodeMm": [
+       10.058,
+       43.205
+      ],
+      "movedMm": 0.102,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-150",
+      "drawnMm": [
+       10.16,
+       50.927
+      ],
+      "nodeMm": [
+       10.058,
+       50.978
+      ],
+      "movedMm": 0.114,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-151",
+      "drawnMm": [
+       10.541,
+       45.339
+      ],
+      "nodeMm": [
+       10.516,
+       45.263
+      ],
+      "movedMm": 0.08,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-152",
+      "drawnMm": [
+       12.192,
+       50.927
+      ],
+      "nodeMm": [
+       12.116,
+       50.978
+      ],
+      "movedMm": 0.092,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-153",
+      "drawnMm": [
+       13.97,
+       44.069
+      ],
+      "nodeMm": [
+       13.945,
+       44.12
+      ],
+      "movedMm": 0.057,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     }
+    ]
+   }
+  },
+  {
+   "folder": "core8",
+   "cellMm": 0.2,
+   "grid": [
+    267,
+    435,
+    148
+   ],
+   "rasteriseSeconds": 45.068,
+   "planes": {
+    "bottom": 70,
+    "top": 78
+   },
+   "antenna": [
+    {
+     "name": "feed stub width (pad ANT up to the arm)",
+     "kind": "copper",
+     "drawnMm": 0.463,
+     "cells": 2.313,
+     "meshLinesInside": 3,
+     "firstLineFromEdgeMm": 0.055,
+     "lastLineFromEdgeMm": 0.007,
+     "edgesAlongInside": 18,
+     "pecEdgesAlongInside": 18,
+     "bareEdgesAlongInside": 0
+    },
+    {
+     "name": "gap, feed stub to ground tab (GND pad)",
+     "kind": "gap",
+     "drawnMm": 0.447,
+     "cells": 2.237,
+     "meshLinesInside": 2,
+     "firstLineFromEdgeMm": 0.103,
+     "lastLineFromEdgeMm": 0.145,
+     "edgesAlongInside": 16,
+     "pecEdgesAlongInside": 0,
+     "bareEdgesAlongInside": 16
+    },
+    {
+     "name": "gap, ground bar to the feed band",
+     "kind": "gap",
+     "drawnMm": 0.657,
+     "cells": 3.287,
+     "meshLinesInside": 3,
+     "firstLineFromEdgeMm": 0.134,
+     "lastLineFromEdgeMm": 0.124,
+     "edgesAlongInside": 105,
+     "pecEdgesAlongInside": 0,
+     "bareEdgesAlongInside": 105
+    },
+    {
+     "name": "feed band width",
+     "kind": "copper",
+     "drawnMm": 1.213,
+     "cells": 6.063,
+     "meshLinesInside": 6,
+     "firstLineFromEdgeMm": 0.076,
+     "lastLineFromEdgeMm": 0.136,
+     "edgesAlongInside": 84,
+     "pecEdgesAlongInside": 84,
+     "bareEdgesAlongInside": 0
+    },
+    {
+     "name": "gap, feed band to the block under the arm",
+     "kind": "gap",
+     "drawnMm": 0.797,
+     "cells": 3.987,
+     "meshLinesInside": 4,
+     "firstLineFromEdgeMm": 0.064,
+     "lastLineFromEdgeMm": 0.134,
+     "edgesAlongInside": 12,
+     "pecEdgesAlongInside": 0,
+     "bareEdgesAlongInside": 12
+    },
+    {
+     "name": "long arm width",
+     "kind": "copper",
+     "drawnMm": 1.213,
+     "cells": 6.063,
+     "meshLinesInside": 6,
+     "firstLineFromEdgeMm": 0.066,
+     "lastLineFromEdgeMm": 0.146,
+     "edgesAlongInside": 396,
+     "pecEdgesAlongInside": 396,
+     "bareEdgesAlongInside": 0
+    },
+    {
+     "name": "ground bar width",
+     "kind": "copper",
+     "drawnMm": 1.293,
+     "cells": 6.463,
+     "meshLinesInside": 7,
+     "firstLineFromEdgeMm": 0.026,
+     "lastLineFromEdgeMm": 0.066,
+     "edgesAlongInside": 231,
+     "pecEdgesAlongInside": 231,
+     "bareEdgesAlongInside": 0
+    },
+    {
+     "name": "shorting column width (left end)",
+     "kind": "copper",
+     "drawnMm": 2.183,
+     "cells": 10.913,
+     "meshLinesInside": 11,
+     "firstLineFromEdgeMm": 0.085,
+     "lastLineFromEdgeMm": 0.097,
+     "edgesAlongInside": 132,
+     "pecEdgesAlongInside": 132,
+     "bareEdgesAlongInside": 0
+    }
+   ],
+   "port": {
+    "nodeMm": [
+     13,
+     47.2
+    ],
+    "fromPadCentreMm": 0.097,
+    "zCells": 8,
+    "topEdgesCovered": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "bottomEdgesCovered": [
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   "portPad": {
+    "across": {
+     "cells": 5.000000000000018,
+     "lines": 5,
+     "firstFromEdgeMm": 0.19680000000000142,
+     "lastFromEdgeMm": 0.003199999999997871
+    },
+    "up": {
+     "cells": 5.500000000000027,
+     "lines": 5,
+     "firstFromEdgeMm": 0.14500000000000313,
+     "lastFromEdgeMm": 0.15500000000000114
+    },
+    "clearanceRow": {
+     "at": 47.2,
+     "line": [
+      12.404,
+      13.402
+     ],
+     "gapLow": 0.202,
+     "gapHigh": 0.202,
+     "linesInLine": 5,
+     "linesInGapLow": 1,
+     "linesInGapHigh": 1
+    }
+   },
+   "feed": {
+    "runsAlong": "y",
+    "rows": 22,
+    "lineWidthMm": {
+     "min": 0.47,
+     "median": 0.939
+    },
+    "gapsBesideLine": 44,
+    "gapMm": {
+     "min": 0.202,
+     "median": 0.218,
+     "max": 0.968
+    },
+    "gapCells": {
+     "min": 1.01,
+     "median": 1.09
+    },
+    "gapsWithNoMeshLine": 0,
+    "shareOfGapsWithNoMeshLine": 0,
+    "rowsWithOneLineOrNoneInLine": 0,
+    "rowsDetail": [
+     {
+      "at": 47.2,
+      "line": [
+       12.404,
+       13.402
+      ],
+      "gapLow": 0.202,
+      "gapHigh": 0.202,
+      "linesInLine": 5,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 47.4,
+      "line": [
+       12.405,
+       13.403
+      ],
+      "gapLow": 0.204,
+      "gapHigh": 0.202,
+      "linesInLine": 5,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 47.6,
+      "line": [
+       12.404,
+       13.402
+      ],
+      "gapLow": 0.202,
+      "gapHigh": 0.202,
+      "linesInLine": 5,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 47.8,
+      "line": [
+       12.333,
+       13.195
+      ],
+      "gapLow": 0.25,
+      "gapHigh": 0.404,
+      "linesInLine": 4,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 2
+     },
+     {
+      "at": 48,
+      "line": [
+       12.202,
+       13.112
+      ],
+      "gapLow": 0.23,
+      "gapHigh": 0.22,
+      "linesInLine": 4,
+      "linesInGapLow": 2,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 48.2,
+      "line": [
+       12.099,
+       12.985
+      ],
+      "gapLow": 0.418,
+      "gapHigh": 0.254,
+      "linesInLine": 4,
+      "linesInGapLow": 2,
+      "linesInGapHigh": 2
+     },
+     {
+      "at": 48.4,
+      "line": [
+       11.73,
+       12.85
+      ],
+      "gapLow": 0.202,
+      "gapHigh": 0.236,
+      "linesInLine": 6,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 48.6,
+      "line": [
+       11.73,
+       12.83
+      ],
+      "gapLow": 0.202,
+      "gapHigh": 0.202,
+      "linesInLine": 6,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 48.8,
+      "line": [
+       11.73,
+       12.83
+      ],
+      "gapLow": 0.202,
+      "gapHigh": 0.202,
+      "linesInLine": 6,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 49,
+      "line": [
+       11.73,
+       12.83
+      ],
+      "gapLow": 0.202,
+      "gapHigh": 0.202,
+      "linesInLine": 6,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 49.2,
+      "line": [
+       11.73,
+       12.83
+      ],
+      "gapLow": 0.202,
+      "gapHigh": 0.202,
+      "linesInLine": 6,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 49.4,
+      "line": [
+       11.66,
+       12.502
+      ],
+      "gapLow": 0.968,
+      "gapHigh": 0.53,
+      "linesInLine": 4,
+      "linesInGapLow": 5,
+      "linesInGapHigh": 3
+     },
+     {
+      "at": 49.6,
+      "line": [
+       11.501,
+       12.427
+      ],
+      "gapLow": 0.808,
+      "gapHigh": 0.242,
+      "linesInLine": 5,
+      "linesInGapLow": 4,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 49.8,
+      "line": [
+       11.332,
+       12.308
+      ],
+      "gapLow": 0.258,
+      "gapHigh": 0.246,
+      "linesInLine": 5,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 50,
+      "line": [
+       11.174,
+       12.164
+      ],
+      "gapLow": 0.26,
+      "gapHigh": 0.256,
+      "linesInLine": 5,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 2
+     },
+     {
+      "at": 50.2,
+      "line": [
+       11.033,
+       11.985
+      ],
+      "gapLow": 0.224,
+      "gapHigh": 0.27,
+      "linesInLine": 4,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 2
+     },
+     {
+      "at": 50.4,
+      "line": [
+       10.941,
+       11.827
+      ],
+      "gapLow": 0.22,
+      "gapHigh": 0.258,
+      "linesInLine": 5,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 50.6,
+      "line": [
+       10.876,
+       11.686
+      ],
+      "gapLow": 0.21,
+      "gapHigh": 0.24,
+      "linesInLine": 4,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 50.8,
+      "line": [
+       10.827,
+       11.609
+      ],
+      "gapLow": 0.206,
+      "gapHigh": 0.21,
+      "linesInLine": 4,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 51,
+      "line": [
+       10.804,
+       11.57
+      ],
+      "gapLow": 0.202,
+      "gapHigh": 0.202,
+      "linesInLine": 3,
+      "linesInGapLow": 1,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 51.2,
+      "line": [
+       10.811,
+       11.537
+      ],
+      "gapLow": 0.216,
+      "gapHigh": 0.214,
+      "linesInLine": 3,
+      "linesInGapLow": 2,
+      "linesInGapHigh": 1
+     },
+     {
+      "at": 51.4,
+      "line": [
+       10.946,
+       11.416
+      ],
+      "gapLow": 0.57,
+      "gapHigh": 0.268,
+      "linesInLine": 3,
+      "linesInGapLow": 3,
+      "linesInGapHigh": 1
+     }
+    ]
+   },
+   "vias": {
+    "count": 52,
+    "maxMovedMm": 0.125,
+    "notPecOnTop": [],
+    "notPecOnBottom": [],
+    "groundPadVias": [
+     {
+      "id": "via-95",
+      "drawnMm": [
+       7.62,
+       50.927
+      ],
+      "nodeMm": [
+       7.6,
+       51
+      ],
+      "movedMm": 0.076,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-150",
+      "drawnMm": [
+       10.16,
+       50.927
+      ],
+      "nodeMm": [
+       10.2,
+       51
+      ],
+      "movedMm": 0.083,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     }
+    ],
+    "list": [
+     {
+      "id": "via-18",
+      "drawnMm": [
+       24.13,
+       44.45
+      ],
+      "nodeMm": [
+       24.2,
+       44.4
+      ],
+      "movedMm": 0.086,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-19",
+      "drawnMm": [
+       24.13,
+       46.99
+      ],
+      "nodeMm": [
+       24.2,
+       47
+      ],
+      "movedMm": 0.071,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-20",
+      "drawnMm": [
+       24.13,
+       49.53
+      ],
+      "nodeMm": [
+       24.2,
+       49.6
+      ],
+      "movedMm": 0.099,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-38",
+      "drawnMm": [
+       1.27,
+       44.45
+      ],
+      "nodeMm": [
+       1.2,
+       44.4
+      ],
+      "movedMm": 0.086,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-39",
+      "drawnMm": [
+       1.27,
+       46.99
+      ],
+      "nodeMm": [
+       1.2,
+       47
+      ],
+      "movedMm": 0.071,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-40",
+      "drawnMm": [
+       1.27,
+       49.53
+      ],
+      "nodeMm": [
+       1.2,
+       49.6
+      ],
+      "movedMm": 0.099,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-61",
+      "drawnMm": [
+       1.27,
+       50.927
+      ],
+      "nodeMm": [
+       1.2,
+       51
+      ],
+      "movedMm": 0.101,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-69",
+      "drawnMm": [
+       18.542,
+       49.657
+      ],
+      "nodeMm": [
+       18.6,
+       49.6
+      ],
+      "movedMm": 0.081,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-70",
+      "drawnMm": [
+       13.97,
+       45.339
+      ],
+      "nodeMm": [
+       14,
+       45.4
+      ],
+      "movedMm": 0.068,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-71",
+      "drawnMm": [
+       17.272,
+       50.927
+      ],
+      "nodeMm": [
+       17.2,
+       51
+      ],
+      "movedMm": 0.103,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-74",
+      "drawnMm": [
+       18.542,
+       50.927
+      ],
+      "nodeMm": [
+       18.6,
+       51
+      ],
+      "movedMm": 0.093,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-76",
+      "drawnMm": [
+       16.002,
+       50.927
+      ],
+      "nodeMm": [
+       16,
+       51
+      ],
+      "movedMm": 0.073,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-79",
+      "drawnMm": [
+       6.35,
+       49.657
+      ],
+      "nodeMm": [
+       6.4,
+       49.6
+      ],
+      "movedMm": 0.076,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-80",
+      "drawnMm": [
+       6.35,
+       50.927
+      ],
+      "nodeMm": [
+       6.4,
+       51
+      ],
+      "movedMm": 0.088,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-84",
+      "drawnMm": [
+       12.954,
+       49.911
+      ],
+      "nodeMm": [
+       13,
+       50
+      ],
+      "movedMm": 0.1,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-88",
+      "drawnMm": [
+       10.541,
+       49.911
+      ],
+      "nodeMm": [
+       10.6,
+       50
+      ],
+      "movedMm": 0.107,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-93",
+      "drawnMm": [
+       2.54,
+       50.927
+      ],
+      "nodeMm": [
+       2.6,
+       51
+      ],
+      "movedMm": 0.094,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-95",
+      "drawnMm": [
+       7.62,
+       50.927
+      ],
+      "nodeMm": [
+       7.6,
+       51
+      ],
+      "movedMm": 0.076,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-96",
+      "drawnMm": [
+       11.557,
+       47.879
+      ],
+      "nodeMm": [
+       11.6,
+       47.8
+      ],
+      "movedMm": 0.09,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-97",
+      "drawnMm": [
+       15.24,
+       46.609
+      ],
+      "nodeMm": [
+       15.2,
+       46.6
+      ],
+      "movedMm": 0.041,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-99",
+      "drawnMm": [
+       14.224,
+       49.911
+      ],
+      "nodeMm": [
+       14.2,
+       50
+      ],
+      "movedMm": 0.092,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-102",
+      "drawnMm": [
+       19.812,
+       49.657
+      ],
+      "nodeMm": [
+       19.8,
+       49.6
+      ],
+      "movedMm": 0.058,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-104",
+      "drawnMm": [
+       10.541,
+       47.879
+      ],
+      "nodeMm": [
+       10.6,
+       47.8
+      ],
+      "movedMm": 0.099,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-109",
+      "drawnMm": [
+       14.097,
+       47.879
+      ],
+      "nodeMm": [
+       14,
+       47.8
+      ],
+      "movedMm": 0.125,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-112",
+      "drawnMm": [
+       15.24,
+       44.069
+      ],
+      "nodeMm": [
+       15.2,
+       44
+      ],
+      "movedMm": 0.08,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-113",
+      "drawnMm": [
+       7.62,
+       49.657
+      ],
+      "nodeMm": [
+       7.6,
+       49.6
+      ],
+      "movedMm": 0.06,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-114",
+      "drawnMm": [
+       19.812,
+       50.927
+      ],
+      "nodeMm": [
+       19.8,
+       51
+      ],
+      "movedMm": 0.074,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-115",
+      "drawnMm": [
+       15.367,
+       47.879
+      ],
+      "nodeMm": [
+       15.4,
+       47.8
+      ],
+      "movedMm": 0.086,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-116",
+      "drawnMm": [
+       3.81,
+       50.927
+      ],
+      "nodeMm": [
+       3.8,
+       51
+      ],
+      "movedMm": 0.074,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-118",
+      "drawnMm": [
+       5.08,
+       50.927
+      ],
+      "nodeMm": [
+       5,
+       51
+      ],
+      "movedMm": 0.108,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-121",
+      "drawnMm": [
+       13.97,
+       46.609
+      ],
+      "nodeMm": [
+       14,
+       46.6
+      ],
+      "movedMm": 0.031,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-122",
+      "drawnMm": [
+       17.272,
+       49.657
+      ],
+      "nodeMm": [
+       17.2,
+       49.6
+      ],
+      "movedMm": 0.092,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-123",
+      "drawnMm": [
+       24.892,
+       50.927
+      ],
+      "nodeMm": [
+       24.8,
+       51
+      ],
+      "movedMm": 0.117,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-125",
+      "drawnMm": [
+       23.622,
+       50.927
+      ],
+      "nodeMm": [
+       23.6,
+       51
+      ],
+      "movedMm": 0.076,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-126",
+      "drawnMm": [
+       13.462,
+       50.927
+      ],
+      "nodeMm": [
+       13.4,
+       51
+      ],
+      "movedMm": 0.096,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-127",
+      "drawnMm": [
+       8.89,
+       50.927
+      ],
+      "nodeMm": [
+       8.8,
+       51
+      ],
+      "movedMm": 0.116,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-128",
+      "drawnMm": [
+       10.541,
+       46.609
+      ],
+      "nodeMm": [
+       10.6,
+       46.6
+      ],
+      "movedMm": 0.06,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-129",
+      "drawnMm": [
+       8.89,
+       49.657
+      ],
+      "nodeMm": [
+       8.8,
+       49.6
+      ],
+      "movedMm": 0.107,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-131",
+      "drawnMm": [
+       15.24,
+       45.339
+      ],
+      "nodeMm": [
+       15.2,
+       45.4
+      ],
+      "movedMm": 0.073,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-135",
+      "drawnMm": [
+       14.732,
+       50.927
+      ],
+      "nodeMm": [
+       14.8,
+       51
+      ],
+      "movedMm": 0.1,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-136",
+      "drawnMm": [
+       11.811,
+       45.339
+      ],
+      "nodeMm": [
+       11.8,
+       45.4
+      ],
+      "movedMm": 0.062,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-137",
+      "drawnMm": [
+       14.732,
+       48.768
+      ],
+      "nodeMm": [
+       14.8,
+       48.8
+      ],
+      "movedMm": 0.075,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-138",
+      "drawnMm": [
+       21.082,
+       50.927
+      ],
+      "nodeMm": [
+       21,
+       51
+      ],
+      "movedMm": 0.11,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-144",
+      "drawnMm": [
+       13.462,
+       48.768
+      ],
+      "nodeMm": [
+       13.4,
+       48.8
+      ],
+      "movedMm": 0.07,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-145",
+      "drawnMm": [
+       21.082,
+       49.657
+      ],
+      "nodeMm": [
+       21,
+       49.6
+      ],
+      "movedMm": 0.1,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-147",
+      "drawnMm": [
+       11.811,
+       46.609
+      ],
+      "nodeMm": [
+       11.8,
+       46.6
+      ],
+      "movedMm": 0.014,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-148",
+      "drawnMm": [
+       16.002,
+       49.657
+      ],
+      "nodeMm": [
+       16,
+       49.6
+      ],
+      "movedMm": 0.057,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-149",
+      "drawnMm": [
+       10.16,
+       43.2054
+      ],
+      "nodeMm": [
+       10.2,
+       43.2
+      ],
+      "movedMm": 0.04,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-150",
+      "drawnMm": [
+       10.16,
+       50.927
+      ],
+      "nodeMm": [
+       10.2,
+       51
+      ],
+      "movedMm": 0.083,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-151",
+      "drawnMm": [
+       10.541,
+       45.339
+      ],
+      "nodeMm": [
+       10.6,
+       45.4
+      ],
+      "movedMm": 0.085,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-152",
+      "drawnMm": [
+       12.192,
+       50.927
+      ],
+      "nodeMm": [
+       12.2,
+       51
+      ],
+      "movedMm": 0.073,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     },
+     {
+      "id": "via-153",
+      "drawnMm": [
+       13.97,
+       44.069
+      ],
+      "nodeMm": [
+       14,
+       44
+      ],
+      "movedMm": 0.075,
+      "topPec": true,
+      "bottomPec": true,
+      "topTouched": true
+     }
+    ]
+   }
+  }
+ ],
+ "comparison": [
+  {
+   "board": "tests/fixtures/live/boards/real/sparkfun-esp32-thing.kicad_pcb.gz",
+   "cellMm": 0.267,
+   "portAt": "C8 pad 2",
+   "portToAntennaPadMm": 4.746,
+   "runsAlong": "y",
+   "rows": 17,
+   "lineWidthMm": {
+    "min": 0.46,
+    "median": 0.968
+   },
+   "gapsBesideLine": 34,
+   "gapMm": {
+    "min": 0.202,
+    "median": 0.218,
+    "max": 0.802
+   },
+   "gapCells": {
+    "min": 0.757,
+    "median": 0.817
+   },
+   "gapsWithNoMeshLine": 8,
+   "shareOfGapsWithNoMeshLine": 0.235,
+   "rowsWithOneLineOrNoneInLine": 1
+  },
+  {
+   "board": "tests/fixtures/live/boards/real/sparkfun-esp8266-thing-dev.kicad_pcb.gz",
+   "cellMm": 0.267,
+   "portAt": "C7 pad 2",
+   "portToAntennaPadMm": 5.627,
+   "runsAlong": "x",
+   "rows": 21,
+   "lineWidthMm": {
+    "min": 0.456,
+    "median": 1.344
+   },
+   "gapsBesideLine": 40,
+   "gapMm": {
+    "min": 0.264,
+    "median": 0.312,
+    "max": 1.004
+   },
+   "gapCells": {
+    "min": 0.99,
+    "median": 1.17
+   },
+   "gapsWithNoMeshLine": 0,
+   "shareOfGapsWithNoMeshLine": 0,
+   "rowsWithOneLineOrNoneInLine": 0
+  },
+  {
+   "board": "tests/fixtures/live/boards/real/sparkfun-nrf52832-breakout.kicad_pcb.gz",
+   "cellMm": 0.267,
+   "portAt": "L1 pad 1",
+   "portToAntennaPadMm": 6.698,
+   "runsAlong": "x",
+   "rows": 2,
+   "lineWidthMm": {
+    "min": 2.802,
+    "median": 2.939
+   },
+   "gapsBesideLine": 4,
+   "gapMm": {
+    "min": 0.252,
+    "median": 0.312,
+    "max": 0.316
+   },
+   "gapCells": {
+    "min": 0.945,
+    "median": 1.17
+   },
+   "gapsWithNoMeshLine": 0,
+   "shareOfGapsWithNoMeshLine": 0,
+   "rowsWithOneLineOrNoneInLine": 0
+  }
+ ]
+}

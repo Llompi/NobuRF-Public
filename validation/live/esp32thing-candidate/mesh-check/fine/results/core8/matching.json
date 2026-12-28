@@ -1,0 +1,62 @@
+{
+ "board": "validation/live/esp32thing-candidate/mesh-check/fine/core8/plan.json",
+ "portAt": {
+  "part": "C8",
+  "pad": "2",
+  "net": "TRACE_ANT"
+ },
+ "notFitted": [
+  "L2",
+  "L1"
+ ],
+ "chipPart": {
+  "ref": "U2",
+  "value": "ESP3212"
+ },
+ "chip": "ESP32",
+ "chipSourceOhm": [
+  25,
+  0
+ ],
+ "referenceSource": "the chip conjugate point in Espressif's ESP32 Hardware Design Guidelines v1.9, section 1.3.6",
+ "parts": [
+  "C8 series 5.6pF"
+ ],
+ "solve": {},
+ "bareAgainst50": {
+  "bestGHz": 2.538,
+  "bestDb": -10.18,
+  "bandDb": [
+   -5.64,
+   -5.35
+  ],
+  "under10GHz": [
+   2.528,
+   2.538
+  ]
+ },
+ "bareAgainstChip": {
+  "bestGHz": 2.674,
+  "bestDb": -28.54,
+  "bandDb": [
+   -7.45,
+   -5.17
+  ],
+  "under10GHz": [
+   2.499,
+   2.743
+  ]
+ },
+ "withParts": {
+  "bestGHz": 2.733,
+  "bestDb": -19.99,
+  "bandDb": [
+   -4.61,
+   -3.44
+  ],
+  "under10GHz": [
+   2.645,
+   2.782
+  ]
+ }
+}

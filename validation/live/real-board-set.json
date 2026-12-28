@@ -3,7 +3,7 @@
   "results": [
     {
       "file": "adafruit-feather-rp2040.brd.gz",
-      "ms": 29,
+      "ms": 50,
       "boardMm": [
         50.8,
         22.86,
@@ -25,7 +25,7 @@
       "guessed": [
         "Pours: Eagle saves a polygon's outline, not its fill, so 2 pours are drawn solid inside their outline, without clearances.",
         "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
-        "Power per part: a guess from its name. Set the actual figures where you know them.",
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.",
         "Screws: 2 unplated holes of 2.2 mm or more, outside any part, taken as screw holes."
       ],
       "skipped": [
@@ -35,14 +35,14 @@
     },
     {
       "file": "adafruit-metro-esp32-s2.brd.gz",
-      "ms": 20,
+      "ms": 28,
       "boardMm": [
         53.34,
         68.58,
         1.57
       ],
       "copperLayers": 2,
-      "parts": 11,
+      "parts": 13,
       "screws": 4,
       "antenna": {
         "found": false
@@ -51,12 +51,14 @@
         "Board outline: the Dimension layer.",
         "Stackup: 2 copper layers, 1.57 mm thick, from the design rules.",
         "Copper: top and bottom wires, vias and pads, drawn on the board.",
-        "Parts: 66 footprints with references and places; 11 are drawn (chips, regulators, batteries, connectors), 55 small passives and unknowns are left off since they neither heat nor block the air at this scale."
+        "Parts: 66 footprints with references and places; 13 are drawn (chips, regulators, batteries, connectors), 53 small passives and unknowns are left off since they neither heat nor block the air at this scale.",
+        "Underside: U53 sits on the board's back, so it heats the board but stand clear of the air over its top."
       ],
       "guessed": [
         "Pours: Eagle saves a polygon's outline, not its fill, so 2 pours are drawn solid inside their outline, without clearances.",
+        "Part sizes: 2 parts had no outline in the file, so their sizes come from the package name or a 3 mm default.",
         "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
-        "Power per part: a guess from its name. Set the actual figures where you know them.",
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.",
         "Screws: 4 unplated holes of 2.2 mm or more, outside any part, taken as screw holes."
       ],
       "skipped": [
@@ -66,14 +68,14 @@
     },
     {
       "file": "bresser-esp32-pico-d4.kicad_pcb.gz",
-      "ms": 53,
+      "ms": 90,
       "boardMm": [
         25,
         27.5,
         1.6
       ],
       "copperLayers": 2,
-      "parts": 13,
+      "parts": 14,
       "screws": 4,
       "antenna": {
         "found": true,
@@ -86,11 +88,48 @@
         "Stackup: 1.6 mm thick, 2 copper layers.",
         "Board outline: from Edge.Cuts.",
         "Copper: tracks, vias, pads and filled zones, drawn on the board.",
-        "Parts: 31 footprints with references and places; 13 are drawn (chips, regulators, batteries, connectors), 18 small passives and unknowns are left off since they neither heat nor block the air at this scale."
+        "Parts: 31 footprints with references and places; 14 are drawn (chips, regulators, batteries, connectors), 17 small passives and unknowns are left off since they neither heat nor block the air at this scale.",
+        "Underside: J2, D7, D6 and 4 more sit on the board's back, so they heat the board but stand clear of the air over its top."
       ],
       "guessed": [
         "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
-        "Power per part: a guess from its name. Set the actual figures where you know them.",
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.",
+        "Screws: no mounting holes found, so a screw was put in each corner.",
+        "Antenna: the antenna footprint is drawn as the bench's 2.4 GHz patch, on this board's thickness."
+      ],
+      "skipped": [
+        "Pad sides: pads of parts on the bottom are drawn in the same ink as those on top."
+      ]
+    },
+    {
+      "file": "electronut-bluey-v1.1.kicad_pcb.gz",
+      "ms": 637,
+      "boardMm": [
+        59.18,
+        41,
+        1.6
+      ],
+      "copperLayers": 2,
+      "parts": 22,
+      "screws": 4,
+      "antenna": {
+        "found": true,
+        "patchAtMm": [
+          12.64,
+          0
+        ]
+      },
+      "read": [
+        "Stackup: 1.6 mm thick, 2 copper layers.",
+        "Board outline: from Edge.Cuts.",
+        "Copper: tracks, vias, pads and filled zones, drawn on the board.",
+        "Parts: 77 footprints with references and places; 22 are drawn (chips, regulators, batteries, connectors), 55 small passives and unknowns are left off since they neither heat nor block the air at this scale.",
+        "Underside: BT1 and U9 sit on the board's back, so they heat the board but stand clear of the air over its top.",
+        "Ground pours near the antenna: read from the board's front copper; the radio estimate counts them."
+      ],
+      "guessed": [
+        "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.",
         "Screws: no mounting holes found, so a screw was put in each corner.",
         "Antenna: the antenna footprint is drawn as the bench's 2.4 GHz patch, on this board's thickness."
       ],
@@ -100,7 +139,7 @@
     },
     {
       "file": "olimex-esp32-c3-devkit-lipo-rev-d.kicad_pcb.gz",
-      "ms": 68,
+      "ms": 88,
       "boardMm": [
         27.94,
         38.1,
@@ -117,11 +156,12 @@
         "Board outline: from Edge.Cuts.",
         "Copper: tracks, vias, pads and filled zones, drawn on the board.",
         "Parts: 49 footprints with references and places; 11 are drawn (chips, regulators, batteries, connectors), 38 small passives and unknowns are left off since they neither heat nor block the air at this scale.",
+        "Underside: L1, EXT1, EXT2 and U2 sit on the board's back, so they heat the board but stand clear of the air over its top.",
         "Screws: 4 mounting holes."
       ],
       "guessed": [
         "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
-        "Power per part: a guess from its name. Set the actual figures where you know them."
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures."
       ],
       "skipped": [
         "Pad sides: pads of parts on the bottom are drawn in the same ink as those on top.",
@@ -130,7 +170,7 @@
     },
     {
       "file": "olimex-esp32-c6-evb-rev-a.kicad_pcb.gz",
-      "ms": 41,
+      "ms": 66,
       "boardMm": [
         100,
         70,
@@ -151,7 +191,7 @@
       ],
       "guessed": [
         "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
-        "Power per part: a guess from its name. Set the actual figures where you know them."
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures."
       ],
       "skipped": [
         "Radio: no antenna footprint, so the radio view is off for this board."
@@ -159,7 +199,7 @@
     },
     {
       "file": "olimex-esp32-devkit-lipo-rev-d.kicad_pcb.gz",
-      "ms": 35,
+      "ms": 78,
       "boardMm": [
         27.94,
         48.26,
@@ -175,11 +215,12 @@
         "Stackup: 1.6 mm thick, 2 copper layers.",
         "Board outline: from Edge.Cuts.",
         "Copper: tracks, vias, pads and filled zones, drawn on the board.",
-        "Parts: 50 footprints with references and places; 16 are drawn (chips, regulators, batteries, connectors), 34 small passives and unknowns are left off since they neither heat nor block the air at this scale."
+        "Parts: 50 footprints with references and places; 16 are drawn (chips, regulators, batteries, connectors), 34 small passives and unknowns are left off since they neither heat nor block the air at this scale.",
+        "Underside: EXT1 and EXT2 sit on the board's back, so they heat the board but stand clear of the air over its top."
       ],
       "guessed": [
         "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
-        "Power per part: a guess from its name. Set the actual figures where you know them.",
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.",
         "Screws: no mounting holes found, so a screw was put in each corner."
       ],
       "skipped": [
@@ -189,7 +230,7 @@
     },
     {
       "file": "olimex-rp2040-pico30-rev-a.kicad_pcb.gz",
-      "ms": 59,
+      "ms": 118,
       "boardMm": [
         21,
         51,
@@ -206,11 +247,13 @@
         "Board outline: from Edge.Cuts.",
         "Copper: tracks, vias, pads and filled zones, drawn on the board.",
         "Parts: 56 footprints with references and places; 14 are drawn (chips, regulators, batteries, connectors), 42 small passives and unknowns are left off since they neither heat nor block the air at this scale.",
+        "Underside: EXT2, EXT5, EXT3 and 3 more sit on the board's back, so they heat the board but stand clear of the air over its top.",
         "Screws: 2 mounting holes."
       ],
       "guessed": [
+        "Inner copper depth: the file has no stackup, so its inner layers are taken as spread evenly through the board (In1.Cu 0.50 mm, In2.Cu 1.00 mm under the front copper). The antenna's solve uses an inner ground at that depth.",
         "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
-        "Power per part: a guess from its name. Set the actual figures where you know them."
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures."
       ],
       "skipped": [
         "Pad sides: pads of parts on the bottom are drawn in the same ink as those on top.",
@@ -219,7 +262,7 @@
     },
     {
       "file": "rp2040-minimal-gerbers.zip",
-      "ms": 46,
+      "ms": 79,
       "boardMm": [
         52,
         51,
@@ -244,7 +287,7 @@
         "Board thickness: the file does not say, so 1.6 mm.",
         "Part sizes: 7 parts had no outline in the file, so their sizes come from the package name or a 3 mm default.",
         "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
-        "Power per part: a guess from its name. Set the actual figures where you know them.",
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.",
         "Screws: 2 unplated holes of 2.2 mm or more, outside any part, taken as screw holes."
       ],
       "skipped": [
@@ -254,7 +297,7 @@
     },
     {
       "file": "rp2040-minimal.kicad_pcb.gz",
-      "ms": 39,
+      "ms": 43,
       "boardMm": [
         52,
         51,
@@ -275,7 +318,7 @@
       ],
       "guessed": [
         "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
-        "Power per part: a guess from its name. Set the actual figures where you know them."
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures."
       ],
       "skipped": [
         "Radio: no antenna footprint, so the radio view is off for this board."
@@ -283,7 +326,7 @@
     },
     {
       "file": "sparkfun-blynk-board-esp8266.brd.gz",
-      "ms": 636,
+      "ms": 1230,
       "boardMm": [
         50.04,
         41.91,
@@ -309,7 +352,7 @@
       "guessed": [
         "Pours: Eagle saves a polygon's outline, not its fill, so 5 pours are drawn solid inside their outline, without clearances.",
         "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
-        "Power per part: a guess from its name. Set the actual figures where you know them.",
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.",
         "Screws: 4 unplated holes of 2.2 mm or more, outside any part, taken as screw holes.",
         "Antenna: the antenna footprint is drawn as the bench's 2.4 GHz patch, on this board's thickness."
       ],
@@ -318,8 +361,43 @@
       ]
     },
     {
+      "file": "sparkfun-esp32-thing.kicad_pcb.gz",
+      "ms": 841,
+      "boardMm": [
+        25.4,
+        58.93,
+        1.6
+      ],
+      "copperLayers": 2,
+      "parts": 16,
+      "screws": 4,
+      "antenna": {
+        "found": true,
+        "patchAtMm": [
+          0,
+          20.93
+        ]
+      },
+      "read": [
+        "Stackup: 1.6 mm thick, 2 copper layers.",
+        "Board outline: from Edge.Cuts.",
+        "Copper: tracks, vias, pads and filled zones, drawn on the board.",
+        "Parts: 67 footprints with references and places; 16 are drawn (chips, regulators, batteries, connectors), 51 small passives and unknowns are left off since they neither heat nor block the air at this scale.",
+        "Ground pours near the antenna: read from the board's front copper; the radio estimate counts them."
+      ],
+      "guessed": [
+        "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.",
+        "Screws: no mounting holes found, so a screw was put in each corner.",
+        "Antenna: the antenna footprint is drawn as the bench's 2.4 GHz patch, on this board's thickness."
+      ],
+      "skipped": [
+        "Pad sides: pads of parts on the bottom are drawn in the same ink as those on top."
+      ]
+    },
+    {
       "file": "sparkfun-esp8266-thing-dev.brd.gz",
-      "ms": 19,
+      "ms": 47,
       "boardMm": [
         55.37,
         25.91,
@@ -345,7 +423,7 @@
       "guessed": [
         "Pours: Eagle saves a polygon's outline, not its fill, so 4 pours are drawn solid inside their outline, without clearances.",
         "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
-        "Power per part: a guess from its name. Set the actual figures where you know them.",
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.",
         "Screws: 4 unplated holes of 2.2 mm or more, outside any part, taken as screw holes.",
         "Antenna: the antenna footprint is drawn as the bench's 2.4 GHz patch, on this board's thickness."
       ],
@@ -354,8 +432,43 @@
       ]
     },
     {
+      "file": "sparkfun-esp8266-thing-dev.kicad_pcb.gz",
+      "ms": 447,
+      "boardMm": [
+        55.37,
+        25.91,
+        1.6
+      ],
+      "copperLayers": 2,
+      "parts": 15,
+      "screws": 4,
+      "antenna": {
+        "found": true,
+        "patchAtMm": [
+          26.37,
+          0
+        ]
+      },
+      "read": [
+        "Stackup: 1.6 mm thick, 2 copper layers.",
+        "Board outline: from Edge.Cuts.",
+        "Copper: tracks, vias, pads and filled zones, drawn on the board.",
+        "Parts: 64 footprints with references and places; 15 are drawn (chips, regulators, batteries, connectors), 49 small passives and unknowns are left off since they neither heat nor block the air at this scale.",
+        "Ground pours near the antenna: read from the board's front copper; the radio estimate counts them."
+      ],
+      "guessed": [
+        "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.",
+        "Screws: no mounting holes found, so a screw was put in each corner.",
+        "Antenna: the antenna footprint is drawn as the bench's 2.4 GHz patch, on this board's thickness."
+      ],
+      "skipped": [
+        "Pad sides: pads of parts on the bottom are drawn in the same ink as those on top."
+      ]
+    },
+    {
       "file": "sparkfun-nrf52832-breakout.brd.gz",
-      "ms": 349,
+      "ms": 705,
       "boardMm": [
         17.78,
         52.07,
@@ -381,7 +494,42 @@
       "guessed": [
         "Pours: Eagle saves a polygon's outline, not its fill, so 2 pours are drawn solid inside their outline, without clearances.",
         "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
-        "Power per part: a guess from its name. Set the actual figures where you know them.",
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.",
+        "Screws: no mounting holes found, so a screw was put in each corner.",
+        "Antenna: the antenna footprint is drawn as the bench's 2.4 GHz patch, on this board's thickness."
+      ],
+      "skipped": [
+        "Pad sides: pads of parts on the bottom are drawn in the same ink as those on top."
+      ]
+    },
+    {
+      "file": "sparkfun-nrf52832-breakout.kicad_pcb.gz",
+      "ms": 299,
+      "boardMm": [
+        17.78,
+        52.07,
+        1.6
+      ],
+      "copperLayers": 2,
+      "parts": 10,
+      "screws": 4,
+      "antenna": {
+        "found": true,
+        "patchAtMm": [
+          0,
+          14.07
+        ]
+      },
+      "read": [
+        "Stackup: 1.6 mm thick, 2 copper layers.",
+        "Board outline: from Edge.Cuts.",
+        "Copper: tracks, vias, pads and filled zones, drawn on the board.",
+        "Parts: 43 footprints with references and places; 10 are drawn (chips, regulators, batteries, connectors), 33 small passives and unknowns are left off since they neither heat nor block the air at this scale.",
+        "Ground pours near the antenna: read from the board's front copper; the radio estimate counts them."
+      ],
+      "guessed": [
+        "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.",
         "Screws: no mounting holes found, so a screw was put in each corner.",
         "Antenna: the antenna footprint is drawn as the bench's 2.4 GHz patch, on this board's thickness."
       ],
@@ -391,7 +539,7 @@
     },
     {
       "file": "sparkfun-redboard.brd.gz",
-      "ms": 12,
+      "ms": 20,
       "boardMm": [
         68.58,
         53.34,
@@ -412,7 +560,7 @@
       "guessed": [
         "Pours: Eagle saves a polygon's outline, not its fill, so 4 pours are drawn solid inside their outline, without clearances.",
         "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
-        "Power per part: a guess from its name. Set the actual figures where you know them.",
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.",
         "Screws: 4 unplated holes of 2.2 mm or more, outside any part, taken as screw holes."
       ],
       "skipped": [
@@ -421,8 +569,41 @@
       ]
     },
     {
+      "file": "sqfmi-watchy.kicad_pcb.gz",
+      "ms": 96,
+      "boardMm": [
+        33.8,
+        45.96,
+        1
+      ],
+      "copperLayers": 4,
+      "parts": 20,
+      "screws": 4,
+      "antenna": {
+        "found": true,
+        "patchAtMm": [
+          0.9,
+          7.96
+        ]
+      },
+      "read": [
+        "Stackup: 1 mm thick, 4 copper layers.",
+        "Board outline: from Edge.Cuts.",
+        "Copper: tracks, vias, pads and filled zones, drawn on the board.",
+        "Inner copper: filled zones on In1.Cu and In2.Cu, at the stackup's depths (In1.Cu 0.32 mm, In2.Cu 0.63 mm under the front copper), kept for the antenna's solve.",
+        "Parts: 83 footprints with references and places; 20 are drawn (chips, regulators, batteries, connectors), 63 small passives and unknowns are left off since they neither heat nor block the air at this scale."
+      ],
+      "guessed": [
+        "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.",
+        "Screws: no mounting holes found, so a screw was put in each corner.",
+        "Antenna: the antenna footprint is drawn as the bench's 2.4 GHz patch, on this board's thickness."
+      ],
+      "skipped": []
+    },
+    {
       "file": "uecg-base.kicad_pcb.gz",
-      "ms": 59,
+      "ms": 84,
       "boardMm": [
         37.5,
         18,
@@ -442,11 +623,12 @@
         "Stackup: 1.6 mm thick, 2 copper layers.",
         "Board outline: from Edge.Cuts.",
         "Copper: tracks, vias, pads and filled zones, drawn on the board.",
-        "Parts: 26 footprints with references and places; 8 are drawn (chips, regulators, batteries, connectors), 18 small passives and unknowns are left off since they neither heat nor block the air at this scale."
+        "Parts: 26 footprints with references and places; 8 are drawn (chips, regulators, batteries, connectors), 18 small passives and unknowns are left off since they neither heat nor block the air at this scale.",
+        "Underside: J1 and J2 sit on the board's back, so they heat the board but stand clear of the air over its top."
       ],
       "guessed": [
         "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
-        "Power per part: a guess from its name. Set the actual figures where you know them.",
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.",
         "Screws: no mounting holes found, so a screw was put in each corner.",
         "Antenna: the antenna footprint is drawn as the bench's 2.4 GHz patch, on this board's thickness."
       ],
@@ -456,7 +638,7 @@
     },
     {
       "file": "uecg-rev4.kicad_pcb.gz",
-      "ms": 190,
+      "ms": 293,
       "boardMm": [
         63,
         22,
@@ -468,7 +650,7 @@
       "antenna": {
         "found": true,
         "patchAtMm": [
-          12.6,
+          7.95,
           0
         ]
       },
@@ -477,11 +659,12 @@
         "Board outline: from Edge.Cuts.",
         "Copper: tracks, vias, pads and filled zones, drawn on the board.",
         "Parts: 68 footprints with references and places; 22 are drawn (chips, regulators, batteries, connectors), 46 small passives and unknowns are left off since they neither heat nor block the air at this scale.",
+        "Underside: SC1 sits on the board's back, so it heats the board but stand clear of the air over its top.",
         "Ground pours near the antenna: read from the board's front copper; the radio estimate counts them."
       ],
       "guessed": [
         "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
-        "Power per part: a guess from its name. Set the actual figures where you know them.",
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.",
         "Screws: no mounting holes found, so a screw was put in each corner.",
         "Antenna: the antenna footprint is drawn as the bench's 2.4 GHz patch, on this board's thickness."
       ],
@@ -491,7 +674,7 @@
     },
     {
       "file": "wemos-c3-mini-clone.kicad_pcb.gz",
-      "ms": 160,
+      "ms": 403,
       "boardMm": [
         25.41,
         34.18,
@@ -515,7 +698,7 @@
       ],
       "guessed": [
         "Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).",
-        "Power per part: a guess from its name. Set the actual figures where you know them.",
+        "Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.",
         "Screws: no mounting holes found, so a screw was put in each corner.",
         "Antenna: the antenna footprint is drawn as the bench's 2.4 GHz patch, on this board's thickness."
       ],

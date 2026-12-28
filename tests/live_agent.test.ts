@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { madeUpSensorOnBench } from './live_made_up_sensor';
 import { WebSocket } from 'ws';
 import { mkdtempSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -38,7 +39,7 @@ gestures.on((g) => heard.push(g));
 const part = (id: string) => deviceStore.get().device.parts.find((p) => p.id === id)!;
 
 describe('agent tools on the device', () => {
-  beforeEach(() => { deviceStore.reset(); heard.length = 0; });
+  beforeEach(() => { madeUpSensorOnBench(); heard.length = 0; });
 
   it('every listed tool has an object schema, and drivers get friendly names', () => {
     for (const t of TOOLS) expect(t.inputSchema.type).toBe('object');
@@ -74,7 +75,7 @@ describe('agent tools on the device', () => {
     const halfway = part('reg');
     expect(halfway.xMm).toBeGreaterThan(60);
     expect(halfway.xMm).toBeLessThan(72);
-    deviceStore.reset();
+    madeUpSensorOnBench();
     const fighting = runTool('move_part', { part: 'reg', xMm: 72, yMm: 44 }, env());
     setTimeout(() => deviceStore.update((dev) => ({ ...dev, parts: dev.parts.map((q) => (q.id === 'reg' ? { ...q, xMm: 30, yMm: 44 } : q)) })), 300);
     await expect(fighting).rejects.toThrow(/moved the regulator by hand/);
@@ -150,7 +151,7 @@ describe('agent tools on the device', () => {
     expect([ventingOf(d), settingOf(d)]).toEqual(['sealed', 'outdoors']);
     expect(await runTool('set_case', { venting: 'sealed' }, env())).toMatchObject({ changed: [] });
     await expect(runTool('set_case', { venting: 'toString' }, env())).rejects.toThrow(/venting must be one of sealed, vents, open/);
-    await expect(runTool('set_case', {}, env())).rejects.toThrow(/give venting, setting, or both/);
+    await expect(runTool('set_case', {}, env())).rejects.toThrow(/give surroundings, venting, setting/);
   }, 10_000);
 
   it('set_lens, set_power and point_at reach the store and the bench the way a hand does', async () => {
@@ -166,7 +167,7 @@ describe('agent tools on the device', () => {
 
   it('show_screen refuses a program the parser rejects and hands a good one to the bench', async () => {
     const shown: string[] = [];
-    const off = benchPort.register({ ask: async () => {}, show: (p) => shown.push(p), clear() {}, screen: () => shown.at(-1) ?? null, busy: () => false });
+    const off = benchPort.register({ ask: async () => {}, show: (p) => shown.push(p), clear() {}, screen: () => shown.at(-1) ?? null, busy: () => false, showFileNote() {} });
     await expect(runTool('show_screen', { program: 'hello' }, env())).rejects.toThrow(/not a valid bench screen/);
     const program = 'root = Bench("Mine", "heat", [r])\nr = Readings()';
     const out = await runTool('show_screen', { program }, env()) as { screen: string };

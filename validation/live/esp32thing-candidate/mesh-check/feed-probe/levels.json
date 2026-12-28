@@ -1,0 +1,145 @@
+{
+ "board": "tests/fixtures/live/boards/real/sparkfun-esp32-thing.kicad_pcb.gz",
+ "levels": [
+  {
+   "coreCells": 6,
+   "cellMm": 0.2667,
+   "copperFromCoreCells": 6,
+   "window": {
+    "x0": 6.9342,
+    "y0": 42.9387,
+    "x1": 17,
+    "y1": 51.9731
+   },
+   "port1Board": [
+    12.9032,
+    47.205
+   ],
+   "port2Board": [
+    11.2014,
+    51.4731
+   ],
+   "sha256": "94526f54f0e5508e6c4d90a863d9594eed8d05baf1a13c550e15dc6773c9d44a"
+  },
+  {
+   "coreCells": 7,
+   "cellMm": 0.2286,
+   "copperFromCoreCells": 7,
+   "window": {
+    "x0": 6.858,
+    "y0": 42.9768,
+    "x1": 17,
+    "y1": 51.9731
+   },
+   "port1Board": [
+    12.9032,
+    47.205
+   ],
+   "port2Board": [
+    11.2014,
+    51.4731
+   ],
+   "sha256": "a7b60bd58e61067cf92bda95e597703aeb75ef0218bb0ee9550090909530bebd"
+  },
+  {
+   "coreCells": 8,
+   "cellMm": 0.2,
+   "copperFromCoreCells": 8,
+   "window": {
+    "x0": 7,
+    "y0": 43,
+    "x1": 17,
+    "y1": 51.9731
+   },
+   "port1Board": [
+    12.9032,
+    47.205
+   ],
+   "port2Board": [
+    11.2014,
+    51.4731
+   ],
+   "sha256": "4d06ec12b6acf15f7a3cdc4ce7c67829887a719262dc3eac58ec44edc83537a0"
+  },
+  {
+   "coreCells": 10,
+   "cellMm": 0.16,
+   "copperFromCoreCells": 10,
+   "window": {
+    "x0": 6.88,
+    "y0": 42.88,
+    "x1": 17,
+    "y1": 51.9731
+   },
+   "port1Board": [
+    12.9032,
+    47.205
+   ],
+   "port2Board": [
+    11.2014,
+    51.4731
+   ],
+   "sha256": "beb5120e4109886d0cc314e4e7d3c04ea6c62f92a3b17132200f231f0531ded0"
+  },
+  {
+   "coreCells": 11,
+   "cellMm": 0.1455,
+   "copperFromCoreCells": 11,
+   "window": {
+    "x0": 6.984,
+    "y0": 42.9225,
+    "x1": 17,
+    "y1": 51.9731
+   },
+   "port1Board": [
+    12.9032,
+    47.205
+   ],
+   "port2Board": [
+    11.2014,
+    51.4731
+   ],
+   "sha256": "900404d2676ecf1cf9eaba29c7e779918ee55ea4dff226d4aabf6f7e06be71c7"
+  },
+  {
+   "coreCells": 12,
+   "cellMm": 0.1333,
+   "copperFromCoreCells": 11,
+   "window": {
+    "x0": 6.9316,
+    "y0": 42.9226,
+    "x1": 17,
+    "y1": 51.9731
+   },
+   "port1Board": [
+    12.9032,
+    47.205
+   ],
+   "port2Board": [
+    11.2014,
+    51.4731
+   ],
+   "sha256": "f8af49a5c599f14889fe1f2d07e91048356ae2843365bf207da002ed52286823"
+  },
+  {
+   "coreCells": 16,
+   "cellMm": 0.1,
+   "copperFromCoreCells": 11,
+   "window": {
+    "x0": 7,
+    "y0": 43,
+    "x1": 17,
+    "y1": 51.9731
+   },
+   "port1Board": [
+    12.9032,
+    47.205
+   ],
+   "port2Board": [
+    11.2014,
+    51.4731
+   ],
+   "sha256": "d54c678981e5ac301dfe01fc9cedf496d096fd0a392f3050b2a9baf8b650faa4"
+  }
+ ]
+}

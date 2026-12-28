@@ -5,13 +5,13 @@
  * screws, and the patch kept on the board. Parts' power is a guess from the
  * reference and value; the screen says so and lets the person change it.
  */
-import type { Device } from './device';
+import { isGroundNet } from '../feed_parts';
+import { MAX_FEED_PARTS, namesInWords, type CopperSide, type Device } from './device';
 import {
   buildDevice, classify, emptyBox, emptyDesign, growBox, okBox, placeBox, reportLines,
-  type ArtBuilder, type BoardDesign, type DesignAntenna, type DesignPad, type ImportReport, type SizeFrom,
+  type ArtBuilder, type BoardDesign, type DesignAntenna, type DesignFeedPart, type DesignPad, type ImportReport, type SizeFrom,
 } from './formats/board_design';
 
-import type { CopperSide } from './device';
 export { boardArt, classify, MAX_BOARD_AREA_MM2, MAX_BOARD_MM, registerBoardArt, type BoardArt } from './formats/board_design';
 
 type SExpr = string | SExpr[];
@@ -142,9 +142,17 @@ export function kicadDesign(text: string): BoardDesign {
     // KiCad turns footprints counterclockwise on screen; with y up that is an ordinary counterclockwise turn.
     design.parts.push({ ref, value, pkg: lib, box: placeBox(local, center.x, center.y, rot), sizeFrom, bottom: /^B\./.test(String(kid(fp, 'layer')?.[1] ?? '')) });
   }
+  for (const antenna of design.antennas) antenna.feedParts = feedPartsOf(antenna, footprints);
   if (unsized) design.skipped.push(`${unsized} footprint${unsized === 1 ? '' : 's'} with neither courtyard nor pads, so nothing to size ${unsized === 1 ? 'it' : 'them'} by.`);
-  copperArt(pcb, footprints, design.art);
+  const depths = innerCopperDepths(pcb, design.thicknessMm ?? 1.6);
+  copperArt(pcb, footprints, design.art, depths);
   if (!design.art.empty) design.read.push('Copper: tracks, vias, pads and filled zones, drawn on the board.');
+  const innerLayers = [...new Set(design.art.innerPours.map((p) => p.layer))];
+  if (innerLayers.length) {
+    const at = innerLayers.map((l) => `${l} ${depths.get(l)!.depthMm.toFixed(2)} mm`).join(', ');
+    if (depths.get(innerLayers[0])!.guessed) design.guessed.push(`Inner copper depth: the file has no stackup, so its inner layers are taken as spread evenly through the board (${at} under the front copper). The antenna's solve uses an inner ground at that depth.`);
+    else design.read.push(`Inner copper: filled zones on ${namesInWords(innerLayers)}, at the stackup's depths (${at} under the front copper), kept for the antenna's solve.`);
+  }
   design.title = String(kid(kid(pcb, 'title_block') ?? [], 'title')?.[1] ?? '').trim() || undefined;
   return design;
 }
@@ -159,15 +167,16 @@ function antennaFootprint(fp: SExpr[], ref: string, value: string, lib: string):
   const grow = (lx: number, ly: number) => { const p = up(...onPage(lx, ly)); growBox(box, p.x, p.y); };
   const pads: DesignPad[] = [];
   for (const pad of kids(fp, 'pad')) {
-    const pa = kid(pad, 'at'), sz = kid(pad, 'size'), side = padSide(pad);
-    if (!pa || !sz || !side) continue;
-    const lx = num(pa[1]), ly = num(pa[2]), w = num(sz[1]), h = num(sz[2]);
-    for (const [dx, dy] of [[-w / 2, -h / 2], [w / 2, h / 2]]) grow(lx + dx, ly + dy);
-    const net = kid(pad, 'net');
-    const p = up(...onPage(lx, ly));
-    pads.push({ name: String(pad[1] ?? ''), net: net ? String(net[net.length - 1]) : '', x: p.x, y: p.y, wMm: w, hMm: h, angleRad: ((num(pa[3]) || 0) * Math.PI) / 180, round: /^(circle|oval)$/.test(String(pad[3] ?? '')), side });
+    const placed = designPad(pad, onPage);
+    if (!placed) continue;
+    const pa = kid(pad, 'at')!, w = placed.wMm, h = placed.hMm;
+    for (const [dx, dy] of [[-w / 2, -h / 2], [w / 2, h / 2]]) grow(num(pa[1]) + dx, num(pa[2]) + dy);
+    pads.push(placed);
   }
-  let drawsCopper = kids(fp, 'pad').some((pad) => (kid(pad, 'primitives') ?? []).length > 1);
+  // Printed copper: a custom pad's shapes, footprint copper drawings, or copper pads with no number, which is how some
+  // footprints lay a meander out (Electronut Labs' Bluey draws TI's SWRA117D so). A chip antenna's or a connector's
+  // copper pads are all numbered.
+  let drawsCopper = kids(fp, 'pad').some((pad) => (kid(pad, 'primitives') ?? []).length > 1 || (String(pad[1] ?? '') === '' && padSide(pad) !== null));
   for (const g of (fp as SExpr[]).filter(isList)) {
     if (!/^fp_/.test(head(g)) || !outerSide(kid(g, 'layer')?.[1])) continue;
     drawsCopper = true;
@@ -178,6 +187,50 @@ function antennaFootprint(fp: SExpr[], ref: string, value: string, lib: string):
   return { ref, value, pkg: lib, box, pads, drawsCopper };
 }
 
+/** A footprint's pad as the file names and wires it, placed on the board (mm, y up), or null for a pad with no copper. */
+function designPad(pad: SExpr[], onPage: (lx: number, ly: number) => [number, number]): DesignPad | null {
+  const pa = kid(pad, 'at'), sz = kid(pad, 'size'), side = padSide(pad);
+  if (!pa || !sz || !side) return null;
+  const net = kid(pad, 'net');
+  const p = up(...onPage(num(pa[1]), num(pa[2])));
+  return { name: String(pad[1] ?? ''), net: net ? String(net[net.length - 1]) : '', x: p.x, y: p.y, wMm: num(sz[1]), hMm: num(sz[2]), angleRad: ((num(pa[3]) || 0) * Math.PI) / 180, round: /^(circle|oval)$/.test(String(pad[3] ?? '')), side };
+}
+
+/** Nets the walk along an antenna's feed reads at most: the antenna, a jumper or two, the parts, the chip's pin. */
+const MAX_FEED_NETS = 8;
+
+/**
+ * The parts on an antenna's feed: from the feed pad's net, every footprint with a pad on a net reached so far. A
+ * two-pad part on two nets leads on to its other net unless that is ground (a shunt part); a bigger part (the radio
+ * chip, a connector) ends the walk there and keeps only its pads on the feed's nets. Values and not-fitted marks are
+ * kept as the file writes them; what they mean is for the solve to read (feed_parts.ts).
+ */
+function feedPartsOf(antenna: DesignAntenna, footprints: SExpr[][]): DesignFeedPart[] {
+  const feedNets = (antenna.pads ?? []).map((p) => p.net).filter((n) => n.trim() && !isGroundNet(n));
+  if (feedNets.length !== 1) return [];
+  const placedPads = (fp: SExpr[]) => { const onPage = footprintOnPage(fp); return onPage ? kids(fp, 'pad').map((pad) => designPad(pad, onPage)).filter((p): p is DesignPad => p !== null) : []; };
+  const padsOf = new Map<SExpr[], DesignPad[]>();
+  const nets = [feedNets[0]], found: DesignFeedPart[] = [], seen = new Set<SExpr[]>();
+  for (let k = 0; k < nets.length && k < MAX_FEED_NETS && found.length < MAX_FEED_PARTS; k++) {
+    const net = nets[k];
+    for (const fp of footprints) {
+      const { ref, value } = refValue(fp);
+      if (seen.has(fp) || ref === antenna.ref) continue;
+      if (!padsOf.has(fp)) padsOf.set(fp, placedPads(fp));
+      const pads = padsOf.get(fp)!;
+      if (!pads.some((p) => p.net === net)) continue;
+      seen.add(fp);
+      const onNets = [...new Set(pads.map((p) => p.net).filter((n) => n.trim()))];
+      const twoPad = pads.length === 2 && onNets.length === 2;
+      const attr = (kid(fp, 'attr') ?? []).slice(1).map(String);
+      found.push({ ref, value, pkg: String(fp[1] ?? ''), dnp: attr.includes('dnp'), padCount: pads.length, pads: twoPad ? pads : pads.filter((p) => p.net === net) });
+      if (twoPad) for (const n of onNets) if (!nets.includes(n) && !isGroundNet(n)) nets.push(n);
+      if (found.length >= MAX_FEED_PARTS) break;
+    }
+  }
+  return found;
+}
+
 /**
  * Read a .kicad_pcb into a Device built on `base` (whose patch antenna, vents,
  * case and air settings are kept). Small passives (R, C) are skipped; they
@@ -186,6 +239,36 @@ function antennaFootprint(fp: SExpr[], ref: string, value: string, lib: string):
 export function importKicad(text: string, base: Device): KicadImport {
   const { device, report } = buildDevice(kicadDesign(text), base);
   return { device, notes: reportLines(report), report };
+}
+
+/** An inner copper layer's name (In1.Cu ... In30.Cu) and its place from the top (1 for In1.Cu), or null for any other. */
+const innerLayerIndex = (layer: SExpr | undefined) => { const m = typeof layer === 'string' ? /^In(\d+)\.Cu$/.exec(layer) : null; return m ? Number(m[1]) : null; };
+
+/**
+ * How far each inner copper layer sits under the front copper, middle to middle, mm: from the file's (stackup), which
+ * KiCad 6 and later write; a KiCad 5 file has none, so its inner layers are taken as spread evenly through the board,
+ * and said to be guessed.
+ */
+function innerCopperDepths(pcb: SExpr, boardMm: number): Map<string, { depthMm: number; guessed: boolean }> {
+  const copper = (kid(pcb, 'layers') ?? []).filter((l) => isList(l) && /\.Cu$/.test(String(l[1]))).map((l) => String((l as SExpr[])[1]));
+  const inner = copper.filter((l) => innerLayerIndex(l) !== null);
+  const depths = new Map<string, { depthMm: number; guessed: boolean }>();
+  const stack = kids(kid(kid(pcb, 'setup') ?? [], 'stackup') ?? [], 'layer');
+  // Each stackup layer's thickness from the top; copper's middle is where its sheet sits.
+  let fromTop = 0, front: number | null = null;
+  const middles = new Map<string, number>();
+  for (const layer of stack) {
+    // A dielectric with sublayers (addsublayer) writes one (thickness) per sublayer.
+    const thick = kids(layer, 'thickness').reduce((sum, t) => sum + num(t[1]), 0) || NaN, type = String(kid(layer, 'type')?.[1] ?? '');
+    if (!Number.isFinite(thick)) { if (type === 'copper' || /core|prepreg/.test(type)) { middles.clear(); break; } continue; }
+    if (type === 'copper') { middles.set(String(layer[1]), fromTop + thick / 2); if (layer[1] === 'F.Cu') front = fromTop + thick / 2; }
+    fromTop += thick;
+  }
+  const fromStack = front !== null && inner.every((l) => middles.has(l));
+  inner.forEach((l) => depths.set(l, fromStack
+    ? { depthMm: middles.get(l)! - front!, guessed: false }
+    : { depthMm: (boardMm * innerLayerIndex(l)!) / Math.max(1, copper.length - 1), guessed: true }));
+  return depths;
 }
 
 /** Which outer copper a KiCad layer name is: F.Cu front, B.Cu back; inner layers (In1.Cu) and the rest are neither. */
@@ -251,10 +334,11 @@ function drawCopperShape(g: SExpr[], out: ArtBuilder, back: boolean, place: (x: 
 
 /**
  * The copper a person would see on the board's two outer layers, in bench mm: tracks, vias, pads (with their sides),
- * filled zones, and the copper a footprint draws itself (a printed antenna's meander, a custom pad's shape). Inner
- * layers are left out: the bench draws and solves the outer copper.
+ * filled zones, and the copper a footprint draws itself (a printed antenna's meander, a custom pad's shape). Of the
+ * inner layers only filled zones are kept, with their net and depth (an inner ground under a printed antenna's feed is
+ * what it is fed against); their tracks and pads are left out.
  */
-function copperArt(pcb: SExpr, footprints: SExpr[][], out: ArtBuilder): void {
+function copperArt(pcb: SExpr, footprints: SExpr[][], out: ArtBuilder, depths: Map<string, { depthMm: number; guessed: boolean }>): void {
   const track = (a: SExpr[] | undefined, b: SExpr[] | undefined, w: number, back: boolean, place: (x: number, y: number) => { x: number; y: number } = up) => {
     if (!a || !b) return;
     const p = place(num(a[1]), num(a[2])), q = place(num(b[1]), num(b[2]));
@@ -303,13 +387,17 @@ function copperArt(pcb: SExpr, footprints: SExpr[][], out: ArtBuilder): void {
     }
   }
   for (const z of kids(pcb, 'zone')) {
+    // KiCad 5 to 9 write the net's name as (net_name "GND"); a zone on no net has "".
+    const net = String(kid(z, 'net_name')?.[1] ?? '');
     for (const fill of kids(z, 'filled_polygon')) {
       // KiCad 6 and later name each fill's layer; KiCad 5 writes one layer on the zone.
-      const side = outerSide((kid(fill, 'layer') ?? kid(z, 'layer'))?.[1]);
-      if (!side) continue;
+      const layer = (kid(fill, 'layer') ?? kid(z, 'layer'))?.[1];
+      const side = outerSide(layer), depth = typeof layer === 'string' ? depths.get(layer) : undefined;
+      if (!side && !depth) continue;
       const pts: number[] = [];
       for (const xy of kids(kid(fill, 'pts') ?? [], 'xy')) { const p = up(num(xy[1]), num(xy[2])); pts.push(p.x, p.y); }
-      out.pour(pts, side === 'back');
+      if (side) out.pour(pts, side === 'back');
+      else out.innerPour({ pts, layer: String(layer), depthMm: depth!.depthMm, net, depthGuessed: depth!.guessed });
     }
   }
 }

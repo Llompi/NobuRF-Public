@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { madeUpSensorOnBench } from './live_made_up_sensor';
 import { runTool, type AgentEnv } from '../src/live/agent/actions';
 import { TOOLS } from '../src/live/agent/protocol';
 import { swapPart } from '../src/live/device/catalog';
@@ -24,7 +25,7 @@ const env = (): AgentEnv => ({
 const part = (id: string, d: Device = deviceStore.get().device) => d.parts.find((p) => p.id === id)!;
 
 describe('a source on set_power', () => {
-  beforeEach(() => deviceStore.reset());
+  beforeEach(madeUpSensorOnBench);
 
   it('reads a good source and keeps it trimmed, with the link as a full URL', () => {
     expect(readPowerSource({ doc: ` ${ESP32_C3.doc} `, url: ESP32_C3.url, where: ESP32_C3.where })).toEqual(ESP32_C3);

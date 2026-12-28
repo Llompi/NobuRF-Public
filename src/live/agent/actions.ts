@@ -11,9 +11,11 @@ import { gestures, lowerFirst } from '../device/gestures';
 import { traceLengthMm, type Trace } from '../device/traces';
 import { groundGapMm, traceSignal } from '../device/trace_signal';
 import { traceCapacityA, traceCurrent, traceRiseC, traceWidthNeededMm } from '../device/trace_current';
-import { FAN_SIZES_MM, fanFreeAirCfm, fanInCaseCfm, fanShareOf, groundGapAssumed, NEW_FAN, SETTING_LABEL, settingOf, VENTING_LABEL, ventingOf, type Device, type Fan, type Setting, type Venting } from '../device/device';
+import { airSpeedInMps, antennaBoxMm, caseOpenings, FAN_SIZES_MM, fanFreeAirCfm, fanGrilleNote, fanInCaseCfm, fanOpeningNote, fanShareOf, groundGapAssumed, NEW_FAN, OPEN_AIR_SUN_ABSORBED, openAirBreezeCfm, openAirSunW, openingWords, ownCaseRefusal, sealedReadingNote, SETTING_LABEL, settingOf, SIDE_WORD, SURROUNDINGS_LABEL, surroundingsChange, surroundingsLabels, surroundingsOf, VENTING_LABEL, ventingNotes, ventingOf, type Device, type DeviceReadings, type Fan, type Setting, type Surroundings, type Venting } from '../device/device';
 import type { Cite } from '../device/catalog';
 import { powerOrigin, readPowerSource } from '../device/power_from';
+import { readSolidAgainIn, solidUnitOnBench } from '../device/open_file';
+import { PICKABLE_UNITS, unitWords, type PickableUnit } from '../device/meshes';
 import { ownAntennaSolvedFor } from '../own_antenna_check';
 import { benchPort } from './port';
 import { LENS_NAMES, MOVE_NAMES, type ToolName } from './protocol';
@@ -82,20 +84,64 @@ export function changes(a: Vitals, b: Vitals, d: Device): string[] {
   return out;
 }
 
+/**
+ * The case as data, saying what the surroundings really do: the starter box's vents and venting pick; your case's
+ * openings (found from its shape) and the fan on one; open air's fan blowing across. airInMps is the speed the air
+ * solve takes in now. venting is the starter box's pick, so it is null elsewhere.
+ */
+function caseLook(d: Device, shown: boolean, r: DeviceReadings | null) {
+  const surroundings = surroundingsOf(d);
+  // In open air no case holds the fan back, so the air it moves is its breeze across the board, not an in-case flow.
+  const fan = d.fan ? {
+    ...d.fan,
+    freeAirCfm: Math.round(fanFreeAirCfm(d.fan.sizeMm)),
+    ...(surroundings === 'open_air'
+      ? { breezeCfm: r1(openAirBreezeCfm(d)) }
+      : { inCaseCfm: Math.round(fanInCaseCfm(d.fan.sizeMm)), thisCaseCfm: r1(fanInCaseCfm(d.fan.sizeMm) * fanShareOf(d)) }),
+    ...(fanGrilleNote(d) ? { blowsThrough: fanGrilleNote(d) } : {}),
+    ...(fanOpeningNote(d) ? { heldBackBy: fanOpeningNote(d) } : {}),
+  } : null;
+  const insideAirC = r?.caseAirC;
+  // In open air the sun falls on the board itself; in a case it falls on the lid and warms the air inside.
+  const sun = surroundings === 'open_air'
+    ? { sunOnBoardWm2: d.sunWm2 ?? 0, sunTakenInByBoardW: Math.round(openAirSunW(d) * 100) / 100, sunAbsorbedShare: OPEN_AIR_SUN_ABSORBED }
+    : { sunOnLidWm2: d.sunWm2 ?? 0 };
+  return {
+    surroundings,
+    surroundingsLabel: surroundingsLabels(d)[surroundings],
+    openings: caseOpenings(d),
+    ...(r?.sealedReadingShown ? { sealedReadingShown: sealedReadingNote(d, r) } : {}),
+    ...(surroundings === 'starter_box' ? { inlet: d.inlet, outlet: d.outlet } : {}),
+    airInMps: Math.round(airSpeedInMps(d) * 100) / 100,
+    screws: d.screws,
+    airRoomMm: r1(d.caseMarginMm),
+    // The demo's sample case is named as one (sample), so it is never called the person's own.
+    yours: d.enclosure ? { label: d.enclosure.label, ...(d.enclosure.sample ? { sample: true } : {}), lengthMm: r1(d.enclosure.lengthMm), widthMm: r1(d.enclosure.widthMm), heightMm: r1(d.enclosure.heightMm) } : null,
+    shown,
+    fan,
+    venting: surroundings === 'starter_box' ? ventingOf(d) : null,
+    setting: settingOf(d),
+    ...sun,
+    roomC: d.airC,
+    ...(insideAirC !== undefined ? { insideAirC: r1(insideAirC) } : {}),
+  };
+}
+
 /** Everything look returns: the device as data, with its live numbers. */
 export function snapshot() {
   const s = deviceStore.get(), d = s.device, r = s.readings;
   return {
     board: { name: d.name ?? 'Demo sensor board', ...d.board },
-    parts: d.parts.map((p) => ({ id: p.id, label: p.label, kind: p.kind, ...(p.pkg ? { pkg: p.pkg } : {}), xMm: r1(p.xMm), yMm: r1(p.yMm), wMm: p.wMm, dMm: p.dMm, watts: p.watts, wattsFrom: powerOrigin(p), tempC: r1(r?.partTempC[p.id]) })),
+    parts: d.parts.map((p) => ({ id: p.id, label: p.label, kind: p.kind, ...(p.pkg ? { pkg: p.pkg } : {}), xMm: r1(p.xMm), yMm: r1(p.yMm), wMm: p.wMm, dMm: p.dMm, ...(p.underside ? { underside: true } : {}), watts: p.watts, wattsFrom: powerOrigin(p), tempC: r1(r?.partTempC[p.id]) })),
     traces: (d.traces ?? []).map((t) => ({ id: t.id, label: t.label, from: t.from, to: t.to, bends: t.bends, lengthMm: r1(traceLengthMm(d, t)), ...currentLook(d, t), ...signalLook(d, t), ...(d.press && r ? { strainMicro: Math.round(r.traceStrainMicro[t.id] ?? 0) } : {}) })),
     antenna: d.hasAntenna === false ? null : { xMm: r1(d.antenna.xMm), yMm: r1(d.antenna.yMm), lMm: r1(d.antenna.lMm), wMm: r1(d.antenna.wMm), substrateMm: d.antenna.hMm, bestMatchGHz: Math.round(s.antennaGHz * 1000) / 1000, band: RADIO_BAND, ...(d.ownAntenna ? { standInFor: d.ownAntenna.ref } : { inBand: inBand(s.antennaGHz) }) },
     ownAntenna: d.ownAntenna ? ownAntennaLook(d) : null,
-    case: { inlet: d.inlet, outlet: d.outlet, airInMps: ventingOf(d) === 'sealed' ? 0 : d.inletMps, screws: d.screws, airRoomMm: r1(d.caseMarginMm), yours: d.enclosure ? { label: d.enclosure.label, lengthMm: r1(d.enclosure.lengthMm), widthMm: r1(d.enclosure.widthMm), heightMm: r1(d.enclosure.heightMm) } : null, shown: s.caseShown, fan: d.fan ? { ...d.fan, freeAirCfm: Math.round(fanFreeAirCfm(d.fan.sizeMm)), inCaseCfm: Math.round(fanInCaseCfm(d.fan.sizeMm)), thisCaseCfm: r1(fanInCaseCfm(d.fan.sizeMm) * fanShareOf(d)) } : null, venting: ventingOf(d), setting: settingOf(d), sunOnLidWm2: d.sunWm2 ?? 0, roomC: d.airC, ...(r ? { insideAirC: r1(r.caseAirC) } : {}) },
+    case: caseLook(d, s.caseShown, r),
     press: d.press,
     lens: s.lens,
     readings: r ? { hottestC: r1(r.hottest.c), hottestAtMm: [r1(r.hottest.xMm), r1(r.hottest.yMm)], peakStrainMicro: Math.round(r.maxStrainMicro), maxDeflectMm: Math.round(r.maxDeflectMm * 1000) / 1000, airPeakMps: Math.round(r.airPeakMps * 100) / 100, airPeakAtFanLimit: r.airPeakAtFanLimit } : null,
     movesSoFar: s.log.map((e) => e.label),
+    solidUnit: solidUnitOnBench(),
     screen: benchPort.get()?.screen() ?? null,
   };
 }
@@ -105,6 +151,7 @@ function ownAntennaLook(d: Device) {
   const own = d.ownAntenna!, solved = ownAntennaSolvedFor(d);
   return {
     ref: own.ref, label: own.label,
+    xMm: r1(own.x0Mm), yMm: r1(own.y0Mm), lMm: r1(own.x1Mm - own.x0Mm), wMm: r1(own.y1Mm - own.y0Mm),
     ...(own.unsolvableBecause ? { cannotSolveBecause: own.unsolvableBecause } : {}),
     solved: solved ? { worstInBandDb: r1(solved.worstInBandDb), coversBand: solved.coversBand, bestMatchGHz: Math.round(solved.bestGHz * 1000) / 1000, bestMatchDb: r1(solved.bestDb), bandGHz: solved.bandGHz, roughBecause: solved.roughBecause } : null,
   };
@@ -272,7 +319,7 @@ export async function runTool(tool: ToolName, args: Record<string, unknown>, env
       if (kind === 'add_screw' && !d.press) fail('add_screw puts a screw by the press: press the board first');
       if (kind === 'retune_antenna' && d.hasAntenna === false) fail('this board has no patch antenna to retune');
       const blocked = moveBlocked(d, kind);
-      if (blocked) fail(d.ownAntenna ? blocked : `${blocked} (release_press, then retune)`);
+      if (blocked) fail(kind === 'retune_antenna' && !d.ownAntenna ? `${blocked} (release_press, then retune)` : blocked);
       if (moveIsMade(d, kind)) return { did: `${MOVE_LABEL[kind]}: already made, nothing changed`, changed: [] };
       const before = vitals();
       // The button on a card when one offers it (the same tap a person makes); otherwise the move itself.
@@ -284,7 +331,9 @@ export async function runTool(tool: ToolName, args: Record<string, unknown>, env
         deviceStore.apply({ kind });
       }
       gestures.say(`Applied: ${MOVE_LABEL[kind]}`);
-      return report(env, MOVE_LABEL[kind], before, true);
+      // A thicker board re-seats the board in your case: the move list's line then says where the board or its fan went
+      // and why, so the answer is that line.
+      return report(env, deviceStore.get().log[0].label, before, true);
     }
 
     case 'set_power': {
@@ -307,30 +356,60 @@ export async function runTool(tool: ToolName, args: Record<string, unknown>, env
     }
 
     case 'set_case': {
-      if (args.venting === undefined && args.setting === undefined) fail('give venting, setting, or both');
+      if (args.surroundings === undefined && args.venting === undefined && args.setting === undefined) fail('give surroundings, venting, setting, or some of them');
+      const surroundings = args.surroundings === undefined ? undefined : str(args.surroundings, 'surroundings');
       const venting = args.venting === undefined ? undefined : str(args.venting, 'venting');
       const setting = args.setting === undefined ? undefined : str(args.setting, 'setting');
+      if (surroundings !== undefined && !Object.hasOwn(SURROUNDINGS_LABEL, surroundings)) fail(`surroundings must be one of ${Object.keys(SURROUNDINGS_LABEL).join(', ')}`);
+      if (surroundings === 'own_case' && !d.enclosure) fail('Cannot switch to own_case without an imported case.');
+      const refusal = surroundings === 'own_case' ? ownCaseRefusal(d) : null;
+      if (refusal) fail(`${refusal.why}, so it can't stand as your own case.`);
       if (venting !== undefined && !Object.hasOwn(VENTING_LABEL, venting)) fail(`venting must be one of ${Object.keys(VENTING_LABEL).join(', ')}`);
       if (setting !== undefined && !Object.hasOwn(SETTING_LABEL, setting)) fail(`setting must be one of ${Object.keys(SETTING_LABEL).join(', ')}`);
+      const target = (surroundings as Surroundings | undefined) ?? surroundingsOf(d);
+      if (venting !== undefined && target === 'own_case') fail("venting picks the starter box's vents; your own case's openings come from its shape, so it has no venting to pick. Put a fan on one of its openings with set_fan instead.");
+      if (venting !== undefined && target === 'open_air') fail('venting picks the starter box\'s vents; open air has no case to vent.');
+      const newSurroundings = surroundings !== undefined && surroundings !== surroundingsOf(d) ? (surroundings as Surroundings) : null;
       const newVenting = venting !== undefined && venting !== ventingOf(d) ? (venting as Venting) : null;
       const newSetting = setting !== undefined && setting !== settingOf(d) ? (setting as Setting) : null;
-      if (!newVenting && !newSetting) return { did: 'The case was already so: nothing changed', changed: [] };
+      if (!newSurroundings && !newVenting && !newSetting) return { did: 'The case was already so: nothing changed', changed: [] };
       const before = vitals();
       const did: string[] = [];
-      if (newVenting) { deviceStore.apply({ kind: 'set_venting', venting: newVenting }, `Case: ${VENTING_LABEL[newVenting].toLowerCase()}`); did.push(`case ${VENTING_LABEL[newVenting].toLowerCase()}`); }
+      if (newSurroundings) {
+        const { notes } = surroundingsChange(d, newSurroundings);
+        const label = surroundingsLabels(d)[newSurroundings].toLowerCase();
+        const words = [`Surroundings: ${label}`, ...notes].join('. ');
+        deviceStore.apply({ kind: 'set_surroundings', surroundings: newSurroundings }, words);
+        did.push([`surroundings ${label}`, ...notes].join('; '));
+      }
+      if (newVenting) {
+        const notes = ventingNotes(deviceStore.get().device, newVenting);
+        deviceStore.apply({ kind: 'set_venting', venting: newVenting }, [`Case: ${VENTING_LABEL[newVenting].toLowerCase()}`, ...notes].join('. '));
+        did.push([`case ${VENTING_LABEL[newVenting].toLowerCase()}`, ...notes].join('; '));
+      }
       if (newSetting) { deviceStore.apply({ kind: 'set_setting', setting: newSetting }, SETTING_LABEL[newSetting]); did.push(SETTING_LABEL[newSetting].toLowerCase()); }
       gestures.say(did.join(', '));
       return report(env, `Now ${did.join(', ')}`, before, true);
     }
 
     case 'set_fan': {
-      if (args.size_mm === undefined && args.on === undefined && args.blows === undefined) fail('give size_mm, on, blows, or some of them');
+      if (args.size_mm === undefined && args.on === undefined && args.blows === undefined && args.on_opening === undefined && args.from_side === undefined) fail('give size_mm, on, on_opening, from_side, blows, or some of them');
       const sizeMm = args.size_mm === undefined ? undefined : num(args.size_mm, 'size_mm');
       if (sizeMm !== undefined && sizeMm !== 0 && !(FAN_SIZES_MM as readonly number[]).includes(sizeMm)) fail(`size_mm must be 0 (no fan) or one of ${FAN_SIZES_MM.join(', ')}`);
       const on = args.on === undefined ? undefined : str(args.on, 'on');
       const blows = args.blows === undefined ? undefined : str(args.blows, 'blows');
+      const fromSide = args.from_side === undefined ? undefined : str(args.from_side, 'from_side');
+      const onOpening = args.on_opening === undefined ? undefined : num(args.on_opening, 'on_opening');
       if (on !== undefined && on !== 'inlet' && on !== 'outlet') fail('on must be inlet or outlet');
       if (blows !== undefined && blows !== 'in' && blows !== 'out') fail('blows must be in or out');
+      // Each surroundings places a fan its own way: a vent of the starter box, an opening of your case, a side in open air.
+      const surroundings = surroundingsOf(d), openings = caseOpenings(d);
+      if (on !== undefined && surroundings !== 'starter_box') fail(`on picks a starter box vent; in ${SURROUNDINGS_LABEL[surroundings].toLowerCase()} give ${surroundings === 'own_case' ? 'on_opening' : 'from_side'} instead`);
+      if (onOpening !== undefined && surroundings !== 'own_case') fail(`on_opening picks one of your own case's openings; in ${SURROUNDINGS_LABEL[surroundings].toLowerCase()} give ${surroundings === 'open_air' ? 'from_side' : 'on'} instead`);
+      if (fromSide !== undefined && surroundings !== 'open_air') fail(`from_side picks the side a fan blows from in open air; in ${SURROUNDINGS_LABEL[surroundings].toLowerCase()} give ${surroundings === 'own_case' ? 'on_opening' : 'on'} instead`);
+      if (fromSide !== undefined && !Object.hasOwn(SIDE_WORD, fromSide)) fail(`from_side must be one of ${Object.keys(SIDE_WORD).join(', ')}`);
+      if (onOpening !== undefined && openings.length === 0) fail('your case has no side openings at board height, so there is no opening to put a fan on');
+      if (onOpening !== undefined && (!Number.isInteger(onOpening) || onOpening < 0 || onOpening >= openings.length)) fail(`on_opening must be the number of one of the case's openings, 0 to ${openings.length - 1} (case.openings in look)`);
       const now = d.fan ?? null;
       if (sizeMm === 0) {
         if (!now) return { did: 'There was no fan: nothing changed', changed: [] };
@@ -339,15 +418,40 @@ export async function runTool(tool: ToolName, args: Record<string, unknown>, env
         gestures.say('Fan taken off');
         return report(env, 'Took the fan off', before, true);
       }
+      if (surroundings === 'own_case' && openings.length < 2) fail(`your case has ${openings.length} side ${openings.length === 1 ? 'opening' : 'openings'} at board height, and a fan needs two: one to blow through and one for the air to leave by`);
       const base = now ?? NEW_FAN;
-      const next: Fan = { onVent: (on as Fan['onVent'] | undefined) ?? base.onVent, blows: (blows as Fan['blows'] | undefined) ?? base.blows, sizeMm: sizeMm ?? base.sizeMm, directionKnown: blows !== undefined || (now?.directionKnown ?? true) };
-      if (JSON.stringify(next) === JSON.stringify(now)) return { did: 'The fan was already so: nothing changed', changed: [] };
-      const words = `${next.sizeMm} mm fan on the ${next.onVent}, blowing ${next.blows}`;
+      // Built on the fan as it is, so what the surroundings keep with it (the starter box's front or back side) carries
+      // over, as the case picks keep it.
+      const next: Fan = { ...base, onVent: (on as Fan['onVent'] | undefined) ?? base.onVent, blows: (blows as Fan['blows'] | undefined) ?? base.blows, sizeMm: sizeMm ?? base.sizeMm, directionKnown: blows !== undefined || (now?.directionKnown ?? true) };
+      if (surroundings === 'own_case') next.onOpening = onOpening ?? base.onOpening ?? 0;
+      if (surroundings === 'open_air') next.fromSide = (fromSide as Fan['fromSide']) ?? base.fromSide ?? 'xMin';
+      const sameFan = now && next.sizeMm === now.sizeMm && next.blows === now.blows && next.directionKnown === now.directionKnown
+        && (surroundings === 'starter_box' ? next.onVent === now.onVent : surroundings === 'own_case' ? next.onOpening === now.onOpening : next.fromSide === now.fromSide);
+      if (sameFan) return { did: 'The fan was already so: nothing changed', changed: [] };
+      const words = surroundings === 'own_case'
+        ? `${next.sizeMm} mm fan on the ${openingWords(openings[next.onOpening!])}, blowing ${next.blows}`
+        : surroundings === 'open_air'
+          ? `${next.sizeMm} mm fan ${next.blows === 'in' ? 'blowing room air across the board from' : 'drawing the air across the board toward'} its ${SIDE_WORD[next.fromSide!]} edge`
+          : `${next.sizeMm} mm fan on the ${next.onVent}, blowing ${next.blows}`;
       const before = vitals();
-      await pointAt(env, next.onVent);
+      if (surroundings === 'starter_box') await pointAt(env, next.onVent);
       deviceStore.apply({ kind: 'set_fan', fan: next }, words);
       gestures.say(words);
-      return report(env, words, before, true);
+      const placed = deviceStore.get().device;
+      const notes = [fanGrilleNote(placed), fanOpeningNote(placed)].filter(Boolean).join(' ');
+      return report(env, notes ? `${words}. ${notes}` : words, before, true);
+    }
+
+    case 'read_solid_in': {
+      const unit = str(args.unit, 'unit');
+      if (!(PICKABLE_UNITS as readonly string[]).includes(unit)) fail(`unit must be one of ${PICKABLE_UNITS.join(', ')}`);
+      const shown = solidUnitOnBench() ?? fail("the bench shows no solid read in a unit its file doesn't name (a file that names its unit, or one read in millimeters, is read only so; and a change since the drop ends the choice): there is nothing to read again");
+      if (!shown.canReadIn.includes(unit as PickableUnit)) fail(`it is read in ${unitWords(shown.readIn)} now; it can be read in ${shown.canReadIn.join(', ')}`);
+      const before = vitals();
+      const opened = await readSolidAgainIn(unit as PickableUnit);
+      benchPort.get()?.showFileNote(opened);
+      gestures.say(`Read ${opened.title} in ${unitWords(unit)}`);
+      return { ...(await report(env, `Read ${opened.title} in ${unitWords(unit)}`, before, true)), notes: opened.report.guessed };
     }
 
     case 'set_lens': {
@@ -360,7 +464,7 @@ export async function runTool(tool: ToolName, args: Record<string, unknown>, env
 
     case 'point_at': {
       const target = str(args.target, 'target');
-      const known = target === 'antenna' ? d.hasAntenna !== false : d.parts.some((p) => p.id === target) || !!d.traces?.some((t) => t.id === target);
+      const known = target === 'antenna' ? antennaBoxMm(d) !== null : d.parts.some((p) => p.id === target) || !!d.traces?.some((t) => t.id === target);
       if (!known) fail(`nothing called "${target}" on this board; try a part id, a trace id or antenna`);
       await pointAt(env, target);
       env.click();

@@ -6,6 +6,8 @@
  * Renderer and library, so nothing draws twice. It also says whether the
  * visitor's own AI is linked to the tab now, for the panels that hand it work.
  */
+import type { Opened } from '../device/open_file';
+
 export interface BenchPort {
   /** Ask in words; resolves when the screen has finished composing. */
   ask(text: string, caption?: string): Promise<void>;
@@ -17,6 +19,8 @@ export interface BenchPort {
   screen(): string | null;
   /** True while a screen is composing. */
   busy(): boolean;
+  /** Show the note on a file read (a solid read again in another unit), as dropping a file does. */
+  showFileNote(opened: Opened): void;
 }
 
 let current: BenchPort | null = null;

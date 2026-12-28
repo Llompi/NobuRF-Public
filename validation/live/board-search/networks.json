@@ -1,0 +1,49 @@
+{
+ "_note": "Parts on each board's antenna feed, from the chip's RF pin to the antenna feed pad, with values as printed in the board's own files (schematic part values, which the board file's footprint values repeat). DNP: not fitted. TRACE: a solder jumper closed by copper.",
+ "sparkfun-esp8266-thing-dev": {
+  "chip": "ESP8266EX",
+  "reference": { "ohm": [39, 6] },
+  "referenceSource": "Espressif ESP8266 Hardware Design Guidelines v2.8, Table 1-2 and section 1.4.5: chip output impedance 39 + j6 ohm",
+  "files": "sparkfun/ESP8266_Thing_Dev e2f5277a, Hardware/ESP8266-Thing-Dev.sch: U2 pin LNA, net LNA, C7, net LNA2, SJ3, net TRACE_ANT, E1",
+  "parts": [
+   { "part": "L1", "place": "shunt", "value": "DNP" },
+   { "part": "C7", "place": "series", "value": "5.6pF" },
+   { "part": "L2", "place": "shunt", "value": "DNP" },
+   { "part": "SJ3", "place": "series", "value": "TRACE" }
+  ]
+ },
+ "sparkfun-esp32-thing": {
+  "chip": "ESP32-D0WDQ6",
+  "reference": { "ohm": [25, 0] },
+  "referenceSource": "Espressif ESP32 Hardware Design Guidelines v1.9, section 1.3.6: chip conjugate point 25 + j0",
+  "files": "sparkfun/ESP32_Thing fb2dac4c, Hardware/esp32-thing.sch: U2 pin LNA_IN, net LNA_IN, C8, net TRACE_ANT, E1",
+  "parts": [
+   { "part": "L1", "place": "shunt", "value": "DNP" },
+   { "part": "C8", "place": "series", "value": "5.6pF" },
+   { "part": "L2", "place": "shunt", "value": "DNP" }
+  ]
+ },
+ "sparkfun-nrf52832-breakout": {
+  "chip": "nRF52832",
+  "reference": "from-50",
+  "designedAtGHz": 2.44,
+  "referenceSource": "Nordic nRF52832 Product Specification, Reference circuitry: C3 0.8 pF, L1 3.9 nH, C6 not mounted, 'designed for use with a 50 ohm single end antenna'; Nordic gives no chip optimum load, so the chip is taken to want what this network shows it with a 50 ohm antenna at 2.44 GHz",
+  "files": "sparkfun/nRF52832_Breakout 5ec26d8f, Hardware/sparkfun-nrf52832-breakout.sch: U2 pin ANT, net ANT, C11, L1, net N$11, C12, E1",
+  "parts": [
+   { "part": "C11", "place": "shunt", "value": "0.8pF" },
+   { "part": "L1", "place": "series", "value": "3.9nH" },
+   { "part": "C12", "place": "shunt", "value": "DNP" }
+  ]
+ },
+ "sqfmi-watchy": {
+  "chip": "ESP32-S3",
+  "reference": { "ohm": [35, 0] },
+  "referenceSource": "Espressif ESP32-S3 Hardware Design Guidelines, Schematic Checklist, RF: chip conjugate point 35 + j0",
+  "files": "sqfmi/watchy-hardware 5f147972, Watchy.kicad_pcb and WatchyBOM.csv: U4 LNA_IN/RF, C9 shunt, L1 series, C7 shunt, AE1; all three valued TBD in the files",
+  "parts": [
+   { "part": "C9", "place": "shunt", "value": "TBD" },
+   { "part": "L1", "place": "series", "value": "TBD" },
+   { "part": "C7", "place": "shunt", "value": "TBD" }
+  ]
+ }
+}
