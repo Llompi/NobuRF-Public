@@ -1,3 +1,4 @@
+import type { ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
@@ -33,7 +34,17 @@ const liveModel = {
   name: 'live-model',
   configureServer(server: { ssrLoadModule(url: string): Promise<Record<string, unknown>>; middlewares: { use(path: string, handler: (req: never, res: never) => void): void } }) {
     server.middlewares.use('/api/live', (req, res) => {
-      void server.ssrLoadModule('/server/live_model.ts').then((m) => (m.handleLive as (a: never, b: never) => Promise<void>)(req, res));
+      // Any failure (the module not loading, an error the handler did not expect) ends the request with an error
+      // and a log line, instead of an unhandled rejection that leaves the page waiting.
+      server.ssrLoadModule('/server/live_model.ts')
+        .then((m) => (m.handleLive as (a: never, b: never) => Promise<void>)(req, res))
+        .catch((e: unknown) => {
+          console.error(`[live] /api/live failed: ${(e as Error)?.message ?? e}`);
+          const response = res as ServerResponse;
+          if (response.writableEnded || response.destroyed) return;
+          if (response.headersSent) response.destroy();
+          else { response.statusCode = 500; response.end('live endpoint failed'); }
+        });
     });
   },
 };

@@ -96,6 +96,23 @@ describe('MCP server from a sentence', () => {
   }, 60_000);
 });
 
+describe('MCP server with bad input', () => {
+  it('answers valid JSON that is not a request object with an error and keeps serving', async () => {
+    const dir = tempDir();
+    const child = spawn(process.execPath, [join(__dirname, '..', 'scripts', 'design-mcp.mjs'), 'mcp', '--out', join(dir, 'session')], { cwd: dir });
+    // Before the fix, the first line (null) threw on req.id and ended the server before it answered anything.
+    child.stdin.end(['null', '[1]', '42', '"ping"', '{"jsonrpc":"2.0","id":7,"method":3}', JSON.stringify({ jsonrpc: '2.0', id: 8, method: 'tools/list' })].join('\n') + '\n');
+    let stdout = '';
+    child.stdout.on('data', (c) => (stdout += c));
+    const code = await new Promise((done) => child.on('close', done));
+    const replies = stdout.trim().split('\n').map((l) => JSON.parse(l));
+    expect(code).toBe(0);
+    expect(replies.slice(0, 5).map((r) => [r.id, r.error?.code])).toEqual([[null, -32600], [null, -32600], [null, -32600], [null, -32600], [7, -32600]]);
+    expect(replies[5].id).toBe(8);
+    expect(replies[5].result.tools[0].name).toBe('start_design');
+  }, 60_000);
+});
+
 describe('talking to it mid-run', () => {
   it('hands what the person wrote to the model with the next tool result, allows a restart after it, and holds finish for it', async () => {
     const dir = tempDir();

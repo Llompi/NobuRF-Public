@@ -235,8 +235,8 @@ describe('the MCP server', () => {
     expect(liveToken(file)).toBe(a);
     expect(readFileSync(file, 'utf8').trim()).toBe(a);
     if (process.platform !== 'win32') expect(statSync(file).mode & 0o777).toBe(0o600);
-    expect(livePageUrl(a)).toBe(`http://localhost:5173/live.html?agent=${a}`);
-    expect(livePageUrl(a, 9000)).toBe(`http://localhost:5173/live.html?agent=${a}&port=9000`);
+    expect(livePageUrl(a)).toBe(`http://localhost:5173/live.html#agent=${a}`);
+    expect(livePageUrl(a, 9000)).toBe(`http://localhost:5173/live.html#agent=${a}&port=9000`);
   });
 
   it('lists the tools and says how to open the page when no tab is connected', async () => {
@@ -245,7 +245,7 @@ describe('the MCP server', () => {
     expect(list.tools).toHaveLength(TOOLS.length);
     const r = await s.handle({ id: 2, method: 'tools/call', params: { name: 'look', arguments: {} } }) as { isError: boolean; content: Array<{ text: string }> };
     expect(r.isError).toBe(true);
-    expect(r.content[0].text).toContain(`live.html?agent=${KEY}`);
+    expect(r.content[0].text).toContain(`live.html#agent=${KEY}`);
   });
 
   it('relays a call to the tab and its answer back, tells the tab who drives, and refuses a page from another site', async () => {

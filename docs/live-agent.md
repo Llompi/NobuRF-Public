@@ -9,11 +9,11 @@ the fields re-settle, and the cards on screen answer it the way they answer
 your own hand.
 
 ```
-your AI --stdio MCP--> scripts/live/mcp.mjs --WebSocket, 127.0.0.1 only--> live.html?agent=<key>
+your AI --stdio MCP--> scripts/live/mcp.mjs --WebSocket, 127.0.0.1 only--> live.html#agent=<key>
 ```
 
 The link stays on your machine. The server listens on 127.0.0.1 only. A tab
-connects only when its address carries the server's key (`?agent=<key>`): the
+connects only when its address carries the server's key (`#agent=<key>`): the
 server makes the key once, keeps it in `~/.noburf/live-agent-token` (readable
 by you only), and refuses any page without it, so another dev page on the same
 ports cannot take over and feed your AI made-up readings. On top of the key,
@@ -58,11 +58,15 @@ Restart Claude Desktop. Any other MCP client: run `node
 /path/to/NobuRF/scripts/live/mcp.mjs` as a stdio server.
 
 Then ask your AI to open NobuRF Live. Its first call answers with the page
-address and key, like `http://localhost:5173/live.html?agent=Xk2…`; open that
-in Chrome, Edge or Firefox. The key stays the same from run to run, so you can
-bookmark the address. (Or run `node scripts/live/mcp.mjs` yourself once: it
-prints the address, then stop it with Ctrl+C.) An address without the key
-shows *This address has no key* and does not connect.
+address and key, like `http://localhost:5173/live.html#agent=Xk2…`; open that
+in Chrome, Edge or Firefox. The key sits after the `#`, so the browser never
+sends it to a server (it stays out of server logs); it does stay in the
+address bar and the browser's history, like the rest of the address. The key
+stays the same from run to run, so you can bookmark the address; older
+`?agent=<key>` addresses still work. (Or run
+`node scripts/live/mcp.mjs` yourself once: it prints the address, then stop it
+with Ctrl+C.) An address without the key shows *This address has no key* and
+does not connect.
 
 Once your AI starts the server, the badge reads *Claude is driving* (or your
 client's name). **Stop** on the badge disconnects it, stops a change halfway

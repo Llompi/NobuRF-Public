@@ -2,7 +2,7 @@
  * NobuRF Live MCP server: lets your own AI (Claude Desktop, Claude Code, any
  * MCP client) drive the NobuRF Live tab open in your browser, while you watch.
  *
- *   MCP client --stdio--> this server --WebSocket, 127.0.0.1 only--> live.html?agent=<key>
+ *   MCP client --stdio--> this server --WebSocket, 127.0.0.1 only--> live.html#agent=<key>
  *
  * The server is a relay with no state of its own: each tool call goes to the
  * tab, which acts on the device the way a hand does and answers with what
@@ -17,11 +17,12 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { WebSocketServer, WebSocket } from 'ws';
 import { serveMcpStdio, type McpRequest } from '../src/design/mcp_stdio';
+import { dropConnectionOnError } from './bridge';
 import { AGENT_PORT, PROTOCOL_VERSION, TOOLS, TOOL_NAMES, type FromTab, type ToServerTab, type ToolName } from '../src/live/agent/protocol';
 
 export interface LiveMcpOptions {
   port?: number;
-  /** The key a tab must bring (?agent=<key> in its address): without it any page on a dev-server port could take over. */
+  /** The key a tab must bring (#agent=<key> in its address): without it any page on a dev-server port could take over. */
   token: string;
   /** Where the page is opened, named in the help text when no tab is connected (default: the dev server with the key). */
   pageUrl?: string;
@@ -74,7 +75,8 @@ export function tokenMatches(url: string | undefined, token: string): boolean {
 
 /** The Live page address that carries the key (and the port, when it is not the default). */
 export function livePageUrl(token: string, port = AGENT_PORT, base = 'http://localhost:5173/live.html'): string {
-  return `${base}?agent=${token}${port === AGENT_PORT ? '' : `&port=${port}`}`;
+  // After the #, so the key stays in the browser: it never reaches a server log or a Referer header.
+  return `${base}#agent=${token}${port === AGENT_PORT ? '' : `&port=${port}`}`;
 }
 
 /** MCP versions this server speaks; a client asking for another gets the newest. */
@@ -113,6 +115,7 @@ export function createLiveMcp(opts: LiveMcpOptions) {
   const send = (ws: WebSocket, m: ToServerTab) => ws.send(JSON.stringify(m));
 
   wss.on('connection', (ws) => {
+    dropConnectionOnError(ws, (m) => log(`dropped a tab connection: ${m}`));
     // One tab drives at a time: the newest one, so a reload or a second window just takes over.
     if (tab && tab.readyState === WebSocket.OPEN) { send(tab, { type: 'bye', reason: 'Another NobuRF Live tab took over' }); tab.close(); }
     tab = ws;
