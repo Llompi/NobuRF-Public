@@ -588,9 +588,9 @@
           "title": "A tiny cell",
           "state_type": "slow",
           "status": "log",
-          "log": "Warning  mesh: smallest cell 0.100 mm is below edge_cell (0.35 mm) and sets the time step; look for copper edges, the port or layer interfaces closer together than edge_cell.",
+          "log": "Warning  mesh: smallest cell 0.100 mm, near x = 4 mm, sets the time step: the solve takes 3.5 times the steps of a 0.35 mm cell at the copper edges.",
           "summary": "Two edges a hair apart set a small cell, and the smallest cell sets the time step for the whole grid.",
-          "finding": "The text is for a mesh expert. It should name the two edges (shape ids and coordinates) that are close.",
+          "finding": "The text says where the cell is. It should also name the shapes whose edges are close.",
           "code_ref": "src/project/rasterise.ts · graded mesh"
         },
         {

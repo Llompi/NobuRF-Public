@@ -22,16 +22,20 @@ button, select, input { font: inherit; color: inherit; }
 #examples { max-width: 108px; }
 
 /* ------------------------------------------------------------- top bar */
-/* The bar needs about 1440 px on one row. Narrower, the solver group wraps to
-   a second row on the right instead of pushing Solve off screen. */
-/* 10 px between items and 12 px at the ends leave room for the helix mark, so the bar stays one row at 1440 px. */
+/* One row at 1440 px while the project is ready to solve. Narrower, the solver group wraps to a second row on the
+   right instead of pushing Solve off screen; phones get three rows of their own (narrow screens, below). */
 .bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) 10px; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--rule); }
 .bar .wordmark { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 1.0625rem; }
-.bar .source-link { font-size: 0.8125rem; margin-left: calc(-1 * var(--space-2)); color: var(--text-muted); text-decoration: none; }
+.bar .source-link { font-size: 0.8125rem; margin-left: calc(-1 * var(--space-1)); color: var(--text-muted); text-decoration: none; }
 .bar .source-link:hover, .bar .source-link:focus-visible { color: var(--text); text-decoration: underline; }
-.workbench .alpha-badge { border: 0; background: none; padding: 0; min-height: 0; margin-left: calc(-1 * var(--space-2)); }
+.workbench .alpha-badge { border: 0; background: none; padding: 0; min-height: 0; margin-left: calc(-1 * var(--space-1)); }
 .bar-group { display: flex; align-items: center; gap: var(--space-2); }
+.bar button { white-space: nowrap; }
+.workbench .bar-group > button { padding: 0 10px; }
+.workbench .bar select { padding-left: 10px; }
 .bar-end { margin-left: auto; }
+.bar-choice, .with-help { display: flex; align-items: center; gap: var(--space-2); }
+.workbench .bar button.icon { display: grid; place-items: center; width: 32px; padding: 0; }
 .select-label { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-muted); white-space: nowrap; }
 .validity { font-size: 0.8125rem; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .validity::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
@@ -230,9 +234,29 @@ button, select, input { font: inherit; color: inherit; }
   }
   .bar-group { flex-wrap: wrap; row-gap: var(--space-2); }
   .bar-end { margin-left: 0; }
+  /* Solve itself shows ready and solving; only a problem is worth a row here. Screen readers still hear all of them. */
+  .validity:is(.good, .busy) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .tree, .inspector { border: 0; border-top: 1px solid var(--rule); }
   .console { max-height: 160px; }
   .chart-view { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Phones: the name, undo and Solve on the first row, the file buttons on the second, the two choices side by side on the third. */
+@media (max-width: 720px) {
+  .bar { gap: var(--space-2); reading-flow: flex-visual; }
+  .bar-end { display: contents; }
+  .workbench #solve { order: 1; margin-left: auto; min-width: 68px; }
+  .bar-file { order: 2; flex: 1 0 100%; flex-wrap: nowrap; }
+  .bar-file > * { flex: 1 1 auto; }
+  .workbench .bar-file :is(button, select) { padding-inline: 6px; }
+  .bar-file #examples { width: 100%; max-width: none; }
+  .validity { order: 3; flex-basis: 100%; }
+  /* The label and its ? share a line over the select, which gets the full width for its longest choice. */
+  .bar-choice { order: 4; position: relative; flex: 1 1 0; }
+  .bar-choice:last-of-type { flex-grow: 1.2; }
+  .bar-choice .select-label { flex: 1; min-width: 0; flex-direction: column; align-items: stretch; gap: var(--space-1); line-height: 28px; }
+  .bar-choice select { width: 100%; }
+  .bar-choice .help { position: absolute; top: 0; right: 0; }
 }
 
 /* Phones, upright or sideways: nothing floats over the board. The display buttons sit above it, and the legend and draw
@@ -243,16 +267,30 @@ button, select, input { font: inherit; color: inherit; }
   /* Only the Model tab grows the page; the chart tabs keep their 70vh box. */
   body.workbench:has(#view-model:not([hidden])) { grid-template-rows: auto minmax(70vh, auto) auto auto auto; }
   .model-view { display: flex; flex-direction: column; flex: 1 0 auto; }
-  .view-tools { position: static; order: -1; flex: none; padding: var(--space-2) var(--space-3) 0; }
+  .view-tools { position: static; order: -1; flex: none; padding: var(--space-2) var(--space-3); }
   .model-canvas { position: relative; flex: 1 0 auto; height: auto; min-height: max(220px, 50vh); }
   .model-bottom { position: static; flex: none; padding: var(--space-2) var(--space-3); }
-  /* The Tool group wraps instead of running off the left edge. */
-  .draw-tools .segmented { flex-wrap: wrap; justify-content: flex-end; }
-  /* A greyed-out tab's note shows near the top, over the display buttons for its few seconds, never over Controls. */
-  .tab-off-reason { top: calc(var(--space-6) * 1.5); bottom: auto; }
+  .draw-tools { flex: 1 1 auto; margin-left: 0; align-items: stretch; }
+  .draw-row { justify-content: flex-start; }
+  .draw-cursor { margin-left: auto; }
+  .draw-cursor:empty { display: none; }
   .field-legend-fold { display: inline-flex; align-items: center; }
   .field-legend:not(.controls-open) .field-legend-controls { display: none; }
   .field-legend.controls-open .field-legend-controls { max-height: 25vh; overflow-y: auto; overscroll-behavior: contain; }
+}
+
+/* Upright phones: each group of buttons fills its row in equal shares, so nothing is left hanging at one edge. */
+@media (max-width: 520px) {
+  .view-tools .segmented { flex: 1 0 100%; }
+  .view-tools .segmented button { flex: 1 1 auto; padding: 0 6px; }
+  .view-tools .toggle { flex: 1 1 auto; justify-content: center; padding: 0 6px; font-size: 0.8125rem; }
+  .field-legend { width: 100%; }
+  .draw-tools .segmented { flex: 1 0 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .draw-row > .toggle, .draw-row > button { flex: 1 1 auto; }
+  .draw-tools .toggle select { flex: 1; }
+  /* A message runs the full width under its time and kind. */
+  .messages li { grid-template-columns: auto 1fr; gap: 0 var(--space-2); }
+  .messages li > :nth-child(3) { grid-column: 1 / -1; }
 }
 
 /* Dialogs: new project, material library, import */
@@ -334,6 +372,11 @@ button, select, input { font: inherit; color: inherit; }
 .tab-off-reason { position: absolute; z-index: 5; bottom: calc(var(--space-6) * 2.5); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(70ch, calc(100% - 2 * var(--space-3))); margin: 0;
   padding: var(--space-2) var(--space-3); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface-raised); font-size: 0.8125rem; pointer-events: none; }
 .tab-off-reason:empty { padding: 0; border: 0; }
+/* On phones it shows near the top, over the display buttons for its few seconds, never over Controls. This has to come
+   after the rule above: earlier, that rule's bottom won, and the note stretched from this top all the way down to it. */
+@media (max-width: 720px), (max-height: 500px) and (max-width: 1000px) {
+  .tab-off-reason { top: calc(var(--space-6) * 1.5); bottom: auto; }
+}
 
 /* Help that used to live only in a hover tooltip, now one tap away. */
 .workbench button.help { min-width: 28px; min-height: 28px; padding: 0; border-radius: 50%; font-size: 0.8125rem; color: var(--text-muted); }

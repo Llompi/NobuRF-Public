@@ -269,7 +269,7 @@ export const PML_MODE_FRACTION = 0.5;
  * Warnings rasterise gives for an FDTD run that do not apply to an eigenmode
  * solve: the time step (there is none) and the FDTD cells-per-wavelength rule.
  */
-const FDTD_ONLY_WARNINGS = [/^mesh: smallest cell .* sets the time step/, /cells per wavelength inside the material/];
+export const FDTD_ONLY_WARNINGS = [/^mesh: smallest cell .* sets the time step/, /cells per wavelength inside the material/];
 
 /** The `count` modes of a project nearest `nearGHz`, with their Q split by loss. */
 export function solveProjectEigenmodes(project: Project, options: { nearGHz: number; count: number; refine?: number }): ProjectEigenReport {

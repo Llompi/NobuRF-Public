@@ -16,7 +16,7 @@
       "max": "board_w - 1 mm"
     },
     "patch_l": {
-      "value": "11.46 mm",
+      "value": "11.7 mm",
       "min": "1 mm",
       "max": "board_l - 1 mm"
     },

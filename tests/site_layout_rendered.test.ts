@@ -5,61 +5,29 @@
  * one catches the rest, whatever rule causes it. Fonts and other requests off the local server are blocked,
  * so every page renders with the same fallback fonts.
  */
-import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
-import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
-import { extname, join, resolve } from 'node:path';
-import { chromium, type Browser } from 'playwright';
+import { existsSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import type { Browser } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { openBrowserOn } from './browser_helpers';
 
 const SITE = resolve(__dirname, '..', 'site');
 const HEADERLESS = new Set(['privacy']);
 const WIDTHS = [390, 1440, 2560];
-const TYPES: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 
 const framedPages = ['', ...readdirSync(SITE, { withFileTypes: true })
   .filter((e) => e.isDirectory() && existsSync(join(SITE, e.name, 'index.html')) && !HEADERLESS.has(e.name))
   .map((e) => `${e.name}/`)];
 
-let server: Server;
-let base: string;
-let browser: Browser;
+let site: { base: string; browser: Browser; close: () => Promise<void> };
 
-/** The browser Playwright installed, else an installed Chrome or Edge (GitHub's runners and the laptop have those). */
-async function launchBrowser(): Promise<Browser> {
-  let firstError: unknown;
-  for (const channel of [undefined, 'chrome', 'msedge']) {
-    try {
-      return await chromium.launch({ channel });
-    } catch (error) {
-      firstError ??= error;
-    }
-  }
-  throw firstError;
-}
-
-beforeAll(async () => {
-  server = createServer((request, response) => {
-    let path = join(SITE, decodeURIComponent(new URL(request.url!, 'http://x').pathname));
-    if (existsSync(path) && statSync(path).isDirectory()) path = join(path, 'index.html');
-    if (!path.startsWith(SITE) || !existsSync(path)) { response.writeHead(404).end(); return; }
-    response.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream' });
-    createReadStream(path).pipe(response);
-  });
-  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
-  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
-  browser = await launchBrowser();
-}, 60_000);
-
-afterAll(async () => {
-  await browser?.close();
-  await new Promise((done) => server?.close(done));
-});
+beforeAll(async () => { site = await openBrowserOn(SITE); }, 60_000);
+afterAll(() => site?.close());
 
 async function measure(path: string, width: number) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } });
-  await page.route('**/*', (route) => (route.request().url().startsWith(base) ? route.continue() : route.abort()));
-  await page.goto(base + path, { waitUntil: 'load' });
+  const page = await site.browser.newPage({ viewport: { width, height: 900 } });
+  await page.route('**/*', (route) => (route.request().url().startsWith(site.base) ? route.continue() : route.abort()));
+  await page.goto(site.base + path, { waitUntil: 'load' });
   const layout = await page.evaluate(() => {
     const box = (element: Element | null) => {
       if (!element) return null;

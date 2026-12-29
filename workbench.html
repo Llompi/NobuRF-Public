@@ -17,7 +17,7 @@
       <h1 class="wordmark"><img class="wordmark-mark" src="/src/ui/assets/helix-mark.webp" width="13" height="19" alt="" /><span class="wordmark-name">Nobu<span class="wordmark-rf">RF</span></span></h1>
       <a class="source-link" href="https://github.com/Llompi/NobuRF-Public" target="_blank" rel="noopener" title="NobuRF's source code, under the GNU AGPL-3.0">Source</a>
       <button type="button" class="alpha-badge" popovertarget="alpha-note" title="NobuRF is in alpha"><img src="/src/ui/assets/alpha-stamp.webp" width="46" height="22" alt="Alpha" /></button>
-      <div class="bar-group" role="group" aria-label="File">
+      <div class="bar-group bar-file" role="group" aria-label="File">
         <button type="button" id="new">New</button>
         <button type="button" id="open">Open</button>
         <input type="file" id="open-file" accept=".json,application/json" hidden />
@@ -29,43 +29,47 @@
         <button type="button" id="save">Save</button>
       </div>
       <div class="bar-group" role="group" aria-label="History">
-        <button type="button" id="undo" title="Undo (Ctrl+Z)">Undo</button>
-        <button type="button" id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+        <button type="button" id="undo" class="icon" aria-label="Undo" title="Undo (Ctrl+Z)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3 2.5 6l3 3M2.5 6h7a4 4 0 0 1 0 8H7"/></svg></button>
+        <button type="button" id="redo" class="icon" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10.5 3 3 3-3 3M13.5 6h-7a4 4 0 0 0 0 8H9"/></svg></button>
       </div>
       <p id="validity" class="validity" role="status"></p>
       <div class="bar-group bar-end">
-        <label class="select-label" id="mesh-check-label">
-          Mesh check
-          <select id="mesh-check-choice">
-            <option value="off">Off</option>
-            <option value="check">One finer mesh</option>
-            <option value="refine">Two finer meshes</option>
-          </select>
-        </label>
-        <button type="button" class="help" id="mesh-check-help" popovertarget="help-mesh-check" aria-label="About Mesh check">?</button>
-        <div id="help-mesh-check" class="help-pop" popover>
-          <p><strong>Off:</strong> one solve on the project's mesh.</p>
-          <p><strong>One finer mesh:</strong> also solves a mesh with cells 1/√2 the size and shows that result with a mesh error bar. About 3 times one solve in all.</p>
-          <p><strong>Two finer meshes:</strong> solves both and reports whether S and the resonance settled. About 10 times one solve.</p>
-          <p>Graded meshes without coax feeds only. The error bar covers the mesh only, not the port or material model.</p>
+        <div class="bar-choice" id="mesh-check">
+          <label class="select-label">
+            Mesh check
+            <select id="mesh-check-choice">
+              <option value="off">Off</option>
+              <option value="check">One finer mesh</option>
+              <option value="refine">Two finer meshes</option>
+            </select>
+          </label>
+          <button type="button" class="help" popovertarget="help-mesh-check" aria-label="About Mesh check">?</button>
+          <div id="help-mesh-check" class="help-pop" popover>
+            <p><strong>Off:</strong> one solve on the project's mesh.</p>
+            <p><strong>One finer mesh:</strong> also solves a mesh with cells 1/√2 the size and shows that result with a mesh error bar. About 3 times one solve in all.</p>
+            <p><strong>Two finer meshes:</strong> solves both and reports whether S and the resonance settled. About 10 times one solve.</p>
+            <p>Graded meshes without coax feeds only. The error bar covers the mesh only, not the port or material model.</p>
+          </div>
         </div>
-        <label class="select-label">
-          Solver
-          <select id="solver-choice">
-            <optgroup label="FDTD">
-              <option value="auto">FDTD, GPU else CPU</option>
-              <option value="cpu">FDTD, CPU only</option>
-            </optgroup>
-            <optgroup label="FEM">
-              <option value="fem-auto">FEM, GPU else CPU</option>
-              <option value="fem-cpu">FEM, CPU only</option>
-            </optgroup>
-          </select>
-        </label>
-        <button type="button" class="help" popovertarget="help-solver" aria-label="About Solver">?</button>
-        <div id="help-solver" class="help-pop" popover>
-          <p><strong>FDTD</strong> steps the fields through time on the project's mesh and gives every result: S-parameters, fields, far field.</p>
-          <p><strong>FEM</strong> solves each frequency on a tetrahedral mesh that refines itself until S stops changing. It gives S-parameters, the Smith chart and impedance, and takes longer in a browser tab.</p>
+        <div class="bar-choice">
+          <label class="select-label">
+            Solver
+            <select id="solver-choice">
+              <optgroup label="FDTD">
+                <option value="auto">FDTD, GPU else CPU</option>
+                <option value="cpu">FDTD, CPU only</option>
+              </optgroup>
+              <optgroup label="FEM">
+                <option value="fem-auto">FEM, GPU else CPU</option>
+                <option value="fem-cpu">FEM, CPU only</option>
+              </optgroup>
+            </select>
+          </label>
+          <button type="button" class="help" popovertarget="help-solver" aria-label="About Solver">?</button>
+          <div id="help-solver" class="help-pop" popover>
+            <p><strong>FDTD</strong> steps the fields through time on the project's mesh and gives every result: S-parameters, fields, far field.</p>
+            <p><strong>FEM</strong> solves each frequency on a tetrahedral mesh that refines itself until S stops changing. It gives S-parameters, the Smith chart and impedance, and takes longer in a browser tab.</p>
+          </div>
         </div>
         <button type="button" id="solve" class="primary">Solve</button>
       </div>
@@ -171,10 +175,11 @@
                 <button type="button" data-tool="polygon" aria-pressed="false" title="Click each corner, double-click or Enter to finish (P)">Polygon</button>
                 <button type="button" data-tool="port" aria-pressed="false" title="Click to place a lumped port (T)">Port</button>
                 <button type="button" data-tool="section" aria-pressed="false" title="Drag a rectangle to keep only that area of the board, on every layer (X)">Section</button>
-                <button type="button" data-tool="traces" aria-pressed="false" title="Click traces to keep whole, then Enter to cut the board around them (N)">Traces</button>
+                <button type="button" data-tool="traces" aria-pressed="false" title="Click traces to keep whole, then cut the board around them (N)">Traces</button>
               </div>
               <label class="select-label toggle" id="trace-margin-label" hidden title="How far the planes under the picked traces reach past them. Empty: five times the height from the traces to their nearest plane, at least 1 mm.">Margin <input id="trace-margin" type="number" min="0" step="any" placeholder="auto" inputmode="decimal" /> mm</label>
               <label class="select-label toggle">On <select id="draw-layer" aria-label="Copper layer to draw on"></select></label>
+              <button type="button" id="trace-cut" title="Cut the board around the picked traces (Enter)" hidden>Cut board</button>
               <output id="draw-cursor" class="draw-cursor" aria-live="off"></output>
             </div>
           </div>
@@ -275,9 +280,11 @@
                   <option value="project">Project mesh</option>
                 </select>
               </label>
-              <label class="toggle"><input type="checkbox" id="sens-check-step" /> Check the step</label>
-              <button type="button" class="help" popovertarget="help-check-step" aria-label="About Check the step">?</button>
-              <div id="help-check-step" class="help-pop" popover>Solves every variable again at twice the step and downgrades slopes that change with it. It takes twice the solves.</div>
+              <div class="with-help">
+                <label class="toggle"><input type="checkbox" id="sens-check-step" /> Check the step</label>
+                <button type="button" class="help" popovertarget="help-check-step" aria-label="About Check the step">?</button>
+                <div id="help-check-step" class="help-pop" popover>Solves every variable again at twice the step and downgrades slopes that change with it. It takes twice the solves.</div>
+              </div>
               <button type="button" id="sens-run" class="primary">Rank variables</button>
             </div>
           </div>

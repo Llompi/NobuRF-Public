@@ -22,7 +22,7 @@ board, or a case from Fusion or Blender. It runs in your browser and draws the b
 
 ## How close it gets
 
-On a laptop GTX 1660 Ti, a 5.8 GHz patch antenna (66 × 66 × 48 cells at 0.5 mm, run until the field energy has
+On a laptop GTX 1660 Ti, a small test patch (66 × 66 × 48 cells at 0.5 mm, run until the field energy has
 fallen 50 dB) solves in 1.9 s, about 3 s from click to results. Against openEMS on the same patch and port, both on
 graded meshes with 0.25 mm cells at the copper, the resonant frequency agrees to 0.4 % (edge-fed) and 0.2 %
 (inset-fed). The [validation report](docs/validation.md) has every check, its script and its figure.
