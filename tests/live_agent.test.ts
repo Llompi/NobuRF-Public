@@ -299,6 +299,13 @@ describe('the MCP server', () => {
     expect(await s.handle({ id: 2, method: 'initialize', params: { protocolVersion: '1999-01-01' } })).toMatchObject({ protocolVersion: '2025-11-25' });
   });
 
+  it('tells a connected AI the real page address to open', async () => {
+    const { s } = await start();
+    const r = await s.handle({ id: 1, method: 'initialize', params: {} }) as { instructions: string };
+    expect(r.instructions).toContain(livePageUrl(KEY, 0));
+    expect(r.instructions).not.toContain('${');
+  });
+
   it('a tab that closes during a call fails the call instead of hanging', async () => {
     const { s, port } = await start();
     const ws = await tab(port);
