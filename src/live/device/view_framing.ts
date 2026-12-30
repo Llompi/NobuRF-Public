@@ -87,6 +87,16 @@ export function fanCornersMm(place: OutsideFanPlace): Point3[] {
 /** A box on the screen, px from the view's top left: left, top, right, bottom. */
 export type ScreenBox = [number, number, number, number];
 
+/** Whether a convex outline on the screen and a box share any of it: they don't when a line along a side of either parts them. */
+export function outlineMeetsBox(outline: Array<[number, number]>, [x0, y0, x1, y1]: ScreenBox): boolean {
+  const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const across: Array<[number, number]> = [[1, 0], [0, 1], ...outline.map(([x, y], i): [number, number] => { const [nx, ny] = outline[(i + 1) % outline.length]; return [ny - y, x - nx]; })];
+  return across.every(([ax, ay]) => {
+    const a = outline.map(([x, y]) => x * ax + y * ay), b = corners.map(([x, y]) => x * ax + y * ay);
+    return Math.max(...a) >= Math.min(...b) && Math.max(...b) >= Math.min(...a);
+  });
+}
+
 /**
  * The corners of what the view frames, scene mm (x along the board's length from its middle, y up from the board's
  * middle, z = -(board y - width / 2)): the case and a fan on it while the board sits in one (shown or hidden, so the

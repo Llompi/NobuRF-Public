@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest'
+import * as THREE from 'three';
+import { clipMeetsCase } from '../src/live/device/case_clearance';;
 import { swapPart } from '../src/live/device/catalog';
 import { demoDevice, standoffHeightMm, type Device } from '../src/live/device/device';
 import { upFrontDevice, withUpFrontMarks } from '../src/live/device/demo_board';
 import { boardArt, type BoardArt } from '../src/live/device/formats/board_design';
-import { boardSolids, overlapMm, partShapes, type PartShape, type Solid } from '../src/live/device/part_solids';
+import { CLEAR_MM, clipsMm, boardSolids, overlapMm, partShapes, type PartShape, type Solid } from '../src/live/device/part_solids';
 import { sceneFromJson, sceneToJson } from '../src/live/device/scene_file';
 
 /** Every pair of solids from different owners that run into each other by more than a hundredth of a millimeter. */
@@ -18,16 +20,18 @@ function clashes(solids: Solid[]): string[] {
   }
   return out;
 }
+const clipsOf = (d: Device, postHeightMm = standoffHeightMm(d)) => clipsMm(d, partShapes(d, boardArt(d.art)), boardArt(d.art), postHeightMm);
 const solidsOf = (d: Device) => boardSolids(d, boardArt(d.art), standoffHeightMm(d));
 
 describe('what the bench draws on the demo board stands clear of everything else', () => {
-  it('no part, lead, screw head or standoff runs into another', () => {
+  it('no part, lead, screw head, standoff or clip runs into another', () => {
     expect(clashes(solidsOf(upFrontDevice()))).toEqual([]);
   });
 
-  it('nothing pokes through the board, and only a connector reaches past its edge, by its mouth', () => {
+  it('nothing pokes through the board, and only a connector\'s mouth and the clips reach past its edge', () => {
     const d = upFrontDevice(), t = d.board.thicknessMm / 2, L = d.board.lengthMm, W = d.board.widthMm;
     for (const s of solidsOf(d)) {
+      if (s.what === 'clip') { expect(overlapMm(s, { owner: 'board', what: 'body', x0: 0, x1: L, y0: 0, y1: W, z0: -t, z1: t }), `${s.owner} clip in the board`).toBeLessThanOrEqual(1e-9); continue; }
       expect(s.z0 >= t - 1e-9 || s.z1 <= -t + 1e-9, `${s.owner} ${s.what} goes through the board`).toBe(true);
       const past = Math.max(-s.x0, s.x1 - L, -s.y0, s.y1 - W);
       const kind = d.parts.find((p) => p.id === s.owner)?.kind;
@@ -35,13 +39,60 @@ describe('what the bench draws on the demo board stands clear of everything else
     }
   });
 
-  it('the ESP32 Thing has no mounting holes, so its corner screws are guessed: posts under it, no heads through it', () => {
+  it('the ESP32 Thing has no mounting holes, so its corner screws are guessed: posts under it, no heads through it, and a clip from each over the nearest edge', () => {
     const d = upFrontDevice();
     expect(d.screws).toHaveLength(4);
     expect(d.screws.every((s) => s.guessed)).toBe(true);
     const solids = solidsOf(d);
     expect(solids.filter((s) => s.what === 'head')).toEqual([]);
     expect(solids.filter((s) => s.what === 'standoff')).toHaveLength(4);
+    const clips = clipsOf(d);
+    expect(clips.every((c) => c !== null)).toBe(true);
+    // Each hook reaches in over the board, and its wall stands outside it.
+    for (const c of clips) { expect(c!.inMm).toBeCloseTo(3, 6); expect(c!.wallMm).toBeGreaterThan(0.5); }
+  });
+
+  it('a clip is only for a guessed screw, and gives way to a part, a socket\'s plug, a near case wall and a board with no room under it', () => {
+    const d = upFrontDevice(), L = d.board.lengthMm;
+    expect(clipsOf({ ...d, screws: d.screws.map((s) => ({ ...s, guessed: undefined })) })).toEqual([null, null, null, null]);
+    expect(clipsOf(d, 0.2)).toEqual([null, null, null, null]);
+    const wall = (roomMm: number) => clipsMm(d, partShapes(d, boardArt(d.art)), boardArt(d.art), 4, (c) => c.wallMm > roomMm);
+    expect(wall(0.5)).toEqual([null, null, null, null]);
+    expect(wall(1)[0]!.wallMm).toBe(0.9);
+    // The USB socket stands by the front edge at the first corner, so its clip takes the side edge.
+    expect(clipsOf(d)[0]!.edge).toBe('xMin');
+    // A part on the board's side edge there leaves that corner no edge.
+    const blocker = { ...d.parts.find((p) => p.id === 'U4')!, id: 'blocker', xMm: 0, yMm: 1.5, wMm: 2, dMm: 3 };
+    expect(clipsOf({ ...d, parts: [...d.parts, blocker] })[0]).toBeNull();
+    // A screw far in from every edge is out of a clip's reach.
+    expect(clipsOf({ ...d, screws: [{ xMm: L / 2, yMm: 30, guessed: true }] })).toEqual([null]);
+  });
+
+  it('a clip keeps clear of an added screw, and of another clip on a tiny board', () => {
+    const d = upFrontDevice();
+    const added: Device = { ...d, screws: [...d.screws, { xMm: 20, yMm: 57.4 }] };
+    expect(solidsOf(added).some((s) => s.what === 'head')).toBe(true);
+    expect(clashes(solidsOf(added)).filter((c) => JSON.stringify(c).includes('clip'))).toEqual([]);
+    const tiny: Device = { ...d, art: undefined, parts: [], board: { ...d.board, lengthMm: 9, widthMm: 20 }, screws: [3, 17].flatMap((yMm) => [3, 6].map((xMm) => ({ xMm, yMm, guessed: true as const }))) };
+    const clips = solidsOf(tiny).filter((s) => s.what === 'clip');
+    expect(clips.length).toBeGreaterThan(0);
+    expect(clashes(clips)).toEqual([]);
+  });
+
+  it('a clip keeps clear of an own case\'s walls, one it touches or one with a ledge under it included, and goes thinner before it goes', () => {
+    const d = upFrontDevice(), { lengthMm: L, widthMm: W } = d.board;
+    /** A case roomMm round the board with 2 mm walls, a floor 6 mm under it and, if asked, a ledge under its edges. */
+    const clipsIn = (roomMm: number, ledge = false) => {
+      const boxes = [new THREE.BoxGeometry(L + 2 * roomMm, 20, W + 2 * roomMm), new THREE.BoxGeometry(L + 2 * roomMm + 4, 24, W + 2 * roomMm + 4)];
+      if (ledge) boxes.push(new THREE.BoxGeometry(L - 4, 1, W - 4).translate(0, -9 + 5, 0));
+      const at = boxes.flatMap((b) => [...b.toNonIndexed().getAttribute('position').array]);
+      const shape = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+      return clipsMm(d, partShapes(d, boardArt(d.art)), boardArt(d.art), 4, clipMeetsCase(shape, d, 9.8, CLEAR_MM));
+    };
+    expect(clipsIn(3).map((c) => c!.wallMm)).toEqual([1.2, 1.2, 1.2, 1.2]);
+    expect(clipsIn(1.2).map((c) => c!.wallMm)).toEqual([0.9, 0.9, 0.9, 0.9]);
+    for (const roomMm of [0.5, 0, -0.05, -0.5]) expect(clipsIn(roomMm)).toEqual([null, null, null, null]);
+    expect(clipsIn(3, true)).toEqual([null, null, null, null]);
   });
 
   it('draws its micro USB at the receptacle\'s size, mouth at the board\'s front edge, and the JST as SparkFun outlines it', () => {
@@ -145,6 +196,7 @@ describe('a board saved before the import marked its guessed screws', () => {
     const file = JSON.parse(sceneToJson(d));
     file.device.screws = file.device.screws.map(({ xMm, yMm }: { xMm: number; yMm: number }) => ({ xMm, yMm }));
     for (const p of file.device.parts) delete p.importedFootprint;
+    delete file.art.face;
     return file;
   };
 

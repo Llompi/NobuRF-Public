@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { demoDevice, DeviceSim, type Device } from '../src/live/device/device';
 import { gunzipCapped, textOf, unpack, untar } from '../src/live/device/formats/archive';
 import { buildDevice, classify, type BoardDesign } from '../src/live/device/formats/board_design';
-import { arcThrough, eagleDesign, eagleRot } from '../src/live/device/formats/eagle';
+import { eagleDesign } from '../src/live/device/formats/eagle';
+import { arcThrough, eagleRot } from '../src/live/device/formats/eagle_face';
 import { readDrill } from '../src/live/device/formats/excellon_lite';
 import { readGerber } from '../src/live/device/formats/gerber_lite';
 import { gerberSetDesign, roleFromName } from '../src/live/device/formats/gerber_set';
@@ -160,9 +161,9 @@ describe('Eagle boards against KiCad\'s own Eagle importer', () => {
     for (const [k, v] of Object.entries({ x0: 5, y0: 3.1, x1: 11, y1: 16.9 })) expect(j3.box[k as keyof typeof j3.box], k).toBeCloseTo(v, 9);
   });
   it('reads the rotation attribute', () => {
-    expect(eagleRot('MR90')).toEqual({ deg: 90, mirror: true });
-    expect(eagleRot('R270')).toEqual({ deg: 270, mirror: false });
-    expect(eagleRot(undefined)).toEqual({ deg: 0, mirror: false });
+    expect(eagleRot('MR90')).toEqual({ deg: 90, mirror: true, spin: false });
+    expect(eagleRot('R270')).toEqual({ deg: 270, mirror: false, spin: false });
+    expect(eagleRot(undefined)).toEqual({ deg: 0, mirror: false, spin: false });
   });
   it('the ESP32 Thing\'s antenna becomes the bench patch, and its pours are said to be drawn as outlines', () => {
     const { device, report } = buildDevice(eagleDesign(readFileSync(fx('boards/eagle/esp32-thing.brd'), 'utf8')), demoDevice());
@@ -293,7 +294,7 @@ describe('layer names from KiCad, Altium, Eagle, OrCAD and gEDA', () => {
     ['board.drl', 'drill'], ['board-NPTH.drl', 'drill'], ['board.xln', 'drill'], ['board.drills.xln', 'drill'],
     ['board-top-pos.csv', 'positions'], ['board.mnt', 'positions'], ['Pick Place for board.txt', 'positions'], ['CPL-board.csv', 'positions'],
     ['board-F_Courtyard.gbr', 'courtyard-top'], ['board-B_Courtyard.gbr', 'courtyard-bottom'],
-    ['board-F_Mask.gbr', 'other'], ['board.gto', 'other'], ['board.topsilk.gbr', 'other'], ['board.bottommask.gbr', 'other'], ['board-job.gbrjob', 'job'],
+    ['board-F_Mask.gbr', 'mask-top'], ['board.gto', 'silk-top'], ['board.topsilk.gbr', 'silk-top'], ['board.bottommask.gbr', 'other'], ['board-job.gbrjob', 'job'],
   ])('%s is %s', (name, role) => expect(roleFromName(name)).toBe(role));
 });
 

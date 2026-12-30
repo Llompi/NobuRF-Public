@@ -6,9 +6,12 @@
  * with its package's pads, sized by its tDocu (51) body drawing and its pads
  * together, signal wires, vias and polygon outlines on the outer layers, and
  * holes. Eagle keeps a polygon's outline, not its computed fill, so pours are
- * drawn as outlines filled solid; the report says so.
+ * taken as outlines filled solid; the report says so. The board's face
+ * (silkscreen, mask, pours with their clearances) is eagle_face.ts's.
  */
 import { emptyBox, emptyDesign, growBox, okBox, placeBox, type BoardDesign, type Box, type SizeFrom } from './board_design';
+import { arcThrough, EagleFace, eagleRot } from './eagle_face';
+import { isPinOne } from './board_ink';
 import { xmlTags } from './xml_tags';
 
 export const looksLikeEagle = (text: string) => /<eagle[\s>]/.test(text.slice(0, 2000)) && /<board[\s>]/.test(text);
@@ -16,13 +19,7 @@ export const looksLikeEagle = (text: string) => /<eagle[\s>]/.test(text.slice(0,
 /** A package's own copper on the top (1) or bottom (16) layer: wires as traces, polygons as filled outlines (a printed antenna). */
 interface PkgCopper { wires: Array<{ x1: number; y1: number; x2: number; y2: number; w: number; layer: number }>; polygons: Array<{ layer: number; pts: number[] }> }
 
-interface Pkg { body: Box; pads: Box; copper: PkgCopper; smd: Array<{ x: number; y: number; w: number; h: number; rot: number; top: boolean }>; th: Array<{ x: number; y: number; d: number; drill: number }>; holes: Array<{ x: number; y: number; d: number }> }
-
-/** Eagle's rotation attribute: "R90", "MR180" (mirrored, so on the bottom), "SR45" (spin, text only). */
-export function eagleRot(rot: string | undefined): { deg: number; mirror: boolean } {
-  const m = /^S?(M?)R(-?[\d.]+)$/.exec(rot ?? 'R0');
-  return { deg: m ? Number(m[2]) : 0, mirror: !!m?.[1] };
-}
+interface Pkg { body: Box; pads: Box; copper: PkgCopper; smd: Array<{ x: number; y: number; w: number; h: number; rot: number; top: boolean }>; th: Array<{ x: number; y: number; d: number; drill: number }>; pinOne: { x: number; y: number } | null; holes: Array<{ x: number; y: number; d: number }> }
 
 /** Eagle's mm list ("0.035mm 1.5mm"), or mils/inches when it says so, as mm numbers. */
 const mmList = (v: string) => v.trim().split(/\s+/).map((s) => { const n = parseFloat(s); return /mil$/.test(s) ? n * 0.0254 : /in(ch)?$/.test(s) ? n * 25.4 : /mic$/.test(s) ? n / 1000 : n; });
@@ -36,24 +33,28 @@ export function eagleDesign(text: string): BoardDesign {
   let inPlain = false, inElements = false;
   const elements: Array<{ name: string; lib: string; pkg: string; value: string; x: number; y: number; rot: string }> = [];
   let pourCount = 0;
+  const face = new EagleFace();
 
   for (const t of xmlTags(text)) {
+    face.tag(t);
     const a = t.attrs, num = (k: string) => Number(a[k]);
     if (t.open) switch (t.name) {
       case 'plain': inPlain = true; break;
       case 'library': lib = a.name ?? ''; break;
-      case 'package': pkg = { body: emptyBox(), pads: emptyBox(), copper: { wires: [], polygons: [] }, smd: [], th: [], holes: [] }; pkgs.set(`${lib}\u0000${a.name}`, pkg); break;
+      case 'package': pkg = { body: emptyBox(), pads: emptyBox(), copper: { wires: [], polygons: [] }, smd: [], th: [], pinOne: null, holes: [] }; pkgs.set(`${lib}\u0000${a.name}`, pkg); break;
       case 'param': if (a.name) params.set(a.name, a.value ?? ''); break;
       case 'elements': inElements = true; break;
       case 'element': if (inElements) elements.push({ name: a.name ?? '', lib: a.library ?? '', pkg: a.package ?? '', value: a.value ?? '', x: num('x'), y: num('y'), rot: a.rot ?? 'R0' }); break;
       case 'signal': signal = true; break;
       case 'smd': if (pkg) {
+        if (isPinOne(a.name ?? '')) pkg.pinOne = { x: num('x'), y: num('y') };
         const r = eagleRot(a.rot).deg, w = num('dx'), h = num('dy');
         pkg.smd.push({ x: num('x'), y: num('y'), w, h, rot: r, top: (a.layer ?? '1') === '1' });
         const b = placeBox({ x0: -w / 2, y0: -h / 2, x1: w / 2, y1: h / 2 }, num('x'), num('y'), r);
         growBox(pkg.pads, b.x0, b.y0); growBox(pkg.pads, b.x1, b.y1);
       } break;
       case 'pad': if (pkg) {
+        if (isPinOne(a.name ?? '')) pkg.pinOne = { x: num('x'), y: num('y') };
         const drill = num('drill'), d = Number(a.diameter) || drill * 1.6 + 0.2;
         pkg.th.push({ x: num('x'), y: num('y'), d, drill });
         growBox(pkg.pads, num('x') - d / 2, num('y') - d / 2); growBox(pkg.pads, num('x') + d / 2, num('y') + d / 2);
@@ -131,6 +132,7 @@ export function eagleDesign(text: string): BoardDesign {
       sizeFrom = okBox(p.body) ? 'package outline' : 'pads';
     }
     design.parts.push({ ref: e.name, value: e.value, pkg: e.pkg, box: placeBox(local ?? { x0: -1.5, y0: -1.5, x1: 1.5, y1: 1.5 }, e.x, e.y, deg, mirror), sizeFrom, bottom: mirror });
+    if (p.pinOne && !mirror) { const q = place(p.pinOne.x, p.pinOne.y); if (Number.isFinite(q.x) && Number.isFinite(q.y)) design.art.face.pinOnes.push(q.x, q.y); }
     // Pads: an SMD on the top of a mirrored part is on the bottom of the board; pads carry no side (buildDevice says so).
     for (const s of p.smd) { const q = place(s.x, s.y); design.art.pad(q.x, q.y, s.w, s.h, (((mirror ? -s.rot : s.rot) + deg) * Math.PI) / 180, false); }
     for (const h of p.th) { const q = place(h.x, h.y); design.art.pad(q.x, q.y, h.d, h.d, 0, true); design.holes.push({ x: q.x, y: q.y, dMm: h.drill, plated: true }); }
@@ -142,19 +144,10 @@ export function eagleDesign(text: string): BoardDesign {
   }
   if (!design.art.empty) design.read.push('Copper: top and bottom wires, vias and pads, drawn on the board.');
   if (pourCount) design.pourFills = 'outlines';
-  if (pourCount) design.guessed.push(`Pours: Eagle saves a polygon's outline, not its fill, so ${pourCount} pour${pourCount === 1 ? ' is' : 's are'} drawn solid inside ${pourCount === 1 ? 'its' : 'their'} outline, without clearances.`);
+  if (pourCount) design.guessed.push(`Pours: Eagle saves a polygon's outline, not its fill, so ${pourCount} pour${pourCount === 1 ? ' is' : 's are'} worked out here from the design rules. The board is drawn with thermal reliefs and without islands; where the copper round the antenna is estimated, both are filled in.`);
+  const { noLetterFor, leftOut, unsearched } = face.draw(design.art.face, (name) => { const mm = mmList(params.get(name) ?? '')[0]; return Number.isFinite(mm) ? mm : null; }, (name) => (params.has(name) ? Number(params.get(name)) : null));
+  if (noLetterFor.length) design.skipped.push(`Silkscreen characters with no letter here: ${noLetterFor.join(' ')}, left as gaps.`);
+  if (unsearched) design.skipped.push(`Islands: ${unsearched} pour${unsearched === 1 ? ' is' : 's are'} too large to look through for copper nothing connects to, so any there is drawn.`);
+  if (leftOut.length) design.skipped.push(`Board face: ${leftOut.join(' and ')} not drawn.`);
   return design;
-}
-
-/** Points along an Eagle arc wire from (x1,y1) to (x2,y2) turning `curveDeg` counterclockwise (negative: clockwise). */
-export function arcThrough(x1: number, y1: number, x2: number, y2: number, curveDeg: number): Array<[number, number]> {
-  const t = (curveDeg * Math.PI) / 180, chord = Math.hypot(x2 - x1, y2 - y1);
-  if (!chord || !Number.isFinite(t) || Math.abs(Math.sin(t / 2)) < 1e-9) return [];
-  const r = chord / (2 * Math.sin(Math.abs(t) / 2));
-  // The center sits on the chord's perpendicular bisector, on the left of x1->x2 for a counterclockwise turn under 180.
-  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, h = Math.sqrt(Math.max(0, r * r - (chord / 2) ** 2)) * Math.sign(t) * (Math.abs(t) > Math.PI ? -1 : 1);
-  const cx = mx - (h * (y2 - y1)) / chord, cy = my + (h * (x2 - x1)) / chord;
-  const a0 = Math.atan2(y1 - cy, x1 - cx), out: Array<[number, number]> = [];
-  for (let k = 1; k < 36; k++) { const a = a0 + (t * k) / 36; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
-  return out;
 }

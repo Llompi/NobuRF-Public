@@ -27,11 +27,18 @@ import { caseOutline, caseOutlineMaterial } from './case_outline';
 import { airThroughVent, antennaLensReading, focusLens, partLensReading } from './lens_read';
 import { hovered, menuFor, offerMove, suggestionFor, targetId, type PointerTarget } from './suggest';
 import { grabBend, nearestTrace, traceLengthMm, tracePath } from './traces';
-import { boardArt, type BoardArt } from './kicad';
-import { mouthEdge, partShapes, screwHeadsMm, SCREW_HEAD, STANDOFF, standoffsMm } from './part_solids';
+import { boardArt } from './kicad';
+import { facePxPerMm, paintBoardFace, POUR_REACH_MM } from './board_face';
+import { PartLabels } from './part_labels';
+import { clipShape, PartModels, printedName, type SmallPartsModel } from './part_models';
+import { isNotFitted, smallPartRect } from './small_parts';
+import { studioLight } from './studio_light';
+import { BoardMaterial, paintPartShade, type BoardColors, type ThroughFilm } from './board_material';
+import { clipMeetsCase } from './case_clearance';
+import { CLEAR_MM, clipsMm, partShapes, screwHeadsMm, type ClipBlocked, SCREW_HEAD, STANDOFF, standoffsMm } from './part_solids';
 import { isPhone, onTouchChange, takesTouch, VIEW_CONTROLS_ID } from './phone';
 import { InPhoneSlot } from './phone_slot';
-import { CAMERA_FOV_DEG, CAMERA_TARGET_Y_MM, caseSizeShare, centerInRoom, convexOutline, FAN_FRAME_DEPTH_MM, fanCornersMm, frameDevice, framedCornersMm, framingMoved, lookPointOnBoard, outsideFanPlace, OPENING_POSES, openingPose, REST_VIEW, touchOrbitLimits, type FramingInputs, type Point3, type ScreenBox } from './view_framing';
+import { CAMERA_FOV_DEG, CAMERA_TARGET_Y_MM, caseSizeShare, centerInRoom, convexOutline, FAN_FRAME_DEPTH_MM, fanCornersMm, frameDevice, framedCornersMm, framingMoved, lookPointOnBoard, outsideFanPlace, OPENING_POSES, openingPose, outlineMeetsBox, REST_VIEW, touchOrbitLimits, type FramingInputs, type Point3, type ScreenBox } from './view_framing';
 import { ownAntennaSolvedFor, ownSolveOf, useOwnAntennaCheck, type SolvedCurrentMap } from '../own_antenna_check';
 
 // ------------------------------------------------------------------ colors
@@ -262,112 +269,13 @@ function dragCards(relayout: () => void): () => void {
 
 // ------------------------------------------------------------------ helpers
 
-/** An imported board's pours, under the mask on the base layer. */
-function drawPours(ctx: CanvasRenderingContext2D, art: BoardArt, s: number, toY: (mm: number) => number): void {
-  for (const pour of art.pours) {
-    ctx.fillStyle = pour.back ? 'rgba(40,120,92,0.10)' : 'rgba(52,140,108,0.2)';
-    ctx.beginPath();
-    for (let i = 0; i < pour.pts.length; i += 2) (i ? ctx.lineTo : ctx.moveTo).call(ctx, pour.pts[i] * s, toY(pour.pts[i + 1]));
-    ctx.closePath();
-    ctx.fill();
-  }
-}
-
-/**
- * An imported board's tracks, pads and vias in a light ink on their own layer, drawn over the lens's colors the way
- * the silkscreen is, so the routing still reads under a heat or strain map. Back-layer tracks are fainter.
- */
-function drawCopper(ctx: CanvasRenderingContext2D, art: BoardArt, s: number, toY: (mm: number) => number): void {
-  ctx.lineCap = 'round';
-  for (const back of [1, 0]) {
-    ctx.strokeStyle = back ? 'rgba(246,232,206,0.38)' : 'rgba(250,238,214,0.85)';
-    for (let i = 0; i < art.traces.length; i += 6) {
-      if (art.traces[i + 5] !== back) continue;
-      ctx.lineWidth = Math.max(0.8, art.traces[i + 4] * s);
-      ctx.beginPath();
-      ctx.moveTo(art.traces[i] * s, toY(art.traces[i + 1]));
-      ctx.lineTo(art.traces[i + 2] * s, toY(art.traces[i + 3]));
-      ctx.stroke();
-    }
-  }
-  ctx.fillStyle = 'rgba(255,244,220,0.72)';
-  for (let i = 0; i < art.pads.length; i += 6) {
-    const w = art.pads[i + 2] * s, h = art.pads[i + 3] * s;
-    ctx.save();
-    ctx.translate(art.pads[i] * s, toY(art.pads[i + 1]));
-    ctx.rotate(-art.pads[i + 4]);
-    ctx.beginPath();
-    if (art.pads[i + 5]) ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, 7);
-    else ctx.rect(-w / 2, -h / 2, w, h);
-    ctx.fill();
-    ctx.restore();
-  }
-  for (let i = 0; i < art.vias.length; i += 4) {
-    const x = art.vias[i] * s, y = toY(art.vias[i + 1]);
-    ctx.fillStyle = 'rgba(255,244,220,0.95)';
-    ctx.beginPath(); ctx.arc(x, y, (art.vias[i + 2] / 2) * s, 0, 7); ctx.fill();
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.beginPath(); ctx.arc(x, y, (art.vias[i + 3] / 2) * s, 0, 7); ctx.fill();
-    ctx.globalCompositeOperation = 'source-over';
-  }
-}
-
-/** Copper for the built-in demo board: buses between its parts (front), a few return paths (back), pads and stitching vias. */
-function demoArt(d: Device): BoardArt {
-  const traces: number[] = [], vias: number[] = [], pads: number[] = [];
-  const byId = (id: string) => d.parts.find((p) => p.id === id);
-  const mid = (p: Device['parts'][number]) => [p.xMm + p.wMm / 2, p.yMm + p.dMm / 2];
-  // A bus of n tracks from part p to part q: out, a 45° jog, in; the jog's ends get a via on back-layer runs.
-  const bus = (pid: string, qid: string, n: number, pitch: number, w: number, back: 0 | 1) => {
-    const p = byId(pid), q = byId(qid);
-    if (!p || !q) return;
-    const [x0, y0] = mid(p), [x1, y1] = mid(q);
-    for (let k = 0; k < n; k++) {
-      const off = (k - (n - 1) / 2) * pitch;
-      const dx = x1 - x0, dy = y1 - y0, diag = Math.min(Math.abs(dx), Math.abs(dy)) * 0.6;
-      const mx = x0 + Math.sign(dx) * (Math.abs(dx) - diag) * 0.5;
-      const pts = [[x0, y0 + off], [mx, y0 + off], [mx + Math.sign(dx) * diag, y0 + off + Math.sign(dy) * diag], [x1, y1 + off * 0.6]];
-      for (let i = 0; i + 1 < pts.length; i++) traces.push(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], w, back);
-      if (back) for (const [x, y] of [pts[0], pts[pts.length - 1]]) vias.push(x, y, 0.7, 0.3);
-    }
-  };
-  // Signal buses are drawing only; the power and RF traces are the device's own (traces.ts), which the physics reads.
-  bus('mcu', 'usb', 4, 0.7, 0.25, 0);
-  bus('mcu', 'bat', 2, 1.1, 0.3, 1);
-  bus('usb', 'bat', 2, 1.6, 0.4, 1);
-  // Short fan-out stubs with vias around the chip.
-  const mcu = byId('mcu');
-  if (mcu) for (let k = 0; k < 6; k++) {
-    const up = k % 2 === 0, x = mcu.xMm + 1 + (k * (mcu.wMm - 2)) / 5, y0 = up ? mcu.yMm + mcu.dMm + 0.6 : mcu.yMm - 0.6, y1 = up ? y0 + 2.6 : y0 - 2.6;
-    traces.push(x, y0, x + (up ? 1.2 : -1.2), y1, 0.25, 0);
-    vias.push(x + (up ? 1.2 : -1.2), y1, 0.6, 0.25);
-  }
-  // A pad under each of a chip's pins, in its footprint (part_solids.ts draws the pins there).
-  for (const shape of partShapes(d, undefined).values()) for (const l of shape.leads) pads.push((l.x0 + l.x1) / 2, (l.y0 + l.y1) / 2, l.x1 - l.x0, l.y1 - l.y0 + 0.14, 0, 0);
-  // Stitching vias over the ground pour, off the patch and the parts.
-  const a = d.antenna, L = d.board.lengthMm, W = d.board.widthMm;
-  const rnd = mulberry(11);
-  for (let k = 0; k < 120 && vias.length < 4 * 90; k++) {
-    const x = 2 + rnd() * (L - 4), y = 2 + rnd() * (W - 4);
-    if (d.hasAntenna !== false && x > a.xMm - 3 && x < a.xMm + a.lMm + 3 && y > a.yMm - 3 && y < a.yMm + a.wMm + 3) continue;
-    if (d.parts.some((p) => x > p.xMm - 1.5 && x < p.xMm + p.wMm + 1.5 && y > p.yMm - 1.5 && y < p.yMm + p.dMm + 1.5)) continue;
-    vias.push(x, y, 0.72, 0.3);
-  }
-  return { traces: new Float32Array(traces), vias: new Float32Array(vias), pads: new Float32Array(pads), pours: [] };
-}
-
-/** Board texture resolution, px per mm: 16 on a small board (the ESP32 Thing's fine pitch reads at that), less on a big one
- *  so the texture stays under TEX_BUDGET_PX in area and TEX_MOST_SIDE_PX along its longer side. */
-const TEX_PER_MM = 16;
-const TEX_BUDGET_PX = 420_000;
-/** The longest side the board texture may have, px: the largest texture every phone's WebGL takes (MAX_TEXTURE_SIZE). */
-const TEX_MOST_SIDE_PX = 4096;
-/** The board's hairlines (the patch's sheen, the Flex view's mesh) were tuned at 8 px per mm, 1 px wide: this wide, mm.
- *  On a big board, drawn at fewer px per mm, they stay 1 px wide so they still show. */
-const HAIRLINE_MM = 1 / 8;
-/** The patch's sheen lines were 5 px apart at 8 px per mm: this far apart, mm (and never under 5 px on a big board). */
-const SHEEN_STRIDE_MM = 5 / 8;
-const hairlinePx = (s: number) => Math.max(1, HAIRLINE_MM * s);
+/** The view's colors over the board, px per mm: 8 on a small board, less on a big one so the picture, painted several
+ *  times a second, stays under FILM_BUDGET_PX in area and FILM_LONGEST_SIDE_PX along its longer side. The
+ *  board itself is painted apart and far sharper (board_face.ts). */
+const FILM_PX_PER_MM = 8;
+const FILM_BUDGET_PX = 420_000;
+/** The largest texture every phone's WebGL takes (MAX_TEXTURE_SIZE). */
+const FILM_LONGEST_SIDE_PX = 4096;
 /** The demo board's area, mm²: the work per frame the bench is tuned for. */
 const DEMO_AREA_MM2 = 90 * 56;
 /** The Radio view's legend title on a board with its own antenna: its solved current, or what is drawn until it is solved. */
@@ -376,8 +284,26 @@ function radioLegend(d: Device, own: NonNullable<Device['ownAntenna']>, solved: 
   return antennaShownAsCopper(d) ? `${own.ref}, the board's own copper, not solved yet` : 'Stand-in patch current';
 }
 
-const texPerMm = (b: { lengthMm: number; widthMm: number }) =>
-  Math.min(TEX_PER_MM, Math.sqrt(TEX_BUDGET_PX / (b.lengthMm * b.widthMm)), TEX_MOST_SIDE_PX / Math.max(b.lengthMm, b.widthMm));
+const filmPxPerMm = (b: { lengthMm: number; widthMm: number }) =>
+  Math.min(FILM_PX_PER_MM, Math.sqrt(FILM_BUDGET_PX / (b.lengthMm * b.widthMm)), FILM_LONGEST_SIDE_PX / Math.max(b.lengthMm, b.widthMm));
+/** The board's own colors: solder mask over bare board, over a pour and over a trace, the board where the mask is open,
+ *  gold pads and white ink. */
+const BOARD_COLORS: BoardColors = BLUEPRINT
+  ? { maskOverBoard: 0x174f8c, maskOverCopper: 0x1f5f9f, maskOverTrace: 0x5f9bd0, bareBoard: 0x9fc4e6, pad: 0xe8f2ff, silk: 0xf2f8ff }
+  : POP
+    ? { maskOverBoard: 0x131d47, maskOverCopper: 0x213272, maskOverTrace: 0x2c4190, bareBoard: 0xb7a677, pad: 0xe0a440, silk: 0xf4f6f8 }
+    : { maskOverBoard: 0x08221c, maskOverCopper: 0x12493a, maskOverTrace: 0x1b6450, bareBoard: 0xb7a677, pad: 0xe0a440, silk: 0xf4f6f8 };
+/** How bright the board and its parts see the studio's lamps (studio_light.ts). */
+const STUDIO_LIGHT = 0.45;
+/** How the board reads through each view's colors. The Radio and Air views darken it so their own picture carries. */
+const THROUGH_FILM: Record<Lens, ThroughFilm> = {
+  device: { metal: 1, routing: 1, silk: 1, glow: 0 },
+  heat: { metal: 0.4, routing: 1, silk: 0.9, glow: 0.3 },
+  flex: { metal: 0.75, routing: 1, silk: 0.9, glow: 0.45 },
+  radio: { metal: 0, routing: 0.3, silk: 0.25, glow: 0.4 },
+  air: { metal: 0.2, routing: 0.5, silk: 0.5, glow: 0.12 },
+  all: { metal: 0.4, routing: 1, silk: 0.9, glow: 0.32 },
+};
 /** Air tracers: each one a head and a short trail of where it has been. */
 const PARTICLES = 1100;
 const TRAIL = 8;
@@ -399,17 +325,21 @@ const CASE_Y0 = -BENCH_FLOOR_BELOW_BOARD_MM; // deep enough that the largest dra
 const BEND_SHOWN_MM = 3.5;
 export const FADE_MS = 650;
 const INTRO_MS = 1500;
+/** How long the layout must keep still before the board's face is painted in full: until then an imported board's lettering
+ *  waits, and the bench's own board is painted at DRAFT_SHARE of its sharpness. */
+const LAYOUT_SETTLE_MS = 150;
+const DRAFT_SHARE = 0.5;
 /** How wide a case's outline is drawn, CSS px. */
 const CASE_OUTLINE_PX = 1.5;
 
 /** The case's shadow on the bench, in two parts: a close shadow hugging its foot all round (CONTACT_HUG_MM wide), and
- *  the soft shadow it casts, shifted away from the key light (which stands up and to the left, toward the viewer) by
+ *  the soft shadow it casts, shifted away from the key light (which stands up and to the left, a little behind) by
  *  CONTACT_CAST_SHIFT per mm of the case's height and fading out over CONTACT_CAST_BLUR_MM. */
 const CONTACT_SHADOW_OPACITY = 0.34;
 const CONTACT_HUG_MM = 3;
 const CONTACT_CAST_BLUR_MM = 9;
 const CONTACT_CAST_SHARE = 0.6;
-const CONTACT_CAST_SHIFT = { x: 0.2, z: -0.22 };
+const CONTACT_CAST_SHIFT = { x: 0.26, z: 0.1 };
 /** The shadow's texture cells per mm, fewer on a case so big that a side would pass CONTACT_SHADOW_MOST_CELLS. */
 const CONTACT_SHADOW_CELLS_PER_MM = 1.5;
 const CONTACT_SHADOW_MOST_CELLS = 1024;
@@ -543,12 +473,7 @@ function floorTexture(caseL: number, caseW: number, sizeMm: number): THREE.Canva
   return t;
 }
 
-function mulberry(seed: number) {
-  let a = seed;
-  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
 
-const DESIGNATOR: Record<string, string> = { chip: 'U', regulator: 'U', battery: 'BT', connector: 'J' };
 
 // -------------------------------------------------------------------- scene
 
@@ -596,9 +521,10 @@ export function DeviceScene() {
     const room = new RoomEnvironment();
     const envTarget = pmrem.fromScene(room, 0.04);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = 0.45;
+    scene.environmentIntensity = 0.3;
     room.dispose();
     pmrem.dispose();
+    const studio = studioLight(renderer);
 
     const camera = new THREE.PerspectiveCamera(CAMERA_FOV_DEG, 1, 1, 2000);
     const target = new THREE.Vector3(0, CAMERA_TARGET_Y_MM, 0);
@@ -634,15 +560,12 @@ export function DeviceScene() {
     if (import.meta.env.DEV) (window as unknown as { __focus: typeof focusOn }).__focus = focusOn;
 
     scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x0a0c10, 0.35));
-    const key = new THREE.DirectionalLight(0xffffff, 1.25);
-    key.position.set(-70, 170, 80);
+    const key = new THREE.DirectionalLight(0xfff6ea, 3.2);
     key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
-    key.shadow.camera.left = -75; key.shadow.camera.right = 75; key.shadow.camera.top = 60; key.shadow.camera.bottom = -60;
-    key.shadow.camera.near = 60; key.shadow.camera.far = 320;
-    key.shadow.bias = -0.0006;
-    key.shadow.normalBias = 0.25;
-    key.shadow.radius = 5;
+    key.shadow.mapSize.setScalar(isPhone() ? 1024 : 2048);
+    key.shadow.camera.near = 60;
+    key.shadow.bias = -0.0004;
+    key.shadow.radius = 3;
     scene.add(key);
     const rim = new THREE.DirectionalLight(0x6fc4ee, 0.9);
     rim.position.set(120, 50, -140);
@@ -660,8 +583,11 @@ export function DeviceScene() {
       sizeShown = size;
       controls.minDistance = 60 * Math.min(1, size); controls.maxDistance = 420 * Math.max(1, size) * 1.3;
       camera.far = 2000 * Math.max(1, size * 1.5); camera.updateProjectionMatrix();
-      const k = Math.max(1, size);
-      key.shadow.camera.left = -75 * k; key.shadow.camera.right = 75 * k; key.shadow.camera.top = 60 * k; key.shadow.camera.bottom = -60 * k; key.shadow.camera.far = 320 * k;
+      // Drawn close round a small case, so a small part's shadow is sharp enough to seat it on the board.
+      const k = Math.max(0.6, size), away = Math.max(1, k);
+      key.position.set(-120, 140, -45).multiplyScalar(away);
+      key.shadow.normalBias = 0.12 * k;
+      key.shadow.camera.left = -75 * k; key.shadow.camera.right = 75 * k; key.shadow.camera.top = 60 * k; key.shadow.camera.bottom = -60 * k; key.shadow.camera.far = 320 * away;
       key.shadow.camera.updateProjectionMatrix();
     };
     sizeCamera(caseSizeShare(d));
@@ -683,23 +609,25 @@ export function DeviceScene() {
     }
 
     // ---------------------------------------------------------------- board
-    const texCanvas = document.createElement('canvas');
-    const baseCanvas = document.createElement('canvas');
-    const silkCanvas = document.createElement('canvas');
+    /** The board's own face, painted when its layout changes; the view's colors over it; and what lights up under a hand. */
+    const faceCanvas = document.createElement('canvas'), filmCanvas = document.createElement('canvas'), marksCanvas = document.createElement('canvas'), shadeCanvas = document.createElement('canvas');
     /** The trace the hand is rerouting, drawn brighter ('pour' for the pour's edge under the pointer or in the hand). */
     let heldTrace: string | null = null;
     /** Traces wired to the part under the pointer, as ',id,id,': they light up with it, so you see what a change there touches. */
     let linked = '';
     const lit = (id: string) => id === heldTrace || linked.includes(`,${id},`);
-    const copperCanvas = document.createElement('canvas');
     const fieldCanvas = document.createElement('canvas');
     const currentCanvas = document.createElement('canvas');
-    const texCtx = texCanvas.getContext('2d')!;
+    /** Sizes a picture of the board, which clears it; false when it has that size already. */
+    const sized = (canvas: HTMLCanvasElement, pxPerMm: number) => {
+      const width = Math.round(d.board.lengthMm * pxPerMm), height = Math.round(d.board.widthMm * pxPerMm);
+      if (canvas.width === width && canvas.height === height) return false;
+      canvas.width = width; canvas.height = height;
+      return true;
+    };
+    const faceCtx = faceCanvas.getContext('2d')!, filmCtx = filmCanvas.getContext('2d')!, marksCtx = marksCanvas.getContext('2d')!, shadeCtx = shadeCanvas.getContext('2d')!;
     const fieldCtx = fieldCanvas.getContext('2d')!;
     let fieldImg: ImageData | null = null;
-    const texture = new THREE.CanvasTexture(texCanvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 8;
     const boardGroup = new THREE.Group();
     scene.add(boardGroup);
     let top: THREE.Mesh, skirt: THREE.Mesh, outline: THREE.LineLoop;
@@ -711,8 +639,9 @@ export function DeviceScene() {
     /** The deflection as drawn, mm (already exaggerated), per field node. */
     let shown = new Float32Array(0);
     let shownNx = 1, shownNy = 1;
-    // The texture also lights the board a little, so the data glows in the dark.
-    const topMat = new THREE.MeshPhysicalMaterial({ map: texture, emissiveMap: texture, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.55, metalness: 0.0, clearcoat: 0.6, clearcoatRoughness: 0.22, envMapIntensity: 0.3 });
+    const topMat = new BoardMaterial(faceCanvas, filmCanvas, marksCanvas, shadeCanvas, BOARD_COLORS);
+    topMat.envMap = studio.texture;
+    topMat.envMapIntensity = STUDIO_LIGHT;
     const bottomMat = new THREE.MeshStandardMaterial({ color: 0x0b1a16, roughness: 0.7, side: THREE.BackSide, shadowSide: THREE.DoubleSide });
     const skirtMat = new THREE.MeshStandardMaterial({ color: 0x6f6a3c, roughness: 0.75, side: THREE.DoubleSide });
     const outlineMat = new THREE.LineBasicMaterial({ color: BLUEPRINT ? 0xffffff : 0x9fd8c4, transparent: true, opacity: BLUEPRINT ? 0.95 : 0.35 });
@@ -760,9 +689,12 @@ export function DeviceScene() {
       shown = new Float32Array(nx * ny);
       shownNx = nx; shownNy = ny;
       bentFlat = false;
-      for (const c of [texCanvas, baseCanvas, silkCanvas, copperCanvas]) { const k = texPerMm(d.board); c.width = Math.round(L * k); c.height = Math.round(W * k); }
-      // A canvas that changed size needs a new GPU texture, or the old one's pixels show through.
-      texture.dispose();
+      sized(filmCanvas, filmPxPerMm(d.board));
+      sized(marksCanvas, filmPxPerMm(d.board));
+      sized(shadeCanvas, filmPxPerMm(d.board));
+      topMat.resized();
+      facePainted = '';
+      filmBlank = false;
       fieldCanvas.width = nx;
       fieldCanvas.height = ny;
       fieldImg = fieldCtx.createImageData(nx, ny);
@@ -787,13 +719,8 @@ export function DeviceScene() {
     const M = {
       steel: new THREE.MeshStandardMaterial({ color: 0xd4d9e0, metalness: 1, roughness: 0.22 }),
       steelDark: new THREE.MeshStandardMaterial({ color: 0x8a929c, metalness: 1, roughness: 0.38 }),
-      shell: new THREE.MeshStandardMaterial({ color: 0xbfc6cf, metalness: 1, roughness: 0.3 }),
-      port: new THREE.MeshStandardMaterial({ color: 0x090a0c, roughness: 0.6 }),
-      pack: new THREE.MeshPhysicalMaterial({ color: 0x121419, roughness: 0.42, metalness: 0.1, clearcoat: 0.55, clearcoatRoughness: 0.3 }),
       solid: new THREE.MeshPhysicalMaterial({ color: 0x1b222b, roughness: 0.38, metalness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.25, sheen: 0.4, sheenColor: new THREE.Color(0x6fc4ea) }),
       solidEdge: new THREE.LineBasicMaterial({ color: 0x8fdcff, transparent: true, opacity: 0.55 }),
-      mark: new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.5 }),
-      pin: new THREE.MeshStandardMaterial({ color: 0xcfd5dc, metalness: 1, roughness: 0.28 }),
       holder: new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.55 }),
       screw: new THREE.MeshStandardMaterial({ color: 0xaeb6bf, metalness: 1, roughness: 0.3 }),
       slot: new THREE.MeshStandardMaterial({ color: 0x1a1d22, metalness: 0.6, roughness: 0.5 }),
@@ -806,15 +733,38 @@ export function DeviceScene() {
       if (shapesFor?.parts !== d.parts || shapesFor.art !== d.art || shapesFor.lengthMm !== lengthMm || shapesFor.widthMm !== widthMm) shapesFor = { parts: d.parts, art: d.art, lengthMm, widthMm, shapes: partShapes(d, boardArt(d.art)) };
       return shapesFor.shapes;
     };
+    const labels = new PartLabels(studio.texture, STUDIO_LIGHT, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+    const models = new PartModels(labels, studio.texture, STUDIO_LIGHT, BLUEPRINT ? BLUEPRINT_FILL : null);
+    /** The small parts soldered on the board, in a group of their own: they can't be picked, and stay where the file put them. */
+    const smallGroup = new THREE.Group();
+    scene.add(smallGroup);
+    let small: SmallPartsModel | null = null;
+    /** Where a part's pin 1 is now, moved along with it from where its board file put it; null when the file doesn't say. */
+    const pinOneIn = (p: Device['parts'][number]) => {
+      const from = p.importedFootprint, pins = boardArt(d.art)?.face?.pinOnes;
+      if (!from || !pins || from.wMm !== p.wMm || from.dMm !== p.dMm) return null;
+      for (let i = 0; i < pins.length; i += 2) {
+        const x = pins[i] - from.xMm, y = pins[i + 1] - from.yMm;
+        if (x >= 0 && y >= 0 && x <= from.wMm && y <= from.dMm) return { x: p.xMm + x, y: p.yMm + y };
+      }
+      return null;
+    };
+    /** The small parts no part on the bench stands on: one dragged or added over them hides them until it is moved off. */
+    const smallInTheClear = (shapes: ReturnType<typeof drawnShapes>) => {
+      const over = d.parts.filter((p) => !p.underside).flatMap((p) => { const s = shapes.get(p.id)!; return [s.body, ...s.leads]; });
+      return (boardArt(d.art)?.face?.smallParts ?? []).filter((s) => { const r = smallPartRect(s); return !over.some((o) => o.x0 < r.x1 && o.x1 > r.x0 && o.y0 < r.y1 && o.y1 > r.y0); });
+    };
     function buildParts() {
       disposeTree(partsGroup);
+      disposeTree(smallGroup);
+      labels.start();
       riders = [];
       const L = d.board.lengthMm, W = d.board.widthMm, t = d.board.thicknessMm / 2;
       const shadowed = (m: THREE.Mesh) => { m.castShadow = true; m.receiveShadow = true; return m; };
       const shapes = drawnShapes();
       for (const p of d.parts) {
         const shape = shapes.get(p.id)!, g = new THREE.Group(), h = shape.heightMm, b = shape.body;
-        const bw = b.x1 - b.x0, bd = b.y1 - b.y0, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+        const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
         if (p.kind === 'battery') {
           const r = p.wMm / 2;
           const clip = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(r + 0.9, r + 0.9, h * 0.45, 64), M.holder));
@@ -832,33 +782,10 @@ export function DeviceScene() {
             const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geom, 28), M.solidEdge);
             g.add(body, edges);
           } else g.add(shadowed(new THREE.Mesh(new THREE.BoxGeometry(p.wMm, h, p.dMm), M.solid)));
-        } else if (p.kind === 'connector') {
-          const shell = shadowed(new THREE.Mesh(new THREE.BoxGeometry(bw, h, bd), M.shell));
-          // The opening faces the board's nearest edge.
-          const edge = mouthEdge(b, d), facesEnd = edge === 'xMin' || edge === 'xMax';
-          const mouth = new THREE.Mesh(new THREE.BoxGeometry(facesEnd ? 0.3 : bw * 0.78, h * 0.55, facesEnd ? bd * 0.78 : 0.3), M.port);
-          if (facesEnd) mouth.position.x = (edge === 'xMax' ? 1 : -1) * (bw / 2 + 0.02);
-          else mouth.position.z = (edge === 'yMin' ? 1 : -1) * (bd / 2 + 0.02);
-          g.add(shell, mouth);
         } else {
-          const body = shadowed(new THREE.Mesh(new THREE.BoxGeometry(bw, h, bd), M.pack));
-          g.add(body);
-          if (shape.look !== 'two_ended' && Math.min(bw, bd) > 1.6) {
-            const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.06, 20), M.mark);
-            dot.position.set(-bw / 2 + 0.8, h / 2 + 0.03, bd / 2 - 0.8);
-            g.add(dot);
-          }
-          // Its leads on their pads, or a two-ended part's metal caps.
-          if (shape.leads.length) {
-            const leads = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.pin, shape.leads.length);
-            const m4 = new THREE.Matrix4(), at = new THREE.Vector3(), size = new THREE.Vector3(), turn = new THREE.Quaternion();
-            shape.leads.forEach((l, i) => {
-              at.set((l.x0 + l.x1) / 2 - cx, -h / 2 + l.heightMm / 2, -((l.y0 + l.y1) / 2 - cy));
-              size.set(l.x1 - l.x0, l.heightMm, l.y1 - l.y0);
-              leads.setMatrixAt(i, m4.compose(at, turn, size));
-            });
-            g.add(leads);
-          }
+          const model = models.part(p, shape, d, pinOneIn(p));
+          model.position.y = -h / 2;
+          g.add(model);
         }
         // A part on the underside hangs below the board, mirrored top to bottom (the riders below set its tilt).
         const y0 = p.underside ? -(t + h / 2) : t + h / 2;
@@ -883,8 +810,14 @@ export function DeviceScene() {
         partsGroup.add(g);
         riders.push({ o: g, xMm: s.xMm, yMm: s.yMm, y0: yc });
       });
+      const smallShown = smallInTheClear(shapes);
+      small = models.small(smallShown, d.board, t);
+      smallGroup.add(small.group);
+      labels.paint();
+      const bodies = d.parts.filter((p) => !p.underside && !isNotFitted(p.id, printedName(p))).map((p) => { const { body: b, heightMm } = shapes.get(p.id)!; return { xMm: (b.x0 + b.x1) / 2, yMm: (b.y0 + b.y1) / 2, lengthMm: b.x1 - b.x0, widthMm: b.y1 - b.y0, heightMm, angleRad: 0 }; });
+      paintPartShade(shadeCtx, [...bodies, ...smallShown], shadeCanvas.width / L);
+      topMat.shade.needsUpdate = true;
       inkEdges(partsGroup);
-      paintBase();
       bentFlat = false;
     }
 
@@ -925,6 +858,10 @@ export function DeviceScene() {
     // ----------------------------------------------------------------- case
     const caseGroup = new THREE.Group();
     scene.add(caseGroup);
+    /** The standoffs' clips. They grip the board, so they stay when the case fades and ride its bend. */
+    const clipsGroup = new THREE.Group();
+    scene.add(clipsGroup);
+    let clipRiders: typeof riders = [];
     /** The case can fade away and back (the video opens on the bare board): 1 = drawn as usual. */
     const caseFade = { want: deviceStore.get().caseShown ? 1 : 0, now: 1 };
     let caseBase: Array<{ m: THREE.Material; opacity: number; transparent: boolean }> | null = null;
@@ -1061,8 +998,19 @@ export function DeviceScene() {
       outlineLines.renderOrder = 5;
       shellGroup.add(shadow, cutMesh, insideMesh, outsideMesh, outlineLines);
     }
+    /** The case in a clip's way: the person's own shape, kept while it and the board stay put, since a drag rebuilds the case at
+     *  every step; otherwise the starter box's walls. */
+    let ownCaseFor = '', ownCaseBlocks: ClipBlocked = () => false;
+    const caseBlocks = (ownShape: THREE.BufferGeometry | undefined): ClipBlocked => {
+      if (!ownShape) return (clip) => clip.wallMm + CLEAR_MM > d.caseMarginMm - CASE_WALL_MM / 2;
+      const bottomMm = caseBottomBelowBoardMm(d), key = JSON.stringify([d.enclosure, d.board, bottomMm]);
+      if (key !== ownCaseFor) { ownCaseFor = key; ownCaseBlocks = clipMeetsCase(ownShape, d, bottomMm, CLEAR_MM); }
+      return ownCaseBlocks;
+    };
     function buildCase() {
       disposeTree(caseGroup);
+      disposeTree(clipsGroup);
+      clipRiders = [];
       const surr = surroundingsOf(d);
       drawFanOutsideTheBox();
       if (surr === 'open_air') return;
@@ -1167,6 +1115,19 @@ export function DeviceScene() {
         post.position.set(s.xMm - d.board.lengthMm / 2, -d.board.thicknessMm / 2 - postHeight / 2, -(s.yMm - d.board.widthMm / 2));
         caseGroup.add(post);
       });
+      clipsMm(d, drawnShapes(), boardArt(d.art), postHeight, caseBlocks(shellShape)).forEach((clip, i) => {
+        if (!clip) return;
+        const alongX = clip.edge === 'yMin' || clip.edge === 'yMax';
+        const xMm = alongX ? clip.alongMm : d.screws[i].xMm, yMm = alongX ? d.screws[i].yMm : clip.alongMm, g = new THREE.Group(), body = new THREE.Mesh(clipShape(clip, d.board.thicknessMm), M.holder);
+        body.rotation.y = { xMax: 0, yMax: Math.PI / 2, xMin: Math.PI, yMin: -Math.PI / 2 }[clip.edge];
+        body.castShadow = body.receiveShadow = true;
+        g.add(body);
+        g.position.set(xMm - d.board.lengthMm / 2, 0, -(yMm - d.board.widthMm / 2));
+        clipsGroup.add(g);
+        clipRiders.push({ o: g, xMm, yMm, y0: 0 });
+      });
+      inkEdges(clipsGroup);
+      bentFlat = false;
     }
 
     // --------------------------------------------------------------- airflow
@@ -1239,189 +1200,30 @@ export function DeviceScene() {
     }
 
     // -------------------------------------------------------------- texture
-    /** The bare board: solder mask, routed copper under it, bright pads, the patch. Redrawn only when the layout changes. */
-    function paintBase() {
-      const W = d.board.widthMm, L = d.board.lengthMm, s = texPerMm(d.board), a = d.antenna;
-      const toY = (mm: number) => (W - mm) * s;
-      const ctx = baseCanvas.getContext('2d')!;
-      const cw = baseCanvas.width, ch = baseCanvas.height;
-      const mask = ctx.createLinearGradient(0, 0, cw, ch);
-      mask.addColorStop(0, BLUEPRINT ? '#1a5594' : POP ? '#1b2a5c' : '#0c3026');
-      mask.addColorStop(1, BLUEPRINT ? '#164a83' : POP ? '#16224d' : '#08221c');
-      ctx.fillStyle = mask;
-      ctx.fillRect(0, 0, cw, ch);
-      // Ground pour under the mask, pulled back from the patch.
-      ctx.fillStyle = 'rgba(40,120,92,0.16)';
-      ctx.fillRect(1.2 * s, 1.2 * s, cw - 2.4 * s, ch - 2.4 * s);
-      const ant = d.hasAntenna !== false;
-      ctx.fillStyle = '#0a2a22';
-      if (ant) ctx.fillRect((a.xMm - 2.5) * s, toY(a.yMm + a.wMm + 2.5), (a.lMm + 5) * s, (a.wMm + 5) * s);
-      // Copper under the mask reads as lighter green.
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = '#1b5a47';
-      const route = (x0: number, y0: number, x1: number, y1: number, k: number, n: number, pitch: number, w: number) => {
-        ctx.lineWidth = w * s;
-        const off = (k - (n - 1) / 2) * pitch;
-        const dx = x1 - x0, dy = y1 - y0, diag = Math.min(Math.abs(dx), Math.abs(dy)) * 0.6;
-        const mx = x0 + Math.sign(dx) * (Math.abs(dx) - diag) * 0.5, my = y0 + off;
-        ctx.beginPath();
-        ctx.moveTo(x0 * s, toY(y0 + off));
-        ctx.lineTo(mx * s, toY(my));
-        ctx.lineTo((mx + Math.sign(dx) * diag) * s, toY(my + Math.sign(dy) * diag));
-        ctx.lineTo((x1 - Math.sign(dx) * 0.01) * s, toY(y1 + off * 0.6));
-        ctx.lineTo(x1 * s, toY(y1 + off * 0.6));
-        ctx.stroke();
-      };
-      const byId = (id: string) => d.parts.find((p) => p.id === id);
-      const mcu = byId('mcu'), usb = byId('usb');
-      const mid = (p: NonNullable<typeof mcu>) => [p.xMm + p.wMm / 2, p.yMm + p.dMm / 2] as const;
-      const link = (p: typeof mcu, q: typeof mcu, n: number, pitch: number, w: number) => {
-        if (!p || !q) return;
-        const [px, py] = mid(p), [qx, qy] = mid(q);
-        for (let k = 0; k < n; k++) route(px, py, qx, qy, k, n, pitch, w);
-      };
+    /** What the face on show was painted from ('' before the first), so it is painted again only when that changes. */
+    let facePainted = '', facePaintedFor: Device | null = null, faceSeen: Device | null = null, faceSeenMs = 0;
+    /** Whether the layout is changing time after time, as under a drag, and whether the face on show is the quick one painted meanwhile. */
+    let isLayoutMoving = false, isFaceDraft = false;
+    function paintFaceIfChanged() {
+      const nowMs = performance.now(), isSettled = nowMs - faceSeenMs >= LAYOUT_SETTLE_MS;
+      if (d !== faceSeen) { isLayoutMoving = !isSettled; faceSeen = d; faceSeenMs = nowMs; } else if (isSettled) isLayoutMoving = false;
+      const isDraftDone = isFaceDraft && !isLayoutMoving;
+      if (d === facePaintedFor && facePainted && !isDraftDone) return;
       const art = boardArt(d.art);
-      const cu = copperCanvas.getContext('2d')!;
-      cu.clearRect(0, 0, copperCanvas.width, copperCanvas.height);
-      if (art) { drawPours(ctx, art, s, toY); drawCopper(cu, art, s, toY); }
-      else {
-        link(mcu, usb, 4, 0.7, 0.25);
-        // The named power traces under the mask; the one in the hand glows.
-        for (const t of d.traces ?? []) {
-          if (t.to === 'antenna') continue;
-          const pts = tracePath(d, t);
-          if (!pts) continue;
-          ctx.strokeStyle = lit(t.id) ? '#7fe0c0' : '#1f6a54';
-          ctx.lineWidth = t.wMm * s;
-          ctx.beginPath();
-          pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * s, toY(y)) : ctx.moveTo(x * s, toY(y))));
-          ctx.stroke();
-        }
-        // The demo board gets the same light copper ink as an imported one, so its routing reads under the lenses.
-        drawCopper(cu, demoArt(d), s, toY);
-      }
-      // The named power and RF traces sit on top in bright copper with a dark edge, so they read as things to grab.
-      cu.lineCap = 'round'; cu.lineJoin = 'round';
-      for (const t of d.traces ?? []) {
-        const pts = tracePath(d, t);
-        if (!pts) continue;
-        const line = () => { cu.beginPath(); pts.forEach(([x, y], i) => (i ? cu.lineTo(x * s, toY(y)) : cu.moveTo(x * s, toY(y)))); cu.stroke(); };
-        if (lit(t.id)) { cu.strokeStyle = 'rgba(255,255,255,0.9)'; cu.lineWidth = (t.wMm + 1.6) * s; line(); }
-        cu.strokeStyle = 'rgba(18,26,51,0.9)'; cu.lineWidth = (t.wMm + 0.8) * s; line();
-        cu.strokeStyle = lit(t.id) ? '#ffffff' : '#ffe3bd'; cu.lineWidth = t.wMm * s; line();
-      }
-      // The feed line from the radio chip to the patch, exposed copper.
-      const copper = ctx.createLinearGradient(a.xMm * s, toY(a.yMm + a.wMm), (a.xMm + a.lMm) * s, toY(a.yMm));
-      copper.addColorStop(0, '#d79a5e');
-      copper.addColorStop(0.35, '#f0c48f');
-      copper.addColorStop(0.5, '#c98347');
-      copper.addColorStop(0.8, '#e3ab72');
-      copper.addColorStop(1, '#b87440');
-      // The RF feed into the patch, exposed copper.
-      for (const t of ant ? d.traces ?? [] : []) {
-        if (t.to !== 'antenna') continue;
-        const pts = tracePath(d, t);
-        if (!pts) continue;
-        ctx.strokeStyle = lit(t.id) ? '#ffd9a8' : '#c98a52';
-        ctx.lineWidth = t.wMm * s;
-        ctx.beginPath();
-        pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * s, toY(y)) : ctx.moveTo(x * s, toY(y))));
-        ctx.stroke();
-      }
-      // Stitching vias, kept off the patch and the parts.
-      const rnd = mulberry(7);
-      for (let k = 0; k < (art ? 0 : 150); k++) {
-        const x = 2 + rnd() * (L - 4), y = 2 + rnd() * (W - 4);
-        if (ant && x > a.xMm - 3 && x < a.xMm + a.lMm + 3 && y > a.yMm - 3 && y < a.yMm + a.wMm + 3) continue;
-        if (d.parts.some((p) => x > p.xMm - 1.5 && x < p.xMm + p.wMm + 1.5 && y > p.yMm - 1.5 && y < p.yMm + p.dMm + 1.5)) continue;
-        ctx.fillStyle = 'rgba(214,170,110,0.75)';
-        ctx.beginPath(); ctx.arc(x * s, toY(y), 0.36 * s, 0, 7); ctx.fill();
-        ctx.fillStyle = '#06140f';
-        ctx.beginPath(); ctx.arc(x * s, toY(y), 0.15 * s, 0, 7); ctx.fill();
-      }
-      // A ground pour crept up to the patch: copper on the same layer, its edge a set gap from the patch outline.
-      const pour = ant ? d.antennaPour : null;
-      if (pour) {
-        const g = Math.max(0, pour.gapMm), reach = 7;
-        const ox = a.xMm - g - reach, oy = a.yMm - g - reach, ow = a.lMm + 2 * (g + reach), oh = a.wMm + 2 * (g + reach);
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(ox * s, toY(oy + oh), ow * s, oh * s);
-        ctx.rect((a.xMm - g) * s, toY(a.yMm + a.wMm + g), (a.lMm + 2 * g) * s, (a.wMm + 2 * g) * s);
-        ctx.fillStyle = 'rgba(222,168,104,0.62)';
-        ctx.fill('evenodd');
-        // The inner edge is a handle: it lights up under the pointer and in the hand.
-        ctx.strokeStyle = lit('pour') ? '#ffffff' : '#f6d3a2';
-        ctx.lineWidth = (lit('pour') ? 0.4 : 0.18) * s;
-        ctx.strokeRect((a.xMm - g) * s, toY(a.yMm + a.wMm + g), (a.lMm + 2 * g) * s, (a.wMm + 2 * g) * s);
-        ctx.restore();
-      }
-      // The patch: bare copper with a soft sheen and a crisp edge.
-      const px = a.xMm * s, py = toY(a.yMm + a.wMm), pw = a.lMm * s, ph = a.wMm * s;
-      if (ant) {
-      ctx.fillStyle = copper;
-      ctx.fillRect(px, py, pw, ph);
-      ctx.save();
-      ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
-      ctx.globalAlpha = 0.07;
-      ctx.strokeStyle = '#fff3e0';
-      ctx.lineWidth = hairlinePx(s);
-      ctx.beginPath();
-      for (let k = -ph; k < pw; k += Math.max(5, SHEEN_STRIDE_MM * s)) { ctx.moveTo(px + k, py + ph); ctx.lineTo(px + k + ph, py); }
-      ctx.stroke();
-      ctx.restore();
-      ctx.strokeStyle = 'rgba(255,226,186,0.7)';
-      ctx.lineWidth = 0.12 * s;
-      ctx.strokeRect(px + 0.06 * s, py + 0.06 * s, pw - 0.12 * s, ph - 0.12 * s);
-      }
-      // Pads under the parts and rings around the screws.
-      ctx.fillStyle = '#d9c6a0';
-      const shapes = drawnShapes();
-      for (const p of art ? [] : d.parts) {
-        if (p.kind === 'battery') { ctx.beginPath(); ctx.arc((p.xMm + p.wMm / 2) * s, toY(p.yMm + p.dMm / 2), (p.wMm / 2 + 1.6) * s, 0, 7); ctx.fillStyle = '#0a241d'; ctx.fill(); ctx.fillStyle = '#d9c6a0'; continue; }
-        for (const l of shapes.get(p.id)!.leads) ctx.fillRect(l.x0 * s, toY(l.y1 + 0.07), (l.x1 - l.x0) * s, (l.y1 - l.y0 + 0.14) * s);
-      }
-      // A hole's plated ring shows just past its screw's head; a guessed screw has no hole, so no ring.
-      const heads = screwHeadsMm(d, shapes);
-      d.screws.forEach((sc, i) => {
-        const r = heads[i];
-        if (r === null) return;
-        ctx.strokeStyle = '#d2a56a';
-        ctx.lineWidth = 0.9 * s;
-        ctx.beginPath(); ctx.arc(sc.xMm * s, toY(sc.yMm), (r + 0.7) * s, 0, 7); ctx.stroke();
-      });
-      // Silkscreen, kept on its own layer so it stays readable over the data.
-      const sk = silkCanvas.getContext('2d')!;
-      sk.clearRect(0, 0, cw, ch);
-      sk.strokeStyle = 'rgba(236,242,246,0.72)';
-      sk.fillStyle = 'rgba(236,242,246,0.78)';
-      sk.lineWidth = 0.2 * s;
-      sk.font = `600 ${1.9 * s}px ui-monospace, "IBM Plex Mono", Menlo, monospace`;
-      sk.textBaseline = 'bottom';
-      const count: Record<string, number> = {};
-      for (const p of d.parts) {
-        const tag = DESIGNATOR[p.kind] ?? 'U';
-        count[tag] = (count[tag] ?? 0) + 1;
-        const x = (p.xMm - 0.9) * s, y = toY(p.yMm + p.dMm + 0.9), w = (p.wMm + 1.8) * s, h = (p.dMm + 1.8) * s, c = 1.2 * s;
-        if (p.kind === 'battery') { sk.beginPath(); sk.arc((p.xMm + p.wMm / 2) * s, toY(p.yMm + p.dMm / 2), (p.wMm / 2 + 2.2) * s, 0, 7); sk.stroke(); }
-        else {
-          // Corner ticks.
-          sk.beginPath();
-          for (const [ax, ay, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]] as const) { sk.moveTo(ax + sx * c, ay); sk.lineTo(ax, ay); sk.lineTo(ax, ay + sy * c); }
-          sk.stroke();
-        }
-        // An imported part keeps the reference its board file gave it; the demo's parts are numbered by kind.
-        const ownRef = /^(U|IC|J|P|CN|USB|D|Q|L|BT|FAN|SW|Y|M|LED)\d+_*$/i.exec(p.id);
-        sk.fillText(ownRef ? p.id.replace(/_+$/, '').toUpperCase() : `${tag}${count[tag]}`, x, y - 0.4 * s);
-      }
-      if (d.hasAntenna !== false) sk.fillText('ANT1  2.4 GHz', a.xMm * s, toY(a.yMm + a.wMm + 0.7));
-      sk.textBaseline = 'alphabetic';
-      sk.font = `600 ${2.3 * s}px ui-monospace, "IBM Plex Mono", Menlo, monospace`;
-      sk.fillStyle = 'rgba(236,242,246,0.6)';
-      sk.textAlign = 'right';
-      sk.fillText(d.name ?? 'NobuRF  SENSOR-1  REV A', (L - 8) * s, toY(2.2));
-      sk.textAlign = 'left';
+      // Only the lettering a file's board is given moves with its parts, and a large board takes long to paint: that
+      // waits until the part is let go or held still. The bench's own board has traces, which stay on their parts.
+      const isLetteringOnly = facePainted !== '' && !!art && !d.traces?.length;
+      const moved = isLetteringOnly && art.face?.silk ? null : [d.parts, d.screws];
+      const from = JSON.stringify([d.board, d.art, d.hasAntenna, d.antenna, d.antennaPour, d.traces, d.name, moved]);
+      if (from === facePainted && !isDraftDone) { facePaintedFor = d; return; }
+      if (isLetteringOnly && nowMs - faceSeenMs < LAYOUT_SETTLE_MS) return;
+      facePaintedFor = d;
+      facePainted = from;
+      isFaceDraft = isLayoutMoving && !isLetteringOnly;
+      if (sized(faceCanvas, facePxPerMm(d.board, isPhone()) * (isFaceDraft ? DRAFT_SHARE : 1))) topMat.face.dispose();
+      const shapes = drawnShapes(), pxPerMm = faceCanvas.width / d.board.lengthMm;
+      paintBoardFace(faceCtx, d, art, screwHeadsMm(d, shapes), pxPerMm);
+      topMat.facePainted(pxPerMm);
     }
 
     let currentKey = '';
@@ -1449,7 +1251,7 @@ export function DeviceScene() {
         if (on.radio) drawPatchCurrent(alpha);
         return;
       }
-      const ctx = texCtx, W = d.board.widthMm, s = texPerMm(d.board), b = fields.board;
+      const ctx = filmCtx, W = d.board.widthMm, s = filmPxPerMm(d.board), b = fields.board;
       ctx.globalAlpha = alpha;
       if ((which === 'heat' || which === 'flex') && fieldImg) {
         const src = which === 'heat' ? b.tempC : b.strainMicro, data = fieldImg.data, heat = which === 'heat';
@@ -1478,29 +1280,27 @@ export function DeviceScene() {
         fieldCtx.putImageData(fieldImg, 0, 0);
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(fieldCanvas, 0, 0, texCanvas.width, texCanvas.height);
+        ctx.drawImage(fieldCanvas, 0, 0, filmCanvas.width, filmCanvas.height);
         if (!heat && !strainOnly) {
           // A fine mesh over the board, so the bend reads as a surface.
           ctx.strokeStyle = 'rgba(214,190,255,0.14)';
-          ctx.lineWidth = hairlinePx(s);
-          // A line an odd number of px wide sits on a pixel's middle, so it stays crisp.
-          const crisp = (Math.round(ctx.lineWidth) % 2) / 2;
+          ctx.lineWidth = 1;
           ctx.beginPath();
-          for (let x = 5; x < d.board.lengthMm; x += 5) { ctx.moveTo(x * s + crisp, 0); ctx.lineTo(x * s + crisp, texCanvas.height); }
-          for (let y = W % 5 || 5; y < W; y += 5) { ctx.moveTo(0, y * s + crisp); ctx.lineTo(texCanvas.width, y * s + crisp); }
+          for (let x = 5; x < d.board.lengthMm; x += 5) { ctx.moveTo(x * s + 0.5, 0); ctx.lineTo(x * s + 0.5, filmCanvas.height); }
+          for (let y = W % 5 || 5; y < W; y += 5) { ctx.moveTo(0, y * s + 0.5); ctx.lineTo(filmCanvas.width, y * s + 0.5); }
           ctx.stroke();
         }
       }
       if (which === 'radio') {
         // The rest of the board steps back so the patch carries the picture.
         ctx.fillStyle = 'rgba(4,10,16,0.62)';
-        ctx.fillRect(0, 0, texCanvas.width, texCanvas.height);
-        if (antennaShownAsCopper(d) && !ownAntennaSolvedFor(d)) drawOwnCopper(alpha);
+        ctx.fillRect(0, 0, filmCanvas.width, filmCanvas.height);
+        if (antennaShownAsCopper(d) && !ownAntennaSolvedFor(d)) uncoverOwnAntenna(alpha);
         drawPatchCurrent(alpha);
       }
       if (which === 'air') {
         ctx.fillStyle = 'rgba(3,8,14,0.62)';
-        ctx.fillRect(0, 0, texCanvas.width, texCanvas.height);
+        ctx.fillRect(0, 0, filmCanvas.width, filmCanvas.height);
         drawAirWarmth(fields.air, which === lensShown);
       }
       ctx.globalAlpha = 1;
@@ -1537,10 +1337,10 @@ export function DeviceScene() {
         data[o] = r; data[o + 1] = g; data[o + 2] = bb; data[o + 3] = a.solid[k] ? 0 : 240 * Math.min(1, t * 1.4);
       }
       airCtx.putImageData(airImg, 0, 0);
-      const s = texPerMm(d.board), W = d.board.widthMm;
-      texCtx.imageSmoothingEnabled = true;
-      texCtx.imageSmoothingQuality = 'high';
-      texCtx.drawImage(airCanvas, a.originMm[0] * s, (W - a.originMm[1] - a.ny * a.dMm) * s, a.nx * a.dMm * s, a.ny * a.dMm * s);
+      const s = filmPxPerMm(d.board), W = d.board.widthMm;
+      filmCtx.imageSmoothingEnabled = true;
+      filmCtx.imageSmoothingQuality = 'high';
+      filmCtx.drawImage(airCanvas, a.originMm[0] * s, (W - a.originMm[1] - a.ny * a.dMm) * s, a.nx * a.dMm * s, a.ny * a.dMm * s);
     }
 
     /** The solve of the board's own antenna, when one has finished for this board: its current on their copper. */
@@ -1561,7 +1361,7 @@ export function DeviceScene() {
         }
         cx.putImageData(im, 0, 0);
       }
-      const ctx = texCtx, W = d.board.widthMm, s = texPerMm(d.board);
+      const ctx = filmCtx, W = d.board.widthMm, s = filmPxPerMm(d.board);
       ctx.globalAlpha = alpha;
       ctx.imageSmoothingEnabled = false;
       const x0 = m.nodeXMm[0], x1 = m.nodeXMm[m.nx - 1], y0 = m.nodeYMm[0], y1 = m.nodeYMm[m.ny - 1];
@@ -1569,18 +1369,20 @@ export function DeviceScene() {
       return true;
     }
 
-    /** The board's own antenna in the Radio view before its solve: its copper stays lit while the rest of the board steps back. */
-    function drawOwnCopper(alpha: number) {
-      const a = antennaBoxMm(d)!, s = texPerMm(d.board);
-      const x = a.xMm * s, y = (d.board.widthMm - a.yMm - a.wMm) * s, w = a.lMm * s, h = a.wMm * s;
-      texCtx.globalAlpha = alpha;
-      for (const layer of [baseCanvas, copperCanvas]) texCtx.drawImage(layer, x, y, w, h, x, y, w, h);
+    /** The board's own antenna in the Radio view before its solve: the view's shade is lifted off its copper. */
+    function uncoverOwnAntenna(alpha: number) {
+      const a = antennaBoxMm(d)!, s = filmPxPerMm(d.board);
+      filmCtx.save();
+      filmCtx.globalAlpha = alpha;
+      filmCtx.globalCompositeOperation = 'destination-out';
+      filmCtx.fillRect(a.xMm * s, (d.board.widthMm - a.yMm - a.wMm) * s, a.lMm * s, a.wMm * s);
+      filmCtx.restore();
     }
 
     function drawPatchCurrent(alpha: number) {
       if (drawSolvedCurrent(alpha)) return;
       if (d.hasAntenna === false) return;
-      const ctx = texCtx, W = d.board.widthMm, s = texPerMm(d.board), a = d.antenna, fields = deviceStore.sim.fields();
+      const ctx = filmCtx, W = d.board.widthMm, s = filmPxPerMm(d.board), a = d.antenna, fields = deviceStore.sim.fields();
         const key = JSON.stringify([a, d.board]);
         if (currentKey !== key) {
           currentKey = key;
@@ -1609,8 +1411,8 @@ export function DeviceScene() {
     function drawPourOver(alpha: number) {
       const gap = d.hasAntenna === false ? undefined : d.antennaPour?.gapMm;
       if (gap === undefined || gap === null) return;
-      const ctx = texCtx, W = d.board.widthMm, L = d.board.lengthMm, s = texPerMm(d.board), a = d.antenna;
-      const g = Math.max(0, gap), reach = 7, toY = (mm: number) => (W - mm) * s;
+      const ctx = marksCtx, W = d.board.widthMm, L = d.board.lengthMm, s = filmPxPerMm(d.board), a = d.antenna;
+      const g = Math.max(0, gap), reach = POUR_REACH_MM, toY = (mm: number) => (W - mm) * s;
       const ex = (a.xMm - g) * s, ey = toY(a.yMm + a.wMm + g), ew = (a.lMm + 2 * g) * s, eh = (a.wMm + 2 * g) * s;
       ctx.save();
       ctx.globalAlpha = alpha;
@@ -1651,29 +1453,49 @@ export function DeviceScene() {
 
     /** The lens on show and the one it is fading in from. */
     let lensShown: Lens = lensRef.current, lensFrom: Lens = lensShown, fadeStart = -1e9;
-    const GLOW: Record<Lens, number> = { device: 0.22, heat: 0.3, flex: 0.45, radio: 0.4, air: 0.12, all: 0.32 };
+    /** Whether the film is clear already, and so needs no sending again. */
+    let filmBlank = false, marksShown = false;
     function paint(fields: DeviceFields, mix: number) {
-      texCtx.globalAlpha = 1;
-      texCtx.drawImage(baseCanvas, 0, 0);
-      if (mix < 1) drawField(fields, lensFrom, 1 - mix);
-      drawField(fields, lensShown, mix);
-      // Copper ink over the lens colors (not over the Radio lens, whose picture is the patch's current), and the patch
-      // itself over the Heat, Air and Flex colors so the antenna never vanishes under them.
       const lensMix = (f: (l: Lens) => number) => f(lensFrom) + (f(lensShown) - f(lensFrom)) * mix;
-      const ink = lensMix((l) => (l === 'radio' ? 0 : 1));
-      if (ink > 0) { texCtx.globalAlpha = ink; texCtx.drawImage(copperCanvas, 0, 0); }
-      const patch = d.hasAntenna === false ? 0 : lensMix((l) => (l === 'heat' || l === 'air' || l === 'flex' ? 0.92 : 0));
-      if (patch > 0) {
-        const s = texPerMm(d.board), a = d.antenna, x = (a.xMm - 0.3) * s, y = (d.board.widthMm - a.yMm - a.wMm - 0.3) * s, w = (a.lMm + 0.6) * s, h = (a.wMm + 0.6) * s;
-        texCtx.globalAlpha = patch;
-        texCtx.drawImage(baseCanvas, x, y, w, h, x, y, w, h);
+      const blank = lensShown === 'device' && mix === 1;
+      if (!blank || !filmBlank) {
+        filmCtx.clearRect(0, 0, filmCanvas.width, filmCanvas.height);
+        if (mix < 1) drawField(fields, lensFrom, 1 - mix);
+        drawField(fields, lensShown, mix);
+        filmCtx.globalAlpha = 1;
+        topMat.film.needsUpdate = true;
+        filmBlank = blank;
       }
-      const pourOn = lensMix((l) => (l === 'radio' ? 1 : 0));
-      if (pourOn > 0) drawPourOver(pourOn);
-      texCtx.globalAlpha = 1;
-      texCtx.drawImage(silkCanvas, 0, 0);
-      topMat.emissiveIntensity = GLOW[lensFrom] + (GLOW[lensShown] - GLOW[lensFrom]) * mix;
-      texture.needsUpdate = true;
+      // Leaving or entering the Device view, the film itself fades, so the board reads through it as in the other view.
+      const over = (key: keyof ThroughFilm) => (lensShown === 'device' ? THROUGH_FILM[lensFrom][key] : lensFrom === 'device' ? THROUGH_FILM[lensShown][key] : lensMix((l) => THROUGH_FILM[l][key]));
+      topMat.setThroughFilm({ metal: over('metal'), routing: over('routing'), silk: over('silk'), glow: over('glow') });
+      paintMarks(lensMix((l) => (l === 'radio' ? 1 : 0)));
+    }
+    /** What lights up over the board: the trace under a hand or wired to the part under it, the pour's edge, and in the
+     *  Radio view the pour with its gap (radioShare: how far that view has faded in). */
+    function paintMarks(radioShare: number) {
+      const litTraces = (d.traces ?? []).filter((t) => lit(t.id)), hasPour = d.hasAntenna !== false && !!d.antennaPour;
+      const wanted = litTraces.length > 0 || (hasPour && (lit('pour') || radioShare > 0));
+      if (!wanted) { if (marksShown) topMat.showMarks(false); marksShown = false; return; }
+      const s = filmPxPerMm(d.board), W = d.board.widthMm;
+      marksCtx.clearRect(0, 0, marksCanvas.width, marksCanvas.height);
+      marksCtx.lineCap = 'round'; marksCtx.lineJoin = 'round'; marksCtx.strokeStyle = '#ffffff';
+      for (const t of litTraces) {
+        const pts = tracePath(d, t);
+        if (!pts) continue;
+        marksCtx.lineWidth = (t.wMm + 0.8) * s;
+        marksCtx.beginPath();
+        for (const [x, y] of pts) marksCtx.lineTo(x * s, (W - y) * s);
+        marksCtx.stroke();
+      }
+      if (hasPour && lit('pour')) {
+        const a = d.antenna, g = Math.max(0, d.antennaPour!.gapMm);
+        marksCtx.lineWidth = 0.4 * s;
+        marksCtx.strokeRect((a.xMm - g) * s, (W - a.yMm - a.wMm - g) * s, (a.lMm + 2 * g) * s, (a.wMm + 2 * g) * s);
+      }
+      if (hasPour && radioShare > 0) drawPourOver(radioShare);
+      topMat.showMarks(true);
+      marksShown = true;
     }
 
     /** How much of the bend is on show, 0 to 1, easing in and out with the Flex lens. */
@@ -1723,11 +1545,12 @@ export function DeviceScene() {
       sp.needsUpdate = true;
       op.needsUpdate = true;
       // Parts and screws ride the board where they stand, tilting with its slope.
-      for (const r of riders) {
+      for (const r of [...riders, ...clipRiders]) {
         r.o.position.y = r.y0 - shownAt(r.xMm, r.yMm);
         r.o.rotation.z = -(shownAt(r.xMm + 2, r.yMm) - shownAt(r.xMm - 2, r.yMm)) / 4;
         r.o.rotation.x = -(shownAt(r.xMm, r.yMm + 2) - shownAt(r.xMm, r.yMm - 2)) / 4;
       }
+      small?.ride(shownAt);
       bentFlat = flexAmt === 0 && moving < 1e-4;
       pressGroup.visible = flexAmt > 0.02 && !!d.press;
       if (ghost) ghost.visible = flexAmt > 0.05 && Math.abs(shown.reduce((m, v) => Math.max(m, Math.abs(v)), 0)) > 0.2;
@@ -2026,7 +1849,7 @@ export function DeviceScene() {
       const glow = edge ? 'pour' : trace?.id ?? null;
       const owner = part?.id ?? (target?.kind === 'antenna' ? 'antenna' : null);
       const wired = owner ? `,${(d.traces ?? []).filter((t) => t.from === owner || t.to === owner).map((t) => t.id).join(',')},` : '';
-      if ((glow !== heldTrace || wired !== linked) && !rerouting) { heldTrace = glow; linked = wired; paintBase(); }
+      if ((glow !== heldTrace || wired !== linked) && !rerouting) { heldTrace = glow; linked = wired; }
       if (!name && !value) { tip.hidden = true; return; }
       tip.hidden = false;
       tip.textContent = '';
@@ -2050,7 +1873,7 @@ export function DeviceScene() {
       lastHover = null;
       if (hoverRef.current) hoverRef.current.hidden = true;
       if (!dragging && !rerouting && !pressing && !pourDrag) renderer.domElement.style.cursor = '';
-      if ((heldTrace || linked) && !rerouting && !pourDrag) { heldTrace = null; linked = ''; paintBase(); }
+      if ((heldTrace || linked) && !rerouting && !pourDrag) { heldTrace = null; linked = ''; }
       hovered.target = null; hovered.card = null; hovered.suggestion = null;
       setWand(null);
     };
@@ -2163,7 +1986,6 @@ export function DeviceScene() {
       if (pour && at && inBoard(at) && !e.shiftKey && onPourEdge(d, at.x, at.y)) {
         pourDrag = { pointer: e.pointerId, offset: outFromPatchMm(d, at.x, at.y) - pour.gapMm, from: pour.gapMm };
         heldTrace = 'pour';
-        paintBase();
         controls.enabled = false;
         renderer.domElement.style.cursor = 'grabbing';
         deviceStore.checkpoint();
@@ -2285,7 +2107,6 @@ export function DeviceScene() {
         if (e.type === 'pointerup' && to !== undefined && to !== pourDrag.from) gestures.emit({ kind: 'pour', fromGapMm: pourDrag.from, toGapMm: to });
         pourDrag = null;
         heldTrace = null;
-        paintBase();
         controls.enabled = true;
         return;
       }
@@ -2306,7 +2127,6 @@ export function DeviceScene() {
         if (t && e.type === 'pointerup') gestures.emit({ kind: 'reroute', id: t.id, fromLenMm: rerouting.lenMm, toLenMm: traceLengthMm(deviceStore.get().device, t), fromStrainMicro: rerouting.strainMicro, toStrainMicro: strainOn(deviceStore.get().device, t.id) });
         rerouting = null;
         heldTrace = null;
-        paintBase();
       }
       if (dragging && e.type === 'pointerup') {
         const p = deviceStore.get().device.parts.find((x) => x.id === dragging!.id);
@@ -2338,7 +2158,6 @@ export function DeviceScene() {
     let boardKey = JSON.stringify([d.board, d.caseMarginMm, d.art]);
     let partsKey = partsKeyOf(d);
     let caseKey = caseKeyOf(d);
-    let traceKey = JSON.stringify([d.traces ?? null, d.antennaPour ?? null]);
     let startOvers = deviceStore.get().startOvers;
     const unsub = deviceStore.subscribe(() => {
       const wantCase = deviceStore.get().caseShown ? 1 : 0;
@@ -2368,9 +2187,7 @@ export function DeviceScene() {
         applyOrbitLimits();
         boardKey = bk; buildBoard(); partsKey = partsKeyOf(d); caseKey = caseKeyOf(d); buildShell(); return; }
       const pk = partsKeyOf(d);
-      if (pk !== partsKey) { partsKey = pk; traceKey = JSON.stringify([d.traces ?? null, d.antennaPour ?? null]); buildParts(); buildCase(); }
-      const tk = JSON.stringify([d.traces ?? null, d.antennaPour ?? null]);
-      if (tk !== traceKey) { traceKey = tk; paintBase(); }
+      if (pk !== partsKey) { partsKey = pk; buildParts(); buildCase(); }
       const ck = caseKeyOf(d);
       if (ck !== caseKey) { caseKey = ck; buildCase(); buildShell(); }
     });
@@ -2485,6 +2302,21 @@ export function DeviceScene() {
       { r: screenBox(0, 0, d.board.lengthMm, d.board.widthMm, 0), weight: 0.5 },
       ...d.parts.map((p) => ({ r: screenBox(p.xMm, p.yMm, p.xMm + p.wMm, p.yMm + p.dMm, p.underside ? 0 : p.heightMm), weight: 1.0 })),
     ];
+    /** The view's heading and its words go on a card while the device reaches under them (data-over-device in live.css):
+     *  the framing keeps it clear of them, but a person can zoom or turn it there. */
+    const backHeading = () => {
+      const head = document.querySelector<HTMLElement>('.device-intro-head, .challenge-head');
+      if (!head) return;
+      const points: Array<[number, number]> = [];
+      let isAround = false;
+      for (const [x, y, z] of framedCornersMm(d)) {
+        corner.set(x, y, z).project(camera);
+        isAround ||= corner.z > 1; // behind the camera: it is in among the device
+        points.push([((corner.x + 1) / 2) * viewW, ((1 - corner.y) / 2) * viewH]);
+      }
+      const view = el.getBoundingClientRect(), r = head.getBoundingClientRect();
+      head.toggleAttribute('data-over-device', isAround || outlineMeetsBox(convexOutline(points), [r.left - view.left, r.top - view.top, r.right - view.left, r.bottom - view.top]));
+    };
     const relayoutCards = () => layoutCards(anchors, viewW, viewH, deviceOnScreen());
     /** What the labels keep off, px: the board's top as drawn (in small cells, so the empty corners of its turned outline
      *  stay free), every part on it, round its base and its top (leaders keep off these too), and the fan as drawn
@@ -2541,6 +2373,7 @@ export function DeviceScene() {
       const heatHold = heatHoldFor(scaleHold.heat, lensShown, deviceStore.get().generation);
       if (heatHold !== scaleHold.heat) { scaleHold.heat = heatHold; scaleHold.flex.key = ''; }
       const mix = clamp01((now - fadeStart) / FADE_MS);
+      paintFaceIfChanged();
       if (frame % 3 === 0 || mix < 1 || now - fadeStart < FADE_MS + 80) paint(fields, mix);
       mark('paint');
       bend(fields, lensNow);
@@ -2646,6 +2479,7 @@ export function DeviceScene() {
       // Keep cards off each other: a few times a second, each shown card takes the side of its pin that overlaps the
       // cards already placed (and the screen edge) least, staying where it is unless another side is clearly clearer.
       mark('anchors');
+      if (boxesNow) backHeading();
       if (boxesNow && anchors.size) {
         relayoutCards();
         // The labels wait for the opening turn to end, so they come in once, where they stay, rather than slide with it.
@@ -2689,7 +2523,7 @@ export function DeviceScene() {
       cancelHold();
       renderer.domElement.removeEventListener('wheel', takeOver);
       stopTouchWatch();
-      for (const g of [boardGroup, partsGroup, caseGroup, pressGroup]) disposeTree(g);
+      for (const g of [boardGroup, partsGroup, smallGroup, caseGroup, clipsGroup, pressGroup]) disposeTree(g);
       nearField.dispose();
       // The shell's own shape stays in meshRegistry for the next mount; its drawn copies and edge lines are this view's.
       disposeTree(shellGroup);
@@ -2698,7 +2532,10 @@ export function DeviceScene() {
       headGeo.dispose();
       floor.geometry.dispose();
       floorMat.map?.dispose();
-      texture.dispose();
+      topMat.dispose();
+      models.dispose();
+      labels.dispose();
+      studio.dispose();
       sprite.dispose();
       envTarget.dispose();
       renderer.dispose();

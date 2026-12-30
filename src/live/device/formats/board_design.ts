@@ -7,9 +7,11 @@
  * cares about, finds the screws and the antenna, and adds its own guesses to
  * the report. Nothing a reader did not find in the file is passed off as read.
  */
+import { isNotFitted, smallPartsOn } from '../small_parts';
 import { USB_V } from '../catalog';
 import { BENCH_CASE_MARGIN_MM, caseAirRoomMm, MAX_ANTENNA_PADS, MAX_FEED_PARTS, MAX_NET_NAME, MAX_PART_REF, namesInWords, ownCaseRechecked, surroundingsChange, surroundingsOf, withFan, withoutCase, type Fan, MAX_PACKAGE_NAME, type CopperSide, type Device, type OwnAntenna, type Part, type PartKind } from '../device';
 import { poursAroundPatch } from '../pour_import';
+import { FaceBuilder, mapFace, type BoardFace } from './board_ink';
 
 /**
  * A board's copper as drawn, in bench mm (y up): kept out of the Device, which is cloned and compared often, and
@@ -19,8 +21,9 @@ import { poursAroundPatch } from '../pour_import';
  *  padSides: one PAD_SIDE code per pad, when the file says which copper layers a pad is on (KiCad does); absent otherwise.
  *  innerPours: filled copper on inner layers (In1.Cu ...), kept for the antenna's solve and not drawn; absent on a board
  *  with none. depthMm is from the middle of the front copper to the middle of that layer's.
+ *  face: the top's silkscreen, mask openings and holes, drawn and never solved; absent on a board saved before 0.3.2.
  */
-export interface BoardArt { traces: Float32Array; vias: Float32Array; pads: Float32Array; pours: Array<{ pts: Float32Array; back: boolean }>; padSides?: Uint8Array; innerPours?: InnerPour<Float32Array>[] }
+export interface BoardArt { traces: Float32Array; vias: Float32Array; pads: Float32Array; pours: Array<{ pts: Float32Array; back: boolean }>; padSides?: Uint8Array; innerPours?: InnerPour<Float32Array>[]; face?: BoardFace }
 
 /** A filled zone on an inner copper layer: its outline, layer, depth under the front copper, and net. */
 export interface InnerPour<Pts = number[]> { pts: Pts; layer: string; depthMm: number; net: string; depthGuessed: boolean }
@@ -155,6 +158,8 @@ export interface DesignPart {
   bottom: boolean;
   /** The footprint's pads, from a reader that ties pads to footprints; buildDevice keeps them for an antenna. */
   pads?: DesignPad[];
+  /** The file marks it as not fitted. */
+  notFitted?: true;
 }
 
 export interface DesignHole { x: number; y: number; dMm: number; plated: boolean }
@@ -183,6 +188,7 @@ export class ArtBuilder {
   /** Filled in step with pads by a reader that knows each pad's layers; left empty by one that does not. */
   padSides: number[] = [];
   innerPours: InnerPour[] = [];
+  readonly face = new FaceBuilder();
   trace(x0: number, y0: number, x1: number, y1: number, w: number, back: boolean) {
     if ([x0, y0, x1, y1, w].every(Number.isFinite)) this.traces.push(x0, y0, x1, y1, w, back ? 1 : 0);
   }
@@ -275,18 +281,21 @@ export function buildDevice(design: BoardDesign, base: Device): { device: Device
   // Parts the physics sees: chips, regulators, batteries, connectors. Passives are counted, not placed.
   const parts: Part[] = [];
   const ids = new Set<string>();
-  let passives = 0, sizeGuessed = 0;
+  const small: DesignPart[] = [];
+  let sizeGuessed = 0;
   /** Regulators by part id: true for a switching one, false for a linear one. */
   const bucks = new Map<string, boolean>();
   /** Parts that draw from USB directly, not through the regulator (chargers). */
   const offRail = new Set<string>();
+  /** Chips and the like the file says are not on the board: by their value, which leaves them undrawn, or only by a mark beside it. */
+  const undrawn: string[] = [], drawnAllTheSame: string[] = [];
   const screws: Device['screws'] = [];
   for (const m of design.mounts) { const p = { xMm: m.x - ox, yMm: m.y - oy }; if (onBoard(p.xMm, p.yMm)) screws.push(p); }
   for (const dp of design.parts) {
     const c = classify(dp.ref, dp.value, dp.pkg);
     if (c.kind === 'hole') { const x = (dp.box.x0 + dp.box.x1) / 2 - ox, y = (dp.box.y0 + dp.box.y1) / 2 - oy; if (onBoard(x, y)) screws.push({ xMm: x, yMm: y }); continue; }
     if (c.kind === 'antenna') { design.antennas.push({ ref: dp.ref, value: dp.value, pkg: dp.pkg, box: dp.box, pads: dp.pads ?? null, drawsCopper: false }); continue; }
-    if (c.kind === 'skip') { passives++; continue; }
+    if (c.kind === 'skip') { small.push(dp); continue; }
     if (!SIZE_READ.has(dp.sizeFrom)) sizeGuessed++;
     let id = (dp.ref || `${c.kind}${parts.length + 1}`).replace(/[^A-Za-z0-9_]/g, '');
     while (ids.has(id)) id += '_';
@@ -298,6 +307,7 @@ export function buildDevice(design: BoardDesign, base: Device): { device: Device
       ...(dp.bottom ? { underside: true as const } : {}),
       importedFootprint: at,
     });
+    if (isNotFitted(dp.ref, dp.value)) undrawn.push(id); else if (dp.notFitted) drawnAllTheSame.push(id);
     if (c.kind === 'regulator') bucks.set(id, c.buck === true);
     if (c.offRail) offRail.add(id);
   }
@@ -307,11 +317,18 @@ export function buildDevice(design: BoardDesign, base: Device): { device: Device
     const loadWatts = parts.reduce((sum, p) => sum + (bucks.has(p.id) || offRail.has(p.id) ? 0 : p.watts), 0);
     railRegulatorPart.watts = Number(regulatorLossWatts(loadWatts, bucks.get(railRegulatorPart.id)!).toPrecision(3));
   }
+  const face = design.art.face;
+  if (!face.hasEveryHole) for (const h of design.holes) face.hole(h.x, h.y, h.dMm);
+  const art = shiftArt(design.art, ox, oy);
+  const { drawn: smallParts, leftOff } = smallPartsOn(small, art, { lengthMm: L, widthMm: W }, ox, oy);
+  if (smallParts.length) art.face!.smallParts = smallParts;
   if (design.parts.length) {
-    read.push(`Parts: ${plural(design.parts.length, 'footprint')} with references and places; ${plural(parts.length, 'is', 'are')} drawn (chips, regulators, batteries, connectors)${passives ? `, ${passives} small passives and unknowns are left off since they neither heat nor block the air at this scale` : ''}.`);
+    read.push(`Parts: ${plural(design.parts.length, 'footprint')} with references and places; ${plural(parts.length, 'is', 'are')} drawn (chips, regulators, batteries, connectors)${smallParts.length ? `, and ${plural(smallParts.length, 'small part')} for looks only, hidden where a larger part covers them` : ''}${leftOff ? `; ${leftOff} ${leftOff === 1 ? 'is' : 'are'} left off (not fitted, underneath, through-hole, off the board or of a kind Live has no look for)` : ''}.${small.length ? ' The small ones neither heat nor block the air at this scale.' : ''}`);
     const under = parts.filter((p) => p.underside).map((p) => p.id);
     if (under.length) read.push(`Underside: ${under.length === 1 ? `${under[0]} sits` : `${namesInWords(under)} sit`} on the board's back, so ${under.length === 1 ? 'it heats' : 'they heat'} the board but stand clear of the air over its top.`);
     if (sizeGuessed) guessed.push(`Part sizes: ${plural(sizeGuessed, 'part')} had no outline in the file, so ${sizeGuessed === 1 ? 'its size comes' : 'their sizes come'} from the package name or a 3 mm default.`);
+    if (undrawn.length) guessed.push(`Not fitted, by the file: ${namesInWords(undrawn)}. Not drawn, but still counted in the heat and the air.`);
+    if (drawnAllTheSame.length) guessed.push(`Marked not fitted in the file: ${namesInWords(drawnAllTheSame)}. Drawn and counted as fitted all the same.`);
     guessed.push('Part heights: footprint files carry none, so each kind gets a typical height (chip 1.2 mm, connector 3.2 mm, battery 5 mm).');
   }
   if (parts.some((p) => p.watts > 0)) guessed.push('Power per part: a typical running draw guessed from each name (a Wi-Fi chip awake and connected, a sensor idling), with each regulator losing what it would carrying that from 5 V. The power check can look up real figures.');
@@ -330,7 +347,6 @@ export function buildDevice(design: BoardDesign, base: Device): { device: Device
   if (screws.length > mounted) guessed.push(`Screws: ${plural(screws.length - mounted, 'unplated hole')} of ${SCREW_HOLE_MIN_MM} mm or more, outside any part, taken as screw holes.`);
   if (!screws.length) guessed.push('Screws: no mounting holes found, so a screw was put in each corner.');
 
-  if (design.parts.some((p) => p.bottom) && design.art.pads.length) skipped.push('Pad sides: pads of parts on the bottom are drawn in the same ink as those on top.');
   // A board with an antenna footprint gets the bench's 2.4 GHz patch centered there, on this board's thickness.
   const a = base.antenna;
   const placed = design.antennas.map((p) => ({ own: p, at: { x: (p.box.x0 + p.box.x1) / 2 - ox, y: (p.box.y0 + p.box.y1) / 2 - oy } })).find(({ at }) => onBoard(at.x, at.y));
@@ -341,9 +357,13 @@ export function buildDevice(design: BoardDesign, base: Device): { device: Device
   if (at) guessed.push('Antenna: the antenna footprint is drawn as the bench\'s 2.4 GHz patch, on this board\'s thickness.');
   else skipped.push('Radio: no antenna footprint, so the radio view is off for this board.');
 
-  const art = shiftArt(design.art, ox, oy);
+  const asInFile = [face.silk && 'the front silkscreen', face.maskOpenings && 'the solder mask openings', face.holes.length && 'the drilled holes'].filter((s): s is string => !!s);
+  if (asInFile.length) read.push(`Board face: ${namesInWords(asInFile)}, drawn as the file has ${asInFile.length === 1 && face.holes.length === 0 && !face.maskOpenings ? 'it' : 'them'}.`);
+  if (!face.silk) guessed.push('Silkscreen: none in the file, so each part\'s corners and name are printed on the board instead.');
+  if (!face.maskOpenings && !design.art.empty) guessed.push('Solder mask: no mask layer in the file, so it is opened over every pad.');
   let artId: string | undefined;
-  if (!design.art.empty) {
+  // Lettering or holes alone are worth drawing too: a board may have no copper yet.
+  if (!design.art.empty || [face.silk?.runs, face.maskOpenings?.runs, face.moreCopper?.runs, face.holes, smallParts].some((drawn) => drawn?.length)) {
     artId = `${design.format.replace(/[^A-Za-z0-9]/g, '').toLowerCase()}-${++artCount}`;
     registerBoardArt(artId, art);
   }
@@ -458,7 +478,7 @@ function ownAntennaOf(own: DesignAntenna, design: BoardDesign, ox: number, oy: n
 
 function shiftArt(a: ArtBuilder, ox: number, oy: number): BoardArt {
   /** Shift the x y pairs that start at each offset in `at`, every `stride` numbers. */
-  const shift = (src: number[], stride: number, at: number[]) => {
+  const shift = (src: number[], stride: number, at: number[]): Float32Array => {
     const out = new Float32Array(src);
     for (let i = 0; i < out.length; i += stride) for (const k of at) { out[i + k] -= ox; out[i + k + 1] -= oy; }
     return out;
@@ -470,6 +490,7 @@ function shiftArt(a: ArtBuilder, ox: number, oy: number): BoardArt {
     pours: a.pours.map((p) => ({ pts: shift(p.pts, 2, [0]), back: p.back })),
     ...(a.padSides.length ? { padSides: new Uint8Array(a.padSides) } : {}),
     ...(a.innerPours.length ? { innerPours: a.innerPours.map((p) => ({ ...p, pts: shift(p.pts, 2, [0]) })) } : {}),
+    face: mapFace(a.face.built(), shift),
   };
 }
 

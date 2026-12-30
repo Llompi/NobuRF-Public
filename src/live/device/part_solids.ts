@@ -10,11 +10,12 @@
  * dragged, since the copper stays where it is; a part swapped, resized or added from the library has no pads of its own
  * and is drawn in its footprint. A USB receptacle is drawn at its real size with its mouth at the board's edge, never
  * past its footprint and that edge, and a screw head no wider than the room round its hole. A screw the import only
- * guessed (the board has no mounting holes) gets no head and no ring: nothing goes through the board there, it rests on
- * the standoff.
+ * guessed (the board has no mounting holes) gets no head and no ring: nothing goes through the board there, so its
+ * standoff has a clip that grips the board's nearest edge instead.
  */
 import { PAD_SIDE, type BoardArt } from './formats/board_design';
 import type { Device, Part } from './device';
+import { smallPartRect } from './small_parts';
 
 /** A rectangle on the board, mm from its lower-left corner. */
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
@@ -26,12 +27,15 @@ export interface PartShape {
   /** The body: a part's package, a connector's shell. */
   body: Rect;
   heightMm: number;
-  /** Gull-wing leads (low, on their pads) or a two-ended part's metal end caps (full height, at its ends). */
+  /** Gull-wing leads (out of the body's side, down to their pads) or a two-ended part's metal end caps (full height, at its ends). */
   leads: Lead[];
 }
 
-/** How tall a drawn lead stands off the board, mm. */
-const LEAD_HEIGHT_MM = 0.3;
+/** A bent lead on a body h tall: how thick its metal is, and how high up the body the middle of it comes out, mm. */
+export const leadThickMm = (h: number) => Math.min(0.16, 0.2 * h);
+export const leadOutMm = (h: number) => 0.5 * h;
+/** How tall a drawn lead stands off the board, mm: to its top where it leaves the body. */
+const leadHeightMm = (h: number) => leadOutMm(h) + leadThickMm(h) / 2;
 /** How far a leaded body reaches over its pads' inner edges, mm (a gull-wing's shoulder sits just inside the pads). */
 const BODY_OVER_PADS_MM = 0.1;
 /** How far a leadless body (QFN, DFN) stands in from the edge of its pads, mm: its pads run out past the package. */
@@ -128,7 +132,7 @@ function shapeFromPads(p: Part, box: Rect, pads: PadRect[]): PartShape {
   const lead = (q: PadRect, outward: boolean): Lead => {
     const [c0, c1] = across(q), [s0, s1] = along(q), mid = (s0 + s1) / 2, half = ((s1 - s0) * 0.75) / 2;
     const foot = outward ? c0 + (c1 - c0) * 0.75 : c1 - (c1 - c0) * 0.75;
-    return { ...clipTo(spans(acrossX, outward ? [b1, foot] : [foot, b0], [mid - half, mid + half]), box), heightMm: LEAD_HEIGHT_MM };
+    return { ...clipTo(spans(acrossX, outward ? [b1, foot] : [foot, b0], [mid - half, mid + half]), box), heightMm: leadHeightMm(h) };
   };
   return { look: 'leaded', body, heightMm: h, leads: [...low.map((q) => lead(q, false)), ...high.map((q) => lead(q, true))] };
 }
@@ -172,7 +176,7 @@ function shapeWithoutPads(p: Part, box: Rect): PartShape {
   const n = Math.max(3, Math.round(p.dMm / 1.3)), leads: Lead[] = [];
   for (let i = 0; i < n; i++) {
     const y = p.yMm + ((i + 0.5) * p.dMm) / n;
-    for (const [x0, x1] of [[box.x0, body.x0], [body.x1, box.x1]]) leads.push({ x0, x1, y0: y - 0.25, y1: y + 0.25, heightMm: LEAD_HEIGHT_MM });
+    for (const [x0, x1] of [[box.x0, body.x0], [body.x1, box.x1]]) leads.push({ x0, x1, y0: y - 0.25, y1: y + 0.25, heightMm: leadHeightMm(h) });
   }
   return { look: 'leaded', body, heightMm: h, leads };
 }
@@ -217,7 +221,7 @@ export const SCREW_HEAD = { radiusMm: 2.3, topShare: 0.87, heightMm: 1.2 };
 /** A standoff's radius at its foot and at its top, mm. */
 export const STANDOFF = { footMm: 1.9, topMm: 1.6 };
 /** The least gap a drawn head or standoff keeps from a part, and the smallest radius drawn (an M1.6's head), mm. */
-const CLEAR_MM = 0.2;
+export const CLEAR_MM = 0.2;
 const LEAST_RADIUS_MM = 1.0;
 
 /** How far a point is from the nearest of these rectangles, mm (0 inside one). */
@@ -247,11 +251,86 @@ export function standoffsMm(d: Device, shapes: Map<string, PartShape>): number[]
   return d.screws.map((s) => Math.max(LEAST_RADIUS_MM, Math.min(STANDOFF.footMm, roomAround(s.xMm, s.yMm, under) - CLEAR_MM)));
 }
 
+/** A clip on a guessed screw's standoff: an arm under the board out to its edge, a wall up past it, and a hook over it. */
+export interface Clip {
+  edge: 'xMin' | 'xMax' | 'yMin' | 'yMax';
+  /** Its middle along that edge, and how far in from the edge its standoff stands, mm. */
+  alongMm: number; inMm: number;
+  /** How thick its wall outside the board and its arm under it are, mm. */
+  wallMm: number; armMm: number;
+}
+/** A clip's width along the edge, how far its hook reaches over the board and stands over it, and the slit it leaves at the edge, mm. */
+export const CLIP = { widthMm: 3, reachMm: 0.9, riseMm: 1.3, slitMm: 0.08 };
+/** The walls a clip may have, the sturdiest first, and its arm's thickness, mm. */
+const CLIP_WALLS_MM = [1.2, 0.9, 0.6], CLIP_ARM_MM = { most: 1.2, least: 0.4 };
+/** A standoff further in from an edge than this is not one at that edge, mm. */
+const CLIP_FARTHEST_IN_MM = 8;
+/** How far along the edge a clip may stand from its standoff's middle, mm, the least first: its arm still lies on the standoff. */
+const CLIP_ASIDE_MM = [0, 0.5, -0.5, 1, -1, 1.5, -1.5];
+/** The room a clip leaves beside a socket for the plug, which is wider than it, mm. */
+const PLUG_ROOM_MM = 2.5;
+
+/** A clip's place in plan from one distance outside its edge to another (negative over the board), as a rectangle on the board. */
+function clipRect({ edge, alongMm }: Pick<Clip, 'edge' | 'alongMm'>, board: Device['board'], fromMm: number, toMm: number): Rect {
+  const a0 = alongMm - CLIP.widthMm / 2, a1 = alongMm + CLIP.widthMm / 2;
+  if (edge === 'xMin') return { x0: -toMm, x1: -fromMm, y0: a0, y1: a1 };
+  if (edge === 'xMax') return { x0: board.lengthMm + fromMm, x1: board.lengthMm + toMm, y0: a0, y1: a1 };
+  return edge === 'yMin' ? { x0: a0, x1: a1, y0: -toMm, y1: -fromMm } : { x0: a0, x1: a1, y0: board.widthMm + fromMm, y1: board.widthMm + toMm };
+}
+
+/** A clip's three boxes, z up from the board's middle plane: its arm under the board, its wall past the edge, its hook over it. */
+export function clipSolids(clip: Clip, board: Device['board']): Array<Rect & { z0: number; z1: number }> {
+  const t = board.thicknessMm / 2;
+  return [
+    { ...clipRect(clip, board, -clip.inMm, clip.wallMm), z0: -t - clip.armMm, z1: -t },
+    { ...clipRect(clip, board, CLIP.slitMm, clip.wallMm), z0: -t, z1: t },
+    { ...clipRect(clip, board, -CLIP.reachMm, clip.wallMm), z0: t, z1: t + CLIP.riseMm },
+  ];
+}
+
+/** Whether something outside the board, its case, is in a clip's way. */
+export type ClipBlocked = (clip: Clip) => boolean;
+
+/**
+ * Each standoff's clip, or null for none: only a guessed screw's, whose board would otherwise lie loose on it. It takes
+ * the nearest edge where, there or a little to a side, it meets no part, screw, socket's plug, other clip or case.
+ */
+export function clipsMm(d: Device, shapes: Map<string, PartShape>, art: BoardArt | undefined, postHeightMm: number, blocked: ClipBlocked = () => false): Array<Clip | null> {
+  const { lengthMm: L, widthMm: W } = d.board, armMm = Math.min(CLIP_ARM_MM.most, postHeightMm);
+  const disk = (i: number, r: number): Rect => ({ x0: d.screws[i].xMm - r, x1: d.screws[i].xMm + r, y0: d.screws[i].yMm - r, y1: d.screws[i].yMm + r });
+  const heads = screwHeadsMm(d, shapes).flatMap((r, i) => (r === null ? [] : [disk(i, r)])), posts = standoffsMm(d, shapes).map((r, i) => disk(i, r));
+  const over = [...footprintsOn(d, shapes, false), ...(art?.face?.smallParts ?? []).map(smallPartRect), ...heads], under = footprintsOn(d, shapes, true);
+  const sockets = d.parts.filter((p) => p.kind === 'connector').map((p) => shapes.get(p.id)!.body);
+  const plugsAt = (edge: Clip['edge']) => sockets.filter((body) => mouthEdge(body, d) === edge);
+  const meets = (r: Rect, others: Rect[], roomMm: number) => others.some((o) => o.x0 < r.x1 + roomMm && o.x1 > r.x0 - roomMm && o.y0 < r.y1 + roomMm && o.y1 > r.y0 - roomMm);
+  const taken: Rect[] = [];
+  return d.screws.map((s, i) => {
+    if (!s.guessed || armMm < CLIP_ARM_MM.least) return null;
+    const otherPosts = posts.filter((_, j) => j !== i);
+    const edges: Array<Pick<Clip, 'edge' | 'alongMm' | 'inMm'>> = [
+      { edge: 'yMin', alongMm: s.xMm, inMm: s.yMm }, { edge: 'yMax', alongMm: s.xMm, inMm: W - s.yMm },
+      { edge: 'xMin', alongMm: s.yMm, inMm: s.xMm }, { edge: 'xMax', alongMm: s.yMm, inMm: L - s.xMm },
+    ];
+    const nearestFirst = edges.filter((e) => e.inMm >= CLIP.reachMm && e.inMm <= CLIP_FARTHEST_IN_MM).sort((a, b) => (Math.abs(a.inMm - b.inMm) < 0.01 ? 0 : a.inMm - b.inMm));
+    for (const at of nearestFirst.flatMap((e) => CLIP_ASIDE_MM.map((asideMm) => ({ ...e, alongMm: e.alongMm + asideMm })))) {
+      const side = at.edge === 'yMin' || at.edge === 'yMax' ? L : W;
+      if (at.alongMm < CLIP.widthMm / 2 || at.alongMm > side - CLIP.widthMm / 2) continue;
+      for (const wallMm of CLIP_WALLS_MM) {
+        const clip = { ...at, wallMm, armMm }, [arm, wall, hook] = clipSolids(clip, d.board);
+        if (meets(hook, over, CLEAR_MM) || meets(arm, [...under, ...otherPosts, ...taken], CLEAR_MM) || meets(wall, plugsAt(at.edge), PLUG_ROOM_MM) || blocked(clip)) continue;
+        taken.push(arm);
+        return clip;
+      }
+    }
+    return null;
+  });
+}
+
 /** A solid as the test reads it: a box in board mm, z up from the board's middle plane, round in plan when radiusMm is set. */
-export interface Solid { owner: string; what: 'body' | 'lead' | 'head' | 'standoff'; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; radiusMm?: number }
+export interface Solid { owner: string; what: 'body' | 'lead' | 'head' | 'standoff' | 'clip'; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; radiusMm?: number }
 
 /** Every solid the bench draws on and under a board (standoffs postHeightMm tall). */
-export function boardSolids(d: Device, art: BoardArt | undefined, postHeightMm: number): Solid[] {
+export function boardSolids(d: Device, art: BoardArt | undefined, postHeightMm: number, blocked?: ClipBlocked): Solid[] {
   const shapes = partShapes(d, art), t = d.board.thicknessMm / 2, out: Solid[] = [];
   const zs = (p: Part, hMm: number) => (p.underside ? { z0: -t - hMm, z1: -t } : { z0: t, z1: t + hMm });
   for (const p of d.parts) {
@@ -259,12 +338,15 @@ export function boardSolids(d: Device, art: BoardArt | undefined, postHeightMm: 
     out.push({ owner: p.id, what: 'body', ...s.body, ...zs(p, s.heightMm) });
     for (const l of s.leads) out.push({ owner: p.id, what: 'lead', x0: l.x0, y0: l.y0, x1: l.x1, y1: l.y1, ...zs(p, l.heightMm) });
   }
-  const heads = screwHeadsMm(d, shapes), posts = standoffsMm(d, shapes);
+  const heads = screwHeadsMm(d, shapes), posts = standoffsMm(d, shapes), clips = clipsMm(d, shapes, art, postHeightMm, blocked);
   d.screws.forEach((sc, i) => {
     const owner = `screw at ${sc.xMm.toFixed(1)}, ${sc.yMm.toFixed(1)}`, r = heads[i];
     if (r !== null) out.push({ owner, what: 'head', x0: sc.xMm - r, y0: sc.yMm - r, x1: sc.xMm + r, y1: sc.yMm + r, z0: t, z1: t + SCREW_HEAD.heightMm, radiusMm: r });
     const pr = posts[i];
     out.push({ owner, what: 'standoff', x0: sc.xMm - pr, y0: sc.yMm - pr, x1: sc.xMm + pr, y1: sc.yMm + pr, z0: -t - postHeightMm, z1: -t, radiusMm: pr });
+    const clip = clips[i];
+    if (!clip) return;
+    for (const box of clipSolids(clip, d.board)) out.push({ owner, what: 'clip', ...box });
   });
   return out;
 }

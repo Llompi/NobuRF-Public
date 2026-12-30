@@ -12,12 +12,13 @@
  */
 import { textOf, type Files } from './archive';
 import { emptyBox, emptyDesign, growBox, okBox, placeBox, type BoardDesign, type Box, type SizeFrom } from './board_design';
+import { InkBuilder } from './board_ink';
 import { looksLikeDrill, readDrill } from './excellon_lite';
 import { looksLikeGerber, readGerber, type GerberLayer } from './gerber_lite';
 import { packageSize } from './package_size';
 import { looksLikePositions, readPositions, type Placement } from './position_file';
 
-export type LayerRole = 'top' | 'bottom' | 'inner' | 'outline' | 'drill' | 'positions' | 'courtyard-top' | 'courtyard-bottom' | 'job' | 'other';
+export type LayerRole = 'top' | 'bottom' | 'inner' | 'outline' | 'drill' | 'positions' | 'silk-top' | 'mask-top' | 'courtyard-top' | 'courtyard-bottom' | 'job' | 'other';
 
 const base = (path: string) => path.split('/').pop()!.toLowerCase();
 
@@ -32,6 +33,11 @@ export function roleFromName(path: string): LayerRole | null {
   if (/(^|[^a-z])f[._]cu|\.gtl$|\.cmp$|\.top$|top[._ ]?copper|copper[._]top|toplayer|\.top\.gbr$|^top\.(gbr|ger)$/.test(n)) return 'top';
   if (/(^|[^a-z])b[._]cu|\.gbl$|\.sol$|\.bot$|bottom[._ ]?copper|copper[._]bottom|bottomlayer|\.bottom\.gbr$|^bottom\.(gbr|ger)$/.test(n)) return 'bottom';
   if (/in(ner)?\d+[._]cu|\.g\d+$|\.gp\d+$|\.ly\d+$|\.in\d+$|internalplane\d|inner\d/.test(n)) return 'inner';
+  // Silkscreen and mask names say which side they are for; the bottom's fall through to the line below.
+  const isBottoms = /(^|[^a-z])bot(tom)?/.test(n);
+  if (!isBottoms && /(^|[^a-z])f[._]silk|\.gto$|\.(plc|tsk|sst)$|(^|[^a-z])top[._ -]?(silk|overlay|legend)|(silk|legend|overlay)(screen)?[._ -]?top/.test(n)) return 'silk-top';
+  if (/(paste|cream)[._ -]?mask/.test(n)) return 'other';
+  if (!isBottoms && /(^|[^a-z])f[._]mask|\.gts$|\.(stc|tsm|smt)$|(^|[^a-z])top[._ -]?(solder)?[._ -]?mask|mask[._ -]?top/.test(n)) return 'mask-top';
   if (/mask|silk|paste|cream|\.gt[osp]$|\.gb[osp]$|\.g[tb]a$|\.(stc|sts|plc|pls|crc|crs|tsm|bsm|tsk|bsk|tsp|bsp|smt|smb|sst|ssb|spt|spb)$|fab|adhes|glue|user|margin|comment|drawing|eco\d|keepout/.test(n)) return 'other';
   return null;
 }
@@ -41,6 +47,8 @@ function roleFromFunction(ff: string): LayerRole {
   const [kind, a, b] = ff.split(',');
   if (kind === 'Copper') return b === 'Top' || (a === 'L1' && !b) ? 'top' : b === 'Bot' ? 'bottom' : 'inner';
   if (kind === 'Profile') return 'outline';
+  if (kind === 'Legend' && a === 'Top') return 'silk-top';
+  if (kind === 'Soldermask' && a === 'Top') return 'mask-top';
   if (/Courtyard/i.test(ff)) return /Bot/i.test(ff) ? 'courtyard-bottom' : 'courtyard-top';
   return 'other';
 }
@@ -84,6 +92,24 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /** Copper this far outside the outline is not drawn (logos and fab notes some CAM tools put on copper). */
 const OFF_BOARD_MM = 1;
 
+/** Whether two files of one role belong to two boards: the same name in two folders, or names alike in all but the board's own. */
+function areTwoBoards(a: string, b: string): boolean {
+  const [x, y] = [base(a), base(b)];
+  if (x === y) return a !== b;
+  let same = 0;
+  while (same < Math.min(x.length, y.length) && x[x.length - 1 - same] === y[y.length - 1 - same]) same++;
+  const ending = x.slice(x.length - same);
+  return roleFromName(ending) !== null || /[a-z0-9].*\./.test(ending);
+}
+
+/** How alike two files are named: in the same folder first, then by how many letters their names start alike. */
+function kinship(a: string, b: string): number {
+  const folder = (path: string) => path.slice(0, path.lastIndexOf('/') + 1), [x, y] = [base(a), base(b)];
+  let same = 0;
+  while (same < Math.min(x.length, y.length) && x[same] === y[same]) same++;
+  return same + (folder(a) === folder(b) ? 1000 : 0);
+}
+
 export function gerberSetDesign(files: Files, label: string): BoardDesign {
   const design = emptyDesign('Gerber set');
   const layers = new Map<LayerRole, Array<{ path: string; layer?: GerberLayer; text: string }>>();
@@ -92,7 +118,7 @@ export function gerberSetDesign(files: Files, label: string): BoardDesign {
     if (/(^|\/)(__MACOSX|\.)/.test(path)) continue;
     const text = textOf(bytes);
     let role = roleFromName(path);
-    if (role === 'job') { layers.set('job', [{ path, text }]); continue; }
+    if (role === 'job') { (layers.get('job') ?? layers.set('job', []).get('job')!).push({ path, text }); continue; }
     if (looksLikeDrill(text)) role = 'drill';
     else if (looksLikeGerber(text)) {
       const layer = readGerber(text);
@@ -105,6 +131,17 @@ export function gerberSetDesign(files: Files, label: string): BoardDesign {
     } else if (role !== 'positions' && looksLikePositions(text)) role = 'positions';
     if (role === 'drill' || role === 'positions') (layers.get(role) ?? layers.set(role, []).get(role)!).push({ path, text });
     else if (role !== 'other') unknown.push(base(path));
+  }
+  // Two boards in one set: only the first one's files are used.
+  const coppers = (layers.get('top') ?? layers.get('bottom') ?? []).map((l) => l.path), [mine] = coppers;
+  if (coppers.some((other) => areTwoBoards(mine, other))) {
+    const others: string[] = [];
+    for (const [role, list] of layers) layers.set(role, list.filter(({ path }) => {
+      const isMine = coppers.every((copper) => kinship(path, mine) >= kinship(path, copper));
+      if (!isMine) others.push(path);
+      return isMine;
+    }));
+    design.skipped.push(`Files of another board in the set: ${others.join(', ')} (used the board of ${mine}).`);
   }
   // One file per role: a set with two top copper files (two boards zipped together, or Altium's GM1..GMn mechanical
   // layers all named like outlines) uses the likeliest one and names the rest as left out.
@@ -172,9 +209,16 @@ export function gerberSetDesign(files: Files, label: string): BoardDesign {
     clear += layer.clear;
     for (const [what, n] of layer.passedOver) design.skipped.push(`${what}: ${plural(n, 'time')}.`);
   }
+  // The top as it is made, for the board's face: its copper with every cut-out, the silkscreen and the mask's openings.
+  if (top || bottom) design.art.face.copper = top?.ink ?? new InkBuilder();
+  for (const [role, layer] of [['silk-top', 'silk'], ['mask-top', 'maskOpenings']] as const) for (const { path, layer: read } of layers.get(role) ?? []) {
+    (design.art.face[layer] ??= new InkBuilder()).place(read!.ink.runs, 0, 0);
+    if (read!.assumed.length) design.guessed.push(`${base(path)}: ${read!.assumed.join('; ')}.`);
+    for (const [what, n] of read!.passedOver) design.skipped.push(`${base(path)}: ${what}: ${plural(n, 'time')}.`);
+  }
   if (top || bottom) design.read.push(`Copper: ${[top && names('top'), bottom && names('bottom')].filter(Boolean).join(' and ')}, drawn as tracks, pads and pours.`);
   if (layers.get('inner')?.length) design.skipped.push(`Inner copper (${names('inner')}): counted, not drawn; the bench draws the outer layers.`);
-  if (clear) design.skipped.push(`Cut-outs drawn in clear polarity: ${plural(clear, 'shape')} not subtracted, so some pours look solid where the board has clearances.`);
+  if (clear) design.skipped.push(`Cut-outs drawn in clear polarity: ${plural(clear, 'shape')} cut on the board's face, but not where the copper round the antenna is worked out.`);
   if (off) design.skipped.push(`Copper outside the board outline: ${plural(off, 'shape')} (logos or fab notes) not drawn.`);
 
   // Drills: small plated holes are vias; all holes are candidates for screws.
@@ -183,6 +227,7 @@ export function gerberSetDesign(files: Files, label: string): BoardDesign {
   for (const d of drills) {
     const r = readDrill(d.text, base(d.path));
     design.guessed.push(...r.assumed);
+    for (let i = 0; i < r.slots.length; i += 5) design.art.face.slot(r.slots[i], r.slots[i + 1], r.slots[i + 2], r.slots[i + 3], r.slots[i + 4]);
     for (let i = 0; i < r.holes.length; i += 4) {
       const [x, y, dMm, plated] = [r.holes[i], r.holes[i + 1], r.holes[i + 2], r.holes[i + 3] === 1];
       if (!near(x, y)) { offHoles++; continue; }

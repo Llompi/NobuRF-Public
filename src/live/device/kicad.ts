@@ -11,6 +11,8 @@ import {
   buildDevice, classify, emptyBox, emptyDesign, growBox, okBox, placeBox, reportLines,
   type ArtBuilder, type BoardDesign, type DesignAntenna, type DesignFeedPart, type DesignPad, type ImportReport, type SizeFrom,
 } from './formats/board_design';
+import { isPinOne, InkBuilder, ROUND, ShapeBudget, STROKE_NUMBERS, type FaceBuilder } from './formats/board_ink';
+import { drawLettering, MAX_LETTERS } from './formats/stroke_letters';
 
 export { boardArt, classify, MAX_BOARD_AREA_MM2, MAX_BOARD_MM, registerBoardArt, type BoardArt } from './formats/board_design';
 
@@ -26,7 +28,7 @@ export function parseSExpr(text: string): SExpr {
     else if (c === ')') { stack.pop(); if (!stack.length) throw new Error('kicad: unbalanced parentheses'); i++; }
     else if (c === '"') {
       let j = i + 1, s = '';
-      while (j < text.length && text[j] !== '"') { if (text[j] === '\\') j++; s += text[j]; j++; }
+      while (j < text.length && text[j] !== '"') { if (text[j] === '\\') { j++; s += text[j] === 'n' ? '\n' : text[j]; } else s += text[j]; j++; }
       stack[stack.length - 1].push(s);
       i = j + 1;
     } else if (/\s/.test(c)) i++;
@@ -140,13 +142,17 @@ export function kicadDesign(text: string): BoardDesign {
     }
     if (!okBox(local)) { if (c.kind !== 'skip') unsized++; continue; }
     // KiCad turns footprints counterclockwise on screen; with y up that is an ordinary counterclockwise turn.
-    design.parts.push({ ref, value, pkg: lib, box: placeBox(local, center.x, center.y, rot), sizeFrom, bottom: /^B\./.test(String(kid(fp, 'layer')?.[1] ?? '')) });
+    design.parts.push({ ref, value, pkg: lib, box: placeBox(local, center.x, center.y, rot), sizeFrom, bottom: /^B\./.test(String(kid(fp, 'layer')?.[1] ?? '')), ...((kid(fp, 'attr') ?? []).includes('dnp') ? { notFitted: true as const } : {}) });
   }
   for (const antenna of design.antennas) antenna.feedParts = feedPartsOf(antenna, footprints);
   if (unsized) design.skipped.push(`${unsized} footprint${unsized === 1 ? '' : 's'} with neither courtyard nor pads, so nothing to size ${unsized === 1 ? 'it' : 'them'} by.`);
   const depths = innerCopperDepths(pcb, design.thicknessMm ?? 1.6);
   copperArt(pcb, footprints, design.art, depths);
   if (!design.art.empty) design.read.push('Copper: tracks, vias, pads and filled zones, drawn on the board.');
+  const { noLetterFor, textBoxes, isCutShort } = faceArt(pcb, footprints, design.art.face);
+  if (isCutShort) design.skipped.push('Lettering: more on this board than Live draws (100,000 characters), so some of it is left out.');
+  if (textBoxes) design.skipped.push(`Text boxes printed on the board: ${textBoxes}, left out.`);
+  if (noLetterFor.length) design.skipped.push(`Characters printed on the board with no letter here: ${noLetterFor.join(' ')}, left as gaps.`);
   const innerLayers = [...new Set(design.art.innerPours.map((p) => p.layer))];
   if (innerLayers.length) {
     const at = innerLayers.map((l) => `${l} ${depths.get(l)!.depthMm.toFixed(2)} mm`).join(', ');
@@ -169,8 +175,8 @@ function antennaFootprint(fp: SExpr[], ref: string, value: string, lib: string):
   for (const pad of kids(fp, 'pad')) {
     const placed = designPad(pad, onPage);
     if (!placed) continue;
-    const pa = kid(pad, 'at')!, w = placed.wMm, h = placed.hMm;
-    for (const [dx, dy] of [[-w / 2, -h / 2], [w / 2, h / 2]]) grow(num(pa[1]) + dx, num(pa[2]) + dy);
+    const pa = kid(pad, 'at')!, w = placed.wMm, h = placed.hMm, hole = up(...onPage(num(pa[1]), num(pa[2])));
+    for (const [dx, dy] of [[-w / 2, -h / 2], [w / 2, h / 2]]) { const p = up(...onPage(num(pa[1]) + dx, num(pa[2]) + dy)); growBox(box, p.x + placed.x - hole.x, p.y + placed.y - hole.y); }
     pads.push(placed);
   }
   // Printed copper: a custom pad's shapes, footprint copper drawings, or copper pads with no number, which is how some
@@ -192,7 +198,7 @@ function designPad(pad: SExpr[], onPage: (lx: number, ly: number) => [number, nu
   const pa = kid(pad, 'at'), sz = kid(pad, 'size'), side = padSide(pad);
   if (!pa || !sz || !side) return null;
   const net = kid(pad, 'net');
-  const p = up(...onPage(num(pa[1]), num(pa[2])));
+  const [cx, cy] = onPage(num(pa[1]), num(pa[2])), [ox, oy] = turnOnPage(...shapeOffset(pad), num(pa[3]) || 0), p = up(cx + ox, cy + oy);
   return { name: String(pad[1] ?? ''), net: net ? String(net[net.length - 1]) : '', x: p.x, y: p.y, wMm: num(sz[1]), hMm: num(sz[2]), angleRad: ((num(pa[3]) || 0) * Math.PI) / 180, round: /^(circle|oval)$/.test(String(pad[3] ?? '')), side };
 }
 
@@ -285,6 +291,12 @@ function padSide(pad: SExpr[]): CopperSide | null {
   return front && back ? 'both' : front ? 'front' : back ? 'back' : null;
 }
 
+/** Where a pad's copper sits from its hole, in the pad's own turn: KiCad keeps it with the drill, (drill 0.8 (offset 0 0.4)). */
+function shapeOffset(pad: SExpr[]): [number, number] {
+  const offset = kid(kid(pad, 'drill') ?? [], 'offset');
+  return [num(offset?.[1]) || 0, num(offset?.[2]) || 0];
+}
+
 /** A drawn line's copper width: KiCad 5 and 6 write (width w), KiCad 7 and later (stroke (width w) ...); fallbackMm when the file gives none or zero. */
 const drawnWidth = (g: SExpr[], fallbackMm = 0.1) => num(kid(g, 'width')?.[1] ?? kid(kid(g, 'stroke') ?? [], 'width')?.[1]) || fallbackMm;
 
@@ -365,12 +377,13 @@ function copperArt(pcb: SExpr, footprints: SExpr[][], out: ArtBuilder, depths: M
       if (!pa || !sz || !side) continue;
       const padDeg = num(pa[3]) || 0;
       const [cx, cy] = onPage(num(pa[1]), num(pa[2]));
-      const p = up(cx, cy);
+      // A custom pad's shape is its primitives, drawn round the pad's anchor and turned with the pad.
+      const [ox, oy] = shapeOffset(pad);
+      const onPad = (x: number, y: number) => { const [tx, ty] = turnOnPage(ox + x, oy + y, padDeg); return up(cx + tx, cy + ty); };
+      const p = onPad(0, 0);
       // KiCad writes a pad's angle on the page, footprint turn included, counterclockwise; with y up it stays counterclockwise.
       const shape = String(pad[3] ?? '');
       out.pad(p.x, p.y, num(sz[1]), num(sz[2]), (padDeg * Math.PI) / 180, shape === 'circle' || shape === 'oval', side);
-      // A custom pad's shape is its primitives, drawn round the pad's anchor and turned with the pad.
-      const onPad = (x: number, y: number) => { const [tx, ty] = turnOnPage(x, y, padDeg); return up(cx + tx, cy + ty); };
       for (const g of kid(pad, 'primitives')?.filter(isList) ?? []) {
         for (const copperSide of side === 'both' ? ['front', 'back'] as const : [side]) {
           if (head(g) === 'gr_line') track(kid(g, 'start'), kid(g, 'end'), drawnWidth(g), copperSide === 'back', onPad);
@@ -400,4 +413,175 @@ function copperArt(pcb: SExpr, footprints: SExpr[][], out: ArtBuilder, depths: M
       else out.innerPour({ pts, layer: String(layer), depthMm: depth!.depthMm, net, depthGuessed: depth!.guessed });
     }
   }
+}
+
+const isFrontSilk = (layer: SExpr | undefined) => layer === 'F.SilkS' || layer === 'F.Silkscreen';
+/** KiCad's own pen width for lettering whose file gives none. */
+const DEFAULT_PEN_MM = 0.15;
+
+/** Whether an item is hidden: a bare `hide` (KiCad 7 and earlier) or (hide yes), on it or in its effects. */
+function isHidden(item: SExpr[]): boolean {
+  return [item, kid(item, 'effects') ?? []].some((l) => l.includes('hide') || (kid(l, 'hide') !== undefined && kid(l, 'hide')[1] !== 'no'));
+}
+
+/** A place in a footprint's or the board's own coordinates to KiCad's page (y down). */
+type OnPage = (lx: number, ly: number) => [number, number];
+
+/** A text item's letters into a layer, unless it is hidden. Returns the characters with no letter here. */
+function lettering(ink: InkBuilder, item: SExpr[], text: string, onPage: OnPage, uprightInFootprint: boolean): string[] {
+  const at = kid(item, 'at'), effects = kid(item, 'effects') ?? [], font = kid(effects, 'font') ?? [];
+  if (!at || isHidden(item) || !text.trim()) return [];
+  const size = kid(font, 'size'), justify = (kid(effects, 'justify') ?? []).map(String);
+  // A footprint's text keeps the angle it has on the page, and KiCad turns it to read from below or the right.
+  let degrees = (Number.isFinite(num(at[3])) ? num(at[3]) : 0) % 360;
+  if (uprightInFootprint) { degrees %= 180; if (degrees > 90) degrees -= 180; else if (degrees <= -90) degrees += 180; }
+  const p = up(...onPage(num(at[1]), num(at[2]))), heightMm = num(size?.[1]) || 1;
+  const penMm = num(kid(font, 'thickness')?.[1]) || DEFAULT_PEN_MM, angleRad = (degrees * Math.PI) / 180, words = new InkBuilder();
+  const noLetterFor = drawLettering(words, {
+    text, x: 0, y: 0, angleRad: 0, heightMm, widthMm: num(size?.[2]) || heightMm, penMm,
+    alongLine: justify.includes('left') ? 0 : justify.includes('right') ? 1 : 0.5, upLines: justify.includes('bottom') ? 0 : justify.includes('top') ? 1 : 0.5,
+    mirrored: justify.includes('mirror'),
+  });
+  // Knockout text is cut out of a bar of ink that reaches a little past the letters.
+  const isKnockout = kid(item, 'layer')?.includes('knockout') ?? false;
+  if (isKnockout) {
+    const box = emptyBox(), reachMm = penMm + heightMm / 5;
+    for (const { strokes: s } of words.runs) for (let i = 0; i < s.length; i += STROKE_NUMBERS) { growBox(box, s[i], s[i + 1]); growBox(box, s[i + 2], s[i + 3]); }
+    if (words.runs.length) { const [x, y] = [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2], cos = Math.cos(angleRad), sin = Math.sin(angleRad); ink.pad(p.x + x * cos - y * sin, p.y + x * sin + y * cos, box.x1 - box.x0 + 2 * reachMm, box.y1 - box.y0 + 2 * reachMm, angleRad, 0); }
+  }
+  ink.place(words.runs, p.x, p.y, angleRad, false, isKnockout);
+  return noLetterFor;
+}
+const isFootprintText = (g: SExpr[]) => head(g) === 'fp_text' || head(g) === 'property';
+const isKeptUpright = (g: SExpr[]) => !g.includes('unlocked') && kid(g, 'unlocked')?.[1] !== 'yes';
+type WordsFor = (name: string) => string | undefined;
+/** Fills in ${NAME}; a name the file gives no words for stays as written, as KiCad prints it. null for more than a board's letters. */
+function filledIn(text: string, wordsFor: WordsFor): string | null {
+  let added = 0;
+  const filled = text.replace(/\$\{([^{}]{1,100})\}/g, (asWritten, name: string) => { const by = wordsFor(name.toUpperCase()) ?? asWritten; added += by.length; return added > MAX_LETTERS ? '' : by; });
+  return added > MAX_LETTERS ? null : filled;
+}
+/** What KiCad's text variables stand for on this board: its title block's lines, and the project's own, which newer files keep. */
+function boardWords(pcb: SExpr): Map<string, string> {
+  const words = new Map<string, string>(), title = kid(pcb, 'title_block') ?? [];
+  for (const [name, item] of [['TITLE', 'title'], ['ISSUE_DATE', 'date'], ['REVISION', 'rev'], ['COMPANY', 'company']]) words.set(name, String(kid(title, item)?.[1] ?? ''));
+  for (let k = 1; k <= 9; k++) words.set(`COMMENT${k}`, '');
+  for (const comment of kids(title, 'comment')) words.set(`COMMENT${String(comment[1])}`, String(comment[2] ?? ''));
+  for (const p of kids(pcb, 'property')) words.set(String(p[1]).toUpperCase(), String(p[2] ?? ''));
+  return words;
+}
+/** The same on a footprint, whose reference, value and own fields come first. */
+function footprintWords(fp: SExpr[], board: WordsFor): WordsFor {
+  const { ref, value } = refValue(fp), words = new Map<string, string>();
+  for (const p of kids(fp, 'property')) words.set(String(p[1]).toUpperCase(), String(p[2] ?? ''));
+  words.set('REFERENCE', ref).set('VALUE', value);
+  const own: WordsFor = (name) => words.get(name) ?? board(name);
+  // KiCad 5's %R and %V, whose words may have names to fill in of their own.
+  for (const [short, by] of [['%R', ref], ['%V', value]]) words.set(short, filledIn(by, own) ?? '');
+  return own;
+}
+
+/**
+ * The board's front face beyond its copper: the silkscreen (drawings and lettering of the board and its footprints),
+ * the solder mask's openings, and every drilled hole. The board's own drawings and
+ * lettering in copper go with it. Returns the characters the lettering has no letter for.
+ */
+function faceArt(pcb: SExpr, footprints: SExpr[][], face: FaceBuilder): { noLetterFor: string[]; textBoxes: number; isCutShort: boolean } {
+  const silk = face.silk = new InkBuilder(), mask = face.maskOpenings = new InkBuilder(), copper = new InkBuilder(), corners: number[] = face.padCornersMm = [];
+  face.hasEveryHole = true;
+  const noLetterFor = new Set<string>(), letters = new ShapeBudget(MAX_LETTERS), boardsOwn = boardWords(pcb), onBoard: WordsFor = (name) => boardsOwn.get(name);
+  let textBoxes = 0;
+  const boardMaskMarginMm = num(kid(kid(pcb, 'setup') ?? [], 'pad_to_mask_clearance')?.[1]) || 0;
+  const flat = (points: Array<[number, number]>, onPage: OnPage) => points.flatMap(([x, y]) => { const p = up(...onPage(x, y)); return [p.x, p.y]; });
+
+  /** What is drawn on one of the front's layers. A footprint's own copper is in the BoardArt already (copperArt). */
+  const inkOf = (g: SExpr[]) => { const layer = kid(g, 'layer')?.[1]; return isFrontSilk(layer) ? silk : layer === 'F.Mask' ? mask : layer === 'F.Cu' && !/^fp_(?!text)/.test(head(g)) ? copper : null; };
+  /** A drawn line, arc or shape into the layer it is on. */
+  const drawing = (g: SExpr[], onPage: OnPage) => {
+    const ink = inkOf(g);
+    if (!ink) return;
+    const kind = head(g).replace(/^(fp|gr)_/, ''), penMm = drawnWidth(g);
+    if (kind === 'line') { const a = kid(g, 'start'), b = kid(g, 'end'); if (a && b) ink.path(flat([[num(a[1]), num(a[2])], [num(b[1]), num(b[2])]], onPage), penMm); return; }
+    if (kind === 'curve') { ink.path(flat(curvePoints(kids(kid(g, 'pts') ?? [], 'xy').map((xy): [number, number] => [num(xy[1]), num(xy[2])])), onPage), penMm); return; }
+    if (kind === 'text_box') { textBoxes++; return; }
+    if (kind === 'arc') { ink.path(flat(smoothArc(arcPoints(g)), onPage), penMm); return; }
+    const shape = copperShape(g);
+    if (!shape) return;
+    const outline = flat(shape.outline, onPage);
+    if (shape.filled) ink.polygon(outline);
+    // A filled shape's own line, when it has one, widens it by half the pen.
+    ink.path([...outline, outline[0], outline[1]], shape.filled ? drawnWidth(g, 0) : penMm);
+  };
+  const asIs: OnPage = (x, y) => [x, y];
+  const printed = (g: SExpr[], asWritten: string, words: WordsFor, onPage: OnPage, upright: boolean) => {
+    const ink = inkOf(g);
+    if (!ink || isHidden(g) || letters.isSpent) return;
+    const text = filledIn(asWritten, words);
+    if (text !== null && letters.take(text.length)) for (const c of lettering(ink, g, text, onPage, upright)) noLetterFor.add(c);
+    else letters.take(Infinity);
+  };
+  for (const g of (pcb as SExpr[]).filter(isList)) {
+    if (head(g) === 'gr_text') printed(g, String(g[1]), onBoard, asIs, false);
+    else if (/^gr_/.test(head(g))) drawing(g, asIs);
+    else if (head(g) === 'via') { const at = kid(g, 'at'); if (at && (kid(g, 'layers')?.includes('F.Cu') ?? true)) { const p = up(num(at[1]), num(at[2])); face.hole(p.x, p.y, num(kid(g, 'drill')?.[1]) || (num(kid(g, 'size')?.[1]) || 0.8) / 2); } }
+  }
+  for (const fp of footprints) {
+    const onPage = footprintOnPage(fp);
+    if (!onPage) continue;
+    const isOnTop = kid(fp, 'layer')?.[1] !== 'B.Cu', words = footprintWords(fp, onBoard);
+    for (const g of (fp as SExpr[]).filter(isList)) {
+      if (isFootprintText(g)) printed(g, String(g[2]).replace(/%[RV]/g, (short) => `\${${short}}`), words, onPage, isKeptUpright(g));
+      else if (/^fp_/.test(head(g))) drawing(g, onPage);
+    }
+    const footprintMarginMm = num(kid(fp, 'solder_mask_margin')?.[1]);
+    for (const pad of kids(fp, 'pad')) {
+      const pa = kid(pad, 'at'), sz = kid(pad, 'size');
+      if (!pa || !sz) continue;
+      const [cx, cy] = onPage(num(pa[1]), num(pa[2])), padDeg = num(pa[3]) || 0;
+      const onPad: OnPage = (x, y) => { const [tx, ty] = turnOnPage(x, y, padDeg); return [cx + tx, cy + ty]; };
+      const wMm = num(sz[1]), hMm = num(sz[2]), shape = String(pad[3] ?? ''), [ox, oy] = shapeOffset(pad), center = up(...onPad(ox, oy));
+      const cornerMm = shape === 'circle' || shape === 'oval' ? ROUND : shape === 'roundrect' ? (num(kid(pad, 'roundrect_rratio')?.[1]) || 0) * Math.min(wMm, hMm) : 0;
+      // One corner for each pad copperArt draws, in its order.
+      if (padSide(pad) && [center.x, center.y, wMm, hMm, padDeg].every(Number.isFinite)) corners.push(Math.max(0, Math.min(cornerMm, wMm / 2, hMm / 2)));
+      if (isOnTop && isPinOne(String(pad[1] ?? '')) && [center.x, center.y].every(Number.isFinite)) face.pinOnes.push(center.x, center.y);
+      const maskOpen = (kid(pad, 'layers') ?? []).some((l) => l === 'F.Mask' || l === '*.Mask' || l === 'F&B.Mask');
+      if (maskOpen) {
+        const ownMarginMm = num(kid(pad, 'solder_mask_margin')?.[1]);
+        const marginMm = Number.isFinite(ownMarginMm) ? ownMarginMm : Number.isFinite(footprintMarginMm) ? footprintMarginMm : boardMaskMarginMm;
+        mask.pad(center.x, center.y, wMm + 2 * marginMm, hMm + 2 * marginMm, (padDeg * Math.PI) / 180, Math.max(0, cornerMm + (cornerMm > 0 ? marginMm : 0)));
+        for (const g of kid(pad, 'primitives')?.filter(isList) ?? []) { const s = copperShape(g); if (s?.filled) mask.polygon(flat(s.outline, (x, y) => onPad(ox + x, oy + y))); }
+      }
+      const drill = kid(pad, 'drill');
+      if (!drill) continue;
+      // (drill 0.8), (drill oval 0.6 1.2): at the pad's own place, whatever its copper is moved by.
+      const oval = drill[1] === 'oval', d1 = num(drill[oval ? 2 : 1]), d2 = oval ? num(drill[3]) || d1 : d1;
+      const reach = Math.abs(d1 - d2) / 2, ends = flat(d1 >= d2 ? [[-reach, 0], [reach, 0]] : [[0, -reach], [0, reach]], onPad);
+      face.slot(ends[0], ends[1], ends[2], ends[3], Math.min(d1, d2));
+    }
+  }
+  if (copper.runs.length) face.moreCopper = copper;
+  return { noLetterFor: [...noLetterFor], textBoxes, isCutShort: letters.isSpent || [silk, mask, copper].some((ink) => ink.budget.isSpent) };
+}
+
+/** Points along a drawn curve (a cubic Bezier through its first and last of four). */
+function curvePoints(points: Array<[number, number]>): Array<[number, number]> {
+  if (points.length !== 4) return points;
+  const [[ax, ay], [bx, by], [cx, cy], [dx, dy]] = points, STEPS = 24;
+  return Array.from({ length: STEPS + 1 }, (_, k): [number, number] => { const t = k / STEPS, s = 1 - t; return [s ** 3 * ax + 3 * s * s * t * bx + 3 * s * t * t * cx + t ** 3 * dx, s ** 3 * ay + 3 * s * s * t * by + 3 * s * t * t * cy + t ** 3 * dy]; });
+}
+
+/** Points round the circle through an arc's start, middle and end (arcPoints gives those three for KiCad 6 and later), so
+ *  it is drawn round; a KiCad 5 arc is already walked in steps, and three points in a line are kept as they are. */
+function smoothArc(points: Array<[number, number]>): Array<[number, number]> {
+  if (points.length !== 3) return points;
+  const [[ax, ay], [bx, by], [cx, cy]] = points;
+  const twiceArea = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+  if (Math.abs(twiceArea) < 1e-9) return points;
+  const a2 = ax * ax + ay * ay, b2 = bx * bx + by * by, c2 = cx * cx + cy * cy;
+  const ox = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / twiceArea, oy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / twiceArea;
+  const r = Math.hypot(ax - ox, ay - oy), from = Math.atan2(ay - oy, ax - ox), turn = 2 * Math.PI;
+  const past = (angle: number) => (((angle - from) % turn) + turn) % turn;
+  const toMiddle = past(Math.atan2(by - oy, bx - ox)), toEnd = past(Math.atan2(cy - oy, cx - ox));
+  const sweep = toMiddle <= toEnd ? toEnd : toEnd - turn, steps = Math.max(2, Math.ceil(Math.abs(sweep) / ((10 * Math.PI) / 180)));
+  return Array.from({ length: steps + 1 }, (_, k): [number, number] => [ox + r * Math.cos(from + (sweep * k) / steps), oy + r * Math.sin(from + (sweep * k) / steps)]);
 }
