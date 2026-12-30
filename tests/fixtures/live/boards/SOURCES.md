@@ -71,11 +71,12 @@ The KiCad boards are the files as committed, gzipped, except the three SparkFun 
 reading of SparkFun's Eagle boards (KiCad 7.0.11's own Eagle importer, then its zone filler, so the pours have fills
 and Live can solve the antenna; drawings on Eagle layers KiCad has no layer for, logos mostly, moved to Cmts.User).
 They are adaptations under CC BY-SA 4.0, credited to SparkFun Electronics, and carry the same license. The Eagle boards are trimmed before gzipping: drawings
-(wires, rectangles, circles, polygons, text) on layers the bench doesn't read are taken out (silkscreen 21/22,
+(wires, rectangles, circles, polygons, text) on layers the bench didn't read at the time are taken out (silkscreen 21/22,
 names and values 25 to 28, stop, cream, keepout and restrict 29 to 43, measures, document and reference 47 to 49,
 and user layers 100 and up, where the boards keep their logos as thousands of rectangles), as are library
 descriptions. Copper, the Dimension layer, tDocu/bDocu bodies, pads, holes, vias and every package's own copper are
-kept; each trimmed board imports exactly as its original does. The fab package keeps the copper, Edge.Cuts, drill and
+kept; when they were trimmed, each board imported exactly as its original did. Live has since begun to read layers 21,
+22, 25, 26, 29, 30, 41 and 42, so an original can now show printing and mask openings that its trimmed copy lacks. The fab package keeps the copper, Edge.Cuts, drill and
 position files of the original zip. The license notices these boards ask to be carried are in
 [real/LICENSES.md](real/LICENSES.md).
 
