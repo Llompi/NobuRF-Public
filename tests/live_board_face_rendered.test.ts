@@ -14,12 +14,22 @@ const errors: string[] = [];
 /** In the page: brings in a module of the app. An import written here would be Vitest's own. */
 declare const load: (path: string) => Promise<any>;
 
+/** The browser Playwright installed, else an installed Chrome or Edge (GitHub's runners have those), drawing without a graphics card. */
+async function launchBrowser(): Promise<Browser> {
+  const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+  let firstError: unknown;
+  for (const channel of [undefined, 'chrome', 'msedge']) {
+    try { return await chromium.launch({ channel, args }); } catch (error) { firstError ??= error; }
+  }
+  throw firstError;
+}
+
 beforeAll(async () => {
   // The copy of three.js the app's own modules get, for a page script, which can't name it.
   const sharedThree = { name: 'shared-three', resolveId: (id: string) => (id === '/shared-three.js' ? id : null), load: (id: string) => (id === '/shared-three.js' ? 'export * from "three"' : null) };
   server = await createServer({ root: ROOT, logLevel: 'silent', plugins: [sharedThree], server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
   await server.listen();
-  browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  browser = await launchBrowser();
   page = await browser.newPage();
   page.on('pageerror', (error) => errors.push(String(error)));
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });

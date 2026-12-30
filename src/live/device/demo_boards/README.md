@@ -13,7 +13,7 @@
 - Changed from the original: KiCad 7 read the Eagle file and filled its ground, with SparkFun's keep-out lines kept
   (`validation/live/board-search/eagle_to_kicad.py`); `scripts/live/make_demo_board.ts` read that into Live's own scene
   format (outline, copper, silkscreen lettering and drawings, solder mask openings, drilled holes, its larger parts as boxes,
-  and its small resistors, capacitors, LEDs and the like as simple shapes) and left off four parts that don't ship on the board (the two
+  and its small resistors, capacitors, buttons, crystals and fuse as simple shapes) and left off four parts that don't ship on the board (the two
   header rows J1 and J2, and L1 and L2, marked do not populate) and added the battery connector, JP2. KiCad holds the
   ground 0.50 mm back from the board's edge, where SparkFun's Eagle rule (copper to dimension) is 0.1016 mm, and fills
   it 0.20 mm from the antenna's feed track, where SparkFun's ground pour isolates 0.1778 mm (both measured in the
