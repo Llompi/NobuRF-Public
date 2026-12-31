@@ -165,7 +165,7 @@ body.bench-page { overflow: hidden; background: radial-gradient(ellipse 90% 75% 
   /* The tabs' own dots: the dots on All's picks (inside the tabs' nav) still say which field each pick is. */
   .lens-switch > button .lens-dot { display: none; }
 }
-/* Narrower still (667 x 375, and from 641 px): the mark keeps its helix and Pre-alpha tag, as on an upright phone, and
+/* Narrower still (667 x 375, and from 641 px): the mark keeps its helix and Alpha tag, as on an upright phone, and
    the bar's gaps close a little more. */
 @media (min-width: 641px) and (max-width: 800px) {
   .bench-bar { gap: 6px; }
@@ -885,10 +885,10 @@ body.theme-pop.bench-page {
   .challenge-card .fix { font-size: 16px; }
 }
 
-/* Pre-alpha stamp beside the wordmark: a tilted ink stamp, not a button. */
-.wordmark .prealpha { margin-left: 6px; padding: 1px 6px; border: 1.5px solid currentColor; border-radius: 4px; color: #b3264a; font: 700 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.08em; text-transform: uppercase; transform: rotate(-4deg); opacity: 0.85; white-space: nowrap; }
-.theme-pop .bench-bar .wordmark .prealpha { color: #b3264a; background: #fff; box-shadow: 2px 2px 0 #121a33; border-color: #121a33; opacity: 1; }
-@media (max-width: 720px) { .bench-bar .wordmark .prealpha { font-size: 9px; margin-left: 4px; } }
+/* Alpha stamp beside the wordmark: a tilted ink stamp, not a button. */
+.wordmark .alpha-tag { margin-left: 6px; padding: 1px 6px; border: 1.5px solid currentColor; border-radius: 4px; color: #b3264a; font: 700 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.08em; text-transform: uppercase; transform: rotate(-4deg); opacity: 0.85; white-space: nowrap; }
+.theme-pop .bench-bar .wordmark .alpha-tag { color: #b3264a; background: #fff; box-shadow: 2px 2px 0 #121a33; border-color: #121a33; opacity: 1; }
+@media (max-width: 720px) { .bench-bar .wordmark .alpha-tag { font-size: 9px; margin-left: 4px; } }
 
 /* Your boards: the list, the welcome card a returning visit opens on, and what moved since last time. */
 .boards-btn { position: relative; }
