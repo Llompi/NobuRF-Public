@@ -538,7 +538,7 @@ export function BenchApp() {
       <DeviceScene />
       <div className="bench-vignette" aria-hidden="true" />
       <header className="bench-bar">
-        <h1 className="wordmark"><img src={helixMark} width="13" height="19" alt="" /><span className="wordmark-name">Nobu<b className="wordmark-rf">RF</b></span> <span>Live</span><small className="prealpha" title="Early preview: rough estimates, changing fast">Pre-alpha</small></h1>
+        <h1 className="wordmark"><img src={helixMark} width="13" height="19" alt="" /><span className="wordmark-name">Nobu<b className="wordmark-rf">RF</b></span> <span>Live</span><small className="alpha-tag" title="Early preview: rough estimates, changing fast">Alpha</small></h1>
         {!phone && viewTabs}
         <BoardsButton onBring={() => picker.current?.click()} onDemo={startOver} />
         <PartsButton />

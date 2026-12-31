@@ -1096,7 +1096,7 @@ const LENS_NAMES = Object.values(Function(`return (${/const LENS_LABEL: Record<L
 /**
  * The top bar's one row: from its left padding, each item in the markup's order and the bar's gap between them, to the
  * right edge of the last (the menu's toggle), px. Text is sized as elsewhere in the model, on the wide side: the mark's
- * words at 0.6 em (semibold), the tab names at 0.56 em, the Pre-alpha tag in its monospace at 0.6 em plus its letter
+ * words at 0.6 em (semibold), the tab names at 0.56 em, the Alpha tag in its monospace at 0.6 em plus its letter
  * spacing. The tools are icon buttons; the menu's items sit in a popover off the row.
  */
 function topBarRow(viewport: Viewport): { items: Array<[string, number]>; menuRight: number; padRight: number } {
@@ -1106,8 +1106,8 @@ function topBarRow(viewport: Viewport): { items: Array<[string, number]>; menuRi
   const markSize = fontSize(markSelectors, viewport), markGap = px(valueOf(markSelectors, 'gap', viewport)!, viewport);
   const imageWidth = Number(valueOf(['.bench-bar .wordmark img'], 'width', viewport)?.replace('px', '') ?? /<img[^>]*width="(\d+)"/.exec(WORDMARK)![1]);
   const words = WORDMARK.replace(/<small[\s\S]*<\/small>/, '').replace(/<[^>]*>/g, ' ').trim().split(/\s+/);
-  const tagSelectors = ['.wordmark .prealpha', '.bench-bar .wordmark .prealpha'];
-  const tagSize = fontSize(tagSelectors, viewport), tagText = /<small className="prealpha"[^>]*>([^<]*)<\/small>/.exec(WORDMARK)![1];
+  const tagSelectors = ['.wordmark .alpha-tag', '.bench-bar .wordmark .alpha-tag'];
+  const tagSize = fontSize(tagSelectors, viewport), tagText = /<small className="alpha-tag"[^>]*>([^<]*)<\/small>/.exec(WORDMARK)![1];
   const tagSpacing = parseFloat(valueOf(tagSelectors, 'letter-spacing', viewport)!);
   const [, tagSide] = paddingOf(tagSelectors, viewport);
   const tag = parseFloat(valueOf(tagSelectors, 'margin-left', viewport)!) + tagText.length * (0.6 + tagSpacing) * tagSize + 2 * tagSide + 2 * 1.5;
