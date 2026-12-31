@@ -8,7 +8,9 @@
 import * as THREE from 'three';
 import { airSpeedInMps, caseAirRoomMm, FAN_SIZES_MM, MAX_ANTENNA_PADS, MAX_FEED_PARTS, MAX_NET_NAME, MAX_PACKAGE_NAME, MAX_PART_REF, ownCaseRechecked, surroundingsOf, withoutCase, type Device, type DeviceReadings, type OwnAntenna, type Part } from './device';
 import { boardArt, MAX_BOARD_AREA_MM2, MAX_BOARD_MM, registerBoardArt, type BoardArt } from './kicad';
+import { INK_PAD_NUMBERS, mapFace, STROKE_NUMBERS, type BoardFace } from './formats/board_ink';
 import { guessedCornerScrews, PAD_SIDE_NAME, SCREW_HOLE_MIN_MM, type InnerPour } from './formats/board_design';
+import { LEAST_SIDE_MM, MAX_MARKING, MAX_SMALL_PARTS, MOST_SIDE_MM, SMALL_LOOKS, type SmallPart } from './small_parts';
 import { MAX_SOLID_TRIANGLES, meshRegistry, newCaseMeshId, weldCorners } from './meshes';
 import { catalogPart, categoryOf, citesOf, powerOf, powerParts, USB_V, type Cite } from './catalog';
 import { powerFromSentence, readPowerSource } from './power_from';
@@ -28,7 +30,7 @@ interface SceneFile {
   /** The credit the board's license asks for, so it travels with the file. For whoever opens the file; Live doesn't read it back. */
   credit?: string;
   device: Device;
-  art?: { traces: number[]; vias: number[]; pads: number[]; pours: Array<{ pts: number[]; back: boolean }>; padSides?: number[]; innerPours?: InnerPour[] };
+  art?: { traces: number[]; vias: number[]; pads: number[]; pours: Array<{ pts: number[]; back: boolean }>; padSides?: number[]; innerPours?: InnerPour[]; face?: BoardFace<number[]> };
   /** Imported solids by part id. A version 1 file has each as its triangle corners, x y z in mm, three per corner. */
   meshes?: Record<string, SavedShape | number[]>;
   /** The person's own case, the same way. */
@@ -88,10 +90,20 @@ function cornersOfSaved(saved: unknown): Float32Array | null {
   return out;
 }
 
+/** A face to save: a layer's run with more strokes or pads than a saved list may hold goes in as several, which draw the same. */
+function savedFace(face: BoardFace, list: (a: Float32Array) => number[]): BoardFace<number[]> {
+  const saved = mapFace(face, list);
+  for (const layer of ['silk', 'maskOpenings', 'copper', 'moreCopper'] as const) saved[layer] &&= saved[layer].flatMap((run) => {
+    const most = MAX_ART_NUMBERS - (MAX_ART_NUMBERS % (STROKE_NUMBERS * INK_PAD_NUMBERS)), parts = Math.max(1, Math.ceil(run.strokes.length / most), Math.ceil(run.pads.length / most));
+    return parts === 1 ? [run] : Array.from({ length: parts }, (_, k) => ({ ...run, strokes: run.strokes.slice(k * most, (k + 1) * most), pads: run.pads.slice(k * most, (k + 1) * most), polygons: k ? [] : run.polygons }));
+  });
+  return saved;
+}
+
 export function sceneToJson(d: Device, credit?: string): string {
   const file: SceneFile = { format: SCENE_FORMAT, version: SCENE_VERSION, ...(credit ? { credit } : {}), device: d };
   const art = boardArt(d.art);
-  if (art) file.art = { traces: list(art.traces), vias: list(art.vias), pads: list(art.pads), pours: art.pours.map((p) => ({ pts: list(p.pts), back: p.back })), ...(art.padSides ? { padSides: Array.from(art.padSides) } : {}), ...(art.innerPours ? { innerPours: art.innerPours.map((p) => ({ ...p, pts: list(p.pts) })) } : {}) };
+  if (art) file.art = { traces: list(art.traces), vias: list(art.vias), pads: list(art.pads), pours: art.pours.map((p) => ({ pts: list(p.pts), back: p.back })), ...(art.padSides ? { padSides: Array.from(art.padSides) } : {}), ...(art.innerPours ? { innerPours: art.innerPours.map((p) => ({ ...p, pts: list(p.pts) })) } : {}), ...(art.face ? { face: savedFace(art.face, list) } : {}) };
   for (const p of d.parts) {
     const g = p.kind === 'mesh' ? meshRegistry.get(p.id) : undefined;
     if (g) (file.meshes ??= {})[p.id] = savedShapeOf(g);
@@ -106,7 +118,23 @@ const within = (v: unknown, lo: number, hi: number): v is number => finite(v) &&
 const need = (ok: unknown, what: string) => { if (!ok) throw new Error(`This scene file is damaged: ${what}`); };
 /** Most numbers a saved board's copper may hold, per list (a big KiCad board is well under this). */
 const MAX_ART_NUMBERS = 2_000_000;
+/** Every pad and every via of a board that can be saved may have its hole. */
+const MAX_HOLE_NUMBERS = STROKE_NUMBERS * (MAX_ART_NUMBERS / 6 + MAX_ART_NUMBERS / 4);
 const numbers = (a: unknown): a is number[] => Array.isArray(a) && a.length <= MAX_ART_NUMBERS && a.every(finite);
+
+const isSavedSmallPart = (p: SmallPart | null) => !!p && SMALL_LOOKS.includes(p.look) && typeof p.ref === 'string' && p.ref.length <= MAX_PACKAGE_NAME && typeof p.marking === 'string' && p.marking.length <= MAX_MARKING
+  && within(p.xMm, -MAX_BOARD_MM, 2 * MAX_BOARD_MM) && within(p.yMm, -MAX_BOARD_MM, 2 * MAX_BOARD_MM) && [p.lengthMm, p.widthMm].every((mm) => within(mm, LEAST_SIDE_MM, MOST_SIDE_MM)) && within(p.heightMm, 0.1, MOST_SIDE_MM) && finite(p.angleRad);
+function isSavedFace(saved: unknown, padCount: number): saved is BoardFace<number[]> {
+  const inGroupsOf = (stride: number, a: unknown) => numbers(a) && a.length % stride === 0;
+  const layer = (runs: unknown) => runs === null || (Array.isArray(runs) && runs.length <= MAX_ART_NUMBERS && runs.every((run) => run && typeof run.clear === 'boolean'
+    && (run.arePads === undefined || run.arePads === true) && (run.inside === undefined || inGroupsOf(2, run.inside))
+    && inGroupsOf(STROKE_NUMBERS, run.strokes) && inGroupsOf(INK_PAD_NUMBERS, run.pads)
+    && Array.isArray(run.polygons) && run.polygons.length <= MAX_ART_NUMBERS && run.polygons.every((points: unknown) => inGroupsOf(2, points))));
+  const face = saved as BoardFace<number[]> | null;
+  return !!face && typeof face === 'object' && layer(face.silk) && layer(face.maskOpenings) && layer(face.copper) && layer(face.moreCopper) && Array.isArray(face.holes) && face.holes.length <= MAX_HOLE_NUMBERS && face.holes.length % STROKE_NUMBERS === 0 && face.holes.every(finite)
+    && (face.pinOnes === undefined || inGroupsOf(2, face.pinOnes)) && (face.smallParts === undefined || (Array.isArray(face.smallParts) && face.smallParts.length <= MAX_SMALL_PARTS && face.smallParts.every(isSavedSmallPart)))
+    && (face.padCornersMm === null || (numbers(face.padCornersMm) && face.padCornersMm.length === padCount));
+}
 
 function checkPart(p: Part, i: number, d: Device): void {
   need(p && typeof p.id === 'string' && p.id.length > 0 && p.id.length <= 64 && typeof p.label === 'string', `part ${i + 1} has no id or name`);
@@ -187,7 +215,8 @@ function checkDevice(d: Device): void {
  * set of screws is kept as real.
  */
 function withGuessedScrewsMarked(d: Device, art: BoardArt | undefined): Device {
-  if (!art || d.screws.some((sc) => sc.guessed)) return d;
+  // A scene with a face was saved by a version that marks them itself.
+  if (!art || art.face || d.screws.some((sc) => sc.guessed)) return d;
   const corners = guessedCornerScrews(d.board.lengthMm, d.board.widthMm);
   if (d.screws.length !== corners.length || d.screws.some((sc, i) => Math.hypot(sc.xMm - corners[i].xMm, sc.yMm - corners[i].yMm) > 1e-6)) return d;
   // A plated hole a screw could pass: a round pad or a via drilled at least a screw hole wide, centered at the screw.
@@ -219,6 +248,7 @@ export function sceneFromJson(text: string, caseReadings?: SavedCaseReadings): {
     && (file.art.innerPours === undefined || (Array.isArray(file.art.innerPours) && file.art.innerPours.length <= 10_000 && file.art.innerPours.every((p) => numbers(p?.pts)
       && typeof p.layer === 'string' && /^In\d{1,2}\.Cu$/.test(p.layer) && typeof p.net === 'string' && p.net.length <= 100
       && within(p.depthMm, 0, d.board.thicknessMm) && typeof p.depthGuessed === 'boolean')))), 'bad board copper');
+  need(file.art?.face === undefined || isSavedFace(file.art.face, file.art.pads.length / 6), 'bad board face');
   // A shape that can't be read is taken as one the file doesn't have, as for a shape left out: its part shows as a box,
   // and a case opens in open air, each with a note, so one bad shape doesn't keep the rest of the scene from opening.
   need(file.meshes === undefined || (!!file.meshes && typeof file.meshes === 'object'), 'bad solids');
@@ -232,7 +262,7 @@ export function sceneFromJson(text: string, caseReadings?: SavedCaseReadings): {
   if (device.ownAntenna?.unsolvableBecause) device = { ...device, ownAntenna: { ...device.ownAntenna, unsolvableBecause: 'When this scene was saved, its antenna could not be solved from the board file it came from. Drop that board file to see why.' } };
 
   if (file.art) {
-    const art: BoardArt = { traces: new Float32Array(file.art.traces), vias: new Float32Array(file.art.vias), pads: new Float32Array(file.art.pads), pours: file.art.pours.map((p) => ({ pts: new Float32Array(p.pts), back: p.back })), ...(file.art.padSides ? { padSides: new Uint8Array(file.art.padSides) } : {}), ...(file.art.innerPours ? { innerPours: file.art.innerPours.map((p) => ({ pts: new Float32Array(p.pts), layer: p.layer, depthMm: p.depthMm, net: p.net, depthGuessed: p.depthGuessed })) } : {}) };
+    const art: BoardArt = { traces: new Float32Array(file.art.traces), vias: new Float32Array(file.art.vias), pads: new Float32Array(file.art.pads), pours: file.art.pours.map((p) => ({ pts: new Float32Array(p.pts), back: p.back })), ...(file.art.padSides ? { padSides: new Uint8Array(file.art.padSides) } : {}), ...(file.art.innerPours ? { innerPours: file.art.innerPours.map((p) => ({ pts: new Float32Array(p.pts), layer: p.layer, depthMm: p.depthMm, net: p.net, depthGuessed: p.depthGuessed })) } : {}), ...(file.art.face ? { face: mapFace(file.art.face, (numbers) => new Float32Array(numbers)) } : {}) };
     const id = `scene-${Math.random().toString(36).slice(2, 8)}`;
     registerBoardArt(id, art);
     device = { ...device, art: id };

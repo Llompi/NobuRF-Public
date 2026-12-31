@@ -11,6 +11,8 @@ export interface Tag {
   /** '<a/>' and '<a>' open; '</a>' closes. A self-closing tag opens and closes at once. */
   open: boolean;
   close: boolean;
+  /** The words right after the tag, up to the next one: what <text>...</text> holds. */
+  words: () => string;
 }
 
 const ENTITY: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
@@ -26,7 +28,8 @@ export function* xmlTags(text: string): Generator<Tag> {
     if (m[3]) for (let a = attr.exec(m[3]); a; a = attr.exec(m[3])) attrs[a[1].replace(/^.*:/, '')] = unescape(a[2] ?? a[3]);
     attr.lastIndex = 0;
     const name = m[2].replace(/^.*:/, '');
-    yield { name, attrs, open: m[1] !== '/', close: m[1] === '/' || m[4] === '/' };
+    const after = tag.lastIndex;
+    yield { name, attrs, open: m[1] !== '/', close: m[1] === '/' || m[4] === '/', words: () => { const end = text.indexOf('<', after); return unescape(text.slice(after, end < 0 ? undefined : end)); } };
   }
 }
 

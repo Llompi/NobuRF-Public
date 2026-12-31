@@ -8,10 +8,12 @@
  * passes over, so the import card can say so.
  *
  * Out, in mm with y up: drawn strokes (center line and pen width), flashed
- * pads (as their aperture's bounding box), filled regions as polygons, and
- * the file's FileFunction attribute when it has one.
+ * pads (as their aperture's bounding box), filled regions as polygons, the
+ * file's FileFunction attribute when it has one, and the same shapes again as
+ * the picture they draw: in turn, cut-outs and each aperture's own shape kept.
  */
 import { emptyBox, growBox, type Box } from './board_design';
+import { InkBuilder, ROUND, type InkRun } from './board_ink';
 
 export interface GerberLayer {
   /** What the file left unstated and the reader assumed (units, number format), in words for the report. */
@@ -22,7 +24,9 @@ export interface GerberLayer {
   flashes: number[];
   /** Dark regions (G36/G37), each a flat x y list. */
   regions: number[][];
-  /** Shapes drawn in clear polarity (cut-outs), which the bench does not draw. */
+  /** The layer as drawn, for the board's face. */
+  ink: InkBuilder;
+  /** Shapes drawn in clear polarity (cut-outs), which strokes, flashes and regions leave out. */
   clear: number;
   /** %TF.FileFunction, e.g. "Copper,L1,Top" or "Profile,NP". */
   fileFunction: string | null;
@@ -31,7 +35,7 @@ export interface GerberLayer {
   passedOver: Map<string, number>;
 }
 
-type Aperture = { w: number; h: number; round: boolean; pen: number };
+type Aperture = { w: number; h: number; round: boolean; pen: number; shapes: InkRun<number[]>[] };
 
 /** Most degrees per chord when an arc is drawn as straight pieces. */
 const ARC_STEP_DEG = 10;
@@ -60,9 +64,71 @@ function evalExpr(src: string, vars: number[]): number {
   return sum();
 }
 
-/** The bounding box (file units) of a macro's primitives with these parameters, centered on the flash point. */
-function macroBox(body: string[], params: number[]): Box {
-  const vars = [0, ...params];
+/** A macro's primitives with these parameters, each as its evaluated numbers (the first is its code). */
+function macroPrimitives(body: string[], params: number[]): number[][] {
+  const vars = [0, ...params], out: number[][] = [];
+  for (const raw of body) {
+    const line = raw.trim();
+    if (!line || line.startsWith('0')) continue; // comment primitive
+    const asg = /^\$(\d+)=(.+)$/.exec(line);
+    if (asg) vars[Number(asg[1])] = evalExpr(asg[2], vars);
+    else out.push(line.split(',').map((t) => evalExpr(t, vars)));
+  }
+  return out;
+}
+
+const radians = (deg: number) => ((deg || 0) * Math.PI) / 180;
+
+/** A regular polygon's corners about (cx, cy), the first at angleRad. */
+const regularPolygon = (cx: number, cy: number, diameter: number, corners: number, angleRad: number) =>
+  Array.from({ length: Math.min(corners, 72) }, (_, k) => [cx + (diameter / 2) * Math.cos(angleRad + (2 * Math.PI * k) / corners), cy + (diameter / 2) * Math.sin(angleRad + (2 * Math.PI * k) / corners)]).flat();
+
+/** Draws an outline of four square corners (the middle of KiCad's rounded rectangles) as a pad; false for any other. */
+function boxAsPad(ink: InkBuilder, points: number[]): boolean {
+  if (points.length !== 10 || points[0] !== points[8] || points[1] !== points[9]) return false;
+  const [ax, ay, bx, by, cx, cy, dx, dy] = points, w = Math.hypot(bx - ax, by - ay), h = Math.hypot(cx - bx, cy - by), slackMm = 1e-3;
+  if (Math.abs(ax + cx - bx - dx) > slackMm || Math.abs(ay + cy - by - dy) > slackMm || Math.abs((bx - ax) * (cx - bx) + (by - ay) * (cy - by)) > slackMm * Math.max(w, h)) return false;
+  ink.pad((ax + cx) / 2, (ay + cy) / 2, w, h, Math.atan2(by - ay, bx - ax), 0);
+  return true;
+}
+
+/** A macro's own shape about its flash point, mm. */
+function macroInk(primitives: number[][], toMm: number): InkBuilder {
+  const ink = new InkBuilder();
+  for (const f of primitives) {
+    // Each primitive is drawn about the origin and turned with it by its own angle; code 6 and 7 have no exposure of their own.
+    const shape = new InkBuilder(), mm = (k: number) => f[k] * toMm;
+    let deg = 0, clear = f[1] === 0;
+    switch (f[0]) {
+      case 1: shape.pad(mm(3), mm(4), mm(2), mm(2), 0, ROUND); deg = f[5]; break;
+      case 20: case 2: { const dx = mm(5) - mm(3), dy = mm(6) - mm(4); shape.pad((mm(3) + mm(5)) / 2, (mm(4) + mm(6)) / 2, Math.hypot(dx, dy), mm(2), Math.atan2(dy, dx), 0); deg = f[7]; break; }
+      case 21: shape.pad(mm(4), mm(5), mm(2), mm(3), 0, 0); deg = f[6]; break;
+      case 22: shape.pad(mm(4) + mm(2) / 2, mm(5) + mm(3) / 2, mm(2), mm(3), 0, 0); deg = f[6]; break;
+      case 4: { const n = Math.min(f[2], MAX_OUTLINE_VERTICES); const outline = f.slice(3, 5 + 2 * n).map((v) => v * toMm); if (!boxAsPad(shape, outline)) shape.polygon(outline); deg = f[5 + 2 * f[2]]; break; }
+      case 5: if (f[2] >= 3) shape.polygon(regularPolygon(mm(3), mm(4), mm(5), f[2], 0)); deg = f[6]; break;
+      case 6: {
+        clear = false; deg = f[9];
+        const ring = (d: number) => { const p = regularPolygon(mm(1), mm(2), d, 72, 0); shape.path([...p, p[0], p[1]], mm(4)); };
+        for (let k = 0, d = mm(3) - mm(4); k < Math.min(f[6], 20) && d > 0; k++, d -= 2 * (mm(4) + mm(5))) ring(d);
+        shape.pad(mm(1), mm(2), mm(8), mm(7), 0, 0); shape.pad(mm(1), mm(2), mm(7), mm(8), 0, 0);
+        break;
+      }
+      case 7: {
+        clear = false; deg = f[6];
+        // A thermal: a ring cut into four by a gap along each axis.
+        const outer = mm(3) / 2, inner = mm(4) / 2, half = mm(5) / 2;
+        const arcOf = (r: number, quarter: number) => { const trim = Math.asin(Math.min(1, half / r)); return Array.from({ length: 10 }, (_, k) => { const a = quarter * (Math.PI / 2) + trim + ((Math.PI / 2 - 2 * trim) * k) / 9; return [mm(1) + r * Math.cos(a), mm(2) + r * Math.sin(a)]; }); };
+        if (inner > half) for (let q = 0; q < 4; q++) shape.polygon([...arcOf(outer, q), ...arcOf(inner, q).reverse()].flat());
+        break;
+      }
+    }
+    ink.place(shape.runs, 0, 0, radians(deg), false, clear);
+  }
+  return ink;
+}
+
+/** The bounding box (file units) of a macro's primitives, centered on the flash point. */
+function macroBox(primitives: number[][]): Box {
   const box = emptyBox();
   const turn = (x: number, y: number, deg: number) => {
     const r = (deg * Math.PI) / 180;
@@ -74,12 +140,7 @@ function macroBox(body: string[], params: number[]): Box {
     growBox(box, x - radius, y - radius);
     growBox(box, x + radius, y + radius);
   };
-  for (const raw of body) {
-    const line = raw.trim();
-    if (!line || line.startsWith('0')) continue; // comment primitive
-    const asg = /^\$(\d+)=(.+)$/.exec(line);
-    if (asg) { vars[Number(asg[1])] = evalExpr(asg[2], vars); continue; }
-    const f = line.split(',').map((t) => evalExpr(t, vars));
+  for (const f of primitives) {
     switch (f[0]) {
       case 1: disc(f[3], f[4], f[2] / 2, f[5] || 0); break;
       case 20: case 2: { const hw = f[2] / 2; for (const [x, y] of [[f[3], f[4]], [f[5], f[6]]]) { turn(x - hw, y - hw, f[7] || 0); turn(x + hw, y + hw, f[7] || 0); } break; }
@@ -94,7 +155,7 @@ function macroBox(body: string[], params: number[]): Box {
 }
 
 export function readGerber(text: string): GerberLayer {
-  const out: GerberLayer = { assumed: [], strokes: [], flashes: [], regions: [], clear: 0, fileFunction: null, bounds: emptyBox(), passedOver: new Map() };
+  const out: GerberLayer = { assumed: [], strokes: [], flashes: [], regions: [], ink: new InkBuilder(), clear: 0, fileFunction: null, bounds: emptyBox(), passedOver: new Map() };
   const pass = (what: string) => out.passedOver.set(what, (out.passedOver.get(what) ?? 0) + 1);
   let toMm = 25.4; // inches until told otherwise
   let sawUnits = false, sawFormat = false;
@@ -104,7 +165,7 @@ export function readGerber(text: string): GerberLayer {
   let ap: Aperture | null = null;
   let x = 0, y = 0, mode: 1 | 2 | 3 = 1, quadrant: 'single' | 'multi' = 'single';
   let dark = true, region: number[] | null = null, regionOpen = false, lastD = 2;
-  let repeat: { nx: number; ny: number; dx: number; dy: number; s: number; f: number; r: number } | null = null;
+  let repeat: { nx: number; ny: number; dx: number; dy: number; s: number; f: number; r: number; inkBefore: InkBuilder } | null = null;
 
   const coord = (v: string): number => {
     if (v.includes('.')) return Number(v) * toMm;
@@ -115,6 +176,7 @@ export function readGerber(text: string): GerberLayer {
     return (neg ? -n : n) * toMm;
   };
   const addStroke = (x0: number, y0: number, x1: number, y1: number) => {
+    out.ink.stroke(x0, y0, x1, y1, ap ? ap.pen : 0, !dark);
     if (!dark) { out.clear++; return; }
     out.strokes.push(x0, y0, x1, y1, ap ? ap.pen : 0);
     growBox(out.bounds, x0, y0); growBox(out.bounds, x1, y1);
@@ -160,26 +222,31 @@ export function readGerber(text: string): GerberLayer {
       if (!m) return;
       const p = m[3] ? m[3].split('X').map(Number) : [];
       const name = m[2];
-      let a: Aperture;
-      if (name === 'C') a = { w: p[0], h: p[0], round: true, pen: p[0] };
-      else if (name === 'R') a = { w: p[0], h: p[1], round: false, pen: Math.min(p[0], p[1]) };
-      else if (name === 'O') a = { w: p[0], h: p[1], round: true, pen: Math.min(p[0], p[1]) };
-      else if (name === 'P') a = { w: p[0], h: p[0], round: true, pen: p[0] };
+      let a: Omit<Aperture, 'shapes'>;
+      const shapes = new InkBuilder(), wMm = p[0] * toMm, hMm = p[1] * toMm;
+      if (name === 'C') { a = { w: p[0], h: p[0], round: true, pen: p[0] }; shapes.pad(0, 0, wMm, wMm, 0, ROUND); }
+      else if (name === 'R') { a = { w: p[0], h: p[1], round: false, pen: Math.min(p[0], p[1]) }; shapes.pad(0, 0, wMm, hMm, 0, 0); }
+      else if (name === 'O') { a = { w: p[0], h: p[1], round: true, pen: Math.min(p[0], p[1]) }; shapes.pad(0, 0, wMm, hMm, 0, ROUND); }
+      else if (name === 'P') { a = { w: p[0], h: p[0], round: true, pen: p[0] }; if (p[1] >= 3) shapes.polygon(regularPolygon(0, 0, wMm, p[1], radians(p[2]))); }
       else {
         const body = macros.get(name);
-        const b = body ? macroBox(body, p) : emptyBox();
+        const primitives = body ? macroPrimitives(body, p) : [];
+        const b = macroBox(primitives);
+        shapes.place(macroInk(primitives, toMm).runs, 0, 0);
+        if (shapes.runs.some((run) => run.clear)) pass(`aperture macro ${name} with a cut-out of its own (cuts whatever is under it as well)`);
         const w = Number.isFinite(b.x0) ? b.x1 - b.x0 : 0, h = Number.isFinite(b.y0) ? b.y1 - b.y0 : 0;
         if (!body) pass(`aperture macro ${name} used but never defined`);
         a = { w, h, round: false, pen: Math.min(w, h) };
       }
-      apertures.set(Number(m[1]), { w: a.w * toMm, h: a.h * toMm, round: a.round, pen: a.pen * toMm });
+      apertures.set(Number(m[1]), { w: a.w * toMm, h: a.h * toMm, round: a.round, pen: a.pen * toMm, shapes: shapes.runs });
     } else if (c2 === 'LP') dark = cmd[2] !== 'C';
     else if (c2 === 'SR') {
       flushRepeat();
       const m = /^SR(?:X(\d+))?(?:Y(\d+))?(?:I([\d.]+))?(?:J([\d.]+))?/.exec(cmd)!;
       const nx = Number(m[1] ?? 1), ny = Number(m[2] ?? 1);
       if (nx * ny > MAX_REPEAT_CELLS) pass(`step-and-repeat of ${nx} x ${ny} copies (over ${MAX_REPEAT_CELLS}; drawn once)`);
-      else if (nx > 1 || ny > 1) repeat = { nx, ny, dx: Number(m[3] ?? 0) * toMm, dy: Number(m[4] ?? 0) * toMm, s: out.strokes.length, f: out.flashes.length, r: out.regions.length };
+      else if (nx > 1 || ny > 1) repeat = { nx, ny, dx: Number(m[3] ?? 0) * toMm, dy: Number(m[4] ?? 0) * toMm, s: out.strokes.length, f: out.flashes.length, r: out.regions.length, inkBefore: out.ink };
+      if (repeat) out.ink = new InkBuilder(out.ink.budget);
     } else if (c2 === 'TF') { const m = /^TF\.FileFunction,(.*)$/.exec(cmd); if (m) out.fileFunction = m[1]; }
     else if (c2 === 'IP') { if (/NEG/.test(cmd)) pass('%IP NEG negative image (drawn as positive)'); }
     else if (['TA', 'TO', 'TD', 'IN', 'LN', 'OF', 'IR', 'AS', 'MI', 'SF', 'IO'].includes(c2)) {
@@ -190,21 +257,24 @@ export function readGerber(text: string): GerberLayer {
   /** Close a step-and-repeat block: copy what it drew to each further cell. */
   const flushRepeat = () => {
     if (!repeat) return;
-    const { nx, ny, dx, dy, s, f, r } = repeat;
+    const { nx, ny, dx, dy, s, f, r, inkBefore } = repeat, cell = out.ink.runs;
     repeat = null;
+    out.ink = inkBefore;
+    out.ink.place(cell, 0, 0);
     const strokes = out.strokes.slice(s), flashes = out.flashes.slice(f), regions = out.regions.slice(r);
     const shapes = (strokes.length / 5 + flashes.length / 5 + regions.length) * (nx * ny - 1);
     if (shapes > MAX_REPEAT_SHAPES) { pass(`step-and-repeat adding ${shapes} shapes (over ${MAX_REPEAT_SHAPES}; drawn once)`); return; }
     for (let ix = 0; ix < nx; ix++) for (let iy = 0; iy < ny; iy++) {
       if (!ix && !iy) continue;
       const ox = ix * dx, oy = iy * dy;
+      out.ink.place(cell, ox, oy);
       for (let k = 0; k < strokes.length; k += 5) { out.strokes.push(strokes[k] + ox, strokes[k + 1] + oy, strokes[k + 2] + ox, strokes[k + 3] + oy, strokes[k + 4]); growBox(out.bounds, strokes[k] + ox, strokes[k + 1] + oy); growBox(out.bounds, strokes[k + 2] + ox, strokes[k + 3] + oy); }
       for (let k = 0; k < flashes.length; k += 5) { out.flashes.push(flashes[k] + ox, flashes[k + 1] + oy, flashes[k + 2], flashes[k + 3], flashes[k + 4]); growBox(out.bounds, flashes[k] + ox - flashes[k + 2] / 2, flashes[k + 1] + oy - flashes[k + 3] / 2); growBox(out.bounds, flashes[k] + ox + flashes[k + 2] / 2, flashes[k + 1] + oy + flashes[k + 3] / 2); }
       for (const g of regions) { const moved = g.map((v, q) => v + (q % 2 ? oy : ox)); out.regions.push(moved); for (let q = 0; q < moved.length; q += 2) growBox(out.bounds, moved[q], moved[q + 1]); }
     }
   };
   const closeContour = () => {
-    if (region && region.length >= 6) { if (dark) out.regions.push(region); else out.clear++; for (let k = 0; k < region.length; k += 2) growBox(out.bounds, region[k], region[k + 1]); }
+    if (region && region.length >= 6) { out.ink.polygon(region, !dark); if (dark) out.regions.push(region); else out.clear++; for (let k = 0; k < region.length; k += 2) growBox(out.bounds, region[k], region[k + 1]); }
     region = null;
   };
 
@@ -237,6 +307,7 @@ export function readGerber(text: string): GerberLayer {
     if (d === 2) { if (regionOpen) { closeContour(); } x = nx; y = ny; return; }
     if (d === 3) {
       if (!ap) { x = nx; y = ny; return; }
+      out.ink.place(ap.shapes, nx, ny, 0, false, !dark, true);
       if (!dark) out.clear++;
       else { out.flashes.push(nx, ny, ap.w, ap.h, ap.round ? 1 : 0); growBox(out.bounds, nx - ap.w / 2, ny - ap.h / 2); growBox(out.bounds, nx + ap.w / 2, ny + ap.h / 2); }
       x = nx; y = ny; return;
@@ -278,6 +349,7 @@ export function readGerber(text: string): GerberLayer {
     }
   }
   flushRepeat();
+  if (out.ink.budget.isSpent) pass('flashed or repeated shapes past a million (the rest not drawn on the board\'s face)');
   if (!sawUnits) out.assumed.push('units not stated, read as inches');
   if (!sawFormat) out.assumed.push('number format not stated, read as 2.4 with leading zeros left off');
   return out;
