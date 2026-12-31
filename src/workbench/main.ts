@@ -38,14 +38,14 @@ import { portlessView } from './portless_view';
 import { findNets, type CopperNets } from '../import/nets';
 import { describeRemoved, sectionProject } from '../import/section';
 import { pickedNets, sectionAlongTraces, type TracePick } from '../import/trace_section';
+import { DEFAULT_EXAMPLE, examplesMenu } from './examples';
 import { ProjectStore, solveRelevantText } from './store';
 import { ProjectTree } from './tree';
 
-const DEFAULT_EXAMPLE = 'patch-5g8-far-field.json';
 const AUTOSAVE_KEY = 'noburf.workbench.project';
 
 const examples = import.meta.glob('/examples/**/*.json', { query: '?raw', import: 'default' }) as Record<string, () => Promise<string>>;
-const exampleName = (path: string) => path.replace(/^\/examples\//, '');
+const EXAMPLES_DIR = '/examples/';
 
 /* ------------------------------------------------------------------ state */
 
@@ -396,6 +396,7 @@ store.subscribe(() => {
     } catch {
       // The copper no longer reads (a half-typed expression): drop the picks rather than light up stale copper.
       tracePicks = [];
+      updateCutButton();
       modelView.draw.highlight([]);
       byId('draw-hint').textContent = DRAW_HINTS.traces;
     }
@@ -832,6 +833,7 @@ function wirePhaseControls(): void {
     ].map((control) => ({ control, wasDisabled: control.disabled }));
     for (const { control } of controls) control.disabled = true;
     recording = true;
+    updateCutButton();
     video.textContent = 'Encoding…';
     try {
       download(`${fileName}.webm`, await recordPhaseCycle(modelView, legend.title));
@@ -841,6 +843,7 @@ function wirePhaseControls(): void {
       recording = false;
       for (const { control, wasDisabled } of controls) control.disabled = wasDisabled;
       video.textContent = 'Video';
+      updateCutButton(); // Picks can change while the video encodes.
       renderValidity(); // the document may have changed meanwhile (an inspector edit)
     }
   });
@@ -883,8 +886,7 @@ function wireModelControls(): void {
   // FEM refines its own mesh until S settles, so the FDTD mesh check does not apply to it.
   const showMethod = () => {
     const fem = solverSetting().method === 'fem';
-    byId('mesh-check-label').hidden = fem;
-    byId('mesh-check-help').hidden = fem; // Its help would explain an option that isn't there.
+    byId('mesh-check').hidden = fem;
   };
   byId<HTMLSelectElement>('solver-choice').addEventListener('change', showMethod);
   showMethod();
@@ -948,11 +950,12 @@ function wireFiles(): void {
     input.value = '';
   });
   const select = byId<HTMLSelectElement>('examples');
-  select.innerHTML += Object.keys(examples).sort().map((path) => `<option value="${escapeHtml(path)}">${escapeHtml(exampleName(path))}</option>`).join('');
+  select.innerHTML += examplesMenu(Object.keys(examples).map((path) => path.slice(EXAMPLES_DIR.length))).map(({ label, options }) =>
+    `<optgroup label="${escapeHtml(label)}">${options.map(({ path, title }) => `<option value="${escapeHtml(path)}">${escapeHtml(title)}</option>`).join('')}</optgroup>`).join('');
   select.addEventListener('change', async () => {
     const path = select.value;
     select.value = '';
-    if (path) openText(await examples[path](), exampleName(path).split('/').pop()!);
+    if (path) openText(await examples[EXAMPLES_DIR + path](), path.split('/').pop()!);
   });
   byId('save').addEventListener('click', () => {
     download(store.fileName.endsWith('.json') ? store.fileName : `${store.fileName}.json`, store.text(), 'application/json');
@@ -1003,7 +1006,7 @@ const DRAW_HINTS: Record<DrawToolKind, string> = {
   polygon: 'Click each corner; corners line up with nearby copper and the board edge (hold Shift to turn that off). Double-click, Enter or a click on the first corner finishes; Backspace removes a corner, Esc stops.',
   port: 'Click on copper where the port goes. It runs down to the next copper layer, or up from the bottom one. Esc to stop.',
   section: 'Drag a rectangle around the area to keep. Copper and the board outline are cut to it on every layer; ports, parts and vias outside it are removed. Undo brings the whole board back.',
-  traces: 'Click a trace to pick its net: all the copper joined to it, through vias. Enter then cuts the board around the picked nets: they stay whole, the planes under them are kept to the margin, and other traces the cut would chop are removed. Esc clears the picks.',
+  traces: 'Click a trace to pick its net: all the copper joined to it, through vias. Cut board then cuts around the picked nets: they stay whole, the planes under them are kept to the margin, and other traces the cut would chop are removed.',
 };
 
 /* The traces tool's picks, and the nets of the board they were found on (worked out once per version of the project). */
@@ -1015,7 +1018,11 @@ function boardNets(doc: Project): CopperNets {
   return netCache.nets;
 }
 
-/** Lights up the picked nets and says what Enter will do. */
+function updateCutButton(): void {
+  byId<HTMLButtonElement>('trace-cut').disabled = recording || !tracePicks.length;
+}
+
+/** Lights up the picked nets and says what cutting will do. */
 function showTracePicks(): void {
   const doc = store.document as Project;
   const nets = boardNets(doc);
@@ -1024,8 +1031,9 @@ function showTracePicks(): void {
   const picked = pickedNets(nets, tracePicks);
   modelView.draw.highlight(picked.flatMap((net) => nets.shapes[net]));
   const shapes = picked.reduce((sum, net) => sum + nets.shapes[net].length, 0);
+  updateCutButton();
   byId('draw-hint').textContent = picked.length
-    ? `${picked.length} net${picked.length === 1 ? '' : 's'} picked (${shapes} shape${shapes === 1 ? '' : 's'}). Click another trace to add it or a picked one to drop it; Enter cuts the board around them, Esc clears.`
+    ? `${picked.length} net${picked.length === 1 ? '' : 's'} picked (${shapes} shape${shapes === 1 ? '' : 's'}). Click another trace to add it or a picked one to drop it, then Cut board.`
     : DRAW_HINTS.traces;
 }
 
@@ -1050,7 +1058,7 @@ function togglePick(doc: Project, layer: string, at: Vec2): void {
 }
 
 function sectionAroundPicks(doc: Project): void {
-  if (!tracePicks.length) return message('warning', 'Click a trace first: Enter cuts the board around the picked traces.');
+  if (!tracePicks.length) return message('warning', 'Click a trace first: the board is cut around the picked traces.');
   const field = byId<HTMLInputElement>('trace-margin');
   // A number field reads "" for both empty and half-typed ("1e"); only empty means automatic.
   if (field.validity.badInput) return message('warning', 'The margin is not a number: type one in mm, or clear it for the automatic margin.');
@@ -1088,6 +1096,8 @@ function setDrawTool(kind: DrawToolKind): void {
   // Choosing another layer keeps the picks; another tool drops them.
   if (kind !== previous) tracePicks = [];
   byId('trace-margin-label').hidden = kind !== 'traces';
+  byId('trace-cut').hidden = kind !== 'traces';
+  updateCutButton();
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-tool]')) button.setAttribute('aria-pressed', String(button.dataset.tool === kind));
   const hint = byId('draw-hint');
   hint.textContent = DRAW_HINTS[kind];
@@ -1116,6 +1126,11 @@ function showDrawCursor(at: Vec2 | null): void {
 
 /** Adds what was drawn to the project; false when it was refused. */
 function onDrawn(drawn: Drawn): boolean {
+  // Picking only lights copper up; everything else edits the board, which would change the field under a recording.
+  if (recording && drawn.kind !== 'pick' && drawn.kind !== 'unpick-all') {
+    message('info', 'The board can be changed once the field video has finished encoding.');
+    return false;
+  }
   const doc = store.document as Project;
   try {
     if (drawn.kind === 'pick') {
@@ -1161,6 +1176,7 @@ function wireDrawing(): void {
     button.addEventListener('click', () => setDrawTool(button.dataset.tool as DrawToolKind));
   }
   byId('draw-layer').addEventListener('change', () => modelView.draw.active && setDrawTool(modelView.draw.tool));
+  byId('trace-cut').addEventListener('click', () => onDrawn({ kind: 'traces' }));
   // Enter and Esc in the margin field act as they do over the board.
   byId('trace-margin').addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== 'Escape') return;
@@ -1175,9 +1191,12 @@ function wireDrawing(): void {
     if (e.ctrlKey || e.metaKey || e.altKey || alphaNoteOpen) return;
     const target = e.target as HTMLElement;
     if (target.closest('input, select, textarea, dialog')) return;
-    // Enter and Backspace belong to a focused button or tree item; Esc always reaches the tool.
-    const ownsKey = e.key !== 'Escape' && target.closest('button, a, [tabindex], [role]');
-    if (!ownsKey && modelView.draw.key(e)) {
+    // Enter and Backspace belong to a focused button or tree item; Esc always reaches the tool. A click on the board
+    // focuses the stage around it, whose tabindex is only there for the skip link.
+    const ownsKey = target.closest('button, a, summary, [tabindex]:not(#stage), [role]');
+    // On another tab the board is out of sight, so Enter and Backspace must not change it.
+    const boardShown = !byId('view-model').hidden;
+    if ((e.key === 'Escape' || (boardShown && !ownsKey)) && modelView.draw.key(e)) {
       e.preventDefault();
       if (!modelView.draw.active) setDrawTool('select');
       return;
@@ -1251,8 +1270,7 @@ async function boot(): Promise<void> {
     message('info', `Restored ${saved.fileName} from your last session${store.dirty ? ', with its unsaved changes' : ''}. Open an example to start over.`);
   } else {
     // With ?fresh, openText asks before dropping unsaved edits from the last session.
-    const path = Object.keys(examples).find((p) => p.endsWith('/' + DEFAULT_EXAMPLE))!;
-    openText(await examples[path](), DEFAULT_EXAMPLE);
+    openText(await examples[EXAMPLES_DIR + DEFAULT_EXAMPLE](), DEFAULT_EXAMPLE);
   }
   reportInterruptedSolve(); // after the project is settled, so "unchanged" compares with what is open
   showTab('model');

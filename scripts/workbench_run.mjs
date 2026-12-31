@@ -189,9 +189,9 @@ async function drive(browser, server, args) {
     }
 
     if (args.example) {
-      const value = await page.$eval('#examples', (s, f) => [...s.options].find((o) => o.textContent === f)?.value, args.example);
-      if (!value) throw new Error(`no example "${args.example}"; the list: ${(await page.$$eval('#examples option', (os) => os.map((o) => o.textContent))).slice(1).join(', ')}`);
-      await page.selectOption('#examples', value);
+      const paths = await page.$$eval('#examples option', (os) => os.slice(1).map((o) => o.value));
+      if (!paths.includes(args.example)) throw new Error(`no example "${args.example}"; the list: ${paths.join(', ')}`);
+      await page.selectOption('#examples', args.example);
     } else if (args.project) {
       await page.setInputFiles('#open-file', resolve(args.project));
     }

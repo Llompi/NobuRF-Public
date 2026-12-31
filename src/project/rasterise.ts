@@ -6,7 +6,7 @@ import { lowDriveWarning } from '../engine/source';
 import { placeComponents, type ComponentEdge } from '../engine/lumped';
 import { fitSurfaceShape, surfacePoles, type SurfaceShape } from '../engine/surface_impedance';
 import { skinDepthM, type Roughness } from '../shared/conductor';
-import { cellWidth, dualWidth, gradedLines, mergeFixedLines, smallestCell, uniformLines, type MeshLines, type Refinement } from '../shared/mesh_lines';
+import { AXES, cellWidth, dualWidth, gradedLines, mergeFixedLines, smallestCell, uniformLines, type MeshLines, type Refinement } from '../shared/mesh_lines';
 import { DispersionBuilder, withoutEdges, mediumRecord, type ModelDispersion } from '../engine/dispersion';
 import { constantResponse, relativeValue, VACUUM_RESPONSE, type MediumResponse } from '../shared/medium_response';
 import type { GridConfig } from '../engine/types';
@@ -1176,9 +1176,11 @@ function rasteriseUpTo(until: 'grid' | 'model', project: Project, options: Raste
       `${(finestEdgeCellMm / grid.dxMm).toFixed(1)} times the steps of sheet copper`);
   } else if (r.graded && grid.dxMm < 0.8 * finestEdgeCellMm) {
     // The time step follows the smallest cell, so one close pair of lines slows the whole run.
-    warnings.push(`mesh: smallest cell ${grid.dxMm.toPrecision(3)} mm is below edge_cell (${finestEdgeCellMm === r.graded.edgeCellMm ? r.graded.edgeCellMm : `${roundMicron(finestEdgeCellMm)} mm where refined locally, edge_cell ${r.graded.edgeCellMm}`} mm) and sets the time step; ` +
-      'look for copper edges, the port or layer interfaces closer together than edge_cell. Copper edge lines sit about a third of edge_cell inside ' +
-      'the drawn edge, so gaps between lines are rarely whole cells and the grading may shrink cells near them');
+    const axis = AXES.find((q) => mesh[q].some((_, i) => cellWidth(mesh[q], i) === grid.dxMm))!;
+    const at = mesh[axis].find((_, i) => cellWidth(mesh[axis], i) === grid.dxMm)!;
+    warnings.push(`mesh: smallest cell ${grid.dxMm.toPrecision(3)} mm, near ${axis} = ${roundMicron(at)} mm, sets the time step: ` +
+      `the solve takes ${(finestEdgeCellMm / grid.dxMm).toFixed(1)} times the steps of a ${roundMicron(finestEdgeCellMm)} mm cell at the copper edges. The small cell itself costs time, not accuracy. ` +
+      'To speed the solve up, look around there for a narrow gap or step in the copper, overlapping shapes, a port near an edge or a thin layer');
   }
   // A cell this small next to the wavelength is almost always a typo (0.0001 mm for 0.1 mm), and it sets the time step for the whole run.
   const wavelengthMm = 299_792_458e3 / (project.analysis.f_max_ghz * 1e9);

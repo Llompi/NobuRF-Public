@@ -27,6 +27,8 @@ export function efficiencyText(efficiency: number): string {
 }
 
 const db = (x: number) => withMinus(`${x.toFixed(1)} dB`);
+/** On a symmetric antenna the cross-polar field cancels, and the digits that are left are rounding noise. */
+export const crossPolarText = (x: number) => (x < -60 ? 'below −60 dB' : db(x));
 const ghz = (x: number) => `${x.toFixed(3)} GHz`;
 
 /** Lowest point of a dB trace and the contiguous span around it below `levelDb`. */
@@ -296,7 +298,7 @@ export class ResultViews {
       ['Radiation efficiency', efficiencyText(f.efficiency)],
       ['Half-power beamwidth', `E-plane ${deg(entry.beamwidthEPlaneDeg)}, H-plane ${deg(entry.beamwidthHPlaneDeg)}`],
       ['Front to back', db(entry.frontToBackDb)],
-      ['Cross-polar at broadside', db(entry.crossPolarDb)],
+      ['Cross-polar at broadside', crossPolarText(entry.crossPolarDb)],
       ...arrayFacts(r.farField.arrayDrives, 'ports' in f ? f : null, r.portIds),
     ]);
   }

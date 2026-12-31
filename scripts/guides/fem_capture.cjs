@@ -77,7 +77,7 @@ const mark = (name) => { marks.push({ name, frame: n, t: Date.now() }); fs.write
   // 1. Examples menu. A native select draws no popup in a screenshot, so show the pick by the value changing.
   let p = await center('#examples');
   await moveTo(p.x, p.y, 22); await hold(6);
-  await clickRing(() => page.selectOption('#examples', { label: 'fem/wide-section-line.json' }));
+  await clickRing(() => page.selectOption('#examples', 'fem/wide-section-line.json'));
   await page.waitForTimeout(2500);
   mark('example-open'); await hold(45);
   await still('1-model');

@@ -160,7 +160,7 @@ under the model view cut it down. Undo brings the whole board back after either.
   that cross the edge as short floating stubs.
 - **Traces** (N): click the traces you want to study. Each click picks a whole net: all the copper
   joined to that trace, on any layer, through vias. The picked copper lights up, and a second click
-  drops it. Press Enter and the board is cut to a box around the picked nets, a margin wider on
+  drops it. Press Enter or **Cut board** and the board is cut to a box around the picked nets, a margin wider on
   each side. The picked nets stay whole, from pad to pad. Copper on other layers that lies under at
   least a fifth of the picked traces (the planes their return current flows in) is kept and cut at
   the box, with the stitching vias inside it. Any other net is kept if it fits inside the box and

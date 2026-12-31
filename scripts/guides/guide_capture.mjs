@@ -79,9 +79,7 @@ async function createFromDialog() {
 }
 
 async function openExample(file) {
-  const value = await page.$eval('#examples', (s, f) => [...s.options].find((o) => o.textContent === f)?.value, file);
-  if (!value) throw new Error(`no example ${file}`);
-  await page.selectOption('#examples', value);
+  await page.selectOption('#examples', file);
   await sleep(2000);
 }
 

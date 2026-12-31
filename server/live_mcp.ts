@@ -181,7 +181,7 @@ export function createLiveMcp(opts: LiveMcpOptions) {
           protocolVersion: MCP_VERSIONS.includes(req.params?.protocolVersion as string) ? req.params!.protocolVersion : MCP_VERSIONS[0],
           capabilities: { tools: {} },
           serverInfo: { name: 'noburf-live', version: '0.1.0' },
-          instructions: "These tools drive NobuRF Live, a wireless sensor board in its case simulated live (heat, airflow, flex, antenna) in a tab the person is watching. Every change animates on screen with your cursor, so make one change per call and let the person follow. Start with look; if no tab is connected, ask the person to open ${pageUrl}. The bench composes cards about each change; use show_screen (after card_language) to compose them yourself.",
+          instructions: `These tools drive NobuRF Live, a wireless sensor board in its case simulated live (heat, airflow, flex, antenna) in a tab the person is watching. Every change animates on screen with your cursor, so make one change per call and let the person follow. Start with look; if no tab is connected, ask the person to open ${pageUrl}. The bench composes cards about each change; use show_screen (after card_language) to compose them yourself.`,
         };
       }
       case 'ping':
